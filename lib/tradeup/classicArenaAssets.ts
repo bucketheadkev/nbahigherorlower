@@ -1,5 +1,5 @@
-/** The Classic arena art (scripts/build-classic-arena-rh11.mjs), warmed before the draft opens. */
-export const CLASSIC_ARENA_IMAGES = ['/images/classic/arena-plate-rh11.webp', '/images/classic/results-bg-rh11.jpg'];
+/** The Classic arena plate (draft and results share it), warmed before the draft opens. */
+export const CLASSIC_ARENA_IMAGES = ['/images/classic/arena-plate-g3.webp'];
 
 let warmed = false;
 

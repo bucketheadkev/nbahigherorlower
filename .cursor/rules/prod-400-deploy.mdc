@@ -1,0 +1,25 @@
+---
+description: When the user says "400", commit relevant work if needed, push, and deploy to 1brun.com
+alwaysApply: true
+---
+
+# Production ship shortcut (`400`)
+
+If the user's message is effectively just **400** (for example `400`, or ends with `400` as its own last token alongside other work), treat it as approval to ship the current Classic/website work to production:
+
+1. Finish any other requested work in the same message first.
+2. Review `git status` / diff and stage only the files that belong to the work being shipped (do not scoop up unrelated docs, admin SQL, or production-ops scripts unless the user named them).
+3. If there are uncommitted changes for that work, create a commit using the repo's commit style (PowerShell here-string, not bash heredoc).
+4. Push the current branch to `origin` (`git push -u origin HEAD` if upstream is missing).
+5. Deploy production with `npx vercel deploy --prod --yes` (aliases to **1brun.com**).
+6. Report briefly: commit hash, push result, and that **1brun.com** is updating / live. Do not print secrets.
+
+Do not ask for confirmation before shipping when this shortcut is used.
+
+## Never as part of `400` (unless the user explicitly asks in that message)
+
+- merge into `main`, rebase, or switch branches
+- force-push, `git reset`, stash/discard, or amend unless the normal amend safety rules already apply
+- Supabase migrations or applying SQL
+- editing env files or printing secret values
+- iOS App Store archive/upload

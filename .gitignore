@@ -16,3 +16,4 @@ tsconfig.tsbuildinfo
 .env.*.local
 !.cursor/mcp.json.example
 *.pem
+.vercel

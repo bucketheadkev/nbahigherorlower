@@ -10,11 +10,6 @@ import type { TicketRerollKind } from '../BallionTicketMachine';
 
 const TAP_SLOP_PX = 18;
 
-/** Horizontal player bar tinted with the board team's primary. */
-function teamRowFill(primary: string): string {
-  return `linear-gradient(180deg, ${primary} 0%, color-mix(in srgb, ${primary} 68%, #041018) 100%)`;
-}
-
 interface Props {
   team: TeamInfo;
   /** Changes when a reroll lands, so the list refreshes for the new board. */
@@ -69,12 +64,10 @@ export const ArenaPicker = memo(function ArenaPicker({
 }: Props) {
   const colors = getTeamColors(team.id);
   const ink = contrastOnPrimary(colors.primary);
-  const muted = ink === '#ffffff' ? 'rgba(255, 255, 255, 0.78)' : 'rgba(10, 16, 28, 0.68)';
   const rowStyle = {
-    background: teamRowFill(colors.primary),
-    borderColor: `color-mix(in srgb, ${colors.primary} 45%, rgba(255, 255, 255, 0.35))`,
-    ['--ap-ink' as string]: ink,
-    ['--ap-muted' as string]: muted,
+    ['--ap-team' as string]: colors.primary,
+    ['--ap-ink' as string]: '#ffffff',
+    ['--ap-muted' as string]: 'rgba(196, 214, 245, 0.72)',
   } as CSSProperties;
   const pointer = useRef<{ id: number; x: number; y: number; playerId: string } | null>(null);
   const dragged = useRef(false);

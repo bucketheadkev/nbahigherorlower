@@ -446,21 +446,26 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
         }`}
         aria-label="Team and era roll"
       >
+        <div className="cjb" aria-hidden>
+          <span className="cjb__cable cjb__cable--l" />
+          <span className="cjb__cable cjb__cable--r" />
+          <span className="cjb__wing cjb__wing--l" />
+          <span className="cjb__wing cjb__wing--r" />
+          <span className="cjb__housing" />
+          <span className="cjb__face" />
+          <span className="cjb__crown" />
+          <span className="cjb__ribbon" />
+          <span className="cjb__under" />
+          <span className="cjb__tab cjb__tab--team">Team</span>
+          <span className="cjb__tab cjb__tab--era">Era</span>
+        </div>
         <span className="cj__logo" aria-hidden>
           1B RUN
         </span>
-        {/* Live vector text on the Jumbotron's curve (sharp on any screen); reference px coordinates. */}
-        <h2 className="cj__headline" aria-label="Build a $1,000,000,000 team">
-          <svg viewBox="60 110 460 80" aria-hidden>
-            <defs>
-              <path id="cj-headline-arc" d="M85 169A1545 1545 0 0 1 500 169" />
-            </defs>
-            <text className="cj__headline-text">
-              <textPath href="#cj-headline-arc" startOffset="50%" textAnchor="middle" textLength="414" lengthAdjust="spacing">
-                BUILD A <tspan className="cj__headline-cash">$1,000,000,000</tspan> TEAM
-              </textPath>
-            </text>
-          </svg>
+        <h2 className="cj__headline cj__headline--ribbon" aria-label="Build a $1,000,000,000 team">
+          <span aria-hidden>
+            Build a <span className="cj__headline-cash">$1,000,000,000</span> team
+          </span>
         </h2>
         <span className="cj__anchor" aria-hidden />
         <div
@@ -525,10 +530,12 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
             }}
             onClick={(e) => e.preventDefault()}
           >
+            <span className="cj__spin-body" aria-hidden />
             <span className="cj__spin-label">{t('game.roll')}</span>
           </button>
         ) : (
           <div className="cj__spin is-off" aria-hidden>
+            <span className="cj__spin-body" />
             <span className="cj__spin-label">{t('game.roll')}</span>
           </div>
         )}

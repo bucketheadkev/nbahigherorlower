@@ -50,6 +50,7 @@ GSAP (`gsap` + `@gsap/react`) is installed and drives Home motion (`useGSAP`, sc
 
 - `iOS` — on the Mac: `npm run ios` (safe ff-only pull → `npm ci` if deps changed → `build:ios` → open Xcode). On Windows: report status / unpushed work only. See `docs/WINDOWS_MAC_WORKFLOW.md`.
 - `300` — ensure dev server on :3000 and open the game
+- `400` — commit relevant work if needed, push the branch, and deploy production to **1brun.com** (`npx vercel deploy --prod --yes`)
 
 ## Do not (unless asked)
 
