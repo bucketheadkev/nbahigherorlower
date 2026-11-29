@@ -1,28 +1,23 @@
 /* =========================================================
-   Classic Run — Night Arena
-   Photographic plate (public/images/classic/arena-plate-g3.webp, 576 × 1024 = the stage) with a
-   live center-hung scoreboard. Same type, enamel buttons and money green as Home / Shop / Modes;
-   the environment is deep navy with cyan rim light instead of cobalt.
-   Loaded last for Classic. Everything is scoped to the arena draft (.billion-shell--arena) or the
-   Classic results (.cr), which only Classic renders.
+   Classic Run — lit arena
+   Photographic plate (public/images/classic/arena-plate-g4.webp, 576 × 1024 = the stage), graded
+   to Home's royal-blue hardwood, with a live center-hung scoreboard. Sheet, rerolls, rows and
+   results keep the shared cobalt enamel system (app/rh10-system.css, app/rh11-system.css);
+   gameplay text keeps the upright Classic type of app/classic-arena.css.
+   Loaded last for Classic. Scoped to the arena draft (.billion-shell--arena) and the Classic
+   results (.cr), which only Classic renders.
    ========================================================= */
 
 .billion-shell--arena,
 .cr {
-  --g3-void: var(--brand-navy-deep, #010814);
-  --g3-navy: var(--brand-navy, #03102c);
-  --g3-mid: var(--brand-navy-mid, #061a4a);
-  --g3-panel: #072056;
-  --g3-cyan: #5ad8ff;
-  --g3-cyan-rgb: 90, 216, 255;
-  --g3-ice: #cfeeff;
-  --g3-money: var(--money-green, #29e490);
-  --g3-money-rgb: 41, 228, 144;
-  --g3-metal-hi: #2a3954;
-  --g3-metal: #121c31;
-  --g3-metal-lo: #070c18;
-  --g3-display: var(--rh10-display, "Avenir Next Condensed", "Avenir Next", sans-serif);
-  --g3-ui: var(--rh10-ui, "Avenir Next", "SF Pro Text", sans-serif);
+  --g3-void: #0b1a60;
+  --g3-blue: #1238d8;
+  --g3-blue-mid: #0a28b0;
+  --g3-blue-lo: #061a86;
+  --g3-blue-lip: #020c52;
+  --g3-light: var(--brand-blue-highlight, #4da3ff);
+  --g3-light-rgb: 77, 163, 255;
+  --g3-edge: rgba(170, 198, 255, 0.55);
 }
 
 .billion-shell--arena {
@@ -33,13 +28,13 @@
 
 .billion-shell .cj-arena {
   background-color: var(--g3-void);
-  background-image: url("/images/classic/arena-plate-g3.webp");
+  background-image: url("/images/classic/arena-plate-g4.webp");
   background-repeat: no-repeat;
   background-size: var(--stage-w) var(--stage-h);
   background-position: var(--stage-x) var(--stage-y);
 }
 
-/* Blend the plate's top and bottom edges into the void on tall screens. */
+/* Blend the plate's top and bottom edges into the surround on tall screens. */
 .billion-shell .cj-arena::before {
   content: "";
   position: absolute;
@@ -48,8 +43,8 @@
   background: linear-gradient(
     180deg,
     var(--g3-void) var(--stage-y),
-    rgba(1, 8, 20, 0) calc(var(--stage-y) + var(--u) * 46),
-    rgba(1, 8, 20, 0) calc(var(--stage-y) + var(--stage-h) - var(--u) * 170),
+    rgba(11, 26, 96, 0) calc(var(--stage-y) + var(--u) * 60),
+    rgba(11, 26, 96, 0) calc(var(--stage-y) + var(--stage-h) - var(--u) * 90),
     var(--g3-void) calc(var(--stage-y) + var(--stage-h))
   );
 }
@@ -59,31 +54,15 @@
     background: linear-gradient(
       90deg,
       var(--g3-void) var(--stage-x),
-      rgba(1, 8, 20, 0) calc(var(--stage-x) + var(--u) * 50),
-      rgba(1, 8, 20, 0) calc(var(--stage-x) + var(--stage-w) - var(--u) * 50),
+      rgba(11, 26, 96, 0) calc(var(--stage-x) + var(--u) * 50),
+      rgba(11, 26, 96, 0) calc(var(--stage-x) + var(--stage-w) - var(--u) * 50),
       var(--g3-void) calc(var(--stage-x) + var(--stage-w))
     );
   }
 }
 
-/* ---------- Top bar ---------- */
-
-.billion-shell--arena .billion-top .tu-back,
-.billion-shell--arena .billion-top .billion-draft-meta {
-  font-family: var(--g3-display) !important;
-  font-style: italic;
-  font-weight: 900 !important;
-  letter-spacing: 0.1em !important;
-  color: #ffffff !important;
-  text-shadow: 0 calc(var(--u) * 2) 0 rgba(0, 4, 20, 0.7) !important;
-}
-
-.billion-shell--arena .billion-top .billion-draft-meta {
-  font-variant-numeric: tabular-nums;
-}
-
 /* =========================================================
-   Scoreboard (reference px × --u)
+   Scoreboard (reference px × --u), in Home's cobalt enamel
    ========================================================= */
 
 .cjb {
@@ -97,13 +76,14 @@
   display: block;
 }
 
-/* Hanging rig: two cables into the rafters. */
 .cjb__cable {
-  top: calc(var(--u) * -60);
+  top: calc(var(--u) * 10);
   width: calc(var(--u) * 3);
-  height: calc(var(--u) * 122);
-  background: linear-gradient(90deg, #0a1220, #3a4a66 45%, #0a1220);
-  opacity: 0.85;
+  height: calc(var(--u) * 52);
+  background: linear-gradient(90deg, #08155a, #8ea6e6 45%, #08155a);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 60%);
+  mask-image: linear-gradient(180deg, transparent, #000 60%);
+  opacity: 0.9;
 }
 
 .cjb__cable--l {
@@ -119,19 +99,19 @@
   top: calc(var(--u) * 106);
   width: calc(var(--u) * 30);
   height: calc(var(--u) * 232);
-  background: linear-gradient(180deg, #0f1a2e 0%, #070d1a 100%);
+  background: linear-gradient(180deg, #0a28b0 0%, #051776 100%);
 }
 
 .cjb__wing--l {
   left: calc(var(--u) * 20);
   clip-path: polygon(0 7%, 100% 0, 100% 100%, 0 93%);
-  box-shadow: inset calc(var(--u) * -2) 0 0 rgba(var(--g3-cyan-rgb), 0.18);
+  box-shadow: inset calc(var(--u) * -2) 0 0 rgba(170, 198, 255, 0.4);
 }
 
 .cjb__wing--r {
   left: calc(var(--u) * 526);
   clip-path: polygon(0 0, 100% 7%, 100% 93%, 0 100%);
-  box-shadow: inset calc(var(--u) * 2) 0 0 rgba(var(--g3-cyan-rgb), 0.18);
+  box-shadow: inset calc(var(--u) * 2) 0 0 rgba(170, 198, 255, 0.4);
 }
 
 .cjb__wing::after {
@@ -140,13 +120,12 @@
   inset: 10% 30%;
   background: repeating-linear-gradient(
     180deg,
-    rgba(var(--g3-cyan-rgb), 0.22) 0 calc(var(--u) * 2),
+    rgba(var(--g3-light-rgb), 0.55) 0 calc(var(--u) * 2),
     transparent calc(var(--u) * 2) calc(var(--u) * 7)
   );
-  opacity: 0.5;
+  opacity: 0.6;
 }
 
-/* Main housing: brushed gunmetal, lit from the spotlights above. */
 .cjb__housing {
   left: calc(var(--u) * 46);
   top: calc(var(--u) * 96);
@@ -154,23 +133,17 @@
   height: calc(var(--u) * 250);
   border-radius: calc(var(--u) * 14);
   background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px calc(var(--u) * 3)),
-    linear-gradient(
-      180deg,
-      var(--g3-metal-hi) 0%,
-      var(--g3-metal) 7%,
-      var(--g3-metal-lo) 55%,
-      var(--g3-metal) 94%,
-      #1c2840 100%
-    );
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 12%),
+    linear-gradient(180deg, #1a44e6 0%, var(--g3-blue) 10%, var(--g3-blue-lo) 60%, var(--g3-blue-mid) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(220, 235, 255, 0.32),
-    inset 0 calc(var(--u) * -2) 0 rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(0, 0, 0, 0.6),
-    0 calc(var(--u) * 26) calc(var(--u) * 50) rgba(0, 0, 0, 0.62);
+    inset 0 1px 0 var(--g3-edge),
+    inset 0 0 0 1px rgba(120, 160, 255, 0.22),
+    0 0 0 1px rgba(0, 6, 55, 0.6),
+    0 calc(var(--u) * 6) 0 var(--g3-blue-lip),
+    0 calc(var(--u) * 24) calc(var(--u) * 44) rgba(0, 6, 55, 0.55);
 }
 
-/* LED face: black glass with a fine pixel pitch. */
+/* LED face: deep blue glass with a fine pixel pitch. */
 .cjb__face {
   left: calc(var(--u) * 60);
   top: calc(var(--u) * 110);
@@ -178,17 +151,16 @@
   height: calc(var(--u) * 186);
   border-radius: calc(var(--u) * 8);
   background:
-    linear-gradient(172deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 26%),
-    radial-gradient(circle, rgba(var(--g3-cyan-rgb), 0.075) 0 calc(var(--u) * 0.7), transparent calc(var(--u) * 0.9))
+    linear-gradient(172deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 26%),
+    radial-gradient(circle, rgba(140, 180, 255, 0.1) 0 calc(var(--u) * 0.7), transparent calc(var(--u) * 0.9))
       0 0 / calc(var(--u) * 3) calc(var(--u) * 3),
-    radial-gradient(120% 100% at 50% 40%, #071632 0%, #030a18 62%, #01050d 100%);
+    radial-gradient(120% 100% at 50% 40%, #0a24a0 0%, #051776 60%, #030f58 100%);
   box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.8),
-    inset 0 calc(var(--u) * 8) calc(var(--u) * 16) rgba(0, 0, 0, 0.55),
-    0 1px 0 rgba(255, 255, 255, 0.06);
+    inset 0 0 0 1px rgba(0, 6, 55, 0.7),
+    inset 0 calc(var(--u) * 6) calc(var(--u) * 12) rgba(0, 6, 55, 0.5),
+    0 1px 0 rgba(170, 198, 255, 0.25);
 }
 
-/* Crown cap carrying the 1B RUN plate. */
 .cjb__crown {
   left: calc(var(--u) * 190);
   top: calc(var(--u) * 52);
@@ -196,8 +168,8 @@
   height: calc(var(--u) * 50);
   clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
   background:
-    linear-gradient(180deg, rgba(220, 235, 255, 0.28) 0, rgba(220, 235, 255, 0) calc(var(--u) * 2)),
-    linear-gradient(180deg, var(--g3-metal-hi) 0%, var(--g3-metal) 40%, var(--g3-metal-lo) 100%);
+    linear-gradient(180deg, rgba(220, 232, 255, 0.5) 0, rgba(220, 232, 255, 0) calc(var(--u) * 2)),
+    linear-gradient(180deg, #1a44e6 0%, var(--g3-blue-mid) 50%, var(--g3-blue-lo) 100%);
 }
 
 .cjb__crown::after {
@@ -207,10 +179,9 @@
   right: 6%;
   bottom: 0;
   height: calc(var(--u) * 2);
-  background: linear-gradient(90deg, transparent, rgba(var(--g3-cyan-rgb), 0.9), transparent);
+  background: linear-gradient(90deg, transparent, var(--g3-light), transparent);
 }
 
-/* Lower ribbon board under the face. */
 .cjb__ribbon {
   left: calc(var(--u) * 60);
   top: calc(var(--u) * 302);
@@ -218,22 +189,21 @@
   height: calc(var(--u) * 34);
   border-radius: calc(var(--u) * 5);
   background:
-    radial-gradient(circle, rgba(var(--g3-cyan-rgb), 0.08) 0 calc(var(--u) * 0.7), transparent calc(var(--u) * 0.9))
+    radial-gradient(circle, rgba(140, 180, 255, 0.1) 0 calc(var(--u) * 0.7), transparent calc(var(--u) * 0.9))
       0 0 / calc(var(--u) * 3) calc(var(--u) * 3),
-    linear-gradient(180deg, #020711, #040c1c);
+    linear-gradient(180deg, #030f58, #051776);
   box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.8),
-    inset 0 1px 0 rgba(var(--g3-cyan-rgb), 0.16);
+    inset 0 0 0 1px rgba(0, 6, 55, 0.7),
+    inset 0 1px 0 rgba(170, 198, 255, 0.2);
 }
 
-/* Underside lip and its LED underglow. */
 .cjb__under {
   left: calc(var(--u) * 76);
   top: calc(var(--u) * 344);
   width: calc(var(--u) * 424);
   height: calc(var(--u) * 12);
   border-radius: 0 0 calc(var(--u) * 12) calc(var(--u) * 12);
-  background: linear-gradient(180deg, #0b1324, #04080f);
+  background: linear-gradient(180deg, var(--g3-blue-lo), var(--g3-blue-lip));
 }
 
 .cjb__under::after {
@@ -244,8 +214,8 @@
   bottom: calc(var(--u) * -2);
   height: calc(var(--u) * 2.5);
   border-radius: 99px;
-  background: linear-gradient(90deg, rgba(var(--g3-cyan-rgb), 0), var(--g3-cyan) 18%, var(--g3-ice) 50%, var(--g3-cyan) 82%, rgba(var(--g3-cyan-rgb), 0));
-  box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 14) rgba(var(--g3-cyan-rgb), 0.55);
+  background: linear-gradient(90deg, rgba(var(--g3-light-rgb), 0), var(--g3-light) 18%, #e6f0ff 50%, var(--g3-light) 82%, rgba(var(--g3-light-rgb), 0));
+  box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 14) rgba(var(--g3-light-rgb), 0.6);
 }
 
 /* Window labels on the face. */
@@ -255,14 +225,14 @@
   display: flex !important;
   align-items: center;
   gap: calc(var(--u) * 7);
-  font-family: var(--g3-display);
+  font-family: var(--cj-font);
   font-size: calc(var(--u) * 14);
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: 0.22em;
+  font-weight: 800;
+  letter-spacing: 0.2em;
   line-height: 1;
   text-transform: uppercase;
-  color: rgba(207, 238, 255, 0.78);
+  color: rgba(214, 226, 255, 0.85);
+  transition: opacity 0.2s ease;
 }
 
 .cjb__tab::before {
@@ -270,12 +240,7 @@
   width: calc(var(--u) * 14);
   height: calc(var(--u) * 3);
   border-radius: 99px;
-  background: var(--g3-cyan);
-  box-shadow: 0 0 calc(var(--u) * 5) rgba(var(--g3-cyan-rgb), 0.6);
-}
-
-.cjb__tab {
-  transition: opacity 0.2s ease;
+  background: var(--g3-light);
 }
 
 .cj.is-pristine .cjb__tab {
@@ -297,17 +262,7 @@
   top: calc(var(--u) * 54);
   width: calc(var(--u) * 196);
   height: calc(var(--u) * 48);
-  font-family: var(--g3-display);
-  font-size: calc(var(--u) * 33);
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: 0.02em;
-  color: #ffffff !important;
-  text-shadow:
-    0 calc(var(--u) * 1) 0 #dfe7ff,
-    0 calc(var(--u) * 2) 0 #5a6f96,
-    0 calc(var(--u) * 3) 0 #2c3b5a,
-    0 calc(var(--u) * 4) calc(var(--u) * 6) rgba(0, 0, 0, 0.6) !important;
+  font-size: calc(var(--u) * 32);
 }
 
 .billion-shell--arena .cj__headline--ribbon {
@@ -319,44 +274,33 @@
   margin: 0;
   display: grid;
   place-items: center;
-  font-family: var(--g3-display);
-  font-size: calc(var(--u) * 19);
-  font-style: italic;
-  font-weight: 900;
+  font-family: var(--cj-font);
+  font-size: calc(var(--u) * 18);
+  font-weight: 800;
   letter-spacing: 0.08em;
   line-height: 1;
   text-transform: uppercase;
   white-space: nowrap;
   color: #ffffff;
-  text-shadow: 0 0 calc(var(--u) * 6) rgba(var(--g3-cyan-rgb), 0.35);
+  text-shadow: 0 calc(var(--u) * 1.5) 0 rgba(0, 6, 55, 0.6);
 }
 
 .billion-shell--arena .cj__headline--ribbon .cj__headline-cash {
-  color: var(--g3-money);
-  text-shadow:
-    0 calc(var(--u) * 1) 0 #0b7a48,
-    0 0 calc(var(--u) * 8) rgba(var(--g3-money-rgb), 0.45);
+  color: var(--rh10-green, #29e490);
 }
 
 .billion-shell--arena .cj__anchor {
   height: calc(var(--u) * 368);
 }
 
-/* ---------- Reel windows ---------- */
+/* ---------- Reel windows (faces from rh11; geometry here) ---------- */
 
 .billion-shell--arena .cj__panel,
 .billion-shell--arena .cj.is-pristine .cj__panel {
   top: calc(var(--u) * 142);
   width: calc(var(--u) * 204);
   height: calc(var(--u) * 146);
-  border: calc(var(--u) * 1.5) solid rgba(150, 205, 255, 0.24);
   border-radius: calc(var(--u) * 10);
-  background: linear-gradient(180deg, #081b44 0%, #04112e 50%, #030b20 100%);
-  box-shadow:
-    inset 0 calc(var(--u) * 6) calc(var(--u) * 14) rgba(0, 0, 0, 0.6),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.6),
-    0 1px 0 rgba(255, 255, 255, 0.07);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .billion-shell--arena .cj__panel--team {
@@ -367,51 +311,8 @@
   left: calc(var(--u) * 296);
 }
 
-/* Pre-spin: a quiet center band where the result will land. */
-.billion-shell--arena .cj.is-pristine .cj__panel {
-  background:
-    linear-gradient(
-      180deg,
-      transparent 31%,
-      rgba(var(--g3-cyan-rgb), 0.09) 31%,
-      rgba(var(--g3-cyan-rgb), 0.09) 69%,
-      transparent 69%
-    ),
-    linear-gradient(180deg, #081b44 0%, #04112e 50%, #030b20 100%);
-}
-
-.billion-shell--arena .cj__panel--team.is-team,
-.billion-shell--arena .cj.is-pristine .cj__panel--team.is-team {
-  border-color: rgba(255, 255, 255, 0.28);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 40%),
-    var(--team-accent);
-}
-
-.billion-shell--arena .cj__panel.is-live {
-  border-color: rgba(143, 230, 255, 0.95);
-  box-shadow:
-    inset 0 calc(var(--u) * 6) calc(var(--u) * 14) rgba(0, 0, 0, 0.55),
-    0 0 calc(var(--u) * 10) rgba(var(--g3-cyan-rgb), 0.55);
-}
-
-.billion-shell--arena .cj .barrel-card {
-  font-family: var(--g3-display) !important;
-  font-style: italic !important;
-  font-weight: 900 !important;
-  letter-spacing: 0.04em !important;
-  text-shadow: 0 calc(var(--u) * 2) 0 rgba(0, 0, 0, 0.35) !important;
-}
-
 .billion-shell--arena .cj .barrel-card.is-ready {
-  color: rgba(207, 238, 255, 0.5) !important;
   font-size: calc(var(--u) * 30) !important;
-  letter-spacing: 0.18em !important;
-  text-shadow: none !important;
-}
-
-.billion-shell--arena .cj__chev {
-  stroke: rgba(207, 238, 255, 0.55);
 }
 
 .billion-shell--arena .cj__chev--up {
@@ -422,23 +323,22 @@
   top: calc(var(--u) * 121);
 }
 
-/* ---------- SPIN: the Home PLAY button, on the floor ---------- */
+/* ---------- SPIN: rh11 orange enamel on its own body layer ---------- */
 
 .billion-shell--arena .cj__spin,
 .billion-shell--arena .cj__spin.is-off {
-  left: calc(var(--u) * 98);
+  left: calc(var(--u) * 78);
   top: calc(var(--u) * 900);
-  width: calc(var(--u) * 380);
-  height: calc(var(--u) * 72);
+  width: calc(var(--u) * 420);
+  height: calc(var(--u) * 74);
   overflow: visible;
   isolation: isolate;
   border: 0;
-  border-radius: 0;
+  border-radius: calc(var(--u) * 18);
   background: none !important;
   box-shadow: none !important;
   filter: none;
   opacity: 1;
-  transition: transform 0.08s var(--rh11-ease-out, ease-out);
 }
 
 .billion-shell--arena .cj__spin::before {
@@ -449,26 +349,16 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: calc(var(--u) * 16);
+  border-radius: calc(var(--u) * 18);
   overflow: hidden;
-  transform: skewX(-10deg);
-  background:
-    radial-gradient(90% 120% at 50% 120%, rgba(120, 28, 0, 0.42) 0%, transparent 60%),
-    linear-gradient(180deg, #ff8b4a 0%, #f26a2c 30%, var(--basketball-orange, #e55622) 60%, #b9390c 100%);
+  background: var(--rh11-or-face);
   box-shadow:
-    inset 0 1px 0 rgba(255, 226, 200, 0.85),
-    inset 0 calc(var(--u) * -4) 0 rgba(110, 26, 0, 0.42),
-    0 0 0 1px rgba(100, 26, 0, 0.55),
-    0 calc(var(--u) * 6) 0 #7c2304,
-    0 calc(var(--u) * 18) calc(var(--u) * 30) rgba(0, 0, 0, 0.55);
+    inset 0 calc(var(--u) * 1.5) 0 rgba(255, 232, 210, 0.9),
+    inset 0 calc(var(--u) * -3) 0 rgba(120, 28, 0, 0.28),
+    0 calc(var(--u) * 6) 0 var(--rh11-or-lip),
+    0 calc(var(--u) * 16) calc(var(--u) * 28) rgba(0, 6, 55, 0.5),
+    0 0 calc(var(--u) * 26) rgba(255, 110, 40, 0.32);
   transition: box-shadow 0.08s linear;
-}
-
-.cj__spin-body::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 52% 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.03) 100%);
 }
 
 .cj__spin:not(.is-off) .cj__spin-body::after {
@@ -478,67 +368,65 @@
   bottom: -20%;
   left: -30%;
   width: 24%;
-  background: linear-gradient(90deg, transparent, rgba(255, 244, 230, 0.45), transparent);
+  background: linear-gradient(100deg, transparent, rgba(255, 246, 232, 0.5), transparent);
+  transform: skewX(-18deg);
   animation: g3-sheen 3.4s cubic-bezier(0.16, 1, 0.3, 1) 0.8s infinite;
 }
 
 @keyframes g3-sheen {
   0% {
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) skewX(-18deg);
   }
   32%,
   100% {
-    transform: translate3d(680%, 0, 0);
+    transform: translate3d(680%, 0, 0) skewX(-18deg);
   }
 }
 
+/* Original Classic label: upright, wide tracking. */
 .billion-shell--arena .cj__spin-label {
   position: relative;
-  padding-left: 0.18em;
-  font-family: var(--g3-display) !important;
-  font-size: calc(var(--u) * 38) !important;
-  font-style: italic;
-  font-weight: 900 !important;
-  letter-spacing: 0.18em !important;
+  padding-left: 0.27em;
+  font-family: var(--cj-font) !important;
+  font-size: calc(var(--u) * 44) !important;
+  font-style: normal !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.27em !important;
   color: #ffffff;
   opacity: 1 !important;
-  text-shadow:
-    0 calc(var(--u) * 2.5) 0 rgba(120, 32, 0, 0.6),
-    0 calc(var(--u) * 5) calc(var(--u) * 12) rgba(90, 20, 0, 0.3) !important;
+  text-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 3) rgba(140, 40, 0, 0.45) !important;
 }
 
 .billion-shell--arena .cj__spin:active,
 .billion-shell--arena .cj.is-spinning .cj__spin.is-off {
-  transform: translate3d(0, calc(var(--u) * 5), 0) !important;
+  transform: translate3d(0, calc(var(--u) * 4), 0) !important;
 }
 
 .billion-shell--arena .cj__spin:active .cj__spin-body,
 .billion-shell--arena .cj.is-spinning .cj__spin.is-off .cj__spin-body {
   box-shadow:
-    inset 0 1px 0 rgba(255, 226, 200, 0.7),
-    inset 0 calc(var(--u) * -3) 0 rgba(110, 26, 0, 0.42),
-    0 0 0 1px rgba(100, 26, 0, 0.55),
-    0 calc(var(--u) * 1) 0 #7c2304,
-    0 calc(var(--u) * 8) calc(var(--u) * 16) rgba(0, 0, 0, 0.5);
+    inset 0 calc(var(--u) * 1.5) 0 rgba(255, 232, 210, 0.7),
+    inset 0 calc(var(--u) * -2) 0 rgba(120, 28, 0, 0.28),
+    0 calc(var(--u) * 2) 0 var(--rh11-or-lip),
+    0 calc(var(--u) * 6) calc(var(--u) * 14) rgba(0, 6, 55, 0.5);
 }
 
-/* Locked between draws (not spinning): steel, clearly unavailable. */
+/* Between draws (not spinning): cobalt enamel, clearly unavailable. */
 .billion-shell--arena .cj:not(.is-spinning) .cj__spin.is-off .cj__spin-body {
-  background: linear-gradient(180deg, #1a2742 0%, #0e182d 55%, #0a1222 100%);
+  background: var(--rh11-cb-face);
   box-shadow:
-    inset 0 1px 0 rgba(200, 220, 255, 0.22),
-    0 0 0 1px rgba(0, 0, 0, 0.6),
-    0 calc(var(--u) * 5) 0 #050a14,
-    0 calc(var(--u) * 14) calc(var(--u) * 24) rgba(0, 0, 0, 0.5);
+    inset 0 calc(var(--u) * 1.5) 0 rgba(170, 198, 255, 0.35),
+    0 calc(var(--u) * 5) 0 var(--rh11-cb-lip),
+    0 calc(var(--u) * 10) calc(var(--u) * 20) rgba(0, 6, 55, 0.45);
 }
 
 .billion-shell--arena .cj:not(.is-spinning) .cj__spin.is-off .cj__spin-label {
-  color: rgba(207, 222, 255, 0.4);
+  color: rgba(214, 226, 255, 0.55);
   text-shadow: none !important;
 }
 
 /* =========================================================
-   Court: five seats on the real floor (hoop stays clear between PF and C)
+   Court: five seats on the floor (hoop stays clear between PF and C)
    ========================================================= */
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--pf {
@@ -586,386 +474,205 @@
   height: calc(var(--u) * 144) !important;
 }
 
-/* Empty jersey: dark navy mesh with an ice trim, so it reads as a seat waiting on the floor. */
+/* Undrafted: neutral brushed-silver mesh with graphite trim (finish drawn in ArenaJersey). */
 .billion-shell--arena .draft-hub-court--arena .aj.is-empty,
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__slot:not(.is-target) .aj.is-empty {
-  --aj-body: #0d2048 !important;
-  --aj-trim: #3e6f9c !important;
+  --aj-body: #a9adb3 !important;
+  --aj-trim: #4a4e55 !important;
 }
 
-/* Eligible seat for the selected player: cyan rim and a soft breathe, no blur filters. */
+/* Eligible seat for the selected player: the silver brightens inside a Home-blue ring. */
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__slot.is-target .aj {
-  --aj-body: #0f3864;
-  --aj-trim: #bdeeff;
-  --aj-ring-outer: rgba(var(--g3-cyan-rgb), 0.55);
-  --aj-ring-inner: #e6f8ff;
+  --aj-body: #c9cdd3;
+  --aj-trim: #4a4e55;
+  --aj-ring-outer: var(--g3-light);
+  --aj-ring-inner: #ffffff;
   filter: none;
 }
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__slot.is-target .aj__shade {
-  fill: var(--g3-cyan) !important;
-  opacity: 0.14 !important;
+  fill: #ffffff !important;
+  opacity: 0.12 !important;
   mix-blend-mode: normal;
 }
 
-.billion-shell--arena .draft-hub-court__slot.is-target .aj,
-.billion-shell--arena .draft-hub-court__slot.is-primary .aj {
-  filter: none;
-}
-
-/* Position plates: skewed enamel like Home's chips. */
+/* Position labels: rh11 cobalt pill, original upright Classic type. */
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat-pos,
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat-pos.is-empty {
-  height: calc(var(--u) * 24) !important;
-  border: 0 !important;
-  border-radius: calc(var(--u) * 6) !important;
-  transform: translateX(-50%) skewX(-10deg) !important;
-  background: linear-gradient(180deg, #13284f 0%, #0a1834 100%) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(200, 225, 255, 0.35),
-    inset 0 0 0 1px rgba(var(--g3-cyan-rgb), 0.22),
-    0 calc(var(--u) * 2) 0 #040b1a,
-    0 calc(var(--u) * 5) calc(var(--u) * 8) rgba(0, 0, 0, 0.5) !important;
-  font-family: var(--g3-display) !important;
-  font-size: calc(var(--u) * 15) !important;
-  font-style: italic;
-  font-weight: 900 !important;
-  letter-spacing: 0.12em !important;
-  color: rgba(225, 240, 255, 0.92) !important;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5) !important;
+  height: calc(var(--u) * 25) !important;
+  font-family: var(--cj-font) !important;
+  font-size: calc(var(--u) * 17) !important;
+  font-style: normal !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
 }
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat:has(> .draft-hub-court__slot.is-target) .draft-hub-court__seat-pos {
-  background: linear-gradient(180deg, #e6f8ff 0%, #8fdfff 100%) !important;
+  background: linear-gradient(180deg, #ffffff 0%, #d6e4ff 100%) !important;
   box-shadow:
     inset 0 1px 0 #ffffff,
-    0 calc(var(--u) * 2) 0 #1f6c95,
-    0 0 calc(var(--u) * 10) rgba(var(--g3-cyan-rgb), 0.5) !important;
-  color: #03243f !important;
-  text-shadow: none !important;
+    0 calc(var(--u) * 2.5) 0 #2a4bb8,
+    0 calc(var(--u) * 5) calc(var(--u) * 8) rgba(0, 6, 55, 0.5) !important;
+  color: #0a28b0 !important;
 }
 
-/* =========================================================
-   Player sheet
-   ========================================================= */
+/* ---------- The pick lands: the shirt fills with team color from the floor up ---------- */
 
-.billion-shell--arena .draft-sheet {
-  background:
-    linear-gradient(180deg, rgba(var(--g3-cyan-rgb), 0.07) 0, rgba(var(--g3-cyan-rgb), 0) 64px),
-    linear-gradient(180deg, #0a1a3c 0%, #061229 30%, #030a1a 100%) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(var(--g3-cyan-rgb), 0.3),
-    0 -18px 40px rgba(0, 0, 0, 0.6) !important;
+.billion-shell--arena .aj.is-landing .aj__card {
+  transform-origin: 50% 96%;
+  animation: g3-jersey-land 0.6s cubic-bezier(0.22, 0.9, 0.3, 1);
 }
 
-.billion-shell--arena .draft-sheet::before {
-  background: rgba(207, 238, 255, 0.35) !important;
-}
-
-.billion-shell--arena .draft-sheet__handle .draft-sheet__cue {
-  font-family: var(--g3-display);
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  color: rgba(207, 238, 255, 0.72) !important;
-}
-
-/* Rerolls: Shop-card enamel in navy; the orange arrow is the only warm note. */
-.billion-shell--arena .ap-reroll {
-  border-radius: 12px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 50%),
-    linear-gradient(180deg, #13284f 0%, #0c1b3b 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(200, 225, 255, 0.32),
-    inset 0 0 0 1px rgba(var(--g3-cyan-rgb), 0.16),
-    0 3px 0 #040b1a,
-    0 8px 14px rgba(0, 0, 0, 0.45);
-}
-
-.billion-shell--arena .ap-reroll:active:not(:disabled) {
-  box-shadow:
-    inset 0 1px 0 rgba(200, 225, 255, 0.32),
-    0 1px 0 #040b1a,
-    0 4px 8px rgba(0, 0, 0, 0.4);
-}
-
-.billion-shell--arena .ap-reroll__copy strong {
-  letter-spacing: 0.06em;
-}
-
-.billion-shell--arena .ap-reroll__copy em {
-  color: var(--g3-money);
-}
-
-.billion-shell--arena .ap-reroll.is-used,
-.billion-shell--arena .ap-reroll:disabled {
-  background: rgba(255, 255, 255, 0.03);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-}
-
-.billion-shell--arena .ap__hint {
-  color: rgba(207, 238, 255, 0.6);
-}
-
-/* Player rows: navy cards; the team lives in the position chip and a side stripe. */
-.billion-shell--arena .ap-row {
-  --ap-ink: #ffffff;
-  --ap-muted: rgba(196, 214, 245, 0.7);
-  position: relative;
-  overflow: hidden;
-  border: 0 !important;
-  border-radius: 14px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 50%),
-    linear-gradient(180deg, #0f2246 0%, #0a1834 100%) !important;
-  box-shadow:
-    inset 4px 0 0 var(--ap-team, var(--g3-cyan)),
-    inset 0 1px 0 rgba(200, 225, 255, 0.16),
-    inset 0 0 0 1px rgba(150, 200, 255, 0.08),
-    0 3px 0 #040b1a,
-    0 6px 12px rgba(0, 0, 0, 0.35);
-}
-
-.billion-shell--arena .ap-row:active:not(:disabled) {
-  box-shadow:
-    inset 4px 0 0 var(--ap-team, var(--g3-cyan)),
-    inset 0 1px 0 rgba(200, 225, 255, 0.16),
-    0 1px 0 #040b1a,
-    0 3px 6px rgba(0, 0, 0, 0.3);
-}
-
-.billion-shell--arena .ap-row.is-selected {
-  background:
-    linear-gradient(180deg, rgba(var(--g3-money-rgb), 0.12) 0%, rgba(var(--g3-money-rgb), 0.03) 100%),
-    linear-gradient(180deg, #0f2246 0%, #0a1834 100%) !important;
-  box-shadow:
-    inset 4px 0 0 var(--g3-money),
-    inset 0 0 0 1.5px rgba(var(--g3-money-rgb), 0.85),
-    0 3px 0 #03311d,
-    0 0 16px rgba(var(--g3-money-rgb), 0.22);
-}
-
-.billion-shell--arena .ap-row__pos {
-  margin-left: 4px;
-  border-radius: 10px;
-  transform: skewX(-8deg);
-  font-family: var(--g3-display);
-  font-style: italic;
-  font-weight: 900;
-}
-
-.billion-shell--arena .ap-row__meta strong {
-  font-family: var(--g3-ui);
-  font-weight: 800;
-  color: #ffffff;
-}
-
-.billion-shell--arena .ap-row__check {
-  border-color: rgba(207, 238, 255, 0.3);
-}
-
-.billion-shell--arena .ap-row__check.is-on {
-  background: linear-gradient(180deg, #5cf0ac 0%, var(--g3-money) 50%, #13a865 100%);
-  box-shadow: 0 0 10px rgba(var(--g3-money-rgb), 0.5);
-}
-
-.billion-shell--arena .ap-row__check.is-on svg {
-  stroke: #033d22;
-}
-
-/* Collapsed sheet with a pick: navy enamel with a money edge (no cobalt). */
-.billion-shell--arena .draft-sheet-peek--arena.has-pick,
-.draft-sheet-peek--arena.has-pick {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 50%),
-    linear-gradient(180deg, #13284f 0%, #0a1834 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(200, 225, 255, 0.3),
-    inset 0 0 0 1.5px rgba(var(--g3-money-rgb), 0.6),
-    0 4px 0 #040b1a,
-    0 10px 18px rgba(0, 0, 0, 0.5);
-}
-
-/* =========================================================
-   Results: the same arena with the house lights down
-   ========================================================= */
-
-.cr {
-  background: var(--g3-void);
-}
-
-.cr .cr__bg {
-  background:
-    var(--g3-void)
-    url("/images/classic/arena-plate-g3.webp") no-repeat 50% 78%;
-  background-size: cover;
-}
-
-.cr .cr__bg::before {
-  background:
-    radial-gradient(ellipse 70% 38% at 50% 50%, rgba(var(--g3-cyan-rgb), 0.1), transparent 70%),
-    linear-gradient(
-      180deg,
-      rgba(1, 8, 20, 0.86) 0%,
-      rgba(1, 8, 20, 0.7) 22%,
-      rgba(1, 8, 20, 0.5) 46%,
-      rgba(1, 8, 20, 0.5) 70%,
-      rgba(1, 8, 20, 0.82) 100%
-    );
-}
-
-@media (min-aspect-ratio: 580/1024) {
-  .cr .cr__bg::after {
-    background: linear-gradient(
-      90deg,
-      var(--g3-void) calc(50vw - var(--bgw) / 2),
-      transparent calc(50vw - var(--bgw) / 2 + var(--u) * 50),
-      transparent calc(50vw + var(--bgw) / 2 - var(--u) * 50),
-      var(--g3-void) calc(50vw + var(--bgw) / 2)
-    );
+@keyframes g3-jersey-land {
+  0% {
+    transform: translate3d(0, calc(var(--u) * -10), 0) scale(1.06);
+  }
+  28% {
+    transform: translate3d(0, 0, 0) scale(0.97, 1.02);
+  }
+  48% {
+    transform: scale(1.05, 0.96);
+  }
+  72% {
+    transform: scale(0.995, 1.005);
+  }
+  100% {
+    transform: none;
   }
 }
 
-.cr .cr__spot {
-  background:
-    radial-gradient(ellipse 60% 40% at 50% 54%, rgba(207, 238, 255, 0.2), rgba(var(--g3-cyan-rgb), 0.06) 46%, transparent 72%),
-    radial-gradient(ellipse 40% 50% at -6% -18%, rgba(220, 238, 255, 0.24), transparent 62%),
-    radial-gradient(ellipse 40% 50% at 106% -18%, rgba(220, 238, 255, 0.24), transparent 62%);
+.aj__cover,
+.aj__sheen {
+  transform-box: fill-box;
+  pointer-events: none;
 }
 
-.cr .cr__title {
-  font-family: var(--g3-display);
-  font-size: calc(var(--u) * 32);
-  font-style: italic;
-  font-weight: 900;
+.aj__cover {
+  transform-origin: 50% 0%;
+  animation: g3-cover 0.42s cubic-bezier(0.65, 0, 0.25, 1) 0.06s both;
+}
+
+@keyframes g3-cover {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0);
+  }
+}
+
+.aj__sheen {
+  animation: g3-fabric-sheen 0.34s cubic-bezier(0.35, 0, 0.25, 1) 0.3s both;
+}
+
+@keyframes g3-fabric-sheen {
+  from {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(190px, 0, 0);
+    opacity: 1;
+  }
+}
+
+.billion-shell--arena .aj.is-landing .aj__text {
+  animation: g3-ink 0.26s cubic-bezier(0.2, 1.25, 0.4, 1) 0.34s both;
+}
+
+@keyframes g3-ink {
+  from {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* A beam from the rafters, and the floor ring in the team's trim. */
+.billion-shell--arena .aj.is-landing::before {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 2%;
+  height: 170%;
+  background: linear-gradient(0deg, rgba(255, 255, 255, 0.5) 0%, rgba(214, 228, 255, 0.18) 45%, rgba(214, 228, 255, 0) 100%);
+  clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+  transform-origin: 50% 100%;
+  opacity: 0;
+  animation: g3-beam 0.6s ease-out both;
+  pointer-events: none;
+}
+
+@keyframes g3-beam {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+  25% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+}
+
+.billion-shell--arena .aj.is-landing::after {
+  border: calc(var(--u) * 2.5) solid var(--aj-trim);
+  box-shadow:
+    0 0 0 calc(var(--u) * 1) rgba(255, 255, 255, 0.7),
+    0 0 calc(var(--u) * 12) rgba(255, 255, 255, 0.45);
+  animation: g2-impact 0.46s ease-out 0.14s backwards;
+}
+
+/* ---------- Player sheet: rh11 cobalt, original upright type ---------- */
+
+.billion-shell--arena .ap-reroll__copy strong {
+  font-family: inherit;
+  font-style: normal;
+  font-weight: 800;
   letter-spacing: 0.02em;
-  text-shadow:
-    0 calc(var(--u) * 1) 0 #dfe7ff,
-    0 calc(var(--u) * 2) 0 #5a6f96,
-    0 calc(var(--u) * 3) 0 #2c3b5a,
-    0 calc(var(--u) * 5) calc(var(--u) * 8) rgba(0, 0, 0, 0.6);
 }
 
-/* The total in Home's money-green numerals (under $1B keeps its crimson treatment). */
-.cr .cr__total-num {
-  filter: drop-shadow(0 0 calc(var(--u) * 3) rgba(var(--g3-money-rgb), 0.45))
-    drop-shadow(0 0 calc(var(--u) * 12) rgba(var(--g3-money-rgb), 0.22));
+.billion-shell--arena .ap-row__pos {
+  font-family: inherit;
+  font-style: normal;
+  font-weight: 800;
 }
 
-.cr .cr__total-num::before {
-  -webkit-text-fill-color: #0b7a48;
-  -webkit-text-stroke: calc(var(--u) * 6) rgba(6, 82, 47, 0.9);
+.billion-shell--arena .ap-row__meta strong,
+.billion-shell--arena .ap-row__meta em {
+  font-family: inherit;
+  font-style: normal;
 }
 
-.cr .cr__total-num::after {
-  background: linear-gradient(180deg, #eafff4 0%, #b6ffd9 22%, #5cf0ac 44%, var(--g3-money) 62%, #12a463 84%, #3fe39c 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-stroke: calc(var(--u) * 3) #2fdc8c;
-}
-
-/* Rows: navy scoreboard strips; the team owns the position block and a hairline. */
-.cr .cr-row {
-  border: 0;
-  border-radius: calc(var(--u) * 12);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 46%),
-    linear-gradient(
-      90deg,
-      var(--p) 0,
-      var(--p-lo) calc(var(--u) * 76),
-      #0f2246 calc(var(--u) * 76),
-      #0a1834 100%
-    );
-  box-shadow:
-    inset 0 1px 0 rgba(200, 225, 255, 0.2),
-    inset 0 0 0 1px rgba(150, 200, 255, 0.1),
-    0 calc(var(--u) * 4) 0 #040b1a,
-    0 calc(var(--u) * 8) calc(var(--u) * 16) rgba(0, 0, 0, 0.5);
-  color: #ffffff;
-}
-
-.cr .cr-row::before {
-  inset: 0;
-  border-radius: inherit;
-  border: 0;
-  box-shadow: inset 0 calc(var(--u) * -2) 0 color-mix(in srgb, var(--a-glow) 70%, transparent);
-  opacity: 0.9;
-  animation: none;
-}
-
-.cr .cr-row::after {
-  display: none;
-}
-
-.cr .cr-row__pos {
-  flex-basis: calc(var(--u) * 76);
-  padding-left: 0;
-  font-family: var(--g3-display);
-  font-size: calc(var(--u) * 28);
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  color: var(--ink, #fff);
-}
-
-.cr .cr-row__div {
-  display: none;
-}
-
-.cr .cr-row__name {
-  margin-left: calc(var(--u) * 18);
-}
-
-.cr .cr-row__name-text {
-  font-family: var(--g3-ui);
-  font-size: calc(var(--u) * 28);
+.billion-shell--arena .ap-row__meta strong {
   font-weight: 700;
-  letter-spacing: -0.005em;
+  letter-spacing: 0.005em;
 }
 
-.cr .cr-row__val {
-  font-family: var(--g3-display);
-  font-size: calc(var(--u) * 31);
-  font-style: italic;
-  font-weight: 900;
+.draft-sheet-peek--arena .draft-sheet-peek__copy strong {
+  font-family: inherit;
+  font-style: normal;
+  font-weight: 800;
   letter-spacing: 0.01em;
-  font-variant-numeric: tabular-nums;
-  color: #ffffff;
+  text-transform: none;
 }
 
-.cr .cr-row__pos,
-.cr .cr-row__name-text,
-.cr .cr-row__val {
-  text-shadow: 0 calc(var(--u) * 1.5) 0 rgba(0, 0, 0, 0.45);
-}
+/* ---------- Results: one green, matching the total ---------- */
 
-.cr.is-final.is-billion .cr-row__val {
-  color: #b6ffd9;
-  text-shadow:
-    0 calc(var(--u) * 1.5) 0 #0b7a48,
-    0 0 calc(var(--u) * 8) rgba(var(--g3-money-rgb), 0.35);
-}
-
-.cr .cr__home,
-.cr .cr__share {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 50%),
-    linear-gradient(180deg, #13284f 0%, #0c1b3b 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(200, 225, 255, 0.32),
-    inset 0 0 0 1px rgba(var(--g3-cyan-rgb), 0.16),
-    0 4px 0 #040b1a,
-    0 10px 18px rgba(0, 0, 0, 0.5);
-}
-
-.cr .cr__home:active,
-.cr .cr__share:active {
-  box-shadow:
-    inset 0 1px 0 rgba(200, 225, 255, 0.32),
-    0 1px 0 #040b1a,
-    0 5px 10px rgba(0, 0, 0, 0.45);
+.cr__bloom {
+  background: radial-gradient(
+    closest-side,
+    rgba(69, 236, 22, 0.42) 0%,
+    rgba(69, 236, 22, 0.14) 55%,
+    rgba(69, 236, 22, 0) 100%
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {

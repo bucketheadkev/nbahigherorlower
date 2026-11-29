@@ -51,7 +51,8 @@ function jerseyPalette(primary: string, accent: string) {
   return { body: primary, trim, piping, ink: contrastOnPrimary(primary) };
 }
 
-const EMPTY = { body: '#7b7d83', trim: '#f4f5f7', piping: null as string | null, ink: '#ffffff' };
+const SILVER = '#a9adb3';
+const EMPTY = { body: SILVER, trim: '#4a4e55', piping: '#e4e7eb' as string | null, ink: '#ffffff' };
 
 /** One line, shrunk until the whole surname fits across the back. */
 function Surname({ text }: { text: string }) {
@@ -140,6 +141,16 @@ export const ArenaJersey = memo(function ArenaJersey({
   const chest = `aj-chest-${uid}`;
   const pit = `aj-pit-${uid}`;
   const shadow = `aj-shadow-${uid}`;
+  const metal = `aj-metal-${uid}`;
+  const knit = `aj-knit-${uid}`;
+  const sheen = `aj-sheen-${uid}`;
+  const revealing = filled && landing;
+  const silverFinish = (
+    <>
+      <rect width="114" height="142" fill={`url(#${knit})`} />
+      <rect width="114" height="142" fill={`url(#${metal})`} />
+    </>
+  );
 
   return (
     <span
@@ -194,12 +205,31 @@ export const ArenaJersey = memo(function ArenaJersey({
               <stop offset="0.78" stopColor="#000" stopOpacity="0.08" />
               <stop offset="1" stopColor="#000" stopOpacity="0.3" />
             </linearGradient>
+            {/* Brushed-silver reflections: two soft diagonal bands and a darker lower panel. */}
+            <linearGradient id={metal} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity="0.34" />
+              <stop offset="0.2" stopColor="#fff" stopOpacity="0.06" />
+              <stop offset="0.34" stopColor="#fff" stopOpacity="0.4" />
+              <stop offset="0.44" stopColor="#000" stopOpacity="0.04" />
+              <stop offset="0.62" stopColor="#000" stopOpacity="0.16" />
+              <stop offset="0.74" stopColor="#fff" stopOpacity="0.2" />
+              <stop offset="1" stopColor="#000" stopOpacity="0.26" />
+            </linearGradient>
+            <pattern id={knit} width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="3" height="1.1" fill="#fff" fillOpacity="0.07" />
+            </pattern>
+            <linearGradient id={sheen} x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stopColor="#fff" stopOpacity="0" />
+              <stop offset="0.5" stopColor="#fff" stopOpacity="0.55" />
+              <stop offset="1" stopColor="#fff" stopOpacity="0" />
+            </linearGradient>
           </defs>
           {/* Contact shadow on the hardwood; inside the card so it turns with the shirt. */}
           <ellipse cx="57" cy="141" rx="61" ry="8.5" fill={`url(#${shadow})`} />
           <path className="aj__body" d={BODY} fill="var(--aj-body)" />
           <g clipPath={`url(#${clip})`}>
             <rect width="114" height="142" fill={`url(#${mesh})`} />
+            {filled ? null : silverFinish}
             <path d={FOLDS} fill="none" stroke="#000" strokeOpacity="0.07" strokeWidth="7" strokeLinecap="round" />
             <rect width="114" height="142" fill={`url(#${side})`} />
             <rect width="114" height="142" fill={`url(#${fall})`} />
@@ -220,6 +250,22 @@ export const ArenaJersey = memo(function ArenaJersey({
             <path d={ARMHOLES} fill="none" stroke="var(--aj-trim)" strokeWidth="13.6" />
             <path d={neck.collar} fill="none" stroke="var(--aj-trim)" strokeWidth="7" />
             <path d={BACK_EDGE} fill="none" stroke="var(--aj-trim)" strokeWidth="4" />
+            {revealing ? (
+              <>
+                {/* The silver shirt drains upward into the team's colors, then a light pass. */}
+                <g className="aj__cover">
+                  <rect width="114" height="142" fill={SILVER} />
+                  <rect width="114" height="142" fill={`url(#${mesh})`} />
+                  {silverFinish}
+                  <path d={NECK.front.opening} fill="#000" fillOpacity="0.62" />
+                  <path d={ARMHOLES} fill="none" stroke={EMPTY.piping ?? '#ffffff'} strokeWidth="16" />
+                  <path d={NECK.front.collar} fill="none" stroke={EMPTY.piping ?? '#ffffff'} strokeWidth="9.2" />
+                  <path d={ARMHOLES} fill="none" stroke={EMPTY.trim} strokeWidth="13.6" />
+                  <path d={NECK.front.collar} fill="none" stroke={EMPTY.trim} strokeWidth="7" />
+                </g>
+                <rect className="aj__sheen" x="-44" y="-8" width="36" height="158" fill={`url(#${sheen})`} />
+              </>
+            ) : null}
             {/* Not a valid seat for the player being placed: darkened, never blurred. */}
             <path className="aj__shade" d={BODY} fill="#000" />
           </g>
