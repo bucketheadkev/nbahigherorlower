@@ -1,0 +1,571 @@
+'use client';
+
+import {
+  memo,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ReactNode,
+} from 'react';
+import { useAccountAuth } from '@/hooks/useAccountAuth';
+import { useGameReducedMotion } from '@/hooks/useGameReducedMotion';
+import { useSound } from '@/hooks/useSound';
+import { DECADE_ERAS } from '@/lib/tradeup/decadeRosters';
+import {
+  getVotingCards,
+  VOTING_TIER_ORDER,
+  VOTING_TIER_RANGES,
+  type VotingCard,
+  type VotingTier,
+} from '@/lib/tradeup/communityVoting/cards';
+import {
+  castVote,
+  fetchVoteState,
+  raisePercent,
+  type VoteDirection,
+  type VoteResult,
+} from '@/lib/tradeup/communityVoting/api';
+import { playVoteLowerSound, playVoteRaiseSound } from '@/lib/tradeup/gameAudio';
+import { hapticImpact, hapticSuccess, hapticWarning } from '@/lib/tradeup/haptics';
+import { AccountAuthSheet } from '../AccountAuthSheet';
+
+const PAGE = 60;
+
+const TIER_LABEL: Record<VotingTier, string> = { GOAT: 'GOAT', S: 'S TIER', A: 'A TIER' };
+
+const fmtM = (n: number) => `$${Math.round(n / 1_000_000)}M`;
+
+function errorCopy(code: string): string {
+  if (code === 'sign_in_required') return 'Sign in to vote. Results unlock after you vote.';
+  if (code === 'rate_limited') return 'Easy — too many votes at once. Try again in a minute.';
+  if (code === 'voting_closed') return 'Voting is paused right now.';
+  if (code === 'membership_required') return 'Community Voting is for members.';
+  if (code === 'invalid_player') return 'That card isn’t open for voting.';
+  if (code === 'rpc_missing') return 'Community Voting isn’t live yet.';
+  return 'Couldn’t reach the vote server. Try again.';
+}
+
+interface Props {
+  onExit: () => void;
+}
+
+export function CommunityVotingScreen({ onExit }: Props) {
+  const cards = useMemo(() => getVotingCards(), []);
+  const { state: account, setState: setAccount } = useAccountAuth();
+  const signedIn = account.status === 'permanent';
+  const reduceMotion = useGameReducedMotion();
+  const { resume, playTap } = useSound();
+
+  const [results, setResults] = useState<Map<string, VoteResult>>(() => new Map());
+  const [fresh, setFresh] = useState<Set<string>>(() => new Set());
+  const [pending, setPending] = useState<Set<string>>(() => new Set());
+  const [resetsAt, setResetsAt] = useState<number | null>(null);
+  const [clockSkew, setClockSkew] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+
+  const [query, setQuery] = useState('');
+  const [team, setTeam] = useState('');
+  const [era, setEra] = useState('');
+  const deferredQuery = useDeferredValue(query.trim().toLowerCase());
+  const [limit, setLimit] = useState(PAGE);
+
+  const toastTimer = useRef<number | null>(null);
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    if (toastTimer.current != null) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2800);
+  }, []);
+  useEffect(() => () => {
+    if (toastTimer.current != null) window.clearTimeout(toastTimer.current);
+  }, []);
+
+  const load = useCallback(async () => {
+    const res = await fetchVoteState();
+    if ('error' in res) {
+      if (res.error !== 'sign_in_required') showToast(errorCopy(res.error));
+      return;
+    }
+    const s = res.data;
+    setResults(new Map(s.votes.map((v) => [v.player_id, v])));
+    setFresh(new Set());
+    setResetsAt(Date.parse(s.resets_at));
+    setClockSkew(Date.parse(s.server_now) - Date.now());
+  }, [showToast]);
+
+  useEffect(() => {
+    if (!signedIn) {
+      setResults(new Map());
+      return;
+    }
+    void load();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [signedIn, load]);
+
+  const teams = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const c of cards) map.set(c.teamId, c.teamName);
+    return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [cards]);
+  const eras = useMemo(() => {
+    const present = new Set(cards.map((c) => c.era));
+    return DECADE_ERAS.filter((e) => present.has(e));
+  }, [cards]);
+
+  const filtered = useMemo(
+    () =>
+      cards.filter(
+        (c) =>
+          (!team || c.teamId === team) &&
+          (!era || c.era === era) &&
+          (!deferredQuery || c.search.includes(deferredQuery)),
+      ),
+    [cards, team, era, deferredQuery],
+  );
+
+  const tierCounts = useMemo(() => {
+    const counts: Record<VotingTier, number> = { GOAT: 0, S: 0, A: 0 };
+    for (const c of filtered) counts[c.tier] += 1;
+    return counts;
+  }, [filtered]);
+
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    setLimit(PAGE);
+    listRef.current?.scrollTo({ top: 0 });
+  }, [team, era, deferredQuery]);
+
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = sentinelRef.current;
+    const root = listRef.current;
+    if (!el || !root) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setLimit((n) => n + PAGE * 2);
+      },
+      { root, rootMargin: '900px 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [limit, filtered.length]);
+
+  const visible = filtered.slice(0, limit);
+
+  const lockRef = useRef<{ pending: Set<string>; results: Map<string, VoteResult> }>({
+    pending,
+    results,
+  });
+  lockRef.current = { pending, results };
+
+  const vote = useCallback(
+    async (card: VotingCard, direction: VoteDirection) => {
+      resume();
+      if (!signedIn) {
+        playTap();
+        setAuthOpen(true);
+        return;
+      }
+      const lock = lockRef.current;
+      if (lock.pending.has(card.id) || lock.results.has(card.id)) return;
+      lock.pending = new Set(lock.pending).add(card.id);
+      if (direction === 'raise') playVoteRaiseSound();
+      else playVoteLowerSound();
+      void hapticImpact('medium');
+      setPending((p) => new Set(p).add(card.id));
+
+      const res = await castVote(card.id, direction);
+      setPending((p) => {
+        const next = new Set(p);
+        next.delete(card.id);
+        return next;
+      });
+      if ('error' in res) {
+        hapticWarning();
+        if (res.error === 'sign_in_required') setAuthOpen(true);
+        else showToast(errorCopy(res.error));
+        return;
+      }
+      const r = res.data;
+      if (r.ok) hapticSuccess();
+      else if (r.error === 'already_voted') showToast('You already voted on this card this week.');
+      setResults((m) => new Map(m).set(card.id, r));
+      setFresh((f) => new Set(f).add(card.id));
+    },
+    [signedIn, resume, playTap, showToast],
+  );
+
+  const onWeekRolled = useCallback(() => {
+    if (signedIn) void load();
+  }, [signedIn, load]);
+
+  const votedCount = results.size;
+
+  const sections: ReactNode[] = [];
+  for (const tier of VOTING_TIER_ORDER) {
+    const tierCards = visible.filter((c) => c.tier === tier);
+    if (!tierCards.length) continue;
+    const range = VOTING_TIER_RANGES[tier];
+    sections.push(
+      <section key={tier} className={`cv-section cv-tier--${tier.toLowerCase()}`}>
+        <div className="cv-tierhead">
+          <span className="cv-tierhead__badge">{TIER_LABEL[tier]}</span>
+          <span className="cv-tierhead__range">
+            {fmtM(range.min)}–{fmtM(range.max)}
+          </span>
+          <span className="cv-tierhead__count">{tierCounts[tier]}</span>
+        </div>
+        {tierCards.map((card) => (
+          <VoteRow
+            key={card.id}
+            card={card}
+            result={results.get(card.id)}
+            pending={pending.has(card.id)}
+            fresh={fresh.has(card.id)}
+            reduceMotion={reduceMotion}
+            onVote={vote}
+          />
+        ))}
+      </section>,
+    );
+  }
+
+  const resetFilters = () => {
+    setQuery('');
+    setTeam('');
+    setEra('');
+  };
+
+  return (
+    <div className={`cv${reduceMotion ? ' is-reduced' : ''}`}>
+      <div className="cv__plate" aria-hidden />
+
+      <header className="cv-top">
+        <button
+          type="button"
+          className="cv-top__back ui-tap"
+          aria-label="Back"
+          onClick={() => {
+            playTap();
+            onExit();
+          }}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d="M14.8 5.2 8 12l6.8 6.8" />
+          </svg>
+        </button>
+        <div className="cv-top__brand">
+          <span className="cv-top__eyebrow">1B RUN</span>
+          <strong className="cv-top__title">COMMUNITY VOTE</strong>
+        </div>
+        <ResetClock resetsAt={resetsAt} skew={clockSkew} onRolled={onWeekRolled} />
+      </header>
+
+      <p className="cv-lede">
+        Vote on player values. <span>Shape the game.</span>
+      </p>
+
+      <div className="cv-filters">
+        <label className="cv-search">
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <circle cx="10.5" cy="10.5" r="6.2" />
+            <path d="m15.2 15.2 4.6 4.6" />
+          </svg>
+          <input
+            type="search"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="Search players or teams"
+            value={query}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
+          />
+          {query ? (
+            <button type="button" className="cv-search__clear" aria-label="Clear search" onClick={() => setQuery('')}>
+              <svg viewBox="0 0 24 24" aria-hidden>
+                <path d="M7 7l10 10M17 7 7 17" />
+              </svg>
+            </button>
+          ) : null}
+        </label>
+        <div className="cv-selects">
+          <label className={`cv-select${team ? ' is-set' : ''}`}>
+            <span className="cv-select__label">{team ? teams.find(([id]) => id === team)?.[1] : 'All teams'}</span>
+            <select aria-label="Team" value={team} onChange={(e) => setTeam(e.target.value)}>
+              <option value="">All teams</option>
+              {teams.map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <Caret />
+          </label>
+          <label className={`cv-select cv-select--era${era ? ' is-set' : ''}`}>
+            <span className="cv-select__label">{era || 'All decades'}</span>
+            <select aria-label="Decade" value={era} onChange={(e) => setEra(e.target.value)}>
+              <option value="">All decades</option>
+              {eras.map((e) => (
+                <option key={e} value={e}>
+                  {e}
+                </option>
+              ))}
+            </select>
+            <Caret />
+          </label>
+        </div>
+        <div className="cv-summary" aria-live="polite">
+          <span>
+            <b>{filtered.length}</b> {filtered.length === 1 ? 'card' : 'cards'}
+          </span>
+          {signedIn ? (
+            <span>
+              <b>{votedCount}</b> voted this week
+            </span>
+          ) : (
+            <button type="button" className="cv-summary__signin" onClick={() => setAuthOpen(true)}>
+              Sign in to vote
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="cv-list" ref={listRef}>
+        {sections.length ? (
+          sections
+        ) : (
+          <div className="cv-empty">
+            <p>No cards match.</p>
+            <button type="button" onClick={resetFilters}>
+              Clear filters
+            </button>
+          </div>
+        )}
+        {limit < filtered.length ? <div ref={sentinelRef} className="cv-sentinel" aria-hidden /> : null}
+        <p className="cv-foot">
+          One vote per card each week. Votes are final. Results reset every Monday 00:00 UTC.
+        </p>
+      </div>
+
+      <div className={`cv-toast${toast ? ' is-on' : ''}`} role="status">
+        {toast}
+      </div>
+
+      <AccountAuthSheet
+        open={authOpen}
+        initialView="signup"
+        state={account}
+        onStateChange={setAccount}
+        onClose={() => setAuthOpen(false)}
+      />
+    </div>
+  );
+}
+
+const VoteRow = memo(function VoteRow({
+  card,
+  result,
+  pending,
+  fresh,
+  reduceMotion,
+  onVote,
+}: {
+  card: VotingCard;
+  result: VoteResult | undefined;
+  pending: boolean;
+  fresh: boolean;
+  reduceMotion: boolean;
+  onVote: (card: VotingCard, direction: VoteDirection) => void;
+}) {
+  const [pressed, setPressed] = useState<VoteDirection | null>(null);
+  const flash = result && fresh ? result.direction : pending ? pressed : null;
+
+  return (
+    <article
+      className={`cv-row cv-tier--${card.tier.toLowerCase()}${flash ? ` is-flash-${flash}` : ''}`}
+      aria-label={`${card.name}, ${card.teamName}, ${card.era}, ${fmtM(card.value)}`}
+    >
+      <div className="cv-row__line">
+        <strong className="cv-row__name">{card.name}</strong>
+        <span className="cv-row__value">{fmtM(card.value)}</span>
+      </div>
+      <div className="cv-row__line">
+        <span className="cv-row__meta">
+          <span>{card.teamShort}</span>
+          <i>{card.era}</i>
+          <i>{card.position}</i>
+        </span>
+        <div className="cv-row__action">
+          {result ? (
+            <ResultBar result={result} animate={fresh && !reduceMotion} />
+          ) : (
+            <div className="cv-btns">
+              <button
+                type="button"
+                className={`cv-btn cv-btn--raise${pressed === 'raise' && pending ? ' is-pending' : ''}`}
+                disabled={pending}
+                onClick={() => {
+                  setPressed('raise');
+                  onVote(card, 'raise');
+                }}
+              >
+                <ArrowIcon up />
+                RAISE
+              </button>
+              <button
+                type="button"
+                className={`cv-btn cv-btn--lower${pressed === 'lower' && pending ? ' is-pending' : ''}`}
+                disabled={pending}
+                onClick={() => {
+                  setPressed('lower');
+                  onVote(card, 'lower');
+                }}
+              >
+                <ArrowIcon />
+                LOWER
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+});
+
+function ResultBar({ result, animate }: { result: VoteResult; animate: boolean }) {
+  const up = raisePercent(result);
+  const down = result.total > 0 ? 100 - up : 0;
+  const [shown, setShown] = useState(!animate);
+  useEffect(() => {
+    if (!animate) return;
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)));
+    return () => cancelAnimationFrame(id);
+  }, [animate]);
+
+  const upPct = useCountUp(up, animate);
+  const downPct = useCountUp(down, animate);
+  const lean =
+    result.raise > result.lower ? 'Leans raise' : result.lower > result.raise ? 'Leans lower' : 'Split';
+
+  return (
+    <div className={`cv-result${animate ? ' is-fresh' : ''}`}>
+      <div className="cv-result__nums">
+        <span className="cv-result__up">
+          <ArrowIcon up />
+          {upPct}%
+        </span>
+        <span className="cv-result__mine" title="Your vote">
+          You <ArrowIcon up={result.direction === 'raise'} />
+        </span>
+        <span className="cv-result__down">
+          {downPct}%
+          <ArrowIcon />
+        </span>
+      </div>
+      <div className="cv-result__bar" aria-hidden>
+        <span className="cv-result__fill cv-result__fill--up" style={{ flexGrow: shown ? up || 0.0001 : 50 }} />
+        <span
+          className="cv-result__fill cv-result__fill--down"
+          style={{ flexGrow: shown ? down || 0.0001 : 50 }}
+        />
+      </div>
+      <span className="cv-result__meta">
+        {result.total.toLocaleString('en-US')} {result.total === 1 ? 'vote' : 'votes'} · {lean}
+      </span>
+    </div>
+  );
+}
+
+function useCountUp(target: number, animate: boolean): number {
+  const [value, setValue] = useState(animate ? 0 : target);
+  useEffect(() => {
+    if (!animate) {
+      setValue(target);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / 650);
+      setValue(Math.round(target * (1 - (1 - t) ** 3)));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, animate]);
+  return value;
+}
+
+function ResetClock({
+  resetsAt,
+  skew,
+  onRolled,
+}: {
+  resetsAt: number | null;
+  skew: number;
+  onRolled: () => void;
+}) {
+  const target = resetsAt ?? nextMondayUtc();
+  const [now, setNow] = useState(() => Date.now() + skew);
+  const rolled = useRef(false);
+  useEffect(() => {
+    rolled.current = false;
+    const id = window.setInterval(() => setNow(Date.now() + skew), 1000);
+    return () => window.clearInterval(id);
+  }, [target, skew]);
+  const left = Math.max(0, target - now);
+  useEffect(() => {
+    if (left === 0 && !rolled.current) {
+      rolled.current = true;
+      onRolled();
+    }
+  }, [left, onRolled]);
+
+  const s = Math.floor(left / 1000);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const text = d > 0 ? `${d}d ${pad(h)}h ${pad(m)}m` : `${pad(h)}:${pad(m)}:${pad(sec)}`;
+
+  return (
+    <div className="cv-clock" aria-label={`Votes reset in ${text}`}>
+      <span className="cv-clock__label">RESETS</span>
+      <span className="cv-clock__time">{text}</span>
+    </div>
+  );
+}
+
+function nextMondayUtc(): number {
+  const now = new Date();
+  const day = now.getUTCDay();
+  const add = ((8 - day) % 7) || 7;
+  return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + add);
+}
+
+function ArrowIcon({ up = false }: { up?: boolean }) {
+  return (
+    <svg className={`cv-arrow${up ? ' cv-arrow--up' : ''}`} viewBox="0 0 16 16" aria-hidden>
+      <path d={up ? 'M8 3.2 13 9H9.6v3.8H6.4V9H3z' : 'M8 12.8 3 7h3.4V3.2h3.2V7H13z'} />
+    </svg>
+  );
+}
+
+function Caret() {
+  return (
+    <svg className="cv-select__caret" viewBox="0 0 12 8" aria-hidden>
+      <path d="M1.5 1.75 6 6.25l4.5-4.5" />
+    </svg>
+  );
+}

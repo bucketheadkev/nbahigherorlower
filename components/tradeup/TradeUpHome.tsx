@@ -37,6 +37,7 @@ interface TradeUpHomeProps {
   onPlay: () => void;
   onHeadToHead: () => void;
   onTrivia?: () => void;
+  onVoting?: () => void;
   onOpenShop?: () => void;
   onOpenBoard?: () => void;
   allowAccountPrompt?: boolean;
@@ -63,6 +64,7 @@ export const TradeUpHome = memo(function TradeUpHome({
   onPlay,
   onHeadToHead,
   onTrivia,
+  onVoting,
   onOpenBoard,
   allowAccountPrompt = true,
   active = true,
@@ -542,6 +544,7 @@ export const TradeUpHome = memo(function TradeUpHome({
         onClassic={launchClassic}
         onHeadToHead={onHeadToHead}
         onTrivia={onTrivia}
+        onVoting={onVoting}
       />
 
       <AccountProgressPrompt

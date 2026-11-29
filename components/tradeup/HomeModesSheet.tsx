@@ -11,9 +11,17 @@ interface HomeModesSheetProps {
   onClassic: () => void;
   onHeadToHead: () => void;
   onTrivia?: () => void;
+  onVoting?: () => void;
 }
 
-export function HomeModesSheet({ open, onClose, onClassic, onHeadToHead, onTrivia }: HomeModesSheetProps) {
+export function HomeModesSheet({
+  open,
+  onClose,
+  onClassic,
+  onHeadToHead,
+  onTrivia,
+  onVoting,
+}: HomeModesSheetProps) {
   const { t } = useLocale();
   const { resume, playTap } = useSound();
 
@@ -123,6 +131,24 @@ export function HomeModesSheet({ open, onClose, onClassic, onHeadToHead, onTrivi
             </span>
             <Chevron />
           </button>
+          {onVoting ? (
+            <button type="button" className="rh3-mode rh3-mode--vote" onClick={pick(onVoting)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                className="rh3-mode__art"
+                src="/images/home-v2/trophy-gold.png"
+                alt=""
+                aria-hidden
+                decoding="async"
+                draggable={false}
+              />
+              <span className="rh3-mode__copy">
+                <strong>Community Vote</strong>
+                <em>Vote on player values. Shape the game.</em>
+              </span>
+              <Chevron />
+            </button>
+          ) : null}
         </div>
       </section>
     </div>,

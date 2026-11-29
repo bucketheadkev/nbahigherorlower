@@ -8,6 +8,7 @@ import { readInvalidInviteReason, readJoinCodeFromLocation, clearPendingH2HJoinC
 import { clearActiveRoom, readActiveRoom } from '@/lib/multiplayer/activeRoom';
 import { leaveRoom } from '@/lib/multiplayer/rooms';
 import { warmSpinPairIndex } from '@/lib/tradeup/billionDollar';
+import { COMMUNITY_VOTING_ENABLED } from '@/lib/tradeup/communityVoting/config';
 import { initAdaptiveQuality } from '@/lib/tradeup/perf/adaptiveQuality';
 import { installWebHapticTargets } from '@/lib/tradeup/haptics';
 import { retireLocalGambling } from '@/lib/tradeup/rollover';
@@ -51,10 +52,18 @@ const HeadToHeadFlow = dynamic(
   { loading: () => <TradeUpLoading /> },
 );
 
-type Screen = 'hub' | 'engine' | 'h2h' | 'trivia';
+type Screen = 'hub' | 'engine' | 'h2h' | 'trivia' | 'voting';
 
 const TriviaRunScreen = dynamic(
   () => import('./triviaRun/TriviaRunScreen').then((mod) => ({ default: mod.TriviaRunScreen })),
+  { loading: () => <TradeUpLoading /> },
+);
+
+const CommunityVotingScreen = dynamic(
+  () =>
+    import('./communityVoting/CommunityVotingScreen').then((mod) => ({
+      default: mod.CommunityVotingScreen,
+    })),
   { loading: () => <TradeUpLoading /> },
 );
 
@@ -217,6 +226,10 @@ export function TradeUpApp() {
     setScreen('trivia');
   }, []);
 
+  const handleVoting = useCallback(() => {
+    setScreen('voting');
+  }, []);
+
   const handleExit = useCallback(() => {
     setCircuitRun(null);
     releaseStickyH2HRoom();
@@ -359,6 +372,8 @@ export function TradeUpApp() {
         />
       ) : screen === 'trivia' ? (
         <TriviaRunScreen onExit={handleExit} />
+      ) : screen === 'voting' ? (
+        <CommunityVotingScreen onExit={handleExit} />
       ) : (
         <div className="hub-shell" data-hub-tab={hubTab}>
           {/* Keep hub panes laid out — display:none on Shop killed the glider animation. */}
@@ -370,6 +385,7 @@ export function TradeUpApp() {
               onPlay={handlePlay}
               onHeadToHead={handleHeadToHead}
               onTrivia={handleTrivia}
+              onVoting={COMMUNITY_VOTING_ENABLED ? handleVoting : undefined}
               onOpenShop={handleOpenShop}
               onOpenBoard={handleOpenBoard}
               allowAccountPrompt={!showSplash && !showGuide && hubTab === 'home'}
@@ -448,7 +464,8 @@ export function TradeUpApp() {
           !invalidInvite &&
           screen !== 'engine' &&
           screen !== 'h2h' &&
-          screen !== 'trivia'
+          screen !== 'trivia' &&
+          screen !== 'voting'
         }
         armWithoutSignal={screen === 'hub'}
         inRun={screen === 'engine' || screen === 'h2h' || screen === 'trivia'}

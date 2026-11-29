@@ -1477,6 +1477,14 @@ export function playTriviaClaimSound(): void {
   playTriviaTone({ freqs: [660, 990], duration: 0.22, level: 0.11 });
 }
 
+export function playVoteRaiseSound(): void {
+  playTriviaTone({ freqs: [392, 588], duration: 0.3, level: 0.11, sweepTo: 784 });
+}
+
+export function playVoteLowerSound(): void {
+  playTriviaTone({ freqs: [523, 392], duration: 0.3, type: 'triangle', level: 0.1, sweepTo: 262 });
+}
+
 export function playGameSound(
   event: GameSoundEvent,
   _options?: { withCreditReward?: boolean },
