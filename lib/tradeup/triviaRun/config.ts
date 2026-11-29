@@ -1,4 +1,4 @@
-/** Client mirrors of server trivia-run / daily config (display defaults). */
+/** Client display defaults. The server config is authoritative for every value here. */
 
 export type TriviaRunDifficulty = 'rookie' | 'all_star' | 'hall_of_fame';
 
@@ -14,10 +14,16 @@ export const TRIVIA_RUN_LABELS: Record<TriviaRunDifficulty, string> = {
   hall_of_fame: 'Hall of Fame',
 };
 
-export const TRIVIA_RUN_BLURBS: Record<TriviaRunDifficulty, string> = {
-  rookie: 'Warm-up heat. Build the ladder with sharper fundamentals.',
-  all_star: 'Prime-time pace. Tougher reads, bigger payout.',
-  hall_of_fame: 'Broadcast pressure. Only the sharpest finish $1B.',
+export const TRIVIA_RUN_TAGLINES: Record<TriviaRunDifficulty, string> = {
+  rookie: 'Fundamentals under the lights',
+  all_star: 'Prime-time pressure',
+  hall_of_fame: 'Only historians survive',
+};
+
+export const TRIVIA_RUN_ART: Record<TriviaRunDifficulty, string> = {
+  rookie: '/images/trivia/rookie.webp',
+  all_star: '/images/trivia/all-star.webp',
+  hall_of_fame: '/images/trivia/hall-of-fame.webp',
 };
 
 /** Internal ladder only — never bank money. */
@@ -37,9 +43,26 @@ export const TRIVIA_RUN_REWARD_XP: Record<TriviaRunDifficulty, number> = {
   hall_of_fame: 140,
 };
 
+export const TRIVIA_RUN_TIMER_SECONDS: Record<TriviaRunDifficulty, number> = {
+  rookie: 20,
+  all_star: 20,
+  hall_of_fame: 25,
+};
+
 export const TRIVIA_RUN_CONTINUE_COST = 100;
 export const TRIVIA_RUN_CONTINUES_MAX = 2;
-export const TRIVIA_RUN_TIMER_SECONDS = 20;
 
 export const DAILY_LOGIN_COINS = [25, 35, 50, 65, 80, 100, 200] as const;
 export const DAILY_LOGIN_XP = [10, 12, 15, 18, 22, 28, 50] as const;
+
+export const DAILY_CHALLENGE_COPY: Record<'classic' | 'trivia_clear' | 'trivia_correct', { title: string; detail: string }> = {
+  classic: { title: 'Finish a Classic Run', detail: 'Complete one verified Classic Run' },
+  trivia_clear: { title: 'Bank the $1B ladder', detail: 'Clear a full Trivia Run on any difficulty' },
+  trivia_correct: { title: 'Sharp shooter', detail: 'Answer Trivia Run questions correctly' },
+};
+
+export function formatLadder(amount: number): string {
+  if (amount >= 1_000_000_000) return '$1B';
+  if (amount <= 0) return '$0';
+  return `$${Math.round(amount / 1_000_000)}M`;
+}

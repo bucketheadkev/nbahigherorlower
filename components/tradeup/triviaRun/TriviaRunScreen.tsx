@@ -1,21 +1,29 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
+  fetchTriviaRunOverview,
   triviaRunAbandon,
   triviaRunAnswer,
   triviaRunBegin,
   triviaRunContinue,
   type TriviaRunAnswerResult,
+  type TriviaRunOverview,
   type TriviaRunState,
 } from '@/lib/tradeup/triviaRun/api';
 import {
-  TRIVIA_RUN_BLURBS,
+  formatLadder,
+  TRIVIA_RUN_ART,
+  TRIVIA_RUN_CONTINUE_COST,
+  TRIVIA_RUN_CONTINUES_MAX,
   TRIVIA_RUN_DIFFICULTIES,
-  TRIVIA_RUN_GOAL,
   TRIVIA_RUN_LABELS,
   TRIVIA_RUN_REWARD_COINS,
+  TRIVIA_RUN_REWARD_XP,
+  TRIVIA_RUN_STEP_VALUE,
   TRIVIA_RUN_STEPS,
+  TRIVIA_RUN_TAGLINES,
+  TRIVIA_RUN_TIMER_SECONDS,
   type TriviaRunDifficulty,
 } from '@/lib/tradeup/triviaRun/config';
 import {
@@ -23,403 +31,734 @@ import {
   playTriviaCountdownSound,
   playTriviaIncorrectSound,
   playTriviaMilestoneSound,
+  playTriviaClaimSound,
   playTriviaSelectSound,
   playTriviaVictorySound,
   unlockGameAudio,
 } from '@/lib/tradeup/gameAudio';
-import { hapticHeavy, hapticSuccess, hapticTap, hapticWarning } from '@/lib/tradeup/haptics';
+import {
+  hapticError,
+  hapticHeavy,
+  hapticLight,
+  hapticSelection,
+  hapticSuccess,
+  hapticTap,
+  hapticValueComplete,
+} from '@/lib/tradeup/haptics';
+import { RunCoinIcon } from '@/components/tradeup/xp/RunCoinIcon';
 
-type Phase = 'pick' | 'play' | 'verify' | 'continue' | 'victory' | 'failed';
+/** Flip once rewarded ads have server-verified receipts; the server refuses ad continues until then. */
+const REWARDED_AD_CONTINUE_READY = false;
+const LOCK_SUSPENSE_MS = 750;
+const REVEAL_CORRECT_MS = 1050;
+const REVEAL_WRONG_MS = 1500;
+
+const CONFETTI: CSSProperties[] = Array.from({ length: 28 }, (_, i) => ({
+  '--x': `${(i * 37) % 100}%`,
+  '--d': `${0.3 + ((i * 7) % 11) * 0.09}s`,
+  '--dx': `${(((i * 13) % 5) - 2) * 18}px`,
+  '--r': `${i * 47 + 540}deg`,
+}) as CSSProperties);
+
+type Phase = 'lobby' | 'countdown' | 'play' | 'lock' | 'reveal' | 'continue' | 'victory' | 'over';
 
 interface Props {
   onExit: () => void;
 }
 
-function formatLadder(n: number): string {
-  if (n >= 1_000_000_000) return '$1B';
-  const m = Math.round(n / 1_000_000);
-  return `$${m}M`;
+interface Reveal {
+  picked: number;
+  correctIndex: number | null;
+  correct: boolean;
+  timeout: boolean;
+}
+
+function errorCopy(code: string): string {
+  if (code === 'sign_in_required') return 'Sign in to play $1B Trivia and earn coins.';
+  if (code === 'rpc_missing') return 'Trivia Run isn’t live on this server yet.';
+  if (code.includes('daily_cap')) return 'You’ve hit today’s Trivia Run limit. Back after the daily reset.';
+  if (code.includes('insufficient')) return 'Not enough coins to continue.';
+  if (code.includes('not_authenticated') || code.includes('permanent')) return 'Sign in to play $1B Trivia.';
+  return 'Connection hiccup. Try again.';
 }
 
 export function TriviaRunScreen({ onExit }: Props) {
-  const [phase, setPhase] = useState<Phase>('pick');
-  const [difficulty, setDifficulty] = useState<TriviaRunDifficulty | null>(null);
+  const [phase, setPhase] = useState<Phase>('lobby');
+  const [overview, setOverview] = useState<TriviaRunOverview | null>(null);
+  const [overviewError, setOverviewError] = useState<string | null>(null);
+  const [difficulty, setDifficulty] = useState<TriviaRunDifficulty>('rookie');
   const [state, setState] = useState<TriviaRunState | null>(null);
-  const [picked, setPicked] = useState<number | null>(null);
-  const [correctIndex, setCorrectIndex] = useState<number | null>(null);
-  const [wasCorrect, setWasCorrect] = useState<boolean | null>(null);
-  const [seconds, setSeconds] = useState(20);
+  const [reveal, setReveal] = useState<Reveal | null>(null);
+  const [shown, setShown] = useState<TriviaRunState['question']>(null);
+  const [countdown, setCountdown] = useState(3);
+  const [seconds, setSeconds] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [rewardCoins, setRewardCoins] = useState(0);
-  const [rewardXp, setRewardXp] = useState(0);
-  const [displayLadder, setDisplayLadder] = useState(0);
-  const timerRef = useRef<number | null>(null);
-  const answeringRef = useRef(false);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [loot, setLoot] = useState<{ coins: number; xp: number; full: boolean }>({ coins: 0, xp: 0, full: true });
+
+  const ringRef = useRef<HTMLDivElement | null>(null);
+  const deadlineRef = useRef(0);
+  const timerSecsRef = useRef(20);
+  const rafRef = useRef(0);
+  const lockedRef = useRef(false);
   const runIdRef = useRef<string | null>(null);
+  const lastTickRef = useRef(-1);
+  const timeoutsRef = useRef<number[]>([]);
+  const submitRef = useRef<(choice: number) => void>(() => undefined);
 
-  const clearTimer = () => {
-    if (timerRef.current != null) {
-      window.clearInterval(timerRef.current);
-      timerRef.current = null;
+  const later = useCallback((fn: () => void, ms: number) => {
+    timeoutsRef.current.push(window.setTimeout(fn, ms));
+  }, []);
+
+  const stopClock = useCallback(() => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = 0;
+  }, []);
+
+  const loadOverview = useCallback(async () => {
+    const res = await fetchTriviaRunOverview();
+    if ('overview' in res) {
+      setOverview(res.overview);
+      setOverviewError(null);
+      return res.overview;
     }
-  };
-
-  useEffect(() => () => {
-    clearTimer();
-    if (runIdRef.current) void triviaRunAbandon(runIdRef.current);
+    setOverviewError(res.error);
+    return null;
   }, []);
 
   useEffect(() => {
-    if (phase !== 'play' || !state?.question?.expires_at) {
-      clearTimer();
-      return;
-    }
-    const tick = () => {
-      const left = Math.max(
-        0,
-        Math.ceil((new Date(state.question!.expires_at).getTime() - Date.now()) / 1000),
-      );
-      setSeconds(left);
-      if (left <= 5 && left > 0) playTriviaCountdownSound();
-      if (left <= 0) void submitAnswer(null);
+    void loadOverview();
+    const timeouts = timeoutsRef.current;
+    return () => {
+      stopClock();
+      timeouts.forEach((t) => window.clearTimeout(t));
+      if (runIdRef.current) void triviaRunAbandon(runIdRef.current);
     };
-    tick();
-    timerRef.current = window.setInterval(tick, 250);
-    return clearTimer;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, state?.question?.expires_at, state?.run_id, state?.step]);
+  }, [loadOverview, stopClock]);
+
+  /** Arms the local clock from the server's remaining seconds (immune to device clock skew). */
+  const armQuestion = useCallback(
+    (next: TriviaRunState) => {
+      const q = next.question;
+      if (!q) return;
+      timerSecsRef.current = Math.max(1, q.timer_seconds || TRIVIA_RUN_TIMER_SECONDS[next.difficulty]);
+      deadlineRef.current = performance.now() + Math.max(0, q.seconds_left) * 1000;
+      lastTickRef.current = -1;
+      lockedRef.current = false;
+      setShown(q);
+      setReveal(null);
+      setError(null);
+      setPhase('play');
+    },
+    [],
+  );
 
   useEffect(() => {
-    if (!state) return;
-    const target = state.ladder;
-    if (Math.abs(displayLadder - target) < 1) {
-      setDisplayLadder(target);
+    if (phase !== 'play') {
+      stopClock();
       return;
     }
-    let raf = 0;
-    const start = displayLadder;
-    const t0 = performance.now();
-    const dur = 420;
-    const step = (now: number) => {
-      const p = Math.min(1, (now - t0) / dur);
-      const eased = 1 - Math.pow(1 - p, 3);
-      setDisplayLadder(Math.round(start + (target - start) * eased));
-      if (p < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state?.ladder]);
-
-  const intensity = useMemo(() => {
-    const step = state?.step ?? 0;
-    return Math.min(1, step / TRIVIA_RUN_STEPS);
-  }, [state?.step]);
-
-  const startRun = async (diff: TriviaRunDifficulty) => {
-    setBusy(true);
-    setError(null);
-    unlockGameAudio();
-    hapticTap();
-    const res = await triviaRunBegin(diff);
-    setBusy(false);
-    if (res.ok === false) {
-      setError(
-        res.error === 'sign_in_required'
-          ? 'Sign in to play $1B Trivia Run and earn coins.'
-          : res.error === 'rpc_missing'
-            ? 'Trivia Run is not live on this backend yet.'
-            : res.error.includes('daily_cap')
-              ? 'Daily Trivia Run limit reached. Come back tomorrow.'
-              : 'Could not start run. Try again.',
-      );
-      return;
-    }
-    setDifficulty(diff);
-    setState(res.state);
-    runIdRef.current = res.state.run_id;
-    setDisplayLadder(0);
-    setPicked(null);
-    setCorrectIndex(null);
-    setWasCorrect(null);
-    setPhase('play');
-  };
-
-  const submitAnswer = useCallback(
-    async (choice: number | null) => {
-      if (!state || answeringRef.current || phase !== 'play') return;
-      answeringRef.current = true;
-      clearTimer();
-      const index = choice == null ? -1 : choice;
-      if (choice != null) {
-        setPicked(choice);
-        playTriviaSelectSound();
-        hapticTap();
+    const frame = () => {
+      const leftMs = Math.max(0, deadlineRef.current - performance.now());
+      const frac = Math.min(1, leftMs / (timerSecsRef.current * 1000));
+      ringRef.current?.style.setProperty('--tq-t', frac.toFixed(4));
+      const whole = Math.ceil(leftMs / 1000);
+      if (whole !== lastTickRef.current) {
+        lastTickRef.current = whole;
+        setSeconds(whole);
+        if (whole > 0 && whole <= 5) {
+          playTriviaCountdownSound();
+          if (whole <= 3) hapticLight();
+        }
       }
-      setPhase('verify');
-      const res = await triviaRunAnswer(state.run_id, index < 0 ? 0 : index);
-      answeringRef.current = false;
-      if (!res || !('run_id' in res)) {
-        setError(
-          res && 'error' in res ? String(res.error) : 'Answer failed. Check connection and try again.',
-        );
-        setPhase('play');
+      if (leftMs <= 0) {
+        submitRef.current(-1);
         return;
       }
-      const result = res as TriviaRunAnswerResult;
+      rafRef.current = requestAnimationFrame(frame);
+    };
+    rafRef.current = requestAnimationFrame(frame);
+    return stopClock;
+  }, [phase, state?.question?.question_id, stopClock]);
 
-      setCorrectIndex(typeof result.correct_index === 'number' ? result.correct_index : null);
-      setWasCorrect(Boolean(result.correct));
-      setState(result);
+  const beginRun = useCallback(
+    async (diff: TriviaRunDifficulty) => {
+      const res = await triviaRunBegin(diff);
+      if (!('state' in res)) {
+        setError(errorCopy(res.error));
+        setPhase('lobby');
+        return;
+      }
+      runIdRef.current = res.state.run_id;
+      setState(res.state);
+      armQuestion(res.state);
+    },
+    [armQuestion],
+  );
 
-      if (result.correct) {
+  const startCountdown = (diff: TriviaRunDifficulty) => {
+    unlockGameAudio();
+    setError(null);
+    setShown(null);
+    setReveal(null);
+    setDifficulty(diff);
+    setState(null);
+    setCountdown(3);
+    setPhase('countdown');
+    playTriviaCountdownSound();
+    later(() => {
+      setCountdown(2);
+      playTriviaCountdownSound();
+      hapticLight();
+    }, 700);
+    later(() => {
+      setCountdown(1);
+      playTriviaCountdownSound();
+      hapticLight();
+    }, 1400);
+    later(() => {
+      setCountdown(0);
+      playTriviaMilestoneSound(0);
+      hapticSelection();
+      void beginRun(diff);
+    }, 2100);
+  };
+
+  const resumeRun = (run: TriviaRunState) => {
+    unlockGameAudio();
+    hapticTap();
+    runIdRef.current = run.run_id;
+    setDifficulty(run.difficulty);
+    setState(run);
+    if (run.status === 'awaiting_continue') {
+      setReveal({ picked: -1, correctIndex: run.last_correct_index, correct: false, timeout: false });
+      setPhase('continue');
+    } else if (run.question) {
+      armQuestion(run);
+    }
+  };
+
+  const finishVictory = useCallback(
+    (result: TriviaRunAnswerResult) => {
+      runIdRef.current = null;
+      setLoot({
+        coins: Number(result.coins_awarded) || 0,
+        xp: Number(result.xp_granted) || 0,
+        full: result.reward_kind !== 'replay',
+      });
+      playTriviaVictorySound();
+      hapticHeavy();
+      later(() => hapticValueComplete(), 900);
+      setPhase('victory');
+      void loadOverview();
+    },
+    [later, loadOverview],
+  );
+
+  const submit = useCallback(
+    async (choice: number) => {
+      if (!state || lockedRef.current) return;
+      lockedRef.current = true;
+      stopClock();
+      const timeout = choice < 0;
+      if (!timeout) {
+        playTriviaSelectSound();
+        hapticSelection();
+      }
+      setReveal({ picked: choice, correctIndex: null, correct: false, timeout });
+      setPhase('lock');
+
+      const startedAt = performance.now();
+      const res = await triviaRunAnswer(state.run_id, choice);
+      const wait = Math.max(0, LOCK_SUSPENSE_MS - (performance.now() - startedAt));
+      await new Promise((r) => window.setTimeout(r, timeout ? 150 : wait));
+
+      if (!('run_id' in res)) {
+        lockedRef.current = false;
+        setError(errorCopy(res.error));
+        if (deadlineRef.current > performance.now()) {
+          setReveal(null);
+          setPhase('play');
+        } else {
+          submitRef.current(-1);
+        }
+        return;
+      }
+
+      const correctIndex = typeof res.correct_index === 'number' ? res.correct_index : null;
+      const correct = Boolean(res.correct);
+      setReveal({ picked: choice, correctIndex, correct, timeout: res.reason === 'timeout' });
+      setPhase('reveal');
+
+      if (correct) {
         playTriviaCorrectSound();
         hapticSuccess();
-        playTriviaMilestoneSound(result.step);
-        if (result.completed) {
-          setRewardCoins(Number(result.coins_awarded) || result.reward_coins || 0);
-          setRewardXp(Number(result.xp_awarded) || result.reward_xp || 0);
-          window.setTimeout(() => {
-            playTriviaVictorySound();
-            hapticHeavy();
-            setPhase('victory');
-          }, 700);
-          return;
+        later(() => {
+          setState(res);
+          playTriviaMilestoneSound(res.step);
+        }, 320);
+        if (res.completed) {
+          later(() => finishVictory(res), REVEAL_CORRECT_MS + 250);
+        } else {
+          later(() => armQuestion(res), REVEAL_CORRECT_MS);
         }
-        window.setTimeout(() => {
-          setPicked(null);
-          setCorrectIndex(null);
-          setWasCorrect(null);
-          setPhase('play');
-        }, 850);
         return;
       }
 
       playTriviaIncorrectSound();
-      hapticWarning();
-      if (result.failed) {
-        window.setTimeout(() => setPhase('failed'), 700);
-        return;
+      hapticError();
+      setState(res);
+      if (res.failed) {
+        runIdRef.current = null;
+        later(() => setPhase('over'), REVEAL_WRONG_MS);
+      } else {
+        later(() => setPhase('continue'), REVEAL_WRONG_MS);
       }
-      window.setTimeout(() => setPhase('continue'), 700);
     },
-    [phase, state],
+    [armQuestion, finishVictory, later, state, stopClock],
   );
 
-  const onContinueCoins = async () => {
+  useEffect(() => {
+    submitRef.current = (choice: number) => void submit(choice);
+  }, [submit]);
+
+  const continueWithCoins = async () => {
     if (!state || busy) return;
     setBusy(true);
     setError(null);
     hapticTap();
     const res = await triviaRunContinue(state.run_id, 'coins');
     setBusy(false);
-    if (!res || ('error' in res && res.ok === false)) {
-      setError(
-        res && 'error' in res
-          ? String(res.error).includes('insufficient')
-            ? 'Not enough coins for a continue.'
-            : String(res.error)
-          : 'Continue failed.',
-      );
+    if (!('run_id' in res)) {
+      setError(errorCopy(res.error));
       return;
+    }
+    if (overview && typeof res.coin_balance === 'number') {
+      setOverview({ ...overview, coin_balance: res.coin_balance });
     }
     if (!res.ok) {
-      setError(
-        res.reason === 'ad_unavailable'
-          ? res.message || 'Rewarded ads are not available yet.'
-          : res.reason || 'Continue failed.',
-      );
+      if (res.reason === 'no_continues') {
+        setState(res);
+        runIdRef.current = null;
+        setPhase('over');
+        return;
+      }
+      setError(errorCopy(res.reason || 'continue_failed'));
       return;
     }
+    playTriviaClaimSound();
+    hapticSuccess();
     setState(res);
-    setPicked(null);
-    setCorrectIndex(null);
-    setWasCorrect(null);
-    setPhase('play');
+    armQuestion(res);
   };
 
-  const onContinueAd = async () => {
-    if (!state || busy) return;
+  const continueWithAd = async () => {
+    if (!state || busy || !REWARDED_AD_CONTINUE_READY) return;
     setBusy(true);
     const res = await triviaRunContinue(state.run_id, 'ad');
     setBusy(false);
-    setError(
-      (res && 'message' in res && res.message) ||
-        'Rewarded ads are not available yet. Use 100 coins to continue.',
-    );
+    if ('run_id' in res && res.ok) {
+      setState(res);
+      armQuestion(res);
+      return;
+    }
+    setError('Rewarded ads aren’t available yet.');
   };
 
-  const leave = () => {
-    clearTimer();
+  const endRun = async () => {
+    if (state && runIdRef.current) {
+      const id = runIdRef.current;
+      runIdRef.current = null;
+      await triviaRunAbandon(id);
+    }
+    hapticTap();
+    setPhase('over');
+  };
+
+  const backToLobby = () => {
+    hapticTap();
+    runIdRef.current = null;
+    setState(null);
+    setReveal(null);
+    setError(null);
+    setPhase('lobby');
+    void loadOverview();
+  };
+
+  const pickDifficulty = (diff: TriviaRunDifficulty) => {
+    if (busy || phase !== 'lobby') return;
+    hapticTap();
+    if (overviewError === 'sign_in_required') {
+      setError(errorCopy('sign_in_required'));
+      return;
+    }
+    startCountdown(diff);
+  };
+
+  const playAgain = () => {
+    hapticTap();
+    runIdRef.current = null;
+    startCountdown(difficulty);
+  };
+
+  const inRun = phase === 'play' || phase === 'lock' || phase === 'reveal' || phase === 'continue';
+
+  const requestLeave = () => {
+    hapticTap();
+    if (inRun) {
+      setConfirmLeave(true);
+      return;
+    }
+    onExit();
+  };
+
+  const confirmLeaveRun = () => {
+    setConfirmLeave(false);
+    stopClock();
     if (runIdRef.current) void triviaRunAbandon(runIdRef.current);
     runIdRef.current = null;
     onExit();
   };
 
-  const question = state?.question;
-  const choices = question?.choices ?? [];
+  const step = state?.step ?? 0;
+  const question = shown;
+  const continuesLeft = Math.max(0, (state?.continues_max ?? TRIVIA_RUN_CONTINUES_MAX) - (state?.continues_used ?? 0));
+  const continueCost = state?.continue_coin_cost ?? overview?.continue_coin_cost ?? TRIVIA_RUN_CONTINUE_COST;
+  const balance = overview?.coin_balance ?? null;
+  const showBoard = phase === 'play' || phase === 'lock' || phase === 'reveal' || phase === 'continue';
+  const heat = Math.min(1, step / TRIVIA_RUN_STEPS);
 
   return (
     <div
-      className={`tr-run${phase === 'victory' ? ' is-victory' : ''}${phase === 'failed' ? ' is-failed' : ''}`}
-      style={{ ['--tr-heat' as string]: String(intensity) }}
+      className={`tq tq--${phase} tq--${difficulty}`}
+      style={{ '--tq-heat': heat.toFixed(2) } as CSSProperties}
+      role="application"
+      aria-label="$1B Trivia Run"
     >
-      <div className="tr-run__bg" aria-hidden />
-      <header className="tr-run__top">
-        <button type="button" className="tr-run__back" onClick={leave} aria-label="Back">
+      <div className="tq__plate" aria-hidden />
+      <div className="tq__rig" aria-hidden>
+        <span className="tq__beam tq__beam--l" />
+        <span className="tq__beam tq__beam--r" />
+      </div>
+
+      <header className="tq-top">
+        <button type="button" className="tq-top__back ui-tap" onClick={requestLeave} aria-label="Back">
           <svg viewBox="0 0 24 24" aria-hidden>
-            <path d="M15.2 4.8 8 12l7.2 7.2" />
+            <path d="M14.8 5.2 8 12l6.8 6.8" />
           </svg>
         </button>
-        <div className="tr-run__brand">
-          <p className="tr-run__eyebrow">1B RUN</p>
-          <h1 className="tr-run__title">$1B Trivia</h1>
+        <div className="tq-top__brand">
+          <span className="tq-top__eyebrow">1B RUN</span>
+          <strong className="tq-top__title">
+            <span className="tq-money">$1B</span> TRIVIA
+          </strong>
         </div>
-        <p className="tr-run__ladder" aria-live="polite">
-          {formatLadder(displayLadder)}
-        </p>
+        <div className="tq-top__coins" aria-label={balance == null ? 'Coins' : `${balance} coins`}>
+          <RunCoinIcon size={20} />
+          <span>{balance == null ? '—' : balance.toLocaleString('en-US')}</span>
+        </div>
       </header>
 
-      <ol className="tr-ladder" aria-label="Million-dollar ladder">
-        {Array.from({ length: TRIVIA_RUN_STEPS }, (_, i) => {
-          const step = i + 1;
-          const value = step * (TRIVIA_RUN_GOAL / TRIVIA_RUN_STEPS);
-          const filled = (state?.step ?? 0) >= step;
-          const current = (state?.step ?? 0) + 1 === step && phase === 'play';
-          return (
-            <li
-              key={step}
-              className={`tr-ladder__rung${filled ? ' is-filled' : ''}${current ? ' is-current' : ''}${
-                step === TRIVIA_RUN_STEPS ? ' is-goal' : ''
-              }`}
-            >
-              <span>{formatLadder(value)}</span>
-            </li>
-          );
-        }).reverse()}
-      </ol>
+      {phase === 'lobby' ? (
+        <main className="tq-lobby">
+          <div className="tq-lobby__hero">
+            <p className="tq-lobby__kicker">Ten questions · One billion</p>
+            <h1 className="tq-lobby__title">
+              Chase <span className="tq-money">$1 Billion</span>
+            </h1>
+            <p className="tq-lobby__sub">Every correct answer climbs $100M. Clear all ten to win the coin prize.</p>
+          </div>
 
-      <main className="tr-run__stage">
-        {phase === 'pick' ? (
-          <section className="tr-pick">
-            <p className="tr-pick__lead">Ten questions. One billion. Coins only — never bank money.</p>
-            <div className="tr-pick__list">
-              {TRIVIA_RUN_DIFFICULTIES.map((diff) => (
+          {overview?.active_run ? (
+            <button type="button" className="tq-resume ui-tap" onClick={() => resumeRun(overview.active_run!)}>
+              <span className="tq-resume__dot" aria-hidden />
+              <span className="tq-resume__copy">
+                <strong>Resume {TRIVIA_RUN_LABELS[overview.active_run.difficulty]} run</strong>
+                <em>Sitting at {formatLadder(overview.active_run.ladder)}</em>
+              </span>
+              <span className="tq-resume__go">Go</span>
+            </button>
+          ) : null}
+
+          <div className="tq-diffs">
+            {TRIVIA_RUN_DIFFICULTIES.map((diff, i) => {
+              const info = overview?.difficulties?.[diff];
+              const full = info ? info.full_reward_available : true;
+              const coins = info?.reward_coins ?? TRIVIA_RUN_REWARD_COINS[diff];
+              const xp = full ? (info?.reward_xp ?? TRIVIA_RUN_REWARD_XP[diff]) : (info?.replay_xp ?? 0);
+              const timer = info?.timer_seconds ?? TRIVIA_RUN_TIMER_SECONDS[diff];
+              return (
                 <button
                   key={diff}
                   type="button"
-                  className={`tr-pick__card tr-pick__card--${diff}`}
+                  className={`tq-diff tq-diff--${diff} ui-tap`}
+                  style={{ '--tq-i': i } as CSSProperties}
+                  onClick={() => pickDifficulty(diff)}
                   disabled={busy}
-                  onClick={() => void startRun(diff)}
                 >
-                  <strong>{TRIVIA_RUN_LABELS[diff]}</strong>
-                  <em>{TRIVIA_RUN_BLURBS[diff]}</em>
-                  <span>+{TRIVIA_RUN_REWARD_COINS[diff]} coins</span>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img className="tq-diff__art" src={TRIVIA_RUN_ART[diff]} alt="" aria-hidden decoding="async" draggable={false} />
+                  <span className="tq-diff__shade" aria-hidden />
+                  <span className="tq-diff__copy">
+                    <span className="tq-diff__tier">{['I', 'II', 'III'][i]}</span>
+                    <strong className="tq-diff__name">{TRIVIA_RUN_LABELS[diff]}</strong>
+                    <em className="tq-diff__tag">{TRIVIA_RUN_TAGLINES[diff]}</em>
+                    <span className="tq-diff__meta">{timer}s per question</span>
+                  </span>
+                  <span className="tq-diff__prize">
+                    {full ? (
+                      <span className="tq-diff__coins">
+                        <RunCoinIcon size={18} glint={false} />
+                        {coins.toLocaleString('en-US')}
+                      </span>
+                    ) : (
+                      <span className="tq-diff__replay">Replay</span>
+                    )}
+                    <span className="tq-diff__xp">+{xp} XP</span>
+                  </span>
+                  {info && info.best_step > 0 ? (
+                    <span className="tq-diff__best">Best {formatLadder(info.best_step * TRIVIA_RUN_STEP_VALUE)}</span>
+                  ) : null}
                 </button>
-              ))}
-            </div>
-            {error ? (
-              <p className="tr-run__error" role="alert">
-                {error}
-              </p>
-            ) : null}
-          </section>
-        ) : null}
+              );
+            })}
+          </div>
 
-        {(phase === 'play' || phase === 'verify') && question ? (
-          <section className={`tr-quiz${phase === 'verify' ? ' is-verify' : ''}`}>
-            <div className="tr-quiz__meta">
-              <span>
-                Q{(state?.step ?? 0) + 1}/{TRIVIA_RUN_STEPS}
+          <p className="tq-lobby__rules">
+            {TRIVIA_RUN_CONTINUES_MAX} continues per run · {continueCost} coins each · Coins and XP only, never bank money
+          </p>
+          <p className="tq-lobby__rules tq-lobby__rules--soft">
+            Full coin prize once per difficulty each day. Replays pay XP.
+          </p>
+          {error ? (
+            <p className="tq-alert" role="alert">
+              {error}
+            </p>
+          ) : null}
+        </main>
+      ) : null}
+
+      {phase === 'countdown' ? (
+        <main className="tq-count" aria-live="assertive">
+          <p className="tq-count__label">{TRIVIA_RUN_LABELS[difficulty]}</p>
+          <p className="tq-count__for">Question 1 for {formatLadder(TRIVIA_RUN_STEP_VALUE)}</p>
+          <span key={countdown} className={`tq-count__num${countdown === 0 ? ' is-go' : ''}`}>
+            {countdown === 0 ? 'GO' : countdown}
+          </span>
+        </main>
+      ) : null}
+
+      {showBoard && state ? (
+        <main className="tq-play">
+          <section className="tq-board" aria-live="polite">
+            <div className="tq-board__status">
+              <span className="tq-board__q">
+                Q{Math.min(TRIVIA_RUN_STEPS, step + 1)}
+                <small>/{TRIVIA_RUN_STEPS}</small>
               </span>
-              <span className={`tr-quiz__timer${seconds <= 5 ? ' is-low' : ''}`}>{seconds}s</span>
-              {difficulty ? <span>{TRIVIA_RUN_LABELS[difficulty]}</span> : null}
+              <span className="tq-board__for">
+                for <b>{formatLadder((step + 1) * TRIVIA_RUN_STEP_VALUE)}</b>
+              </span>
+              <div
+                ref={ringRef}
+                className={`tq-ring${seconds <= 5 && phase === 'play' ? ' is-low' : ''}${phase !== 'play' ? ' is-held' : ''}`}
+                aria-label={`${seconds} seconds left`}
+              >
+                <svg viewBox="0 0 44 44" aria-hidden>
+                  <circle className="tq-ring__track" cx="22" cy="22" r="19" />
+                  <circle className="tq-ring__arc" cx="22" cy="22" r="19" pathLength="100" />
+                </svg>
+                <span>{phase === 'play' ? seconds : reveal?.timeout ? 0 : seconds}</span>
+              </div>
             </div>
-            <h2 className="tr-quiz__prompt">{question.prompt}</h2>
-            <div className="tr-quiz__choices">
-              {choices.map((label, index) => {
-                const selected = picked === index;
-                const showCorrect = phase === 'verify' && correctIndex === index;
-                const showWrong = phase === 'verify' && selected && wasCorrect === false;
+
+            {question || reveal ? (
+              <div key={question?.question_id ?? 'held'} className="tq-card">
+                {question?.category ? <span className="tq-card__cat">{question.category}</span> : null}
+                <h2 className="tq-card__prompt">{question?.prompt ?? ''}</h2>
+              </div>
+            ) : null}
+
+            <div className="tq-answers" role="group" aria-label="Answers">
+              {(question?.choices ?? []).map((label, index) => {
+                const picked = reveal?.picked === index;
+                const isCorrect = phase === 'reveal' && reveal?.correctIndex === index;
+                const isWrong = phase === 'reveal' && picked && reveal && !reveal.correct;
+                const dim = (phase === 'lock' || phase === 'reveal') && !picked && !isCorrect;
                 return (
                   <button
-                    key={`${question.question_id}-${index}`}
+                    key={`${question?.question_id}-${index}`}
                     type="button"
-                    className={`tr-choice${selected ? ' is-picked' : ''}${showCorrect ? ' is-correct' : ''}${
-                      showWrong ? ' is-wrong' : ''
-                    }`}
-                    disabled={phase !== 'play' || busy}
-                    onClick={() => void submitAnswer(index)}
+                    className={`tq-answer ui-tap${picked && phase === 'lock' ? ' is-locked' : ''}${
+                      isCorrect ? ' is-correct' : ''
+                    }${isWrong ? ' is-wrong' : ''}${dim ? ' is-dim' : ''}`}
+                    style={{ '--tq-i': index } as CSSProperties}
+                    disabled={phase !== 'play'}
+                    onClick={() => void submit(index)}
                   >
-                    <i>{String.fromCharCode(65 + index)}</i>
-                    <span>{label}</span>
+                    <span className="tq-answer__key">{'ABCD'[index]}</span>
+                    <span className="tq-answer__label">{label}</span>
                   </button>
                 );
               })}
             </div>
-          </section>
-        ) : null}
-
-        {phase === 'continue' ? (
-          <section className="tr-continue">
-            <h2>Keep climbing?</h2>
-            <p>
-              Wrong answer. Continue for {state?.continue_coin_cost ?? 100} coins
-              ({(state?.continues_max ?? 2) - (state?.continues_used ?? 0)} left), or end the run.
-            </p>
-            <button type="button" className="tr-continue__coins" disabled={busy} onClick={() => void onContinueCoins()}>
-              Continue · {state?.continue_coin_cost ?? 100} coins
-            </button>
-            <button type="button" className="tr-continue__ad" disabled={busy} onClick={() => void onContinueAd()}>
-              Watch ad (coming soon)
-            </button>
-            <button type="button" className="tr-continue__quit" onClick={() => setPhase('failed')}>
-              End run
-            </button>
-            {error ? (
-              <p className="tr-run__error" role="alert">
+            {reveal?.timeout && phase === 'reveal' ? <p className="tq-board__flash is-timeout">Time’s up</p> : null}
+            {error && phase === 'play' ? (
+              <p className="tq-alert" role="alert">
                 {error}
               </p>
             ) : null}
           </section>
-        ) : null}
 
-        {phase === 'victory' ? (
-          <section className="tr-victory">
-            <p className="tr-victory__eyebrow">Ladder cleared</p>
-            <h2>$1,000,000,000</h2>
-            <p className="tr-victory__sub">Internal run complete — coin reward secured.</p>
-            <div className="tr-victory__loot">
-              <span>+{rewardCoins} coins</span>
-              <span>+{rewardXp} XP</span>
-            </div>
-            <button type="button" className="tr-victory__done" onClick={leave}>
-              Back to home
-            </button>
-          </section>
-        ) : null}
+          <Ladder step={step} active={phase === 'play' || phase === 'lock'} />
+        </main>
+      ) : null}
 
-        {phase === 'failed' ? (
-          <section className="tr-failed">
-            <h2>Run over</h2>
-            <p>
-              You reached {formatLadder(state?.ladder ?? 0)}. Sharpen up and chase the billion again.
+      {phase === 'continue' && state ? (
+        <div className="tq-sheet" role="dialog" aria-modal="true" aria-labelledby="tq-cont-title">
+          <div className="tq-sheet__panel">
+            <p className="tq-sheet__kicker">{reveal?.timeout ? 'Time’s up' : 'Wrong answer'}</p>
+            <h2 id="tq-cont-title" className="tq-sheet__title">
+              Stay alive at <span className="tq-money">{formatLadder(state.ladder)}</span>
+            </h2>
+            <p className="tq-sheet__copy">
+              {continuesLeft} continue{continuesLeft === 1 ? '' : 's'} left this run. Your next question is fresh.
             </p>
-            <button type="button" className="tr-failed__again" onClick={() => {
-              setPhase('pick');
-              setState(null);
-              runIdRef.current = null;
-              setError(null);
-            }}>
-              Try another difficulty
+            <button type="button" className="tq-btn tq-btn--money ui-tap" disabled={busy} onClick={() => void continueWithCoins()}>
+              <RunCoinIcon size={20} glint={false} />
+              Continue · {continueCost}
             </button>
-            <button type="button" className="tr-failed__home" onClick={leave}>
+            <button
+              type="button"
+              className="tq-btn tq-btn--ghost"
+              disabled={!REWARDED_AD_CONTINUE_READY || busy}
+              onClick={() => void continueWithAd()}
+            >
+              Watch ad to continue
+              <small>Coming soon</small>
+            </button>
+            <button type="button" className="tq-btn tq-btn--text ui-tap" disabled={busy} onClick={() => void endRun()}>
+              End run
+            </button>
+            {error ? (
+              <p className="tq-alert" role="alert">
+                {error}
+              </p>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {phase === 'victory' ? (
+        <main className="tq-win" aria-live="assertive">
+          <div className="tq-win__burst" aria-hidden />
+          <div className="tq-win__confetti" aria-hidden>
+            {CONFETTI.map((c, i) => (
+              <i key={i} style={c} />
+            ))}
+          </div>
+          <p className="tq-win__kicker">{TRIVIA_RUN_LABELS[difficulty]} · Ladder cleared</p>
+          <h1 className="tq-win__amount">
+            <span className="tq-money">$1,000,000,000</span>
+          </h1>
+          <p className="tq-win__slam">Billion-dollar mind</p>
+          <div className="tq-win__loot">
+            <div className="tq-loot">
+              <RunCoinIcon size={34} />
+              <strong>+{loot.coins.toLocaleString('en-US')}</strong>
+              <em>{loot.full ? 'Coins' : 'Daily prize claimed'}</em>
+            </div>
+            <div className="tq-loot tq-loot--xp">
+              <span className="tq-loot__xp" aria-hidden>
+                XP
+              </span>
+              <strong>+{loot.xp}</strong>
+              <em>Experience</em>
+            </div>
+          </div>
+          <p className="tq-win__note">The $1B ladder is for glory. Rewards are coins and XP only.</p>
+          <div className="tq-win__actions">
+            <button type="button" className="tq-btn tq-btn--orange ui-tap" onClick={playAgain}>
+              Play again
+            </button>
+            <button type="button" className="tq-btn tq-btn--cobalt ui-tap" onClick={backToLobby}>
+              Change difficulty
+            </button>
+          </div>
+        </main>
+      ) : null}
+
+      {phase === 'over' ? (
+        <main className="tq-over">
+          <p className="tq-over__kicker">Run over · {TRIVIA_RUN_LABELS[difficulty]}</p>
+          <h1 className="tq-over__amount">
+            <span className="tq-money">{formatLadder(state?.ladder ?? 0)}</span>
+          </h1>
+          <p className="tq-over__sub">
+            {state?.correct_count ?? 0} correct · {Math.max(0, TRIVIA_RUN_STEPS - step)} rung
+            {TRIVIA_RUN_STEPS - step === 1 ? '' : 's'} from the billion
+          </p>
+          <div className="tq-over__meter" aria-hidden>
+            {Array.from({ length: TRIVIA_RUN_STEPS }, (_, i) => (
+              <span key={i} className={i < step ? 'is-on' : ''} />
+            ))}
+          </div>
+          {reveal?.correctIndex != null && state?.status === 'failed' ? (
+            <p className="tq-over__hint">Only full ladder clears pay coins. Run it back.</p>
+          ) : null}
+          <div className="tq-win__actions">
+            <button type="button" className="tq-btn tq-btn--orange ui-tap" onClick={playAgain}>
+              Try again
+            </button>
+            <button type="button" className="tq-btn tq-btn--cobalt ui-tap" onClick={backToLobby}>
+              Change difficulty
+            </button>
+            <button type="button" className="tq-btn tq-btn--text ui-tap" onClick={onExit}>
               Home
             </button>
-          </section>
-        ) : null}
-      </main>
+          </div>
+        </main>
+      ) : null}
+
+      {confirmLeave ? (
+        <div className="tq-sheet" role="dialog" aria-modal="true" aria-labelledby="tq-leave-title">
+          <div className="tq-sheet__panel">
+            <h2 id="tq-leave-title" className="tq-sheet__title">
+              Leave this run?
+            </h2>
+            <p className="tq-sheet__copy">Your climb ends here and no prize is paid.</p>
+            <button type="button" className="tq-btn tq-btn--orange ui-tap" onClick={() => setConfirmLeave(false)}>
+              Keep playing
+            </button>
+            <button type="button" className="tq-btn tq-btn--text ui-tap" onClick={confirmLeaveRun}>
+              Leave run
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
+  );
+}
+
+function Ladder({ step, active }: { step: number; active: boolean }) {
+  return (
+    <ol className="tq-ladder" aria-label={`Ladder at ${formatLadder(step * TRIVIA_RUN_STEP_VALUE)}`}>
+      {Array.from({ length: TRIVIA_RUN_STEPS }, (_, i) => TRIVIA_RUN_STEPS - i).map((rung) => {
+        const filled = step >= rung;
+        const current = active && step + 1 === rung;
+        const milestone = rung === 5 || rung === 10;
+        return (
+          <li
+            key={rung}
+            className={`tq-rung${filled ? ' is-filled' : ''}${current ? ' is-current' : ''}${
+              milestone ? ' is-milestone' : ''
+            }${rung === TRIVIA_RUN_STEPS ? ' is-goal' : ''}`}
+          >
+            <span>{formatLadder(rung * TRIVIA_RUN_STEP_VALUE)}</span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

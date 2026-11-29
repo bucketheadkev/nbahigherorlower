@@ -1,0 +1,102 @@
+# Rookie · Tier 1 — everyday fan knowledge
+# category|prompt|correct|wrong|wrong|wrong
+Teams|Which team plays its home games at Madison Square Garden?|New York Knicks|Brooklyn Nets|Boston Celtics|Philadelphia 76ers
+Teams|The Lakers are based in which city today?|Los Angeles|San Diego|Minneapolis|Sacramento
+Rules|How many points is a made shot from beyond the arc worth?|3|2|4|1
+Rules|How many players does each team have on the court at once?|5|6|4|7
+Rules|How many points is a made free throw worth?|1|2|3|0
+Rules|How many quarters are in an NBA game?|4|2|3|6
+Rules|How long is a regulation NBA quarter?|12 minutes|10 minutes|15 minutes|20 minutes
+Rules|How many seconds are on the NBA shot clock?|24|30|35|20
+Nicknames|Which player is nicknamed "King James"?|LeBron James|James Harden|James Worthy|Jimmy Butler
+Legends|Michael Jordan won all six of his championships with which team?|Chicago Bulls|Washington Wizards|Los Angeles Lakers|Detroit Pistons
+Nicknames|Which player was known as "The Black Mamba"?|Kobe Bryant|Michael Jordan|Allen Iverson|Tracy McGrady
+Draft|Which team drafted Stephen Curry in 2009?|Golden State Warriors|Charlotte Bobcats|Sacramento Kings|Phoenix Suns
+Rules|What is it called when a player moves their feet illegally without dribbling?|Traveling|Goaltending|Charging|Double dribble
+Rules|What do you call a shot that drops in without touching the rim?|Swish|Brick|Airball|Floater
+Rules|A shot that misses the rim, net and backboard entirely is called what?|Airball|Brick|Swish|Putback
+Teams|Green is the signature color of which franchise?|Boston Celtics|Los Angeles Lakers|Chicago Bulls|New York Knicks
+Teams|The Toronto Raptors are named after what kind of creature?|Dinosaur|Wolf|Shark|Lizard
+Teams|What is the name of Miami's NBA team?|Heat|Magic|Hornets|Hawks
+Teams|The Spurs play in which Texas city?|San Antonio|Houston|Dallas|Austin
+Teams|What is the name of Phoenix's NBA team?|Suns|Kings|Nuggets|Jazz
+Teams|Which NBA team plays in Denver?|Nuggets|Jazz|Rockets|Thunder
+Teams|The Thunder play in which city?|Oklahoma City|Tulsa|Seattle|Kansas City
+Teams|Which NBA team is based in Salt Lake City?|Utah Jazz|Denver Nuggets|Portland Trail Blazers|Sacramento Kings
+Teams|What is the name of Milwaukee's NBA team?|Bucks|Pistons|Pacers|Cavaliers
+Teams|The Cavaliers represent which city?|Cleveland|Columbus|Cincinnati|Detroit
+Teams|Which NBA team plays in Philadelphia?|76ers|Nets|Wizards|Raptors
+Numbers|Which number did Michael Jordan famously wear for the Bulls?|23|33|32|8
+Numbers|Kobe Bryant wore which two numbers for the Lakers?|8 and 24|23 and 6|32 and 33|3 and 30
+Legends|Kobe Bryant played all 20 of his NBA seasons for which team?|Los Angeles Lakers|Charlotte Hornets|Los Angeles Clippers|Chicago Bulls
+Legends|Which legend is famous for the "Skyhook" shot?|Kareem Abdul-Jabbar|Magic Johnson|Wilt Chamberlain|Bill Russell
+Records|Which player scored 100 points in a single NBA game?|Wilt Chamberlain|Kobe Bryant|Michael Jordan|Elgin Baylor
+Rules|How many personal fouls does it take to foul out of an NBA game?|6|5|4|7
+Rules|What is the painted area near each basket commonly called?|The paint|The arc|The wing|The elbow
+Nicknames|Which Celtics great was nicknamed "Larry Legend"?|Larry Bird|Larry Johnson|Larry Nance|Larry Brown
+Teams|What is the name of Brooklyn's NBA team?|Nets|Knicks|Liberty|Kings
+Legends|LeBron James went to high school in which state?|Ohio|Michigan|Pennsylvania|Indiana
+Draft|Which team drafted LeBron James first overall in 2003?|Cleveland Cavaliers|Miami Heat|Los Angeles Lakers|Toronto Raptors
+Nicknames|Which player is nicknamed "The Greek Freak"?|Giannis Antetokounmpo|Nikola Jokic|Luka Doncic|Kristaps Porzingis
+Nicknames|Nikola Jokic is widely known by what nickname?|The Joker|The Brow|The Beard|The Process
+Nicknames|Which player is known as "The Beard"?|James Harden|Kyrie Irving|Damian Lillard|Chris Paul
+Nicknames|Anthony Davis is known by what nickname?|The Brow|The Claw|The Answer|The Truth
+Nicknames|What was Allen Iverson's nickname?|The Answer|The Truth|The Glove|The Jet
+Nicknames|Paul Pierce was known by what nickname?|The Truth|The Answer|The Dream|The Mailman
+Nicknames|Which player was nicknamed "The Mailman"?|Karl Malone|John Stockton|Moses Malone|Charles Barkley
+Rules|Illegally touching a shot on its way down toward the basket is called what?|Goaltending|Traveling|Carrying|Backcourt
+Rules|When an offensive player runs into a defender who has established position, it is called what?|Charge|Block|Travel|Jump ball
+Rules|A player fouled while missing a three-point attempt shoots how many free throws?|3|2|1|4
+Legends|Which Warriors superstar wears No. 30?|Stephen Curry|Klay Thompson|Draymond Green|Kevin Durant
+Finals|What is the name of the NBA championship trophy?|Larry O'Brien Trophy|Stanley Cup|Lombardi Trophy|Naismith Trophy
+History|Who invented the game of basketball?|James Naismith|Abner Doubleday|Walter Camp|Phog Allen
+History|The very first basketball hoops were what?|Peach baskets|Laundry baskets|Fishing nets|Flower pots
+Awards|In basketball awards, what does MVP stand for?|Most Valuable Player|Most Versatile Player|Most Viewed Player|Major Victory Player
+Rules|How many points is a made shot inside the three-point line worth?|2|1|3|4
+Nicknames|Earvin Johnson is better known by what nickname?|Magic|Showtime|Doctor|Big E
+Teams|Which team's fans call it the "Dubs"?|Golden State Warriors|Washington Wizards|Detroit Pistons|Dallas Mavericks
+Teams|The Mavericks play in which city?|Dallas|Houston|San Antonio|El Paso
+Teams|What is the name of Houston's NBA team?|Rockets|Comets|Astros|Texans
+Nicknames|Which Rockets center was nicknamed "The Dream"?|Hakeem Olajuwon|Yao Ming|Moses Malone|Ralph Sampson
+International|Yao Ming came to the NBA from which country?|China|Japan|South Korea|Philippines
+International|Dirk Nowitzki is from which country?|Germany|Austria|Netherlands|Sweden
+International|Luka Doncic is from which country?|Slovenia|Croatia|Serbia|Slovakia
+International|Giannis Antetokounmpo plays for which national team?|Greece|Nigeria|Turkey|Italy
+International|Nikola Jokic is from which country?|Serbia|Croatia|Montenegro|Bosnia and Herzegovina
+Rules|Dribbling, stopping, then dribbling again is called what violation?|Double dribble|Traveling|Goaltending|Three seconds
+Rules|How high off the floor is an NBA rim?|10 feet|9 feet|11 feet|12 feet
+History|What does NBA stand for?|National Basketball Association|National Basketball Alliance|North American Basketball Association|National Ballers Association
+Teams|Which of these teams plays in Boston?|Celtics|Knicks|Nets|Raptors
+Teams|The Pistons represent which city?|Detroit|Indianapolis|Chicago|Cleveland
+Teams|The Pacers are based in which state?|Indiana|Ohio|Illinois|Kentucky
+Teams|The Hawks play in which city?|Atlanta|Charlotte|Nashville|Orlando
+Teams|Which NBA team is based in Orlando?|Magic|Heat|Hornets|Hawks
+Teams|The Grizzlies play in which city today?|Memphis|Nashville|Vancouver|Louisville
+Teams|The Pelicans play in which city?|New Orleans|Baton Rouge|Charlotte|Memphis
+Teams|Which city is home to the Trail Blazers?|Portland|Seattle|Sacramento|Boise
+Teams|The NBA's Kings play in which California city?|Sacramento|San Diego|Los Angeles|Fresno
+Teams|Which NBA team plays in Minneapolis?|Minnesota Timberwolves|Milwaukee Bucks|Denver Nuggets|Utah Jazz
+Teams|Which NBA team plays its home games in Canada?|Toronto Raptors|Minnesota Timberwolves|Detroit Pistons|Portland Trail Blazers
+Rules|Which body part may a player not use to play the ball on purpose?|Foot|Hand|Fingertips|Palm
+Teams|What is the name of Washington, D.C.'s NBA team?|Wizards|Capitals|Commanders|Nationals
+Teams|What is the name of Charlotte's NBA team?|Hornets|Panthers|Pelicans|Hawks
+Records|Which player won 11 NBA championships, the most ever?|Bill Russell|Sam Jones|Michael Jordan|Robert Horry
+Rules|A pass that leads directly to a made basket is called what?|Assist|Rebound|Steal|Block
+Rules|Grabbing the ball after a missed shot is called what?|Rebound|Steal|Assist|Turnover
+Rules|Taking the ball away from an opponent is called what?|Steal|Block|Rebound|Screen
+Rules|Losing possession to the other team without taking a shot is called what?|Turnover|Rebound|Assist|Jump ball
+Stats|A "triple-double" means reaching double figures in how many stat categories?|3|2|4|5
+Rules|Slamming the ball down through the hoop from above is called what?|Dunk|Layup|Hook shot|Jumper
+Rules|How does an NBA game begin?|Jump ball|Coin toss|Free throw|Inbound pass
+All-Star|Which All-Star Weekend event is all about high-flying throwdowns?|Slam Dunk Contest|Three-Point Contest|Skills Challenge|Rising Stars Game
+All-Star|In which month is the NBA All-Star Game usually held?|February|December|April|June
+Finals|In which month are the NBA Finals usually played?|June|April|August|October
+Rules|How many wins does a team need to take an NBA Finals series?|4|3|5|7
+Legends|The "Air Jordan" shoe line is named after which player?|Michael Jordan|DeAndre Jordan|Jordan Clarkson|Jordan Poole
+Legends|Which former center co-hosts "Inside the NBA" alongside Charles Barkley?|Shaquille O'Neal|Dwight Howard|Patrick Ewing|Alonzo Mourning
+Legends|Which NBA star headlined the 1996 movie "Space Jam"?|Michael Jordan|Kobe Bryant|Shaquille O'Neal|Tim Duncan
+Legends|LeBron James starred in which 2021 movie?|Space Jam: A New Legacy|Hustle|Uncut Gems|Blue Chips
+Arenas|Which team plays its home games at Chase Center in San Francisco?|Golden State Warriors|Sacramento Kings|Los Angeles Clippers|Portland Trail Blazers
+Teams|Purple and gold are the classic colors of which franchise?|Los Angeles Lakers|Phoenix Suns|Sacramento Kings|Utah Jazz
+Rules|Blocking a shot that is still on its way up is called what?|Block|Goaltending|Steal|Charge
+Rules|What is a shot taken right next to the rim off the backboard, usually on the move?|Layup|Hook shot|Fadeaway|Free throw

@@ -1,0 +1,101 @@
+# Rookie · Tier 3 — engaged casual fan
+Finals|Who was named 2016 NBA Finals MVP?|LeBron James|Kyrie Irving|Stephen Curry|Draymond Green
+Finals|Who won 2019 Finals MVP for the Toronto Raptors?|Kawhi Leonard|Kyle Lowry|Pascal Siakam|Fred VanVleet
+Finals|Who was named 2021 NBA Finals MVP?|Giannis Antetokounmpo|Khris Middleton|Devin Booker|Chris Paul
+Finals|Who was named 2023 NBA Finals MVP?|Nikola Jokic|Jamal Murray|Jimmy Butler|Aaron Gordon
+Finals|Who was named 2024 NBA Finals MVP?|Jaylen Brown|Jayson Tatum|Luka Doncic|Jrue Holiday
+Finals|Who was named 2022 NBA Finals MVP?|Stephen Curry|Andrew Wiggins|Jayson Tatum|Klay Thompson
+Finals|Kevin Durant won Finals MVP in which two years?|2017 and 2018|2016 and 2017|2018 and 2019|2015 and 2017
+Finals|Who was named 2015 NBA Finals MVP?|Andre Iguodala|Stephen Curry|LeBron James|Klay Thompson
+Finals|Which team beat the Miami Heat in the 2014 NBA Finals?|San Antonio Spurs|Dallas Mavericks|Oklahoma City Thunder|Indiana Pacers
+Finals|Dirk Nowitzki's Mavericks beat which team in the 2011 NBA Finals?|Miami Heat|Los Angeles Lakers|Boston Celtics|San Antonio Spurs
+Finals|The Lakers beat which team in the 2010 NBA Finals?|Boston Celtics|Orlando Magic|Miami Heat|Cleveland Cavaliers
+Finals|Which team did the Lakers beat in the 2009 NBA Finals?|Orlando Magic|Boston Celtics|Denver Nuggets|Cleveland Cavaliers
+Finals|Which team won back-to-back titles in 2012 and 2013?|Miami Heat|San Antonio Spurs|Los Angeles Lakers|Oklahoma City Thunder
+Finals|Which team upset the Lakers to win the 2004 championship?|Detroit Pistons|San Antonio Spurs|Indiana Pacers|Boston Celtics
+Finals|How many NBA championships did Michael Jordan win?|6|5|4|7
+Finals|How many NBA championships did Kobe Bryant win?|5|4|6|3
+Finals|How many NBA championships did Tim Duncan win?|5|4|3|6
+Finals|How many championships did LeBron James win with the Miami Heat?|2|1|3|4
+Finals|Which team won the 2025 NBA championship?|Oklahoma City Thunder|Indiana Pacers|New York Knicks|Denver Nuggets
+Legends|Which Bulls rebounding specialist was famous for his dyed hair?|Dennis Rodman|Horace Grant|Steve Kerr|Luc Longley
+Legends|Who hit the title-winning shot against Utah in Game 6 of the 1998 Finals?|Michael Jordan|Scottie Pippen|Steve Kerr|Toni Kukoc
+Legends|Which Cavaliers guard hit the go-ahead three in Game 7 of the 2016 Finals?|Kyrie Irving|LeBron James|J.R. Smith|Kevin Love
+Finals|Which Spurs forward was named 2014 Finals MVP?|Kawhi Leonard|Tim Duncan|Tony Parker|Boris Diaw
+Records|Which Jazz point guard set the NBA record for career assists?|John Stockton|Steve Nash|Jason Kidd|Magic Johnson
+Records|Which player set the NBA record for career rebounds?|Wilt Chamberlain|Bill Russell|Kareem Abdul-Jabbar|Moses Malone
+Records|Who scored 70 points against the Celtics in 2017?|Devin Booker|Klay Thompson|Damian Lillard|James Harden
+Records|Klay Thompson scored how many points in a single quarter in January 2015?|37|30|33|40
+Records|Which team set the record with 73 regular-season wins in 2015-16?|Golden State Warriors|Chicago Bulls|Los Angeles Lakers|Boston Celtics
+Records|What was the 1995-96 Chicago Bulls' regular-season record?|72–10|73–9|70–12|69–13
+Records|Which team went 7–59 in 2011-12 for the worst winning percentage in NBA history?|Charlotte Bobcats|Philadelphia 76ers|New Jersey Nets|Washington Wizards
+Positions|Which position usually brings the ball up and runs the offense?|Point guard|Center|Power forward|Small forward
+Positions|In a traditional lineup, the tallest player usually plays which position?|Center|Point guard|Shooting guard|Small forward
+Positions|When positions are numbered 1 through 5, which number is the center?|5|1|3|4
+Rules|Bringing the ball back across half court after crossing it is what violation?|Backcourt violation|Traveling|Three seconds|Goaltending
+Rules|Unnecessary or excessive contact is penalized as what type of foul?|Flagrant foul|Technical foul|Loose-ball foul|Offensive foul
+Rules|Arguing too much with a referee usually draws what kind of foul?|Technical foul|Flagrant foul|Personal foul|Offensive foul
+Rules|How far is the NBA three-point line at the top of the arc?|23 feet 9 inches|22 feet|20 feet 9 inches|25 feet
+Rules|How far is the free-throw line from the backboard?|15 feet|12 feet|18 feet|20 feet
+Rules|How long is a regulation NBA court?|94 feet|100 feet|84 feet|90 feet
+Awards|Since 2022, the NBA MVP trophy has been named after which legend?|Michael Jordan|Bill Russell|Kareem Abdul-Jabbar|Larry Bird
+Awards|The NBA Finals MVP award is named after which legend?|Bill Russell|Larry Bird|Magic Johnson|Jerry West
+Awards|Who won the 2004 Rookie of the Year award?|LeBron James|Carmelo Anthony|Dwyane Wade|Chris Bosh
+Awards|Who won the 2019 Rookie of the Year award?|Luka Doncic|Trae Young|Deandre Ayton|Jaren Jackson Jr.
+Awards|Who won the 2024 Rookie of the Year award?|Victor Wembanyama|Chet Holmgren|Brandon Miller|Jaime Jaquez Jr.
+Awards|Who won the 2018 Rookie of the Year award?|Ben Simmons|Donovan Mitchell|Jayson Tatum|Lonzo Ball
+Awards|Who won the 2017 MVP after averaging a triple-double for the season?|Russell Westbrook|James Harden|Kawhi Leonard|LeBron James
+Awards|James Harden won his MVP award for which season?|2017-18|2016-17|2018-19|2014-15
+Awards|Who won the 2023 MVP award?|Joel Embiid|Nikola Jokic|Giannis Antetokounmpo|Jayson Tatum
+Awards|Derrick Rose became the youngest MVP in NBA history in which year?|2011|2009|2013|2010
+Awards|How many regular-season MVP awards did Michael Jordan win?|5|6|4|3
+Awards|How many regular-season MVP awards did LeBron James win?|4|3|5|6
+Awards|Kareem Abdul-Jabbar won a record how many MVP awards?|6|5|4|7
+Awards|Kobe Bryant won his only MVP award for which season?|2007-08|2005-06|2008-09|2009-10
+Awards|Steve Nash won back-to-back MVPs with which team?|Phoenix Suns|Dallas Mavericks|Los Angeles Lakers|Toronto Raptors
+Awards|Which Rockets center won both MVP and Defensive Player of the Year in 1994?|Hakeem Olajuwon|David Robinson|Patrick Ewing|Shaquille O'Neal
+Nicknames|Which Hall of Famer was nicknamed "Sir Charles"?|Charles Barkley|Charles Oakley|Chuck Person|Charles Smith
+Legends|Which Knicks center led New York to the 1994 NBA Finals?|Patrick Ewing|Charles Oakley|Anthony Mason|John Starks
+Legends|Which Jazz duo ran the NBA's most famous pick-and-roll in the 1990s?|John Stockton and Karl Malone|Jeff Hornacek and Bryon Russell|Deron Williams and Carlos Boozer|Gordon Hayward and Rudy Gobert
+Legends|Which Pacers sharpshooter famously feuded with Knicks fan Spike Lee?|Reggie Miller|Rik Smits|Mark Jackson|Chris Mullin
+Nicknames|Which Lakers forward was nicknamed "Big Game James"?|James Worthy|Jamaal Wilkes|Michael Cooper|A.C. Green
+Legends|Which Celtics trio led Boston to titles in the 1980s?|Bird, McHale and Parish|Russell, Cousy and Havlicek|Pierce, Garnett and Allen|Cowens, White and Havlicek
+History|Which two franchises have won the most championships in NBA history?|Celtics and Lakers|Bulls and Warriors|Spurs and Heat|Lakers and Bulls
+Draft|Who was the first overall pick in the 2003 NBA Draft?|LeBron James|Darko Milicic|Carmelo Anthony|Chris Bosh
+Draft|Which team drafted Giannis Antetokounmpo in 2013?|Milwaukee Bucks|Atlanta Hawks|Philadelphia 76ers|Boston Celtics
+Draft|Which team drafted Luka Doncic in 2018 before trading him to Dallas?|Atlanta Hawks|Phoenix Suns|Sacramento Kings|Memphis Grizzlies
+Trades|Luka Doncic was traded from Dallas to which team in February 2025?|Los Angeles Lakers|LA Clippers|Miami Heat|New York Knicks
+Trades|In the February 2025 Luka Doncic trade, which star went to Dallas?|Anthony Davis|LeBron James|Austin Reaves|D'Angelo Russell
+Legends|Shaquille O'Neal began his NBA career with which team?|Orlando Magic|Los Angeles Lakers|Miami Heat|Phoenix Suns
+Legends|Kevin Garnett began his NBA career with which team?|Minnesota Timberwolves|Boston Celtics|Brooklyn Nets|Detroit Pistons
+Draft|Carmelo Anthony was drafted by which team?|Denver Nuggets|New York Knicks|Detroit Pistons|Portland Trail Blazers
+Draft|Kevin Durant was drafted in 2007 by which franchise?|Seattle SuperSonics|Golden State Warriors|Brooklyn Nets|Phoenix Suns
+Trades|James Harden became a superstar after a 2012 trade to which team?|Houston Rockets|Brooklyn Nets|Philadelphia 76ers|LA Clippers
+Legends|Which trio of future MVPs played together on the 2011-12 Thunder?|Durant, Westbrook and Harden|Durant, Westbrook and George|Westbrook, Harden and Paul|Durant, Ibaka and Harden
+Arenas|Where did the Warriors play home games before moving to San Francisco in 2019?|Oakland|San Jose|Sacramento|Fresno
+Finals|Which team did the Celtics face in the 1984, 1985 and 1987 Finals?|Los Angeles Lakers|Philadelphia 76ers|Detroit Pistons|Houston Rockets
+Finals|Which team reached the 2023 NBA Finals as an eighth seed?|Miami Heat|Los Angeles Lakers|Atlanta Hawks|New York Knicks
+Finals|Which team did the Celtics beat in the 2024 NBA Finals?|Dallas Mavericks|Denver Nuggets|Minnesota Timberwolves|Oklahoma City Thunder
+Finals|Which team faced Golden State in four straight NBA Finals from 2015 to 2018?|Cleveland Cavaliers|Houston Rockets|San Antonio Spurs|Toronto Raptors
+Nicknames|Which Raptor was nicknamed "Air Canada"?|Vince Carter|Tracy McGrady|Chris Bosh|DeMar DeRozan
+Legends|Which player's "We talkin' about practice" press conference became legendary?|Allen Iverson|Rasheed Wallace|Gilbert Arenas|Stephon Marbury
+Legends|"Ball don't lie" is a catchphrase made famous by which player?|Rasheed Wallace|Kevin Garnett|Ben Wallace|Charles Barkley
+Legends|Which Celtic shouted "Anything is possible!" after winning the 2008 title?|Kevin Garnett|Paul Pierce|Ray Allen|Rajon Rondo
+Numbers|Which number did Larry Bird wear?|33|32|34|23
+Numbers|Magic Johnson wore which number for the Lakers?|32|33|23|3
+Numbers|Shaquille O'Neal wore which number with the Lakers?|34|32|33|30
+Numbers|Which number did Tim Duncan wear for the Spurs?|21|20|33|12
+Numbers|Which number did Dirk Nowitzki wear for Dallas?|41|14|31|44
+Numbers|Allen Iverson wore which number with the 76ers?|3|1|11|33
+Numbers|Kevin Durant wore which number with the Thunder and Warriors?|35|7|30|24
+Numbers|Giannis Antetokounmpo wears which number for Milwaukee?|34|17|13|43
+Numbers|Which legend's No. 6 was retired by every NBA team in 2022?|Bill Russell|LeBron James|Julius Erving|Kareem Abdul-Jabbar
+Legends|Which point guard ran the "Showtime" Lakers offense?|Magic Johnson|Norm Nixon|Byron Scott|Michael Cooper
+Legends|Which Celtics coach lit a victory cigar when a win was locked up?|Red Auerbach|Bill Fitch|K.C. Jones|Tommy Heinsohn
+Legends|Which legend was majority owner of the Charlotte franchise from 2010 to 2023?|Michael Jordan|Magic Johnson|Shaquille O'Neal|Grant Hill
+Nicknames|Which point guard is known simply as "CP3"?|Chris Paul|Chris Webber|Chris Bosh|Chris Mullin
+Nicknames|"The Big Fundamental" was the nickname of which player?|Tim Duncan|David Robinson|Kevin Garnett|Karl Malone
+Nicknames|Which player was nicknamed "The Big Ticket"?|Kevin Garnett|Shaquille O'Neal|Tim Duncan|Dwight Howard
+Nicknames|"Agent Zero" was the nickname of which player?|Gilbert Arenas|Tracy McGrady|Baron Davis|Jason Kidd
+Nicknames|Which player was called "T-Mac"?|Tracy McGrady|Tyrone Hill|Terrence Ross|Tim Hardaway
+Nicknames|Dwight Howard wore a cape at the 2008 Dunk Contest as which hero?|Superman|Batman|The Hulk|Iron Man

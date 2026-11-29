@@ -1,6 +1,6 @@
 /**
  * $1B Trivia Run + Daily Engagement — authenticated RPCs (coins/XP only).
- * Never posts bank money.
+ * The $1B ladder is a display meter; nothing here touches bank money.
  */
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
@@ -8,14 +8,20 @@ import { isPermanentAuthUser } from '@/lib/account/userKind';
 import { applyXpAward, setXpCoins, XP_CHANGED_EVENT } from '@/lib/tradeup/xp/storage';
 import type { TriviaRunDifficulty } from './config';
 
-const MISSING = new Set(['PGRST202', '42883']);
+const MISSING = new Set(['PGRST202', '42883', '42P01']);
+
+export type TriviaRunStatus = 'open' | 'awaiting_continue' | 'completed' | 'failed' | 'abandoned';
 
 export interface TriviaRunQuestion {
   question_id: string;
+  category: string;
+  tier: number;
   prompt: string;
   choices: string[];
-  expires_at: string;
   step: number;
+  expires_at: string;
+  timer_seconds: number;
+  seconds_left: number;
 }
 
 export interface TriviaRunState {
@@ -24,15 +30,20 @@ export interface TriviaRunState {
   step: number;
   ladder: number;
   ladder_goal: number;
+  correct_count: number;
   continues_used: number;
   continues_max: number;
   continue_coin_cost: number;
-  status: 'open' | 'awaiting_continue' | 'completed' | 'failed' | 'abandoned';
+  status: TriviaRunStatus;
+  server_now: string;
   question: TriviaRunQuestion | null;
+  last_correct_index: number | null;
   reward_coins: number;
   reward_xp: number;
-  coins_awarded?: boolean;
-  xp_awarded?: number;
+  full_reward_available: boolean;
+  reward_kind: 'full' | 'replay' | null;
+  coins_paid: number;
+  xp_awarded: number;
 }
 
 export type TriviaRunAnswerResult = TriviaRunState & {
@@ -42,51 +53,104 @@ export type TriviaRunAnswerResult = TriviaRunState & {
   awaiting_continue?: boolean;
   completed?: boolean;
   failed?: boolean;
-  reason?: string;
+  reason?: 'timeout' | 'wrong' | 'not_open' | string;
   coins_awarded?: number;
-  xp_awarded?: number;
+  xp_granted?: number;
+  xp_ref?: string;
   coin_balance?: number;
 };
 
 export type TriviaRunContinueResult = TriviaRunState & {
   ok: boolean;
   continued?: boolean;
-  reason?: string;
+  reason?: 'ad_unavailable' | 'insufficient_coins' | 'no_continues' | 'not_awaiting_continue' | string;
   ad_ready?: boolean;
-  message?: string;
   coin_balance?: number;
 };
 
+export interface TriviaDifficultyOverview {
+  reward_coins: number;
+  reward_xp: number;
+  replay_xp: number;
+  full_reward_available: boolean;
+  clears_today: number;
+  best_step: number;
+  timer_seconds: number;
+}
+
+export interface TriviaRunOverview {
+  difficulties: Record<TriviaRunDifficulty, TriviaDifficultyOverview>;
+  runs_today: number;
+  daily_start_cap: number;
+  continues_max: number;
+  continue_coin_cost: number;
+  coin_balance: number;
+  active_run: TriviaRunState | null;
+  resets_at: string;
+  server_now: string;
+}
+
+export type DailyChallengeKind = 'classic' | 'trivia_clear' | 'trivia_correct';
+
+export interface DailyChallengeState {
+  kind: DailyChallengeKind;
+  goal: number;
+  progress: number;
+  claimed: boolean;
+  coins: number;
+  xp: number;
+}
+
+export type DailyTriviaStatus = 'unissued' | 'open' | 'correct' | 'incorrect' | 'expired';
+
 export interface DailyEngagementState {
   utc_today: string;
+  server_now: string;
+  resets_at: string;
   streak_day: number;
   login: {
     claimable: boolean;
     next_day: number;
     coins: number;
     xp: number;
-    rewards: number[];
+    rewards_coins: number[];
+    rewards_xp: number[];
+    login_total: number;
   };
-  challenges: {
-    classic: ChallengeState;
-    trivia: ChallengeState;
-  };
+  challenges: DailyChallengeState[];
   daily_trivia: {
-    claimable: boolean;
-    completed: boolean;
-    issued: boolean;
+    status: DailyTriviaStatus;
     coins: number;
     xp: number;
+    seconds: number;
   };
 }
 
-interface ChallengeState {
-  progress: number;
-  goal: number;
-  claimed: boolean;
+export interface DailyTriviaQuestion {
+  question_date: string;
+  category: string;
+  prompt: string;
+  choices: string[];
+  status: DailyTriviaStatus;
+  seconds_left: number;
+  choice_index: number | null;
+  correct_index: number | null;
   coins: number;
   xp: number;
 }
+
+export interface DailyTriviaAnswerResult {
+  ok: boolean;
+  correct: boolean;
+  status: DailyTriviaStatus;
+  reason?: string;
+  correct_index?: number;
+  coins: number;
+  xp: number;
+  error?: string;
+}
+
+type Failure = { ok: false; error: string };
 
 async function permanentUid(): Promise<string | null> {
   try {
@@ -99,228 +163,179 @@ async function permanentUid(): Promise<string | null> {
   }
 }
 
-function applyBalance(bal: number | undefined): void {
-  if (typeof bal !== 'number' || !Number.isFinite(bal)) return;
-  setXpCoins(Math.max(0, Math.floor(bal)));
+function errorCode(error: { code?: string; message?: string } | null): string {
+  if (!error) return 'request_failed';
+  if (error.code && MISSING.has(error.code)) return 'rpc_missing';
+  const msg = (error.message || '').trim();
+  return msg || 'request_failed';
+}
+
+function applyBalance(bal: unknown): void {
+  const n = typeof bal === 'number' ? bal : Number(bal);
+  if (!Number.isFinite(n)) return;
+  setXpCoins(Math.max(0, Math.floor(n)));
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event(XP_CHANGED_EVENT));
   }
 }
 
-function applyXpOnce(ref: string, xp: number): void {
-  if (!ref || xp <= 0) return;
-  applyXpAward({ runRef: ref, xp, coins: 0 });
+/** Server ledger grants each ref once; the client mirrors with the same ref. */
+function applyServerXp(ref: unknown, xp: unknown): void {
+  const r = typeof ref === 'string' ? ref : '';
+  const n = Math.floor(Number(xp) || 0);
+  if (!r || n <= 0) return;
+  if (applyXpAward({ runRef: r, xp: n, coins: 0 }) && typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(XP_CHANGED_EVENT));
+  }
 }
 
-function asState(raw: unknown): TriviaRunState | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const o = raw as Record<string, unknown>;
-  if (typeof o.run_id !== 'string') return null;
-  return raw as TriviaRunState;
+function isRunState(raw: unknown): raw is TriviaRunState {
+  return Boolean(raw && typeof raw === 'object' && typeof (raw as { run_id?: unknown }).run_id === 'string');
+}
+
+async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<{ data: T } | Failure> {
+  if (!(await permanentUid())) return { ok: false, error: 'sign_in_required' };
+  try {
+    const { data, error } = await getSupabaseBrowserClient().rpc(fn, args);
+    if (error) return { ok: false, error: errorCode(error) };
+    return { data: data as T };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'request_failed' };
+  }
+}
+
+// ── Trivia Run ───────────────────────────────────────────────────────────────
+
+export async function fetchTriviaRunOverview(): Promise<{ ok: true; overview: TriviaRunOverview } | Failure> {
+  const res = await rpc<TriviaRunOverview>('trivia_run_overview');
+  if ('ok' in res) return res;
+  if (!res.data || typeof res.data !== 'object') return { ok: false, error: 'bad_payload' };
+  applyBalance(res.data.coin_balance);
+  return { ok: true, overview: res.data };
 }
 
 export async function triviaRunBegin(
   difficulty: TriviaRunDifficulty,
-): Promise<{ ok: true; state: TriviaRunState } | { ok: false; error: string }> {
-  if (!(await permanentUid())) return { ok: false, error: 'sign_in_required' };
-  try {
-    const { data, error } = await getSupabaseBrowserClient().rpc('trivia_run_begin', {
-      p_difficulty: difficulty,
-    });
-    if (error) {
-      if (error.code && MISSING.has(error.code)) return { ok: false, error: 'rpc_missing' };
-      return { ok: false, error: error.message || 'begin_failed' };
-    }
-    const state = asState(data);
-    if (!state) return { ok: false, error: 'bad_payload' };
-    return { ok: true, state };
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : 'begin_failed' };
-  }
+): Promise<{ ok: true; state: TriviaRunState } | Failure> {
+  const res = await rpc<unknown>('trivia_run_begin', { p_difficulty: difficulty });
+  if ('ok' in res) return res;
+  if (!isRunState(res.data)) return { ok: false, error: 'bad_payload' };
+  return { ok: true, state: res.data };
 }
 
+/** Pass -1 when the local clock ran out. */
 export async function triviaRunAnswer(
   runId: string,
   choiceIndex: number,
-): Promise<TriviaRunAnswerResult | { ok: false; error: string }> {
-  if (!(await permanentUid())) return { ok: false, error: 'sign_in_required' };
-  try {
-    const { data, error } = await getSupabaseBrowserClient().rpc('trivia_run_answer', {
-      p_run_id: runId,
-      p_choice_index: choiceIndex,
-    });
-    if (error) {
-      if (error.code && MISSING.has(error.code)) return { ok: false, error: 'rpc_missing' };
-      return { ok: false, error: error.message || 'answer_failed' };
-    }
-    const result = data as TriviaRunAnswerResult;
-    if (result?.coin_balance != null) applyBalance(result.coin_balance);
-    if (result?.completed && result.xp_awarded) {
-      applyXpOnce(`trivia_run_xp:${result.run_id}`, result.xp_awarded);
-    }
-    return result;
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : 'answer_failed' };
-  }
+): Promise<TriviaRunAnswerResult | Failure> {
+  const res = await rpc<TriviaRunAnswerResult>('trivia_run_answer', {
+    p_run_id: runId,
+    p_choice_index: choiceIndex,
+  });
+  if ('ok' in res) return res;
+  const result = res.data;
+  if (!isRunState(result)) return { ok: false, error: 'bad_payload' };
+  if (result.coin_balance != null) applyBalance(result.coin_balance);
+  if (result.completed) applyServerXp(result.xp_ref, result.xp_granted);
+  return result;
 }
 
 export async function triviaRunContinue(
   runId: string,
   method: 'coins' | 'ad',
-): Promise<TriviaRunContinueResult | { ok: false; error: string }> {
-  if (!(await permanentUid())) return { ok: false, error: 'sign_in_required' };
-  try {
-    const { data, error } = await getSupabaseBrowserClient().rpc('trivia_run_continue', {
-      p_run_id: runId,
-      p_method: method,
-    });
-    if (error) {
-      if (error.code && MISSING.has(error.code)) return { ok: false, error: 'rpc_missing' };
-      return { ok: false, error: error.message || 'continue_failed' };
-    }
-    const result = data as TriviaRunContinueResult;
-    if (result?.coin_balance != null) applyBalance(result.coin_balance);
-    return result;
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : 'continue_failed' };
-  }
+): Promise<TriviaRunContinueResult | Failure> {
+  const res = await rpc<TriviaRunContinueResult>('trivia_run_continue', {
+    p_run_id: runId,
+    p_method: method,
+  });
+  if ('ok' in res) return res;
+  const result = res.data;
+  if (!isRunState(result)) return { ok: false, error: 'bad_payload' };
+  if (result.coin_balance != null) applyBalance(result.coin_balance);
+  return result;
 }
 
 export async function triviaRunAbandon(runId: string): Promise<void> {
-  if (!(await permanentUid()) || !runId) return;
-  try {
-    await getSupabaseBrowserClient().rpc('trivia_run_abandon', { p_run_id: runId });
-  } catch {
-    /* ignore */
-  }
+  if (!runId) return;
+  await rpc('trivia_run_abandon', { p_run_id: runId });
 }
 
+// ── Daily engagement ─────────────────────────────────────────────────────────
+
 export async function fetchDailyEngagement(): Promise<DailyEngagementState | null> {
-  if (!(await permanentUid())) return null;
-  try {
-    const { data, error } = await getSupabaseBrowserClient().rpc('daily_engagement_state');
-    if (error) return null;
-    return data as DailyEngagementState;
-  } catch {
-    return null;
-  }
+  const res = await rpc<DailyEngagementState>('daily_engagement_state');
+  if ('ok' in res) return null;
+  return res.data && Array.isArray(res.data.challenges) ? res.data : null;
 }
 
 export async function claimDailyLogin(): Promise<
   | { ok: true; coins: number; xp: number; day: number; state: DailyEngagementState }
-  | { ok: false; error: string }
+  | (Failure & { state?: DailyEngagementState })
 > {
-  if (!(await permanentUid())) return { ok: false, error: 'sign_in_required' };
-  try {
-    const { data, error } = await getSupabaseBrowserClient().rpc('daily_claim_login');
-    if (error) return { ok: false, error: error.message || 'claim_failed' };
-    const row = data as Record<string, unknown>;
-    if (row.coin_balance != null) applyBalance(Number(row.coin_balance));
-    if (!row.ok) return { ok: false, error: String(row.reason || 'claim_failed') };
-    if (Number(row.xp) > 0) {
-      applyXpOnce(`daily_login:${String(row.utc_today)}`, Number(row.xp));
-    }
-    return {
-      ok: true,
-      coins: Number(row.coins) || 0,
-      xp: Number(row.xp) || 0,
-      day: Number(row.day) || 0,
-      state: data as DailyEngagementState,
-    };
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : 'claim_failed' };
-  }
+  const res = await rpc<Record<string, unknown>>('daily_claim_login');
+  if ('ok' in res) return res;
+  const row = res.data ?? {};
+  const state = row.state as DailyEngagementState | undefined;
+  if (row.coin_balance != null) applyBalance(row.coin_balance);
+  if (!row.ok) return { ok: false, error: String(row.reason || 'claim_failed'), state };
+  applyServerXp(row.xp_ref, row.xp_granted);
+  return {
+    ok: true,
+    coins: Number(row.coins) || 0,
+    xp: Number(row.xp_granted) || 0,
+    day: Number(row.day) || 0,
+    state: state as DailyEngagementState,
+  };
 }
 
 export async function claimDailyChallenge(
-  kind: 'classic' | 'trivia',
-): Promise<{ ok: true; coins: number; xp: number; state: DailyEngagementState } | { ok: false; error: string }> {
-  if (!(await permanentUid())) return { ok: false, error: 'sign_in_required' };
-  try {
-    const { data, error } = await getSupabaseBrowserClient().rpc('daily_claim_challenge', {
-      p_kind: kind,
-    });
-    if (error) return { ok: false, error: error.message || 'claim_failed' };
-    const row = data as Record<string, unknown>;
-    if (row.coin_balance != null) applyBalance(Number(row.coin_balance));
-    if (row.ok && Number(row.xp) > 0) {
-      applyXpOnce(`daily_challenge:${kind}:${String(row.utc_today)}`, Number(row.xp));
-    }
-    if (!row.ok) return { ok: false, error: String(row.reason || 'claim_failed') };
-    return {
-      ok: true,
-      coins: Number(row.coins) || 0,
-      xp: Number(row.xp) || 0,
-      state: data as DailyEngagementState,
-    };
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : 'claim_failed' };
-  }
+  kind: DailyChallengeKind,
+): Promise<
+  | { ok: true; coins: number; xp: number; state: DailyEngagementState }
+  | (Failure & { state?: DailyEngagementState })
+> {
+  const res = await rpc<Record<string, unknown>>('daily_claim_challenge', { p_kind: kind });
+  if ('ok' in res) return res;
+  const row = res.data ?? {};
+  const state = row.state as DailyEngagementState | undefined;
+  if (row.coin_balance != null) applyBalance(row.coin_balance);
+  if (!row.ok) return { ok: false, error: String(row.reason || 'claim_failed'), state };
+  applyServerXp(row.xp_ref, row.xp_granted);
+  return {
+    ok: true,
+    coins: Number(row.coins) || 0,
+    xp: Number(row.xp_granted) || 0,
+    state: state as DailyEngagementState,
+  };
 }
 
-export async function noteClassicDailyProgress(): Promise<void> {
-  if (!(await permanentUid())) return;
-  try {
-    await getSupabaseBrowserClient().rpc('daily_note_classic_complete');
-  } catch {
-    /* ignore until migration applied */
-  }
+/** Kept for the Classic engine call site; progress is derived server-side. */
+export async function noteClassicDailyProgress(): Promise<void> {}
+
+/** Starts today's single timed attempt (or returns the existing one). */
+export async function dailyTriviaIssue(): Promise<{ ok: true; question: DailyTriviaQuestion } | Failure> {
+  const res = await rpc<DailyTriviaQuestion>('daily_trivia_issue');
+  if ('ok' in res) return res;
+  if (!res.data || !Array.isArray(res.data.choices)) return { ok: false, error: 'bad_payload' };
+  return { ok: true, question: res.data };
 }
 
-export async function dailyTriviaIssue(): Promise<{
-  challenge_id: string;
-  prompt: string;
-  choices: string[];
-  status: string;
-  claimed: boolean;
-} | null> {
-  if (!(await permanentUid())) return null;
-  try {
-    const { data, error } = await getSupabaseBrowserClient().rpc('daily_trivia_issue');
-    if (error) return null;
-    return data as {
-      challenge_id: string;
-      prompt: string;
-      choices: string[];
-      status: string;
-      claimed: boolean;
-    };
-  } catch {
-    return null;
+/** Pass -1 when the local clock ran out. */
+export async function dailyTriviaAnswer(choiceIndex: number): Promise<DailyTriviaAnswerResult> {
+  const res = await rpc<Record<string, unknown>>('daily_trivia_answer', { p_choice_index: choiceIndex });
+  if ('ok' in res) {
+    return { ok: false, correct: false, status: 'open', coins: 0, xp: 0, error: res.error };
   }
-}
-
-export async function dailyTriviaAnswer(
-  challengeId: string,
-  choiceIndex: number,
-): Promise<{
-  ok: boolean;
-  correct?: boolean;
-  coins?: number;
-  xp?: number;
-  correct_index?: number;
-  error?: string;
-}> {
-  if (!(await permanentUid())) return { ok: false, error: 'sign_in_required' };
-  try {
-    const { data, error } = await getSupabaseBrowserClient().rpc('daily_trivia_answer', {
-      p_challenge_id: challengeId,
-      p_choice_index: choiceIndex,
-    });
-    if (error) return { ok: false, error: error.message };
-    const row = data as Record<string, unknown>;
-    if (row.coin_balance != null) applyBalance(Number(row.coin_balance));
-    if (row.correct && Number(row.xp) > 0) {
-      applyXpOnce(`daily_trivia:${challengeId}`, Number(row.xp));
-    }
-    return {
-      ok: Boolean(row.ok),
-      correct: Boolean(row.correct),
-      coins: Number(row.coins) || 0,
-      xp: Number(row.xp) || 0,
-      correct_index: typeof row.correct_index === 'number' ? row.correct_index : undefined,
-    };
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : 'answer_failed' };
-  }
+  const row = res.data ?? {};
+  if (row.coin_balance != null) applyBalance(row.coin_balance);
+  if (row.correct) applyServerXp(row.xp_ref, row.xp_granted);
+  return {
+    ok: Boolean(row.ok),
+    correct: Boolean(row.correct),
+    status: (row.status as DailyTriviaStatus) || 'incorrect',
+    reason: typeof row.reason === 'string' ? row.reason : undefined,
+    correct_index: typeof row.correct_index === 'number' ? row.correct_index : undefined,
+    coins: Number(row.coins) || 0,
+    xp: Number(row.xp_granted) || 0,
+  };
 }

@@ -91,10 +91,18 @@ export function HomeModesSheet({ open, onClose, onClassic, onHeadToHead, onTrivi
           </button>
           {onTrivia ? (
             <button type="button" className="rh3-mode rh3-mode--trivia" onClick={pick(onTrivia)}>
-              <span className="rh3-mode__art rh3-mode__art--trivia" aria-hidden />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                className="rh3-mode__art"
+                src="/images/trivia/mode.webp"
+                alt=""
+                aria-hidden
+                decoding="async"
+                draggable={false}
+              />
               <span className="rh3-mode__copy">
-                <strong>$1B Trivia Run</strong>
-                <em>Ten questions. Chase the billion. Earn coins.</em>
+                <strong>$1B Trivia</strong>
+                <em>Ten NBA questions. Climb to a billion. Win coins.</em>
               </span>
               <Chevron />
             </button>

@@ -1,0 +1,101 @@
+# Rookie · Tier 2 — casual fan, big moments
+Finals|Which team won the 2016 NBA Finals after trailing the series 3–1?|Cleveland Cavaliers|Golden State Warriors|San Antonio Spurs|Oklahoma City Thunder
+Finals|Which team did the Toronto Raptors beat in the 2019 NBA Finals?|Golden State Warriors|Cleveland Cavaliers|Houston Rockets|Milwaukee Bucks
+Finals|Which team won the 2021 NBA championship?|Milwaukee Bucks|Phoenix Suns|Brooklyn Nets|Los Angeles Lakers
+Finals|The Denver Nuggets won their first NBA title in which year?|2023|2019|2021|2015
+Finals|Which team won the 2024 NBA championship?|Boston Celtics|Dallas Mavericks|Denver Nuggets|Minnesota Timberwolves
+Finals|Which team won the 2020 title inside the Orlando "bubble"?|Los Angeles Lakers|Miami Heat|Denver Nuggets|Boston Celtics
+Finals|Which team won the 2022 NBA Finals?|Golden State Warriors|Boston Celtics|Miami Heat|Phoenix Suns
+Legends|Which superstar teamed with Kobe Bryant to win three straight titles from 2000 to 2002?|Shaquille O'Neal|Pau Gasol|Karl Malone|Dwight Howard
+Legends|Scottie Pippen won all six of his championships alongside which teammate?|Michael Jordan|Dennis Rodman|Horace Grant|Toni Kukoc
+Legends|LeBron James has won titles with the Heat, the Cavaliers and which other team?|Los Angeles Lakers|Boston Celtics|Chicago Bulls|Golden State Warriors
+Legends|Which team did LeBron James join in "The Decision" in 2010?|Miami Heat|New York Knicks|Chicago Bulls|Los Angeles Lakers
+Legends|In Miami, LeBron James formed a "Big Three" with which two stars?|Dwyane Wade and Chris Bosh|Kevin Garnett and Paul Pierce|Tony Parker and Manu Ginobili|Kyrie Irving and Kevin Love
+Finals|Which Heat guard was named 2006 NBA Finals MVP?|Dwyane Wade|Shaquille O'Neal|Alonzo Mourning|Jason Williams
+Legends|Tim Duncan spent his entire 19-season career with which team?|San Antonio Spurs|Houston Rockets|Dallas Mavericks|Boston Celtics
+Legends|Dirk Nowitzki spent all 21 of his NBA seasons with which team?|Dallas Mavericks|Milwaukee Bucks|Phoenix Suns|Houston Rockets
+Legends|Who was Stephen Curry's "Splash Brother" backcourt partner?|Klay Thompson|Draymond Green|Andre Iguodala|Harrison Barnes
+Nicknames|Which player is known for "Dame Time" in the clutch?|Damian Lillard|De'Aaron Fox|Ja Morant|Donovan Mitchell
+Nicknames|"Chef Curry" is a nickname for which player?|Stephen Curry|Seth Curry|Dell Curry|Klay Thompson
+Nicknames|Which player is nicknamed "Spida"?|Donovan Mitchell|Jayson Tatum|Devin Booker|Bradley Beal
+Nicknames|Besides "KD," Kevin Durant is known by which nickname?|The Slim Reaper|The Process|The Joker|The Claw
+Nicknames|Which player's personal brand and nickname is "The Klaw"?|Kawhi Leonard|Paul George|Jimmy Butler|Kyle Lowry
+Nicknames|Joel Embiid adopted which nickname from the 76ers' rebuild?|The Process|The Joker|The Brow|The Truth
+Nicknames|Which player was nicknamed "Penny"?|Anfernee Hardaway|Gary Payton|Jason Kidd|Tim Hardaway
+Nicknames|Gary Payton was famously called what?|The Glove|The Mailman|The Answer|The Admiral
+Nicknames|David Robinson was known as what?|The Admiral|The Dream|The Glove|The Chief
+Nicknames|Which player was called "Dr. J"?|Julius Erving|Dennis Johnson|Joe Johnson|Magic Johnson
+Legends|Which player's silhouette is widely said to be the NBA logo?|Jerry West|Elgin Baylor|Bob Cousy|Oscar Robertson
+Legends|"Uncle Drew" was a character played by which star?|Kyrie Irving|Chris Paul|Kevin Garnett|Dwyane Wade
+Teams|Before moving to Oklahoma City in 2008, the Thunder franchise was which team?|Seattle SuperSonics|Vancouver Grizzlies|New Jersey Nets|Kansas City Kings
+Teams|Before Brooklyn, the Nets played in which state?|New Jersey|Connecticut|Pennsylvania|Maryland
+Teams|Before Memphis, the Grizzlies played in which city?|Vancouver|Seattle|Toronto|Calgary
+Teams|Before becoming the Pelicans in 2013, New Orleans' team was called what?|Hornets|Bobcats|Pistons|Kings
+Teams|The Utah Jazz originally played in which city?|New Orleans|Las Vegas|Memphis|Kansas City
+Teams|The Lakers originally played in which city?|Minneapolis|Chicago|St. Louis|Milwaukee
+Arenas|The Lakers and Clippers shared which arena from 1999 to 2024?|Staples Center|Intuit Dome|The Forum|Pauley Pavilion
+Arenas|Which team plays its home games at TD Garden?|Boston Celtics|Toronto Raptors|New York Knicks|Brooklyn Nets
+Arenas|The Chicago Bulls have played at which arena since 1994?|United Center|Chicago Stadium|Wrigley Field|Allstate Arena
+Arenas|The Brooklyn Nets play their home games at which arena?|Barclays Center|Madison Square Garden|Prudential Center|Nassau Coliseum
+Rules|How many free throws are awarded for a technical foul in the modern NBA?|1|2|3|0
+Rules|How many seconds may an offensive player stay in the lane before a violation?|3|5|8|2
+Rules|How many seconds does an NBA team have to advance the ball past half court?|8|10|5|24
+Rules|How long is an NBA overtime period?|5 minutes|3 minutes|10 minutes|12 minutes
+History|How many teams were in the NBA during the 2023-24 season?|30|28|32|24
+Rules|How many conferences is the NBA split into?|2|3|4|6
+Rules|How many divisions are in each NBA conference?|3|2|4|5
+Rules|In a standard NBA regular season, how many games does each team play?|82|72|84|100
+Rules|A shot that goes in just as time expires is called what?|Buzzer-beater|Putback|Alley-oop|And-one
+Rules|A lob pass caught and slammed home in midair is called what?|Alley-oop|Pick-and-roll|Give-and-go|Fast break
+Rules|Being fouled on a made basket and earning a free throw is called what?|And-one|Back-door|Putback|Flagrant
+Rules|A player screens for the ball handler and then cuts to the basket. What is the play called?|Pick-and-roll|Give-and-go|Isolation|Full-court press
+Awards|Which award goes to the best first-year player?|Rookie of the Year|Most Improved Player|Sixth Man of the Year|Clutch Player of the Year
+Awards|Which award goes to the best player coming off the bench?|Sixth Man of the Year|Most Improved Player|Rookie of the Year|Defensive Player of the Year
+Awards|The league's best defender each season wins which award?|Defensive Player of the Year|Hustle Award|Sixth Man of the Year|Executive of the Year
+Draft|Which team drafted Kobe Bryant in 1996 before trading him to the Lakers?|Charlotte Hornets|New Jersey Nets|Philadelphia 76ers|Boston Celtics
+Draft|Which team drafted Michael Jordan in 1984?|Chicago Bulls|Portland Trail Blazers|Houston Rockets|Philadelphia 76ers
+Draft|Michael Jordan was selected with which pick of the 1984 draft?|3rd|1st|2nd|5th
+Draft|Which team drafted Victor Wembanyama first overall in 2023?|San Antonio Spurs|Charlotte Hornets|Portland Trail Blazers|Detroit Pistons
+International|Victor Wembanyama is from which country?|France|Belgium|Canada|Spain
+Draft|Zion Williamson was drafted first overall in 2019 by which team?|New Orleans Pelicans|Memphis Grizzlies|New York Knicks|Atlanta Hawks
+College|Zion Williamson played college basketball at which school?|Duke|North Carolina|Kentucky|Kansas
+College|Michael Jordan played college basketball for which school?|North Carolina|Duke|NC State|Georgetown
+College|Magic Johnson played college basketball for which school?|Michigan State|Michigan|Indiana|UCLA
+College|Larry Bird played college basketball at which school?|Indiana State|Indiana|Purdue|Notre Dame
+College|Kareem Abdul-Jabbar won three NCAA titles at which school?|UCLA|USC|Kentucky|Kansas
+College|Kevin Durant played his one college season at which school?|Texas|Texas A&M|Kansas|Oklahoma
+College|Stephen Curry starred in college for which school?|Davidson|Duke|Gonzaga|Wake Forest
+Draft|Which of these stars was drafted straight out of high school in 2003?|LeBron James|Carmelo Anthony|Dwyane Wade|Chris Bosh
+Records|In 2023, which player passed Kareem Abdul-Jabbar to become the NBA's all-time scoring leader?|LeBron James|Karl Malone|Kobe Bryant|Michael Jordan
+Records|Which player broke Ray Allen's career three-pointers record in 2021?|Stephen Curry|Damian Lillard|James Harden|Klay Thompson
+Awards|Which 76ers guard won the 2001 MVP award?|Allen Iverson|Vince Carter|Tracy McGrady|Kobe Bryant
+Awards|Who won the 2016 MVP as the first unanimous selection?|Stephen Curry|Kevin Durant|LeBron James|Russell Westbrook
+Awards|Which Bucks star won back-to-back MVPs in 2019 and 2020?|Giannis Antetokounmpo|Khris Middleton|Jrue Holiday|Brook Lopez
+Awards|Nikola Jokic won his first MVP award for which season?|2020-21|2018-19|2022-23|2019-20
+Records|How many points did Kobe Bryant score in his final NBA game in 2016?|60|81|50|45
+Records|How many points did Kobe Bryant score in his 2006 career-high game?|81|100|73|70
+Legends|Which team did Kevin Durant join in 2016?|Golden State Warriors|Brooklyn Nets|Los Angeles Lakers|Houston Rockets
+Legends|Kawhi Leonard won the 2019 title with which team?|Toronto Raptors|San Antonio Spurs|LA Clippers|Golden State Warriors
+Legends|Which "Big Three" led the Celtics to the 2008 championship?|Pierce, Garnett and Allen|Pierce, Rondo and Perkins|Bird, McHale and Parish|Wade, James and Bosh
+Legends|Tim Duncan, Tony Parker and Manu Ginobili formed the core of which team?|San Antonio Spurs|Dallas Mavericks|Houston Rockets|Phoenix Suns
+Teams|"Rip City" is the rallying cry of which team's fans?|Portland Trail Blazers|Seattle SuperSonics|Phoenix Suns|Sacramento Kings
+Teams|"Showtime" described the fast-paced 1980s teams of which franchise?|Los Angeles Lakers|Boston Celtics|Detroit Pistons|Philadelphia 76ers
+Teams|The late-1980s Detroit Pistons were nicknamed what?|Bad Boys|Showtime|Grit and Grind|Lob City
+Teams|"Lob City" described which team in the early 2010s?|LA Clippers|Los Angeles Lakers|Miami Heat|Oklahoma City Thunder
+Teams|"Grit and Grind" was the identity of which team?|Memphis Grizzlies|Utah Jazz|Detroit Pistons|Indiana Pacers
+Coaches|Which coach won 11 championships with the Bulls and Lakers?|Phil Jackson|Pat Riley|Gregg Popovich|Red Auerbach
+Coaches|Gregg Popovich won five championships coaching which team?|San Antonio Spurs|Golden State Warriors|Miami Heat|Detroit Pistons
+Coaches|Steve Kerr coached which team to four championships?|Golden State Warriors|Chicago Bulls|Phoenix Suns|San Antonio Spurs
+Coaches|After coaching "Showtime," Pat Riley became the longtime team president of which franchise?|Miami Heat|New York Knicks|Los Angeles Lakers|Orlando Magic
+Rules|When a defense guards areas of the floor instead of specific players, it is called what?|Zone defense|Man-to-man|Full-court press|Box-and-one
+Rules|Sealing an opponent away from the basket to grab a rebound is called what?|Boxing out|Posting up|Hedging|Switching
+All-Star|Which All-Star Saturday contest has players shooting from ball racks around the arc?|Three-Point Contest|Skills Challenge|Slam Dunk Contest|Shooting Stars
+All-Star|Which Raptors star won the famous 2000 Slam Dunk Contest?|Vince Carter|Tracy McGrady|Steve Francis|Kobe Bryant
+All-Star|Who won the 1988 Slam Dunk Contest in Chicago with a free-throw-line dunk?|Michael Jordan|Dominique Wilkins|Spud Webb|Clyde Drexler
+All-Star|Which 5'7" guard won the 1986 Slam Dunk Contest?|Spud Webb|Muggsy Bogues|Nate Robinson|Earl Boykins
+Records|Who is the shortest player in NBA history at 5'3"?|Muggsy Bogues|Spud Webb|Earl Boykins|Nate Robinson
+Records|Which 7'7" center is one of the two tallest players in NBA history?|Manute Bol|Yao Ming|Shawn Bradley|Tacko Fall
+International|Manu Ginobili is from which country?|Argentina|Brazil|Spain|Italy
+International|Tony Parker played internationally for which country?|France|Belgium|Switzerland|Canada
+International|Pau Gasol is from which country?|Spain|Italy|Portugal|Argentina
+International|Steve Nash played internationally for which country?|Canada|USA|Australia|England

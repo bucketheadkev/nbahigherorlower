@@ -25,6 +25,7 @@ import { playBallBounceSound } from '@/lib/tradeup/gameAudio';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
 import { AccountProgressPrompt } from './AccountProgressPrompt';
 import { HomeModesSheet } from './HomeModesSheet';
+import { CoachClipboardSheet, DailyClipboardButton } from './daily/CoachClipboard';
 import { HomeVault } from './home/HomeVault';
 import { WallOfFameScreen } from './WallOfFameScreen';
 import { useBankBalance } from '@/hooks/useBankBalance';
@@ -76,6 +77,7 @@ export const TradeUpHome = memo(function TradeUpHome({
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetView, setSheetView] = useState<AccountSheetView>('menu');
   const [modesOpen, setModesOpen] = useState(false);
+  const [dailyOpen, setDailyOpen] = useState(false);
   const [wallOpen, setWallOpen] = useState(false);
   const [playShake, setPlayShake] = useState(false);
   const shakeTimerRef = useRef<number | null>(null);
@@ -515,6 +517,24 @@ export const TradeUpHome = memo(function TradeUpHome({
 
       <div className="rh9-flash" aria-hidden />
       <div className="rh9-impact" aria-hidden />
+
+      {active && revealed ? (
+        <DailyClipboardButton
+          signedIn={isPermanent}
+          onOpen={go(() => setDailyOpen(true))}
+        />
+      ) : null}
+      <CoachClipboardSheet
+        open={dailyOpen}
+        onClose={() => setDailyOpen(false)}
+        signedIn={isPermanent}
+        onSignIn={() => {
+          setDailyOpen(false);
+          openSheet('signup');
+        }}
+        onPlayClassic={launchClassic}
+        onPlayTrivia={onTrivia}
+      />
 
       <HomeModesSheet
         open={modesOpen}

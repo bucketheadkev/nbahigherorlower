@@ -1,0 +1,101 @@
+# Rookie · Tier 4 — dedicated casual fan
+Finals|Which team did the Bulls beat in the 1993 NBA Finals?|Phoenix Suns|Portland Trail Blazers|Los Angeles Lakers|Seattle SuperSonics
+Finals|The Bulls beat which team in both the 1997 and 1998 NBA Finals?|Utah Jazz|Seattle SuperSonics|Phoenix Suns|Portland Trail Blazers
+Finals|Which team did the Bulls beat in the 1991 Finals for Jordan's first title?|Los Angeles Lakers|Portland Trail Blazers|Detroit Pistons|New York Knicks
+Finals|The Houston Rockets won back-to-back titles in which years?|1994 and 1995|1993 and 1994|1995 and 1996|1986 and 1987
+Finals|Which team swept LeBron James' Cavaliers in the 2007 NBA Finals?|San Antonio Spurs|Detroit Pistons|Dallas Mavericks|Phoenix Suns
+Finals|Which team did the Lakers beat in the 2000 NBA Finals?|Indiana Pacers|Philadelphia 76ers|New Jersey Nets|Portland Trail Blazers
+Finals|The 2001 Lakers beat which team in the NBA Finals?|Philadelphia 76ers|Indiana Pacers|New Jersey Nets|San Antonio Spurs
+Finals|Who was Finals MVP for all three Lakers titles from 2000 to 2002?|Shaquille O'Neal|Kobe Bryant|Derek Fisher|Robert Horry
+Finals|Who was Finals MVP for the 2009 and 2010 Lakers?|Kobe Bryant|Pau Gasol|Lamar Odom|Derek Fisher
+Finals|Who was named 2011 NBA Finals MVP?|Dirk Nowitzki|Jason Terry|Jason Kidd|Tyson Chandler
+Finals|Who was the 2008 Finals MVP for the Celtics?|Paul Pierce|Kevin Garnett|Ray Allen|Rajon Rondo
+Finals|Who was the 2004 Finals MVP for the Pistons?|Chauncey Billups|Ben Wallace|Richard Hamilton|Rasheed Wallace
+Finals|Who was the 2007 Finals MVP for the Spurs?|Tony Parker|Tim Duncan|Manu Ginobili|Bruce Bowen
+Finals|Which team did the Warriors beat in the 2022 NBA Finals?|Boston Celtics|Miami Heat|Milwaukee Bucks|Dallas Mavericks
+Finals|Which team did Milwaukee beat in the 2021 NBA Finals?|Phoenix Suns|Atlanta Hawks|Brooklyn Nets|LA Clippers
+Finals|Which team did Denver beat in the 2023 NBA Finals?|Miami Heat|Boston Celtics|Los Angeles Lakers|Phoenix Suns
+Finals|Which team did the Lakers beat in the 2020 bubble Finals?|Miami Heat|Boston Celtics|Denver Nuggets|Milwaukee Bucks
+Finals|Who was named 2025 NBA Finals MVP?|Shai Gilgeous-Alexander|Jalen Williams|Tyrese Haliburton|Chet Holmgren
+Awards|Who won the MVP award for the 2024-25 season?|Shai Gilgeous-Alexander|Nikola Jokic|Giannis Antetokounmpo|Jayson Tatum
+Awards|Who won the 2024 MVP award, the third of his career?|Nikola Jokic|Shai Gilgeous-Alexander|Luka Doncic|Giannis Antetokounmpo
+Awards|Which French center has won Defensive Player of the Year four times?|Rudy Gobert|Joakim Noah|Clint Capela|Nicolas Batum
+Awards|Who won Defensive Player of the Year in 2020, the same season he won MVP?|Giannis Antetokounmpo|Anthony Davis|Rudy Gobert|Bam Adebayo
+Awards|Which Warriors forward won Defensive Player of the Year in 2017?|Draymond Green|Kevin Durant|Andre Iguodala|Klay Thompson
+Awards|Kawhi Leonard won Defensive Player of the Year in which two seasons?|2015 and 2016|2014 and 2015|2016 and 2017|2013 and 2014
+Awards|Which guard won Sixth Man of the Year with the Hawks in 2010 and the Clippers in 2014 and 2016?|Jamal Crawford|Lou Williams|Manu Ginobili|J.R. Smith
+Awards|Manu Ginobili won Sixth Man of the Year for which season?|2007-08|2004-05|2010-11|2002-03
+Coaches|Which coach led the Miami Heat to titles in 2012 and 2013?|Erik Spoelstra|Pat Riley|Stan Van Gundy|Mike Brown
+Coaches|Who coached the Boston Celtics to the 2024 championship?|Joe Mazzulla|Brad Stevens|Ime Udoka|Doc Rivers
+Coaches|Who coached the Denver Nuggets to the 2023 championship?|Michael Malone|George Karl|Mike Budenholzer|Tyronn Lue
+Coaches|Which coach led Toronto to the 2019 championship?|Nick Nurse|Dwane Casey|Mike Budenholzer|Steve Kerr
+Coaches|Which coach led the Cavaliers to the 2016 championship?|Tyronn Lue|David Blatt|Mike Brown|Erik Spoelstra
+Coaches|Doc Rivers coached which team to the 2008 championship?|Boston Celtics|Orlando Magic|LA Clippers|Philadelphia 76ers
+Coaches|Which coach won the 2021 championship with Milwaukee?|Mike Budenholzer|Doc Rivers|Adrian Griffin|Jason Kidd
+Coaches|Who coached Dallas to the 2011 championship?|Rick Carlisle|Avery Johnson|Don Nelson|Jason Kidd
+Coaches|Who coached Oklahoma City to the 2025 championship?|Mark Daigneault|Billy Donovan|Scott Brooks|Rick Carlisle
+Arenas|The Detroit Pistons played at which arena from 1988 to 2017?|The Palace of Auburn Hills|Joe Louis Arena|Little Caesars Arena|Pontiac Silverdome
+Mascots|"Rocky the Mountain Lion" is the mascot of which team?|Denver Nuggets|Utah Jazz|Phoenix Suns|Portland Trail Blazers
+Mascots|Which team's mascot is "The Gorilla"?|Phoenix Suns|Chicago Bulls|Memphis Grizzlies|Utah Jazz
+Mascots|"Clutch the Bear" is the mascot of which team?|Houston Rockets|Memphis Grizzlies|Chicago Bulls|Milwaukee Bucks
+Mascots|"Burnie" is the mascot of which team?|Miami Heat|Phoenix Suns|Atlanta Hawks|Orlando Magic
+Mascots|"Harry the Hawk" is the mascot of which team?|Atlanta Hawks|Charlotte Hornets|Toronto Raptors|New Orleans Pelicans
+Teams|The Clippers moved to Los Angeles in 1984 from which city?|San Diego|Seattle|San Francisco|Las Vegas
+Teams|The Kings moved to Sacramento in 1985 from which city?|Kansas City|Seattle|St. Louis|Buffalo
+Teams|The Hawks moved to Atlanta in 1968 from which city?|St. Louis|Kansas City|Cincinnati|Buffalo
+Teams|The Philadelphia 76ers were originally known as what?|Syracuse Nationals|Philadelphia Warriors|Rochester Royals|Baltimore Bullets
+Teams|Before becoming the Wizards in 1997, Washington's team was known as what?|Bullets|Capitals|Senators|Generals
+Teams|What was Charlotte's NBA team called from 2004 to 2014?|Bobcats|Panthers|Pelicans|Stingers
+Teams|The Warriors franchise originally played in which city?|Philadelphia|Oakland|San Diego|Chicago
+Teams|The Rockets played in which city before moving to Houston in 1971?|San Diego|Dallas|Los Angeles|Kansas City
+Teams|The Pistons franchise was originally based in which city?|Fort Wayne|Toledo|Indianapolis|Grand Rapids
+Teams|Which of these teams plays in the Western Conference?|Dallas Mavericks|Miami Heat|Atlanta Hawks|Toronto Raptors
+Teams|Which of these teams plays in the Eastern Conference?|Milwaukee Bucks|Denver Nuggets|Memphis Grizzlies|New Orleans Pelicans
+Legends|Which Bull played through illness in the famous "Flu Game" of the 1997 Finals?|Michael Jordan|Scottie Pippen|Dennis Rodman|Steve Kerr
+Records|Kobe Bryant's 81-point game in 2006 came against which team?|Toronto Raptors|Phoenix Suns|Boston Celtics|Sacramento Kings
+Records|Wilt Chamberlain's 100-point game in 1962 came against which team?|New York Knicks|Boston Celtics|Los Angeles Lakers|Detroit Pistons
+Records|Which team did Wilt Chamberlain play for in his 100-point game?|Philadelphia Warriors|Los Angeles Lakers|Philadelphia 76ers|San Francisco Warriors
+Records|Wilt Chamberlain averaged how many points per game in 1961-62?|50.4|44.8|37.1|40.2
+Records|Who averaged a triple-double for the entire 1961-62 season?|Oscar Robertson|Wilt Chamberlain|Jerry West|Elgin Baylor
+Records|Russell Westbrook averaged a triple-double in how many seasons?|4|1|2|3
+Records|In 2021, which player passed Oscar Robertson for the most career triple-doubles?|Russell Westbrook|LeBron James|Nikola Jokic|Magic Johnson
+Draft|Who was the first overall pick in the 1984 NBA Draft?|Hakeem Olajuwon|Sam Bowie|Michael Jordan|Charles Barkley
+Draft|Portland took which player second overall in 1984, one spot ahead of Michael Jordan?|Sam Bowie|Hakeem Olajuwon|Sam Perkins|Charles Barkley
+Draft|Who was the first overall pick in the 1996 NBA Draft?|Allen Iverson|Marcus Camby|Shareef Abdur-Rahim|Kobe Bryant
+Draft|Who was the first overall pick in the 1992 NBA Draft?|Shaquille O'Neal|Alonzo Mourning|Christian Laettner|Chris Webber
+Draft|Which 2008 No. 1 pick later became the youngest MVP in NBA history?|Derrick Rose|Michael Beasley|Russell Westbrook|Kevin Love
+Draft|Anthony Davis was drafted first overall in 2012 by which team?|New Orleans Hornets|Charlotte Bobcats|Los Angeles Lakers|Cleveland Cavaliers
+Draft|Which team drafted Kyrie Irving first overall in 2011?|Cleveland Cavaliers|Minnesota Timberwolves|Utah Jazz|Boston Celtics
+Draft|Which team drafted Jayson Tatum in 2017?|Boston Celtics|Philadelphia 76ers|Los Angeles Lakers|Phoenix Suns
+Draft|Which team drafted Kawhi Leonard in 2011 before trading him to San Antonio?|Indiana Pacers|Charlotte Bobcats|Toronto Raptors|Milwaukee Bucks
+Draft|Nikola Jokic was drafted in which year?|2014|2015|2012|2016
+Draft|With which pick was Nikola Jokic selected in the 2014 draft?|41st|1st|15th|30th
+College|Which college did Shaquille O'Neal attend?|LSU|Kentucky|Georgetown|Florida
+College|Tim Duncan played college basketball at which school?|Wake Forest|Duke|Georgetown|North Carolina
+College|Patrick Ewing starred at which college?|Georgetown|Syracuse|St. John's|Villanova
+College|Anthony Davis won the 2012 national title with which college?|Kentucky|Kansas|Duke|North Carolina
+College|Jayson Tatum played his one college season at which school?|Duke|Kentucky|Missouri|North Carolina
+College|Which college did Kawhi Leonard attend?|San Diego State|UCLA|Arizona|UNLV
+College|Damian Lillard played college basketball at which school?|Weber State|Utah|Oregon|BYU
+College|Ja Morant played college basketball at which school?|Murray State|Memphis|Western Kentucky|Belmont
+College|Kobe Bryant went straight to the NBA from which Pennsylvania high school?|Lower Merion|Oak Hill Academy|St. Vincent–St. Mary|Simeon Career Academy
+International|Domantas Sabonis' father was which Hall of Fame center?|Arvydas Sabonis|Sarunas Marciulionis|Zydrunas Ilgauskas|Vlade Divac
+International|Joel Embiid was born in which country?|Cameroon|Nigeria|Senegal|Congo
+International|Hakeem Olajuwon was born in which country?|Nigeria|Ghana|Sudan|Cameroon
+International|Dikembe Mutombo was born in which country, then called Zaire?|Democratic Republic of the Congo|Nigeria|Senegal|Kenya
+International|Shai Gilgeous-Alexander plays internationally for which country?|Canada|USA|Jamaica|Bahamas
+International|Which country won the 2004 Olympic men's basketball gold medal?|Argentina|USA|Spain|Lithuania
+International|The 1992 U.S. Olympic men's basketball team was nicknamed what?|The Dream Team|The Redeem Team|The Fab Five|The Avengers
+International|The 2008 U.S. Olympic team that won gold in Beijing was nicknamed what?|The Redeem Team|The Dream Team|The Golden Generation|Team Revenge
+International|Which country won the 2023 FIBA World Cup?|Germany|Serbia|USA|Canada
+International|Which country won the 2019 FIBA World Cup?|Spain|Argentina|France|USA
+Legends|Michael Jordan hit "The Shot" over Craig Ehlo in 1989 against which team?|Cleveland Cavaliers|New York Knicks|Detroit Pistons|Utah Jazz
+Legends|Which Lakers rookie started at center in Game 6 of the 1980 Finals?|Magic Johnson|Kareem Abdul-Jabbar|James Worthy|Norm Nixon
+Finals|Which Pistons guard was named 1989 Finals MVP?|Joe Dumars|Isiah Thomas|Dennis Rodman|Bill Laimbeer
+Legends|Which point guard led the "Bad Boys" Pistons to back-to-back titles?|Isiah Thomas|Joe Dumars|Vinnie Johnson|Chauncey Billups
+Legends|Which 2002 No. 1 pick had his career cut short by foot injuries in 2011?|Yao Ming|Steve Francis|Tracy McGrady|Shane Battier
+Legends|Who dunked over 7'2" Frédéric Weis at the 2000 Olympics?|Vince Carter|Kevin Garnett|Ray Allen|Alonzo Mourning
+Stats|What does "PPG" stand for in a stat line?|Points per game|Passes per game|Plays per game|Possessions per game
+Stats|What does "FT%" measure?|Free-throw percentage|Fast-break percentage|Foul-trouble percentage|Final-touch percentage
+Stats|A "double-double" means reaching double figures in how many categories?|2|3|1|4
+Stats|What does a player's plus-minus (+/-) track?|Team point margin while on the court|Shots made minus missed|Fouls drawn minus committed|Assists minus turnovers
