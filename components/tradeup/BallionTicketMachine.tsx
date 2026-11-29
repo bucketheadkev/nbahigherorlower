@@ -443,6 +443,10 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
         }`}
         aria-label="Team and era roll"
       >
+        <span className="cj__halo" aria-hidden />
+        <span className="cj__bezel" aria-hidden />
+        <span className="cj__glass" aria-hidden />
+        <span className="cj__scan" aria-hidden />
         <span className="cj__logo" aria-hidden>
           1B RUN
         </span>

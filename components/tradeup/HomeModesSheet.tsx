@@ -10,9 +10,10 @@ interface HomeModesSheetProps {
   onClose: () => void;
   onClassic: () => void;
   onHeadToHead: () => void;
+  onTrivia?: () => void;
 }
 
-export function HomeModesSheet({ open, onClose, onClassic, onHeadToHead }: HomeModesSheetProps) {
+export function HomeModesSheet({ open, onClose, onClassic, onHeadToHead, onTrivia }: HomeModesSheetProps) {
   const { t } = useLocale();
   const { resume, playTap } = useSound();
 
@@ -88,6 +89,16 @@ export function HomeModesSheet({ open, onClose, onClassic, onHeadToHead }: HomeM
             </span>
             <Chevron />
           </button>
+          {onTrivia ? (
+            <button type="button" className="rh3-mode rh3-mode--trivia" onClick={pick(onTrivia)}>
+              <span className="rh3-mode__art rh3-mode__art--trivia" aria-hidden />
+              <span className="rh3-mode__copy">
+                <strong>$1B Trivia Run</strong>
+                <em>Ten questions. Chase the billion. Earn coins.</em>
+              </span>
+              <Chevron />
+            </button>
+          ) : null}
           <button type="button" className="rh3-mode rh3-mode--h2h" onClick={pick(onHeadToHead)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

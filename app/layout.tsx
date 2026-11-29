@@ -39,6 +39,8 @@ import './dynasty.css';
 import './classic-arena.css';
 import './classic-results.css';
 import './rh11-system.css';
+import './classic-gen2.css';
+import './trivia-run.css';
 
 export const metadata: Metadata = {
   title: '1B Run',

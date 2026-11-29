@@ -1226,6 +1226,9 @@ export function BillionTradeEngine({
           }
           if (result.ok) {
             void awardClassicRunCoins(runRef);
+            void import('@/lib/tradeup/triviaRun/api')
+              .then((m) => m.noteClassicDailyProgress())
+              .catch(() => {});
             void import('@/lib/account/leaderboardRealtime')
               .then((m) => m.invalidateLeaderboard())
               .catch(() => {});

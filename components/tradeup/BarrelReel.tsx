@@ -142,11 +142,12 @@ export const BarrelReel = memo(function BarrelReel({
         return;
       }
       // Accel → cruise → soft lock (duration from WHEEL_SPIN_DURATION_MS ~2s).
+      // Gen-2: punchy launch, long linear cruise, weighty settle.
       // Most landings stop on the white window. About 1 in 5 stop just
-      // short, then slide into center.
+      // short, then slide into center. Rules / duration / landIndex unchanged.
       const travel = target - centerPad;
-      const accel = centerPad + travel * 0.18;
-      const cruise = centerPad + travel * 0.86;
+      const accel = centerPad + travel * 0.12;
+      const cruise = centerPad + travel * 0.8;
       const direction = Math.sign(centerPad - target) || 1;
       const remaining = Math.abs(target - cruise);
       const miss = nudgeSettle ? Math.min(stride * 0.55, remaining * 0.4) : 0;
@@ -155,22 +156,22 @@ export const BarrelReel = memo(function BarrelReel({
       const frames: Keyframe[] = [
         {
           transform: at(centerPad),
-          easing: 'cubic-bezier(0.45, 0.05, 0.55, 0.95)',
+          easing: 'cubic-bezier(0.6, 0.0, 0.7, 0.35)',
         },
         {
           transform: at(accel),
-          offset: 0.18,
+          offset: 0.12,
           easing: 'linear',
         },
         {
           transform: at(cruise),
-          offset: 0.7,
-          easing: 'cubic-bezier(0.15, 0.85, 0.25, 1)',
+          offset: 0.66,
+          easing: 'cubic-bezier(0.02, 0.92, 0.12, 1)',
         },
         {
           transform: at(near),
-          offset: 0.88,
-          easing: nudgeSettle ? 'cubic-bezier(0.42, 0, 0.2, 1)' : 'linear',
+          offset: 0.9,
+          easing: nudgeSettle ? 'cubic-bezier(0.22, 1, 0.36, 1)' : 'cubic-bezier(0.18, 0.85, 0.2, 1)',
         },
         { transform: at(target) },
       ];

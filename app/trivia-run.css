@@ -1,0 +1,534 @@
+/* $1B Trivia Run + Coach Clipboard — navy / cyan / money-green */
+
+.tr-run {
+  --tr-void: var(--brand-navy-deep, #010814);
+  --tr-cyan: #5ad8ff;
+  --tr-cyan-rgb: 90, 216, 255;
+  --tr-money: var(--money-green, #29e490);
+  --tr-ink: #f4f7ff;
+  --tr-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(72px, 18vw) minmax(0, 1fr);
+  gap: 0;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(16px + env(safe-area-inset-bottom, 0px));
+  color: var(--tr-ink);
+  font-family: "Avenir Next", "SF Pro Display", sans-serif;
+  background: var(--tr-void);
+}
+
+.tr-run__bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 40% at 50% 0%, rgba(var(--tr-cyan-rgb), calc(0.12 + var(--tr-heat, 0) * 0.18)), transparent 70%),
+    radial-gradient(ellipse 80% 50% at 70% 80%, rgba(41, 228, 144, calc(var(--tr-heat, 0) * 0.12)), transparent 70%),
+    linear-gradient(180deg, #03102c 0%, var(--tr-void) 55%);
+}
+
+.tr-run.is-victory .tr-run__bg {
+  background:
+    radial-gradient(ellipse 70% 45% at 50% 30%, rgba(41, 228, 144, 0.28), transparent 65%),
+    linear-gradient(180deg, #03182e 0%, var(--tr-void) 60%);
+}
+
+.tr-run__top {
+  grid-column: 1 / -1;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.tr-run__back {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(8, 32, 80, 0.85);
+  color: var(--tr-ink);
+  display: grid;
+  place-items: center;
+}
+
+.tr-run__back svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.tr-run__eyebrow {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: rgba(214, 228, 255, 0.55);
+}
+
+.tr-run__title {
+  margin: 0;
+  font-family: "Avenir Next Condensed", "Avenir Next", sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.tr-run__ladder {
+  margin: 0;
+  font-family: "Avenir Next Condensed", "Avenir Next", sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--tr-money);
+  font-variant-numeric: tabular-nums;
+}
+
+.tr-ladder {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  margin: 0;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: auto;
+  border-radius: 14px;
+  background: rgba(3, 16, 44, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(var(--tr-cyan-rgb), 0.16);
+}
+
+.tr-ladder__rung {
+  padding: 7px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(214, 228, 255, 0.45);
+  text-align: right;
+  transition: background 200ms var(--tr-ease), color 200ms var(--tr-ease), transform 200ms var(--tr-ease);
+}
+
+.tr-ladder__rung.is-filled {
+  color: var(--tr-money);
+  background: rgba(41, 228, 144, 0.1);
+}
+
+.tr-ladder__rung.is-current {
+  color: var(--tr-ink);
+  background: rgba(var(--tr-cyan-rgb), 0.16);
+  transform: translateX(2px);
+}
+
+.tr-ladder__rung.is-goal {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+.tr-run__stage {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 4px 4px 8px 10px;
+}
+
+.tr-pick__lead {
+  margin: 0 0 14px;
+  color: rgba(214, 228, 255, 0.7);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.tr-pick__list {
+  display: grid;
+  gap: 10px;
+}
+
+.tr-pick__card {
+  text-align: left;
+  border: 0;
+  border-radius: 16px;
+  padding: 16px 16px 14px;
+  color: var(--tr-ink);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.08), transparent 40%),
+    linear-gradient(180deg, #0a2a7a, #041240);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 0 1px rgba(var(--tr-cyan-rgb), 0.18),
+    0 8px 20px rgba(0, 0, 0, 0.35);
+  transition: transform 110ms ease-out;
+}
+
+.tr-pick__card:active {
+  transform: scale(0.985);
+}
+
+.tr-pick__card strong {
+  display: block;
+  font-family: "Avenir Next Condensed", "Avenir Next", sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.tr-pick__card em {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+  font-size: 13px;
+  color: rgba(214, 228, 255, 0.68);
+  line-height: 1.35;
+}
+
+.tr-pick__card span {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--tr-money);
+}
+
+.tr-quiz__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: rgba(214, 228, 255, 0.6);
+  margin-bottom: 10px;
+}
+
+.tr-quiz__timer.is-low {
+  color: #ffb087;
+  font-weight: 800;
+}
+
+.tr-quiz__prompt {
+  margin: 0 0 16px;
+  font-family: "Avenir Next Condensed", "Avenir Next", sans-serif;
+  font-size: clamp(18px, 4.6vw, 24px);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.tr-quiz__choices {
+  display: grid;
+  gap: 8px;
+}
+
+.tr-choice {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  border: 0;
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: var(--tr-ink);
+  background: rgba(8, 28, 72, 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 0 1px rgba(var(--tr-cyan-rgb), 0.14);
+  transition: transform 100ms ease-out, background 180ms var(--tr-ease), box-shadow 180ms var(--tr-ease);
+}
+
+.tr-choice i {
+  font-style: normal;
+  font-weight: 800;
+  color: var(--tr-cyan);
+}
+
+.tr-choice:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.tr-choice.is-picked {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 0 1.5px rgba(var(--tr-cyan-rgb), 0.65);
+}
+
+.tr-choice.is-correct {
+  background: rgba(18, 80, 55, 0.95);
+  box-shadow: 0 0 0 1.5px rgba(41, 228, 144, 0.75);
+}
+
+.tr-choice.is-wrong {
+  background: rgba(70, 24, 32, 0.95);
+  box-shadow: 0 0 0 1.5px rgba(255, 120, 120, 0.55);
+}
+
+.tr-continue,
+.tr-victory,
+.tr-failed {
+  padding: 18px 8px;
+  text-align: center;
+}
+
+.tr-continue h2,
+.tr-victory h2,
+.tr-failed h2 {
+  margin: 0 0 8px;
+  font-family: "Avenir Next Condensed", "Avenir Next", sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.tr-continue p,
+.tr-victory__sub,
+.tr-failed p {
+  margin: 0 0 16px;
+  color: rgba(214, 228, 255, 0.7);
+  line-height: 1.4;
+}
+
+.tr-continue__coins,
+.tr-victory__done,
+.tr-failed__again {
+  display: block;
+  width: min(320px, 100%);
+  margin: 0 auto 10px;
+  border: 0;
+  border-radius: 14px;
+  padding: 14px 16px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #041018;
+  background: linear-gradient(180deg, #6dffb2, var(--tr-money));
+}
+
+.tr-continue__ad,
+.tr-continue__quit,
+.tr-failed__home {
+  display: block;
+  width: min(320px, 100%);
+  margin: 0 auto 8px;
+  border: 0;
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-weight: 700;
+  color: var(--tr-ink);
+  background: rgba(8, 28, 72, 0.9);
+  box-shadow: inset 0 0 0 1px rgba(var(--tr-cyan-rgb), 0.2);
+}
+
+.tr-victory__eyebrow {
+  margin: 0 0 6px;
+  letter-spacing: 0.16em;
+  font-size: 12px;
+  color: rgba(214, 228, 255, 0.55);
+}
+
+.tr-victory h2 {
+  color: var(--tr-money);
+  font-size: clamp(28px, 8vw, 40px);
+}
+
+.tr-victory__loot {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 18px;
+  font-weight: 800;
+  color: var(--tr-money);
+}
+
+.tr-run__error {
+  margin: 12px 0 0;
+  color: #ffb0a8;
+  font-size: 13px;
+}
+
+@media (max-width: 420px) {
+  .tr-run {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .tr-ladder__rung {
+    font-size: 10px;
+    padding: 6px 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tr-choice,
+  .tr-pick__card,
+  .tr-ladder__rung {
+    transition: none;
+  }
+}
+
+/* ── Coach clipboard ── */
+.coach-clip {
+  --cc-board: #1a120c;
+  --cc-paper: #f3efe6;
+  --cc-ink: #1a2438;
+  --cc-cyan: #0a7aa8;
+  --cc-money: #1a9a62;
+  position: relative;
+  margin: 10px 12px 0;
+  border-radius: 18px;
+  padding: 14px 14px 12px;
+  background:
+    linear-gradient(180deg, #2a1c12 0%, #140e0a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 220, 180, 0.12),
+    0 10px 28px rgba(0, 0, 0, 0.4);
+  color: var(--cc-paper);
+}
+
+.coach-clip__clip {
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  width: 54px;
+  height: 18px;
+  transform: translateX(-50%);
+  border-radius: 6px;
+  background: linear-gradient(180deg, #c0c6d0, #8b93a0);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.coach-clip__paper {
+  border-radius: 12px;
+  padding: 12px 12px 10px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 26px,
+      rgba(26, 36, 56, 0.06) 26px 27px
+    ),
+    var(--cc-paper);
+  color: var(--cc-ink);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.coach-clip__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.coach-clip__head strong {
+  font-family: "Avenir Next Condensed", "Avenir Next", sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.coach-clip__head span {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: rgba(26, 36, 56, 0.55);
+}
+
+.coach-clip__streak {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin: 8px 0 12px;
+}
+
+.coach-clip__day {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 800;
+  background: rgba(26, 36, 56, 0.08);
+  color: rgba(26, 36, 56, 0.45);
+}
+
+.coach-clip__day.is-done {
+  background: rgba(26, 154, 98, 0.18);
+  color: var(--cc-money);
+}
+
+.coach-clip__day.is-next {
+  box-shadow: inset 0 0 0 1.5px var(--cc-cyan);
+  color: var(--cc-cyan);
+}
+
+.coach-clip__day.is-special {
+  font-size: 9px;
+}
+
+.coach-clip__claim,
+.coach-clip__row button {
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: linear-gradient(180deg, #1a9a62, #127a4c);
+  color: #f4fff8;
+}
+
+.coach-clip__claim:disabled,
+.coach-clip__row button:disabled {
+  opacity: 0.45;
+}
+
+.coach-clip__rows {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.coach-clip__row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid rgba(26, 36, 56, 0.1);
+}
+
+.coach-clip__row p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.coach-clip__row em {
+  display: block;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(26, 36, 56, 0.55);
+}
+
+.coach-clip__check {
+  color: var(--cc-money);
+  font-weight: 800;
+  font-size: 12px;
+}
+
+.coach-clip__gate {
+  margin: 0;
+  font-size: 12px;
+  color: rgba(243, 239, 230, 0.7);
+}
+
+.rh3-mode__art--trivia {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 30% 30%, rgba(90, 216, 255, 0.55), transparent 55%),
+    linear-gradient(160deg, #0a2a7a, #041240);
+  box-shadow: inset 0 0 0 1px rgba(90, 216, 255, 0.35);
+}

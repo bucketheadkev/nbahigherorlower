@@ -1,0 +1,698 @@
+/* =========================================================
+   Classic Run — Generation 2
+   Flagship arena identity. Loaded after rh11 so it wins cascade.
+   Geometry (--u / --stage-*) and gameplay contracts stay locked.
+   Brand: navy void · electric cyan · money green · basketball orange CTA.
+   Motion: transform/opacity first. iPhone WebView is the target.
+   ========================================================= */
+
+.billion-shell--arena {
+  --g2-void: var(--brand-navy-deep, #010814);
+  --g2-navy: var(--brand-navy, #03102c);
+  --g2-mid: var(--brand-navy-mid, #061a4a);
+  --g2-panel: #072056;
+  --g2-cyan: #5ad8ff;
+  --g2-cyan-rgb: 90, 216, 255;
+  --g2-blue: var(--brand-blue-bright, #1a7dff);
+  --g2-blue-rgb: var(--brand-blue-glow, 26, 125, 255);
+  --g2-money: var(--money-green, #29e490);
+  --g2-money-rgb: 41, 228, 144;
+  --g2-orange: var(--basketball-orange, #e55622);
+  --g2-orange-hi: var(--basketball-orange-highlight, #ff6d28);
+  --g2-orange-deep: var(--basketball-orange-deep, #c44512);
+  --g2-ink: #f4f7ff;
+  --g2-mute: rgba(214, 228, 255, 0.64);
+  --g2-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --g2-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  --g2-press: cubic-bezier(0.2, 0.8, 0.2, 1);
+  background:
+    radial-gradient(118% 72% at 50% 14%, #072056 0%, var(--g2-void) 58%) !important;
+}
+
+/* ─────────────────────────────────────────────────────────
+   2. Court & Arena — atmosphere without clutter
+   ───────────────────────────────────────────────────────── */
+
+.billion-shell .cj-arena {
+  background-color: var(--g2-void);
+  isolation: isolate;
+}
+
+/* Soft key light from the Jumbotron down the plate — opacity only */
+.billion-shell .cj-arena::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(
+      ellipse 58% 28% at 50% 18%,
+      rgba(var(--g2-cyan-rgb), 0.16),
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 80% 42% at 50% 72%,
+      rgba(3, 16, 44, 0.28),
+      transparent 72%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(1, 8, 20, 0.35) 0%,
+      transparent 22%,
+      transparent 70%,
+      rgba(1, 8, 20, 0.62) 100%
+    );
+  opacity: 0.78;
+  animation: g2-arena-breath 8s ease-in-out infinite;
+}
+
+@keyframes g2-arena-breath {
+  0%,
+  100% {
+    opacity: 0.62;
+  }
+  50% {
+    opacity: 0.88;
+  }
+}
+
+@media (min-aspect-ratio: 3/4) {
+  .billion-shell .cj-arena::after {
+    background: linear-gradient(
+      90deg,
+      var(--g2-void) calc(var(--stage-x) - var(--u) * 60),
+      transparent calc(var(--stage-x) + var(--u) * 10),
+      transparent calc(var(--stage-x) + var(--stage-w) - var(--u) * 10),
+      var(--g2-void) calc(var(--stage-x) + var(--stage-w) + var(--u) * 60)
+    );
+  }
+}
+
+.billion-shell--arena .draft-hub-court--arena {
+  isolation: isolate;
+}
+
+/* Floor caustic under the five — grounded, not neon */
+.billion-shell--arena .draft-hub-court--arena::before {
+  content: "";
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 3%;
+  height: 38%;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    ellipse 68% 52% at 50% 78%,
+    rgba(var(--g2-cyan-rgb), 0.11),
+    transparent 72%
+  );
+  opacity: 0.9;
+}
+
+/* Top chrome — quiet, tabular, arena-lit */
+.billion-shell--arena .billion-top .tu-back,
+.billion-shell--arena .billion-top .billion-draft-meta {
+  color: var(--g2-ink) !important;
+  letter-spacing: 0.07em !important;
+  text-shadow:
+    0 1px 0 rgba(0, 8, 30, 0.55),
+    0 0 calc(var(--u) * 6) rgba(var(--g2-cyan-rgb), 0.22) !important;
+}
+
+.billion-shell--arena .billion-top .billion-draft-meta {
+  color: var(--g2-mute) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─────────────────────────────────────────────────────────
+   1. Jumbotron — dimensional digital display
+   ───────────────────────────────────────────────────────── */
+
+.cj {
+  isolation: isolate;
+}
+
+.cj__halo {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: calc(var(--u) * 48);
+  height: calc(var(--u) * 120);
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    ellipse 70% 80% at 50% 40%,
+    rgba(var(--g2-cyan-rgb), 0.14),
+    transparent 70%
+  );
+  opacity: 0.55;
+  transition: opacity 320ms var(--g2-ease);
+}
+
+.cj.is-spinning .cj__halo {
+  opacity: 0.95;
+}
+
+.cj.is-landed .cj__halo {
+  opacity: 0.75;
+  animation: g2-halo-lock 480ms var(--g2-settle) both;
+}
+
+@keyframes g2-halo-lock {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.7;
+  }
+}
+
+.cj__bezel {
+  position: absolute;
+  inset: calc(var(--u) * -1.5);
+  border-radius: calc(var(--u) * 16);
+  pointer-events: none;
+  z-index: 0;
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--g2-cyan-rgb), 0.16),
+    inset 0 calc(var(--u) * 1) 0 rgba(255, 255, 255, 0.05),
+    0 calc(var(--u) * 8) calc(var(--u) * 22) rgba(0, 0, 0, 0.4);
+}
+
+.cj__glass {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: calc(var(--u) * 70);
+  height: calc(var(--u) * 90);
+  pointer-events: none;
+  z-index: 1;
+  border-radius: calc(var(--u) * 8);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.07) 0%,
+    rgba(255, 255, 255, 0.015) 42%,
+    transparent 100%
+  );
+  opacity: 0.85;
+}
+
+.cj__scan {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 16%;
+  height: 40%;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(var(--g2-cyan-rgb), 0.06) 48%,
+    transparent 100%
+  );
+  opacity: 0;
+  transition: opacity 240ms var(--g2-ease);
+}
+
+.cj.is-spinning .cj__scan {
+  opacity: 1;
+  animation: g2-scan 2s var(--g2-ease) infinite;
+}
+
+@keyframes g2-scan {
+  0% {
+    transform: translate3d(0, -10%, 0);
+    opacity: 0.12;
+  }
+  45% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate3d(0, 30%, 0);
+    opacity: 0.1;
+  }
+}
+
+.cj__logo {
+  font-family: "Avenir Next Condensed", "Avenir Next", "SF Pro Display", sans-serif !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.05em !important;
+  color: var(--g2-ink) !important;
+  text-shadow:
+    0 calc(var(--u) * 1) 0 rgba(0, 8, 40, 0.9),
+    0 0 calc(var(--u) * 10) rgba(var(--g2-cyan-rgb), 0.4) !important;
+}
+
+.cj__headline-text {
+  fill: var(--g2-ink);
+  font-family: "Avenir Next Condensed", "Avenir Next", sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.cj__headline-cash {
+  fill: var(--g2-money) !important;
+  filter: drop-shadow(0 0 calc(var(--u) * 3) rgba(var(--g2-money-rgb), 0.35));
+}
+
+/* TEAM / ERA displays — enamel glass, cyan hairline */
+.billion-shell--arena .cj__panel {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.08) 0%, transparent 40%),
+    linear-gradient(180deg, #0a2c82 0%, #061a58 54%, #040f3c 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.32),
+    0 0 0 1px rgba(var(--g2-cyan-rgb), 0.18),
+    0 calc(var(--u) * 4) calc(var(--u) * 12) rgba(0, 0, 0, 0.38) !important;
+  transition:
+    box-shadow 260ms var(--g2-ease),
+    transform 260ms var(--g2-ease);
+}
+
+.billion-shell--arena .cj.is-pristine .cj__panel {
+  background: linear-gradient(
+    180deg,
+    #0b308c 0%,
+    #0a2784 29.5%,
+    #030e46 29.5%,
+    #020b3c 70.5%,
+    #0b308c 70.5%,
+    #061a6a 100%
+  ) !important;
+}
+
+.billion-shell--arena .cj.is-spinning .cj__panel {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0 0 1px rgba(var(--g2-cyan-rgb), 0.48),
+    0 0 calc(var(--u) * 14) rgba(var(--g2-cyan-rgb), 0.2) !important;
+}
+
+.billion-shell--arena .cj.is-landed .cj__panel {
+  animation: g2-panel-lock 400ms var(--g2-settle) both;
+}
+
+@keyframes g2-panel-lock {
+  0% {
+    transform: scale(1.015);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.billion-shell--arena .cj__panel--team.is-team,
+.billion-shell--arena .cj.is-pristine .cj__panel--team.is-team {
+  background: var(--team-accent) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.28),
+    0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 calc(var(--u) * 5) calc(var(--u) * 14) rgba(0, 0, 0, 0.42) !important;
+}
+
+/* ─────────────────────────────────────────────────────────
+   3. Spinners — type + celebrate (motion curves in BarrelReel)
+   ───────────────────────────────────────────────────────── */
+
+.billion-shell--arena .barrel-card {
+  font-family: "Avenir Next Condensed", "Avenir Next", sans-serif !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.045em !important;
+}
+
+.billion-shell--arena .barrel-reel.is-celebrate {
+  animation: g2-reel-celebrate 460ms var(--g2-settle) both;
+}
+
+@keyframes g2-reel-celebrate {
+  0% {
+    opacity: 0.92;
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.billion-shell--arena .barrel-reel.is-live .barrel-card {
+  text-shadow: 0 0 calc(var(--u) * 5) rgba(var(--g2-cyan-rgb), 0.28);
+}
+
+/* SPIN — hard enamel lip, immediate press, sinks while reels run */
+.billion-shell--arena .cj__spin {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, transparent 42%),
+    linear-gradient(
+      180deg,
+      var(--g2-orange-hi) 0%,
+      var(--g2-orange) 48%,
+      var(--g2-orange-deep) 100%
+    ) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 228, 190, 0.5),
+    inset 0 -3px 0 rgba(110, 28, 0, 0.42),
+    0 calc(var(--u) * 3) calc(var(--u) * 8) rgba(0, 0, 0, 0.38),
+    0 0 0 1px rgba(255, 180, 120, 0.22) !important;
+  transform: translateZ(0);
+  transition:
+    transform 110ms var(--g2-press),
+    filter 110ms ease-out,
+    box-shadow 140ms ease-out !important;
+}
+
+.billion-shell--arena .cj__spin:active {
+  transform: translateY(calc(var(--u) * 2)) scale(0.98) !important;
+  filter: brightness(0.94);
+}
+
+.billion-shell--arena .cj__spin-label {
+  font-family: "Avenir Next Condensed", "Avenir Next", sans-serif !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.14em !important;
+  text-shadow: 0 1px 0 rgba(80, 20, 0, 0.35) !important;
+}
+
+.billion-shell--arena .cj.is-spinning .cj__spin,
+.billion-shell--arena .cj__spin.is-off {
+  filter: brightness(0.7) saturate(0.82);
+  box-shadow:
+    inset 0 2px 0 rgba(0, 0, 0, 0.28),
+    0 1px 3px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* ─────────────────────────────────────────────────────────
+   4. Player selection & jerseys
+   ───────────────────────────────────────────────────────── */
+
+.billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat-pos,
+.billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat-pos.is-empty {
+  background: linear-gradient(180deg, #1a4ab8 0%, #0e2f86 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(180, 210, 255, 0.45),
+    0 calc(var(--u) * 2) 0 #061a55,
+    0 calc(var(--u) * 4) calc(var(--u) * 6) rgba(0, 6, 40, 0.45) !important;
+  color: rgba(244, 247, 255, 0.88) !important;
+  letter-spacing: 0.12em !important;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45) !important;
+}
+
+.billion-shell--arena .draft-hub-court--arena .aj.is-empty {
+  opacity: 0.7;
+  filter: saturate(0.88) brightness(0.94);
+}
+
+.billion-shell--arena .draft-hub-court__slot.is-target .aj,
+.billion-shell--arena .draft-hub-court__slot.is-primary .aj {
+  filter: drop-shadow(0 0 calc(var(--u) * 8) rgba(var(--g2-cyan-rgb), 0.4));
+  transition: filter 200ms var(--g2-ease);
+}
+
+.billion-shell--arena .aj.is-landing .aj__card {
+  animation: g2-jersey-land 540ms var(--g2-settle) both !important;
+}
+
+@keyframes g2-jersey-land {
+  0% {
+    transform: translate3d(0, calc(var(--u) * -12), 0) scale(0.9);
+    opacity: 0.12;
+  }
+  58% {
+    transform: translate3d(0, calc(var(--u) * 2), 0) scale(1.03);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.billion-shell--arena .aj.is-filled .aj__text {
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.5),
+    0 0 calc(var(--u) * 3) rgba(0, 0, 0, 0.3);
+}
+
+.billion-shell--arena .draft-sheet {
+  background:
+    radial-gradient(100% 48px at 50% 0%, rgba(var(--g2-cyan-rgb), 0.16), transparent 100%),
+    linear-gradient(180deg, #08206e 0%, #041240 40%, #020a28 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(var(--g2-cyan-rgb), 0.22),
+    0 -14px 36px rgba(0, 0, 0, 0.48) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.billion-shell--arena .ap-row {
+  transition: transform 100ms var(--g2-press), box-shadow 140ms ease-out !important;
+}
+
+.billion-shell--arena .ap-row:active:not(:disabled) {
+  transform: translateY(2px) scale(0.99) !important;
+}
+
+.billion-shell--arena .ap-row.is-selected {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 0 0 2px rgba(var(--g2-money-rgb), 0.85),
+    0 calc(var(--u) * 3) 0 rgba(15, 120, 70, 0.55),
+    0 0 calc(var(--u) * 12) rgba(var(--g2-money-rgb), 0.22) !important;
+}
+
+.billion-shell--arena .draft-sheet-peek--arena.has-pick {
+  box-shadow:
+    inset 0 1px 0 rgba(170, 198, 255, 0.45),
+    inset 0 0 0 1.5px rgba(var(--g2-money-rgb), 0.65),
+    0 4px 0 #061a55,
+    0 10px 16px rgba(0, 6, 40, 0.45) !important;
+}
+
+.billion-shell--arena .ap-reroll:active:not(:disabled),
+.billion-shell--arena .perk-card:active {
+  transform: scale(0.97);
+  transition: transform 90ms var(--g2-press);
+}
+
+/* ─────────────────────────────────────────────────────────
+   6. Final lineup & valuation reveal
+   ───────────────────────────────────────────────────────── */
+
+.cr {
+  --g2-void: var(--brand-navy-deep, #010814);
+  --g2-cyan-rgb: 90, 216, 255;
+  --g2-money: var(--money-green, #29e490);
+  --g2-money-rgb: 41, 228, 144;
+  --g2-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --g2-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  background: var(--g2-void);
+}
+
+.cr__fx-rim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(ellipse 52% 26% at 50% 10%, rgba(var(--g2-cyan-rgb), 0.2), transparent 70%),
+    radial-gradient(ellipse 70% 38% at 50% 56%, rgba(255, 214, 150, 0.06), transparent 68%);
+  opacity: 0;
+  transition: opacity 560ms var(--g2-ease);
+}
+
+.cr.is-suspense .cr__fx-rim,
+.cr.is-final .cr__fx-rim,
+.cr.is-done .cr__fx-rim {
+  opacity: 1;
+}
+
+.cr.is-billion .cr__fx-rim {
+  background:
+    radial-gradient(ellipse 58% 30% at 50% 16%, rgba(var(--g2-money-rgb), 0.3), transparent 66%),
+    radial-gradient(ellipse 78% 48% at 50% 58%, rgba(var(--g2-cyan-rgb), 0.12), transparent 72%);
+}
+
+.cr__bloom {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 8%;
+  height: 28%;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(
+    ellipse 60% 70% at 50% 40%,
+    rgba(var(--g2-money-rgb), 0.22),
+    transparent 72%
+  );
+  opacity: 0;
+  transform: scale(0.92);
+  transition:
+    opacity 500ms var(--g2-ease),
+    transform 500ms var(--g2-settle);
+}
+
+.cr.is-billion .cr__bloom {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.cr__bg::before {
+  background:
+    radial-gradient(ellipse 76% 40% at 50% 52%, rgba(var(--g2-cyan-rgb), 0.09), transparent 66%),
+    linear-gradient(
+      180deg,
+      rgba(2, 6, 18, 0.72) 0%,
+      rgba(2, 6, 18, 0.28) 18%,
+      transparent 32%,
+      transparent 64%,
+      rgba(2, 6, 18, 0.55) 100%
+    ) !important;
+}
+
+.cr__title {
+  letter-spacing: 0.14em !important;
+  color: rgba(244, 247, 255, 0.86) !important;
+  text-shadow: 0 0 calc(var(--u) * 8) rgba(var(--g2-cyan-rgb), 0.3) !important;
+}
+
+.cr__total-num {
+  filter: drop-shadow(0 0 calc(var(--u) * 3) rgba(var(--g2-cyan-rgb), 0.24))
+    drop-shadow(0 0 calc(var(--u) * 10) rgba(var(--g2-money-rgb), 0.2)) !important;
+}
+
+.cr.is-billion:not(.is-skipped) .cr__total-num {
+  animation: g2-billion-pulse 1.05s var(--g2-settle) !important;
+}
+
+@keyframes g2-billion-pulse {
+  0% {
+    transform: scale(1);
+  }
+  26% {
+    transform: scale(1.055);
+    filter: drop-shadow(0 0 calc(var(--u) * 10) rgba(var(--g2-money-rgb), 0.72))
+      drop-shadow(0 0 calc(var(--u) * 24) rgba(var(--g2-cyan-rgb), 0.32));
+  }
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 calc(var(--u) * 4) rgba(var(--g2-money-rgb), 0.45))
+      drop-shadow(0 0 calc(var(--u) * 12) rgba(var(--g2-money-rgb), 0.26));
+  }
+}
+
+.cr-row {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 calc(var(--u) * 3) calc(var(--u) * 9) rgba(0, 0, 0, 0.34) !important;
+}
+
+.cr-row.is-in {
+  animation: g2-row-in 0.48s var(--g2-settle) forwards !important;
+}
+
+.cr-row.is-last.is-in {
+  animation-duration: 0.64s !important;
+}
+
+@keyframes g2-row-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, calc(var(--u) * 12), 0) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.cr-row__sweep {
+  background: linear-gradient(
+    105deg,
+    transparent 18%,
+    rgba(255, 255, 255, 0.16) 48%,
+    transparent 74%
+  ) !important;
+}
+
+/* Short of $1B — cool arena steel; polished, invites another run */
+.cr.is-final:not(.is-billion) .cr__total-num {
+  color: #d8e7ff !important;
+  -webkit-text-fill-color: #d8e7ff !important;
+  filter: drop-shadow(0 0 calc(var(--u) * 4) rgba(var(--g2-cyan-rgb), 0.32))
+    drop-shadow(0 calc(var(--u) * 2) 0 rgba(0, 0, 0, 0.5)) !important;
+  text-shadow:
+    0 0 calc(var(--u) * 7) rgba(var(--g2-cyan-rgb), 0.32),
+    0 calc(var(--u) * 2) 0 rgba(0, 0, 0, 0.48) !important;
+}
+
+.cr.is-final:not(.is-billion) .cr__total-num::before,
+.cr.is-final:not(.is-billion) .cr__total-num::after {
+  content: none !important;
+  display: none !important;
+}
+
+.cr__again,
+.cr-rewards__begin {
+  letter-spacing: 0.11em !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 calc(var(--u) * 3) calc(var(--u) * 10) rgba(0, 0, 0, 0.38) !important;
+  transition: transform 110ms var(--g2-press), filter 110ms ease-out !important;
+}
+
+.cr__again:active,
+.cr-rewards__begin:active {
+  transform: scale(0.975);
+}
+
+.cr-rewards__rollover strong {
+  color: var(--g2-money) !important;
+}
+
+/* ─────────────────────────────────────────────────────────
+   7. Performance — compositor-friendly defaults
+   ───────────────────────────────────────────────────────── */
+
+.billion-shell--arena .cj__spin,
+.billion-shell--arena .aj__card,
+.cr-row,
+.cr__total-num {
+  backface-visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cj.is-spinning .cj__scan,
+  .cj.is-landed .cj__halo,
+  .billion-shell--arena .aj.is-landing .aj__card,
+  .billion-shell--arena .cj.is-landed .cj__panel,
+  .billion-shell--arena .barrel-reel.is-celebrate,
+  .cr-row.is-in,
+  .cr.is-billion:not(.is-skipped) .cr__total-num,
+  .billion-shell .cj-arena::before {
+    animation: none !important;
+  }
+
+  .cj.is-spinning .cj__scan {
+    opacity: 0.22;
+  }
+
+  .cr-row.is-in {
+    opacity: 1;
+    transform: none;
+  }
+
+  .billion-shell .cj-arena::before {
+    opacity: 0.78;
+  }
+
+  .cr.is-billion .cr__bloom {
+    opacity: 0.85;
+    transform: none;
+  }
+}

@@ -25,6 +25,7 @@ import { playBallBounceSound } from '@/lib/tradeup/gameAudio';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
 import { AccountProgressPrompt } from './AccountProgressPrompt';
 import { HomeModesSheet } from './HomeModesSheet';
+import { CoachClipboard } from './daily/CoachClipboard';
 import { HomeVault } from './home/HomeVault';
 import { WallOfFameScreen } from './WallOfFameScreen';
 import { useBankBalance } from '@/hooks/useBankBalance';
@@ -35,6 +36,7 @@ gsap.registerPlugin(useGSAP);
 interface TradeUpHomeProps {
   onPlay: () => void;
   onHeadToHead: () => void;
+  onTrivia?: () => void;
   onOpenShop?: () => void;
   onOpenBoard?: () => void;
   allowAccountPrompt?: boolean;
@@ -60,6 +62,7 @@ const PLATE_RATIO = 9 / 16;
 export const TradeUpHome = memo(function TradeUpHome({
   onPlay,
   onHeadToHead,
+  onTrivia,
   onOpenBoard,
   allowAccountPrompt = true,
   active = true,
@@ -508,6 +511,8 @@ export const TradeUpHome = memo(function TradeUpHome({
               <span className="rh9-cta__label">{t('home.modesButton')}</span>
             </button>
           </div>
+
+          <CoachClipboard active={active && revealed} onPlayTrivia={onTrivia} />
         </main>
       </div>
 
@@ -519,6 +524,7 @@ export const TradeUpHome = memo(function TradeUpHome({
         onClose={() => setModesOpen(false)}
         onClassic={launchClassic}
         onHeadToHead={onHeadToHead}
+        onTrivia={onTrivia}
       />
 
       <AccountProgressPrompt

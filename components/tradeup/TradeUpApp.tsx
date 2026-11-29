@@ -51,7 +51,12 @@ const HeadToHeadFlow = dynamic(
   { loading: () => <TradeUpLoading /> },
 );
 
-type Screen = 'hub' | 'engine' | 'h2h';
+type Screen = 'hub' | 'engine' | 'h2h' | 'trivia';
+
+const TriviaRunScreen = dynamic(
+  () => import('./triviaRun/TriviaRunScreen').then((mod) => ({ default: mod.TriviaRunScreen })),
+  { loading: () => <TradeUpLoading /> },
+);
 
 /** Home's GSAP reveal (TradeUpHome) runs ~2.4 s; deferred warm-up work waits for it. */
 const HOME_REVEAL_SETTLE_MS = 2600;
@@ -208,6 +213,10 @@ export function TradeUpApp() {
     setScreen('h2h');
   }, [releaseStickyH2HRoom]);
 
+  const handleTrivia = useCallback(() => {
+    setScreen('trivia');
+  }, []);
+
   const handleExit = useCallback(() => {
     setCircuitRun(null);
     releaseStickyH2HRoom();
@@ -348,6 +357,8 @@ export function TradeUpApp() {
           pendingJoinCode={pendingH2HJoinCode}
           onJoinCodeConsumed={() => setPendingH2HJoinCode(null)}
         />
+      ) : screen === 'trivia' ? (
+        <TriviaRunScreen onExit={handleExit} />
       ) : (
         <div className="hub-shell" data-hub-tab={hubTab}>
           {/* Keep hub panes laid out — display:none on Shop killed the glider animation. */}
@@ -358,6 +369,7 @@ export function TradeUpApp() {
             <TradeUpHome
               onPlay={handlePlay}
               onHeadToHead={handleHeadToHead}
+              onTrivia={handleTrivia}
               onOpenShop={handleOpenShop}
               onOpenBoard={handleOpenBoard}
               allowAccountPrompt={!showSplash && !showGuide && hubTab === 'home'}
@@ -430,9 +442,16 @@ export function TradeUpApp() {
       <RankRewardHost enabled={false} />
       {/* XP/reward animation: hub only — awards still queue during Classic; never over results. */}
       <XpRewardHost
-        enabled={!showSplash && !showGuide && !invalidInvite && screen !== 'engine' && screen !== 'h2h'}
+        enabled={
+          !showSplash &&
+          !showGuide &&
+          !invalidInvite &&
+          screen !== 'engine' &&
+          screen !== 'h2h' &&
+          screen !== 'trivia'
+        }
         armWithoutSignal={screen === 'hub'}
-        inRun={screen === 'engine' || screen === 'h2h'}
+        inRun={screen === 'engine' || screen === 'h2h' || screen === 'trivia'}
       />
       <RunResultsPreview />
     </LocaleProvider>

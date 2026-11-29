@@ -1184,7 +1184,8 @@ export function playResultsDefeatSound(): void {
 /** Four descending rejection thuds timed with the fail haptic pulses. */
 function playResultsDefeatStingNow(audio: AudioContext): void {
   const now = audio.currentTime;
-  const level = 0.34 * masterScale();
+  /* Gen-2: quieter fail sting — still gated by sfxMuted / masterScale. */
+  const level = 0.24 * masterScale();
   const out = audio.createGain();
   out.gain.value = level;
   out.connect(audio.destination);
@@ -1270,7 +1271,8 @@ export function playResultsRowSound(index: number): void {
 }
 
 function playResultsRowSoundNow(audio: AudioContext, index: number): void {
-  const level = 0.16 * masterScale() * (index >= 4 ? 1.25 : 1);
+  /* Gen-2: quieter row chimes — prefs / mute still gate via masterScale + sfxMuted. */
+  const level = 0.11 * masterScale() * (index >= 4 ? 1.2 : 1);
   const now = audio.currentTime;
 
   const out = audio.createGain();
@@ -1403,6 +1405,76 @@ export function stopFinalTotalSettleSound(): void {
 /** Roster slot place — haptic-only. */
 export function playSlotPlaceSound(): void {
   /* intentionally silent */
+}
+
+/** Soft synthesized cue for $1B Trivia Run (respects sfx mute / volume). */
+function playTriviaTone(opts: {
+  freqs: number[];
+  duration: number;
+  type?: OscillatorType;
+  level?: number;
+  sweepTo?: number;
+}): void {
+  if (typeof window === 'undefined' || getAudioSettings().sfxMuted) return;
+  unlockGameAudio();
+  const audio = getCtx();
+  if (!audio || audio.state !== 'running') return;
+  const now = audio.currentTime;
+  const level = (opts.level ?? 0.12) * masterScale();
+  const out = audio.createGain();
+  out.gain.value = level;
+  out.connect(audio.destination);
+  opts.freqs.forEach((hz, i) => {
+    const osc = audio.createOscillator();
+    osc.type = opts.type ?? 'sine';
+    osc.frequency.setValueAtTime(hz, now);
+    if (opts.sweepTo) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, opts.sweepTo), now + opts.duration);
+    }
+    const g = audio.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(i === 0 ? 1 : 0.35, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + opts.duration);
+    osc.connect(g).connect(out);
+    osc.start(now);
+    osc.stop(now + opts.duration + 0.02);
+  });
+  window.setTimeout(() => {
+    try {
+      out.disconnect();
+    } catch {
+      /* ignore */
+    }
+  }, Math.ceil(opts.duration * 1000) + 80);
+}
+
+export function playTriviaSelectSound(): void {
+  playTriviaTone({ freqs: [520, 780], duration: 0.12, level: 0.09 });
+}
+
+export function playTriviaCorrectSound(): void {
+  playTriviaTone({ freqs: [523, 659, 784], duration: 0.38, level: 0.14 });
+}
+
+export function playTriviaIncorrectSound(): void {
+  playTriviaTone({ freqs: [220, 165], duration: 0.32, type: 'triangle', level: 0.11, sweepTo: 110 });
+}
+
+export function playTriviaMilestoneSound(step: number): void {
+  const base = 440 + Math.min(9, Math.max(0, step)) * 28;
+  playTriviaTone({ freqs: [base, base * 1.5], duration: 0.28, level: 0.12 });
+}
+
+export function playTriviaCountdownSound(): void {
+  playTriviaTone({ freqs: [880], duration: 0.08, level: 0.07 });
+}
+
+export function playTriviaVictorySound(): void {
+  playTriviaTone({ freqs: [523, 659, 784, 1046], duration: 0.7, level: 0.16 });
+}
+
+export function playTriviaClaimSound(): void {
+  playTriviaTone({ freqs: [660, 990], duration: 0.22, level: 0.11 });
 }
 
 export function playGameSound(
