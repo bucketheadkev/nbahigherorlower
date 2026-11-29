@@ -25,7 +25,6 @@ import { playBallBounceSound } from '@/lib/tradeup/gameAudio';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
 import { AccountProgressPrompt } from './AccountProgressPrompt';
 import { HomeModesSheet } from './HomeModesSheet';
-import { CoachClipboard } from './daily/CoachClipboard';
 import { HomeVault } from './home/HomeVault';
 import { WallOfFameScreen } from './WallOfFameScreen';
 import { useBankBalance } from '@/hooks/useBankBalance';
@@ -511,8 +510,6 @@ export const TradeUpHome = memo(function TradeUpHome({
               <span className="rh9-cta__label">{t('home.modesButton')}</span>
             </button>
           </div>
-
-          <CoachClipboard active={active && revealed} onPlayTrivia={onTrivia} />
         </main>
       </div>
 

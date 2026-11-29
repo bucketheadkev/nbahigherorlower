@@ -227,6 +227,7 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
   const [spinTeam, setSpinTeam] = useState(false);
   const [spinEra, setSpinEra] = useState(false);
   const [teamLanded, setTeamLanded] = useState(false);
+  const [eraLanded, setEraLanded] = useState(false);
   const [nudgeSettle, setNudgeSettle] = useState(false);
 
   const reportedRef = useRef(false);
@@ -287,6 +288,7 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
       setResult(pair);
       setMode('spinning');
       setTeamLanded(false);
+      setEraLanded(!axes.era);
 
       // Rerolls already arm the sample in the tap handler — don't restart it.
       // Sound is independent of reduced-motion visuals.
@@ -399,6 +401,7 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
 
   const onEraLocked = useCallback(() => {
     eraDoneRef.current = true;
+    setEraLanded(true);
     hapticLight();
     tryFinish();
   }, [tryFinish]);
@@ -443,10 +446,6 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
         }`}
         aria-label="Team and era roll"
       >
-        <span className="cj__halo" aria-hidden />
-        <span className="cj__bezel" aria-hidden />
-        <span className="cj__glass" aria-hidden />
-        <span className="cj__scan" aria-hidden />
         <span className="cj__logo" aria-hidden>
           1B RUN
         </span>
@@ -464,7 +463,12 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
           </svg>
         </h2>
         <span className="cj__anchor" aria-hidden />
-        <div className={`cj__panel cj__panel--team${teamFill ? ' is-team' : ''}`} style={teamPanelStyle}>
+        <div
+          className={`cj__panel cj__panel--team${teamFill ? ' is-team' : ''}${
+            spinTeam && busy && !teamLanded ? ' is-live' : ''
+          }${spinTeam && teamLanded && mode !== 'idle' ? ' is-locked' : ''}`}
+          style={teamPanelStyle}
+        >
           <BarrelReel
             strip={spinTeam ? teamStrip : []}
             spinId={spinTeam ? teamSpinId : 0}
@@ -486,7 +490,11 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
           />
           <PanelChevrons />
         </div>
-        <div className="cj__panel cj__panel--era">
+        <div
+          className={`cj__panel cj__panel--era${spinEra && busy && !eraLanded ? ' is-live' : ''}${
+            spinEra && eraLanded && mode !== 'idle' ? ' is-locked' : ''
+          }`}
+        >
           <BarrelReel
             strip={spinEra ? eraStrip : []}
             spinId={spinEra ? eraSpinId : 0}

@@ -507,7 +507,6 @@ export function ClassicRunResults({
         </div>
       </div>
       <div className="cr__fx" aria-hidden>
-        <span className="cr__fx-rim" />
         <span className="cr__bloom" />
         <span className="cr__spot" />
         <span className="cr__dark" />
