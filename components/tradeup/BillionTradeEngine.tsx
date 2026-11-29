@@ -26,10 +26,6 @@ import { LINEUP_POSITIONS, POSITION_LABELS } from '@/lib/tradeup/startingLineup'
 import type { Position, TeamInfo } from '@/lib/tradeup/types';
 import { saveBillionRun } from '@/lib/tradeup/billionRuns';
 import {
-  notifyAchievementsUnlocked,
-  processClassicRunChallenges,
-} from '@/lib/tradeup/challenges';
-import {
   getBestRosterValue,
   saveBestRosterValue,
   saveBestWorldRank,
@@ -543,8 +539,10 @@ export function BillionTradeEngine({
           runRefRef.current = serverId;
           setActiveClassicRunId(serverId);
         } else {
+          // Local payout ref only — never pretend a local id is a secure session.
+          // Legacy submit remains available when secure RPCs are absent (prod dual-compat).
           runRefRef.current ??= newRunRef();
-          setActiveClassicRunId(runRefRef.current);
+          setActiveClassicRunId(null);
         }
       });
       return;
@@ -1228,6 +1226,9 @@ export function BillionTradeEngine({
           }
           if (result.ok) {
             void awardClassicRunCoins(runRef);
+            void import('@/lib/account/leaderboardRealtime')
+              .then((m) => m.invalidateLeaderboard())
+              .catch(() => {});
           }
           if (!result.ok && !skipped) {
             console.error('[classic] leaderboard submit did not land', result);
@@ -1262,22 +1263,9 @@ export function BillionTradeEngine({
       if (!isClassicRun) return;
       // Lock settled total for Trivia as soon as evaluation finishes counting.
       markTriviaEvaluationSettled(payload.teamValue);
-      const lineup = rosterInSlotOrder(slots);
-      const previousBest = getBestRosterValue();
-      const unlocked = processClassicRunChallenges(
-        {
-          teamValue: payload.teamValue,
-          players: lineup,
-          teamRerollUsed: teamRerollUsedRef.current,
-          eraRerollUsed: eraRerollUsedRef.current,
-          fourPlayerTotalBeforeFifth: fourPlayerTotalBeforeFifthRef.current,
-        },
-        previousBest,
-      );
-      // Their Cash is celebrated by the earnings summary back on the home screen.
-      if (unlocked.length > 0) notifyAchievementsUnlocked();
+      // Achievements/challenges retired — no unlock toasts or Bank cash from this path.
       const seatTotal = pricedLineup(slots).reduce((sum, player) => sum + player.dollarValue, 0);
-      recordClassicRun(seatTotal > 0 ? seatTotal : payload.teamValue, unlocked, slots);
+      recordClassicRun(seatTotal > 0 ? seatTotal : payload.teamValue, [], slots);
     },
     [isClassicRun, markTriviaEvaluationSettled, recordClassicRun, slots],
   );

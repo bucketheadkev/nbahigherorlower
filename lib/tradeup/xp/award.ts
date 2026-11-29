@@ -1,12 +1,12 @@
 /**
  * Award Classic-run XP once per runRef. Safe to call from recordClassicRun.
- * Credits XP/coins immediately. No hub "coins collected" overlay — rewards
- * are shown on the evaluation screen instead.
+ * Credits XP immediately. Coins: guests local; permanent accounts server-only.
  */
 
 import { calculateClassicRunRewards, COINS_LEVEL_UP } from './config';
 import {
   applyXpAward,
+  getActiveXpOwner,
   hasAwardedXpRun,
   saveXpProfile,
   type PendingXpReveal,
@@ -24,7 +24,7 @@ export interface ClassicXpAwardResult {
 }
 
 /**
- * Credit XP + coins for a finished Classic run.
+ * Credit XP (+ guest coins) for a finished Classic run.
  * Idempotent on `runRef` (same key as rollover / earnings).
  */
 export function awardClassicRunXp(runRef: string, teamValue: number): ClassicXpAwardResult {
@@ -36,15 +36,18 @@ export function awardClassicRunXp(runRef: string, teamValue: number): ClassicXpA
   const breakdown = calculateClassicRunRewards(teamValue);
   if (breakdown.total <= 0) return { awarded: false, reason: 'empty', breakdown };
 
+  const permanent = getActiveXpOwner() !== 'guest';
+
   const applied = applyXpAward({
     runRef: ref,
     xp: breakdown.total,
-    coins: breakdown.coins,
+    // Permanent coin mint is server-side; applyXpAward also zeros coins for permanent.
+    coins: permanent ? 0 : breakdown.coins,
   });
   if (!applied) return { awarded: false, reason: 'duplicate', breakdown };
 
   const levelsGained = Math.max(0, applied.toLevel - applied.fromLevel);
-  const levelCoins = levelsGained * COINS_LEVEL_UP;
+  const levelCoins = permanent ? 0 : levelsGained * COINS_LEVEL_UP;
   let profile = applied.profile;
   if (levelCoins > 0) {
     profile = saveXpProfile({
@@ -53,14 +56,12 @@ export function awardClassicRunXp(runRef: string, teamValue: number): ClassicXpA
     });
   }
 
-  const coinsFromRun = breakdown.coins + levelCoins;
-  // Permanent: server awards from verified leaderboard run (fixed 20 / 50).
-  // Level-up coins stay local until a server level system exists.
-  if (breakdown.coins > 0) {
+  const coinsFromRun = permanent ? 0 : breakdown.coins + levelCoins;
+  if (permanent && breakdown.coins > 0) {
     void import('./cloudCoins')
       .then((mod) => mod.awardClassicRunCoins(ref))
       .catch(() => {
-        /* node scripts / offline — local credit already applied */
+        /* offline — server remains SST when connectivity returns */
       });
   }
 

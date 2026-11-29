@@ -233,15 +233,19 @@ export function ensureWelcomeCoins(amount: number): number {
     saveXpProfile({ ...profile, welcomeGranted: true });
     return 0;
   }
+  // Permanent accounts: server is SST — claim via RPC then absolute sync (no local mint).
+  if (getActiveXpOwner() !== GUEST_OWNER) {
+    saveXpProfile({ ...profile, welcomeGranted: true });
+    void import('./cloudCoins')
+      .then((mod) => mod.claimWelcomeCoins())
+      .catch(() => {});
+    return 0;
+  }
   saveXpProfile({
     ...profile,
     coins: profile.coins + gift,
     welcomeGranted: true,
   });
-  // Permanent accounts: server pays a fixed 200 once (no client-chosen amount).
-  void import('./cloudCoins')
-    .then((mod) => mod.claimWelcomeCoins())
-    .catch(() => {});
   return gift;
 }
 
@@ -326,7 +330,10 @@ export function applyXpAward(input: {
 
   const from = progressFromTotalXp(profile.totalXp);
   const xpGain = Math.max(0, Math.floor(input.xp));
-  const coinGain = Math.max(0, Math.floor(input.coins));
+  // Permanent accounts: coins are server-authoritative (classic_run_submit / coin_award_*).
+  // Guests keep local coin awards.
+  const coinGain =
+    getActiveXpOwner() === GUEST_OWNER ? Math.max(0, Math.floor(input.coins)) : 0;
   const next: XpProfile = {
     version: 1,
     totalXp: profile.totalXp + xpGain,

@@ -17,6 +17,7 @@ import {
   type WinsBoardPeriod,
   type WinsStanding,
 } from '@/lib/account/winsLeaderboardCloud';
+import { subscribeLeaderboardRealtime } from '@/lib/account/leaderboardRealtime';
 import { useBankBalance } from '@/hooks/useBankBalance';
 import { flushPendingTriviaBonuses } from '@/lib/tradeup/trivia/bankTrivia';
 import { formatCash } from '@/lib/tradeup/bank';
@@ -431,6 +432,12 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
   useEffect(() => {
     void load();
   }, [load, accountState.status]);
+
+  useEffect(() => {
+    return subscribeLeaderboardRealtime(() => {
+      void load();
+    });
+  }, [load]);
 
   const snapshot = snapshots[boardKey];
   const rows = snapshot?.rows ?? EMPTY_ROWS;

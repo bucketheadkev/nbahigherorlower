@@ -5,8 +5,7 @@ import { useEffect, useRef } from 'react';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useBankBalance } from '@/hooks/useBankBalance';
 import { useLocale } from '@/hooks/useLocale';
-import type { MessageKey } from '@/lib/i18n/messages';
-import { challengeReward, formatCash } from '@/lib/tradeup/bank';
+import { formatCash } from '@/lib/tradeup/bank';
 import { rolloverFor } from '@/lib/tradeup/rollover';
 import { RUN_BONUS_BY_ID, type RunBonusId } from '@/lib/tradeup/runBonuses';
 import { TickerNumber } from '../onboarding/ticker';
@@ -23,6 +22,7 @@ export interface RunEarningsData {
   /** Stable per run; also the server client_run_id. */
   runRef: string;
   runValue: number;
+  /** @deprecated Achievements retired — always empty. */
   achievementIds: string[];
   submit: 'pending' | 'ok' | 'skipped' | 'failed';
   /** Server-priced team value once the submit lands. */
@@ -38,7 +38,6 @@ type Copy = { en: string; es: string };
 
 const COPY = {
   title: { en: 'RUN EARNINGS', es: 'GANANCIAS DE LA PARTIDA' },
-  achievements: { en: 'Achievements', es: 'Logros' },
   change: { en: 'Bank change', es: 'Cambio en el Banco' },
   balance: { en: 'Bank', es: 'Banco' },
   depositing: { en: 'Depositing to your Bank…', es: 'Depositando en tu Banco…' },
@@ -70,16 +69,15 @@ function signed(amount: number): string {
 }
 
 export function RunEarnings({ data, reduceMotion }: { data: RunEarningsData; reduceMotion: boolean }) {
-  const { locale, t } = useLocale();
+  const { locale } = useLocale();
   const { state: account } = useAccountAuth();
   const balance = useBankBalance(account.status);
   const rollover = rolloverFor(data.verifiedValue ?? data.runValue);
   const rolloverCounts = data.local || data.submit === 'ok';
-  const achievementCash = data.achievementIds.reduce((sum, id) => sum + challengeReward(id), 0);
   const bonus = data.runBonus;
   const bonusDef = bonus.bonusId ? RUN_BONUS_BY_ID[bonus.bonusId] : null;
   const bonusCash = bonus.status === 'completed' ? bonus.payout : 0;
-  const change = achievementCash + (rolloverCounts ? rollover : 0) + bonusCash;
+  const change = (rolloverCounts ? rollover : 0) + bonusCash;
   const ref = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -90,7 +88,7 @@ export function RunEarnings({ data, reduceMotion }: { data: RunEarningsData; red
   }, [reduceMotion]);
 
   const showBonus = bonus.status !== 'none' && bonusDef != null;
-  if (rollover <= 0 && data.achievementIds.length === 0 && !data.circuit && !showBonus) return null;
+  if (rollover <= 0 && !data.circuit && !showBonus) return null;
 
   const rolloverStatus = data.local
     ? pick(COPY.deposited, locale)
@@ -136,43 +134,26 @@ export function RunEarnings({ data, reduceMotion }: { data: RunEarningsData; red
         )
       ) : null}
 
-      {data.circuit || data.achievementIds.length > 0 ? (
+      {data.circuit ? (
         <ul className="run-earn__rows">
-          {data.circuit ? (
-            <li className={`run-earn__row run-earn__row--circuit${data.submit === 'pending' ? ' is-pending' : ''}`}>
-              <div>
-                <span className="run-earn__label">
-                  {pick(COPY.circuit, locale).replace('{name}', data.circuit.name)}
-                </span>
-                <span className="run-earn__detail">
-                  {pick(
-                    data.submit === 'ok'
-                      ? COPY.circuitOk
-                      : data.submit === 'pending'
-                        ? COPY.circuitPending
-                        : COPY.circuitFailed,
-                    locale,
-                  )}
-                </span>
-              </div>
-              <strong className="run-earn__value">{formatCash(data.runValue)}</strong>
-            </li>
-          ) : null}
-          {data.achievementIds.length > 0 ? (
-            <li className="run-earn__row">
-              <div>
-                <span className="run-earn__label">
-                  {pick(COPY.achievements, locale)} · {data.achievementIds.length}
-                </span>
-                {data.achievementIds.map((id) => (
-                  <span key={id} className="run-earn__detail run-earn__detail--goal">
-                    {t(`challenge.${id}.blurb` as MessageKey)}
-                  </span>
-                ))}
-              </div>
-              <strong className="run-earn__value is-up">{signed(achievementCash)}</strong>
-            </li>
-          ) : null}
+          <li className={`run-earn__row run-earn__row--circuit${data.submit === 'pending' ? ' is-pending' : ''}`}>
+            <div>
+              <span className="run-earn__label">
+                {pick(COPY.circuit, locale).replace('{name}', data.circuit.name)}
+              </span>
+              <span className="run-earn__detail">
+                {pick(
+                  data.submit === 'ok'
+                    ? COPY.circuitOk
+                    : data.submit === 'pending'
+                      ? COPY.circuitPending
+                      : COPY.circuitFailed,
+                  locale,
+                )}
+              </span>
+            </div>
+            <strong className="run-earn__value">{formatCash(data.runValue)}</strong>
+          </li>
         </ul>
       ) : null}
 

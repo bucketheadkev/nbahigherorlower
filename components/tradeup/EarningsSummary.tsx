@@ -13,9 +13,7 @@ import {
   BANK_CHANGED_EVENT,
   BANK_PAYOUT_EVENT,
   catchUpRunBonuses,
-  challengeReward,
   formatCash,
-  getUncelebratedPayouts,
   markPayoutsCelebrated,
   RUN_BONUS_GOAL,
   type BankPayoutDetail,
@@ -42,8 +40,6 @@ const COPY = {
     en: 'One franchise per player now — refunded in full, already in your Bank',
     es: 'Ahora es una franquicia por jugador: reembolso total, ya en tu Banco',
   },
-  achievement: { en: 'Achievement', es: 'Logro' },
-  achievements: { en: 'Achievements · {count} unlocked', es: 'Logros · {count} desbloqueados' },
   runBonus: { en: 'Run bonus', es: 'Bono de corrida' },
   runLine: { en: '{total} run', es: 'Corrida de {total}' },
   inBank: { en: 'Already in your Bank', es: 'Ya en tu Banco' },
@@ -66,8 +62,6 @@ const EVENT_DELAY_MS = 650;
 const POLL_MS = 5 * 60_000;
 const COUNT_MS = 900;
 const STAGGER_MS = 110;
-const MAX_ACHIEVEMENT_ROWS = 3;
-
 function pick(copy: Copy, locale: string): string {
   return locale === 'es' ? copy.es : copy.en;
 }
@@ -94,19 +88,18 @@ interface Pending {
 
 function hasHeadline(p: Pending): boolean {
   return (
-    p.achievements.length > 0 ||
     p.extras.length > 0 ||
     p.server.some((i) => i.kind !== 'franchise_income' && i.kind !== 'franchise_paycheck')
   );
 }
 
 function isEmpty(p: Pending): boolean {
-  return p.server.length + p.achievements.length + p.extras.length === 0;
+  return p.server.length + p.extras.length === 0;
 }
 
 const teamName = (id: string | null) => TEAMS.find((t) => t.id === id)?.fullName ?? id ?? '';
 
-function buildRows(p: Pending, locale: string, t: (key: MessageKey) => string): Row[] {
+function buildRows(p: Pending, locale: string, _t: (key: MessageKey) => string): Row[] {
   const rows: Row[] = [];
   for (const item of p.server) {
     const accent = item.teamId ? getTeamColors(item.teamId).primary : null;
@@ -151,31 +144,6 @@ function buildRows(p: Pending, locale: string, t: (key: MessageKey) => string): 
       accent: null,
     });
   }
-  const achievements = [...p.achievements].sort((a, b) => challengeReward(b) - challengeReward(a));
-  if (achievements.length > MAX_ACHIEVEMENT_ROWS) {
-    rows.push({
-      key: 'ach:group',
-      label: fill(pick(COPY.achievements, locale), { count: achievements.length }),
-      detail: achievements
-        .slice(0, 2)
-        .map((id) => t(`challenge.${id}.blurb` as MessageKey))
-        .join(' · '),
-      amount: achievements.reduce((s, id) => s + challengeReward(id), 0),
-      collectable: false,
-      accent: null,
-    });
-  } else {
-    for (const id of achievements) {
-      rows.push({
-        key: `ach:${id}`,
-        label: pick(COPY.achievement, locale),
-        detail: t(`challenge.${id}.blurb` as MessageKey),
-        amount: challengeReward(id),
-        collectable: false,
-        accent: null,
-      });
-    }
-  }
   return rows;
 }
 
@@ -216,7 +184,7 @@ export function EarningsSummaryHost({ enabled }: { enabled: boolean }) {
     }
     return {
       server,
-      achievements: getUncelebratedPayouts(),
+      achievements: [],
       extras: [...extrasRef.current],
     };
   }, []);

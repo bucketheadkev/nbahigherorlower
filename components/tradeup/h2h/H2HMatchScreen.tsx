@@ -17,10 +17,6 @@ import {
   warmH2HReactionSounds,
 } from '@/lib/tradeup/h2hEmojiSound';
 import {
-  notifyAchievementsUnlocked,
-  processH2HMatchChallenges,
-} from '@/lib/tradeup/challenges';
-import {
   isH2HGameMode,
   modeDef,
   type H2HGameMode,
@@ -473,20 +469,7 @@ function H2HFinalScreen({
     if (myWins) playH2HVictorySound();
     else if (oppWins) playH2HDefeatSound();
 
-    const unlocked = processH2HMatchChallenges({
-      roomId,
-      won: myWins,
-      myScore,
-      rounds: rounds.map((round) => {
-        const mine = displayedRoundValue(round, iAmP1 ? 'p1' : 'p2', bountyPosition, bountyMultiplier);
-        const opp = displayedRoundValue(round, iAmP1 ? 'p2' : 'p1', bountyPosition, bountyMultiplier);
-        const iWon =
-          (iAmP1 && round.matchup_winner === 'p1') ||
-          (!iAmP1 && round.matchup_winner === 'p2');
-        return { mine, opp, iWon };
-      }),
-    });
-    if (unlocked.length > 0) notifyAchievementsUnlocked();
+    // Achievements/challenges retired — H2H no longer unlocks Bank cash rewards.
   }, [bountyMultiplier, bountyPosition, iAmP1, myScore, myWins, oppWins, roomId, rounds]);
 
   useEffect(() => {
