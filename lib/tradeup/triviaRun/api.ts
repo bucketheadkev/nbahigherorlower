@@ -262,10 +262,25 @@ export async function triviaRunAbandon(runId: string): Promise<void> {
 
 // ── Daily engagement ─────────────────────────────────────────────────────────
 
+/** Home + clipboard listen for this after Classic / Trivia progress. */
+export const DAILY_STATE_EVENT = 'oneb:daily-state';
+
+function broadcastDailyState(state: DailyEngagementState | null) {
+  if (typeof window === 'undefined' || !state) return;
+  window.dispatchEvent(new CustomEvent(DAILY_STATE_EVENT, { detail: state }));
+}
+
 export async function fetchDailyEngagement(): Promise<DailyEngagementState | null> {
   const res = await rpc<DailyEngagementState>('daily_engagement_state');
   if ('ok' in res) return null;
   return res.data && Array.isArray(res.data.challenges) ? res.data : null;
+}
+
+/** Pull server daily state and notify open clipboard / Home attention dot. */
+export async function refreshAndBroadcastDailyEngagement(): Promise<DailyEngagementState | null> {
+  const next = await fetchDailyEngagement();
+  broadcastDailyState(next);
+  return next;
 }
 
 export async function claimDailyLogin(): Promise<
@@ -309,8 +324,13 @@ export async function claimDailyChallenge(
   };
 }
 
-/** Kept for the Classic engine call site; progress is derived server-side. */
-export async function noteClassicDailyProgress(): Promise<void> {}
+/**
+ * After a verified Classic submit: refresh Coach clipboard from the server
+ * (progress is derived from today's user_leaderboard_runs — Pacific day).
+ */
+export async function noteClassicDailyProgress(): Promise<void> {
+  await refreshAndBroadcastDailyEngagement();
+}
 
 /** Starts today's single timed attempt (or returns the existing one). */
 export async function dailyTriviaIssue(): Promise<{ ok: true; question: DailyTriviaQuestion } | Failure> {

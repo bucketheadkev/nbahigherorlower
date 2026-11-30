@@ -7,6 +7,7 @@ import {
   claimDailyLogin,
   dailyTriviaAnswer,
   dailyTriviaIssue,
+  DAILY_STATE_EVENT,
   fetchDailyEngagement,
   type DailyChallengeKind,
   type DailyEngagementState,
@@ -24,7 +25,7 @@ import {
 import { hapticError, hapticLight, hapticSelection, hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
 import { RunCoinIcon } from '@/components/tradeup/xp/RunCoinIcon';
 
-export const DAILY_STATE_EVENT = 'oneb:daily-state';
+export { DAILY_STATE_EVENT };
 
 interface SheetProps {
   open: boolean;
@@ -52,7 +53,7 @@ function resetsIn(resetsAt: string | undefined, serverNow: string | undefined): 
 }
 
 function broadcast(state: DailyEngagementState | null) {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !state) return;
   window.dispatchEvent(new CustomEvent(DAILY_STATE_EVENT, { detail: state }));
 }
 
@@ -82,8 +83,16 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
+    const onState = (e: Event) => {
+      const detail = (e as CustomEvent<DailyEngagementState | null>).detail;
+      if (detail) setState(detail);
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener(DAILY_STATE_EVENT, onState);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener(DAILY_STATE_EVENT, onState);
+    };
   }, [open, onClose, refresh]);
 
   useEffect(() => {

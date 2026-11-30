@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   fetchTriviaRunOverview,
+  refreshAndBroadcastDailyEngagement,
   triviaRunAbandon,
   triviaRunAnswer,
   triviaRunBegin,
@@ -294,6 +295,7 @@ export function TriviaRunScreen({ onExit }: Props) {
       if (correct) {
         playTriviaCorrectSound();
         hapticSuccess();
+        void refreshAndBroadcastDailyEngagement();
         later(() => {
           setState(res);
           playTriviaMilestoneSound(res.step);

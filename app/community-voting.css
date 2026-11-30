@@ -404,6 +404,9 @@
 }
 
 .cv-row {
+  --cv-team: #062078;
+  --cv-team-accent: #7a92d8;
+  --cv-team-ink: #ffffff;
   position: relative;
   display: grid;
   align-content: center;
@@ -412,12 +415,18 @@
   margin-bottom: 0.4rem;
   padding: 0.55rem 0.65rem 0.55rem 0.95rem;
   border-radius: 0.85rem;
+  color: var(--cv-team-ink);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 45%),
-    rgba(6, 26, 120, 0.72);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 42%),
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--cv-team-accent) 34%, var(--cv-team)) 0%,
+      var(--cv-team) 52%,
+      color-mix(in srgb, #000 30%, var(--cv-team)) 100%
+    );
   box-shadow:
-    inset 0 1px 0 rgba(170, 198, 255, 0.22),
-    inset 0 0 0 1px rgba(120, 160, 255, 0.12),
+    inset 0 1px 0 color-mix(in srgb, var(--cv-team-ink) 28%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--cv-team-accent) 28%, transparent),
     0 4px 10px rgba(0, 6, 55, 0.35);
   overflow: hidden;
   content-visibility: auto;
@@ -485,6 +494,8 @@
   letter-spacing: 0.01em;
   white-space: nowrap;
   text-overflow: ellipsis;
+  color: var(--cv-team-ink);
+  text-shadow: 0 1px 0 color-mix(in srgb, #000 35%, transparent);
 }
 
 .cv-row__meta {
@@ -495,7 +506,7 @@
   min-width: 0;
   font-size: 0.74rem;
   font-weight: 600;
-  color: rgba(205, 222, 255, 0.74);
+  color: color-mix(in srgb, var(--cv-team-ink) 78%, transparent);
   white-space: nowrap;
 }
 
@@ -512,8 +523,9 @@
   font-style: normal;
   font-weight: 800;
   font-size: 0.66rem;
-  color: #dbe6ff;
-  background: rgba(0, 8, 60, 0.55);
+  color: var(--cv-team-ink);
+  background: color-mix(in srgb, #000 42%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cv-team-ink) 18%, transparent);
 }
 
 .cv-row__value {

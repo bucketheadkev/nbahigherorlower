@@ -31,6 +31,7 @@ import {
 } from '@/lib/tradeup/communityVoting/api';
 import { playVoteLowerSound, playVoteRaiseSound } from '@/lib/tradeup/gameAudio';
 import { hapticImpact, hapticSuccess, hapticWarning } from '@/lib/tradeup/haptics';
+import { votingCardTeamStyle } from '@/lib/tradeup/teamColors';
 import { AccountAuthSheet } from '../AccountAuthSheet';
 
 const PAGE = 60;
@@ -389,10 +390,12 @@ const VoteRow = memo(function VoteRow({
 }) {
   const [pressed, setPressed] = useState<VoteDirection | null>(null);
   const flash = result && fresh ? result.direction : pending ? pressed : null;
+  const teamStyle = useMemo(() => votingCardTeamStyle(card.teamId), [card.teamId]);
 
   return (
     <article
       className={`cv-row cv-tier--${card.tier.toLowerCase()}${flash ? ` is-flash-${flash}` : ''}`}
+      style={teamStyle}
       aria-label={`${card.name}, ${card.teamName}, ${card.era}, ${fmtM(card.value)}`}
     >
       <div className="cv-row__line">

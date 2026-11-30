@@ -1,4 +1,7 @@
-export const TEAM_COLORS: Record<string, { primary: string; accent: string }> = {
+export type TeamColorPair = { primary: string; accent: string };
+
+/** Official / era-accurate franchise primaries (modern 30 + historical aliases). */
+export const TEAM_COLORS: Record<string, TeamColorPair> = {
   ATL: { primary: '#E03A3E', accent: '#C1D32F' },
   BOS: { primary: '#007A33', accent: '#BA9653' },
   BKN: { primary: '#000000', accent: '#FFFFFF' },
@@ -29,11 +32,64 @@ export const TEAM_COLORS: Record<string, { primary: string; accent: string }> = 
   SAC: { primary: '#5A2D81', accent: '#63727A' },
   SAS: { primary: '#000000', accent: '#C4CED4' },
   UTA: { primary: '#002B5C', accent: '#F9A01B' },
+
+  // Historical franchises / prior abbreviations (when a card id uses them)
+  SEA: { primary: '#00653A', accent: '#FFC200' }, // SuperSonics
+  VAN: { primary: '#00B2A9', accent: '#1D2244' }, // Vancouver Grizzlies
+  NJN: { primary: '#002A60', accent: '#D0103A' }, // New Jersey Nets
+  NOH: { primary: '#00778B', accent: '#E31837' }, // New Orleans Hornets
+  NOK: { primary: '#00778B', accent: '#E31837' }, // New Orleans/Oklahoma City Hornets
+  CHH: { primary: '#1D1160', accent: '#00788C' }, // Charlotte Hornets (classic)
+  WSB: { primary: '#E31837', accent: '#002B5C' }, // Washington Bullets
+  BAL: { primary: '#E31837', accent: '#002B5C' }, // Baltimore Bullets
+  SDC: { primary: '#1D428A', accent: '#C8102E' }, // San Diego Clippers → Clippers blue/red
+  BUF: { primary: '#002D62', accent: '#FDBB30' }, // Buffalo Braves → Clippers lineage navy/gold
+  KCK: { primary: '#5A2D81', accent: '#6B7A82' }, // Kansas City Kings
+  SYR: { primary: '#006BB6', accent: '#ED174C' }, // Syracuse Nationals → 76ers
+  PHW: { primary: '#006BB6', accent: '#ED174C' }, // Philadelphia Warriors → lineage
+  MNL: { primary: '#552583', accent: '#FDB927' }, // Minneapolis Lakers
+  ROC: { primary: '#C8102E', accent: '#1D42BA' }, // Rochester Royals → Kings/Pistons lineage
+  FTW: { primary: '#C8102E', accent: '#1D42BA' }, // Fort Wayne Pistons
+  CIN: { primary: '#860038', accent: '#FDBB30' }, // Cincinnati Royals
 };
 
-export function getTeamColors(teamId: string) {
+/** Map alternate codes onto a canonical TEAM_COLORS entry. */
+const TEAM_COLOR_ALIASES: Record<string, string> = {
+  BRK: 'BKN',
+  PHO: 'PHX',
+  UTH: 'UTA',
+  GS: 'GSW',
+  NO: 'NOP',
+  NY: 'NYK',
+  SA: 'SAS',
+};
+
+export function getTeamColors(teamId: string): TeamColorPair {
   if (teamId === 'USER') return { primary: '#B8860B', accent: '#F5E6A3' };
-  return TEAM_COLORS[teamId] ?? { primary: '#333333', accent: '#888888' };
+  const id = (teamId || '').trim().toUpperCase();
+  const canonical = TEAM_COLOR_ALIASES[id] ?? id;
+  return TEAM_COLORS[canonical] ?? { primary: '#1a2a6c', accent: '#7a92d8' };
+}
+
+/**
+ * Community Voting row surface — CSS vars driven by the card's franchise teamId
+ * (the team on that card, not a player's career "famous" team).
+ */
+export function votingCardTeamStyle(teamId: string): Record<string, string> {
+  const { primary, accent } = getTeamColors(teamId);
+  const ink = contrastOnPrimary(primary);
+  return {
+    '--cv-team': primary,
+    '--cv-team-accent': accent,
+    '--cv-team-ink': ink,
+  };
+}
+
+/** True when every id has an explicit mapping (not the fallback gray/navy). */
+export function hasMappedTeamColor(teamId: string): boolean {
+  const id = (teamId || '').trim().toUpperCase();
+  const canonical = TEAM_COLOR_ALIASES[id] ?? id;
+  return canonical === 'USER' || Boolean(TEAM_COLORS[canonical]);
 }
 
 /** A team's primary, lightened just enough to read as a glowing ring on the app's dark navy. */
