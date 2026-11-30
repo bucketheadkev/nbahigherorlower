@@ -404,9 +404,12 @@
 }
 
 .cv-row {
-  --cv-team: #062078;
-  --cv-team-accent: #7a92d8;
-  --cv-team-ink: #ffffff;
+  /* Defaults match Classic evaluation row vars (`--p` / `--p-hi` / `--p-lo`). */
+  --p: #1d428a;
+  --p-hi: #1d428a;
+  --p-lo: #0c1f4a;
+  --a: #ffc72c;
+  --ink: #ffffff;
   position: relative;
   display: grid;
   align-content: center;
@@ -415,18 +418,14 @@
   margin-bottom: 0.4rem;
   padding: 0.55rem 0.65rem 0.55rem 0.95rem;
   border-radius: 0.85rem;
-  color: var(--cv-team-ink);
+  color: var(--ink);
+  /* Same saturated primary stack as `.cr-row` — no accent wash, no heavy white veil. */
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 42%),
-    linear-gradient(
-      145deg,
-      color-mix(in srgb, var(--cv-team-accent) 34%, var(--cv-team)) 0%,
-      var(--cv-team) 52%,
-      color-mix(in srgb, #000 30%, var(--cv-team)) 100%
-    );
+    linear-gradient(90deg, rgba(0, 0, 0, 0.28), transparent 14%, transparent 86%, rgba(0, 0, 0, 0.28)),
+    linear-gradient(180deg, var(--p-hi) 0%, var(--p) 30%, var(--p-lo) 76%, var(--p-lo) 100%);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--cv-team-ink) 28%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--cv-team-accent) 28%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px color-mix(in srgb, var(--a) 35%, transparent),
     0 4px 10px rgba(0, 6, 55, 0.35);
   overflow: hidden;
   content-visibility: auto;
@@ -494,8 +493,8 @@
   letter-spacing: 0.01em;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--cv-team-ink);
-  text-shadow: 0 1px 0 color-mix(in srgb, #000 35%, transparent);
+  color: var(--ink);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
 }
 
 .cv-row__meta {
@@ -506,7 +505,7 @@
   min-width: 0;
   font-size: 0.74rem;
   font-weight: 600;
-  color: color-mix(in srgb, var(--cv-team-ink) 78%, transparent);
+  color: color-mix(in srgb, var(--ink) 78%, transparent);
   white-space: nowrap;
 }
 
@@ -523,9 +522,9 @@
   font-style: normal;
   font-weight: 800;
   font-size: 0.66rem;
-  color: var(--cv-team-ink);
-  background: color-mix(in srgb, #000 42%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cv-team-ink) 18%, transparent);
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.42);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
 }
 
 .cv-row__value {

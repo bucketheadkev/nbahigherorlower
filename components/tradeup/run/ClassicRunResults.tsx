@@ -31,7 +31,7 @@ import { cancelFrame, easeOutCubic, scheduleFrame } from '@/lib/tradeup/perf/raf
 import { rolloverFor } from '@/lib/tradeup/rollover';
 import { captureRunShareCard, shareRunResultImage } from '@/lib/tradeup/shareRunResult';
 import { LINEUP_POSITIONS } from '@/lib/tradeup/startingLineup';
-import { contrastOnPrimary, getTeamColors } from '@/lib/tradeup/teamColors';
+import { contrastOnPrimary, getTeamColors, teamPrimaryShades } from '@/lib/tradeup/teamColors';
 import type { Position } from '@/lib/tradeup/types';
 import { useXpProfile } from '@/hooks/useXpProfile';
 import { calculateClassicRunRewards } from '@/lib/tradeup/xp/config';
@@ -102,13 +102,6 @@ function hsl(h: number, s: number, l: number): string {
   return `hsl(${Math.round(h * 3600) / 10} ${Math.round(Math.min(1, s) * 1000) / 10}% ${Math.round(Math.min(1, l) * 1000) / 10}%)`;
 }
 
-/** Gloss shades of a team primary that keep its saturation (a white mix would wash it out). */
-function shades(primary: string): { hi: string; lo: string } {
-  const [h, s, l] = hexToHsl(primary);
-  const lift = Math.min(0.12, Math.max(0.08, l * 0.3 + 0.03));
-  return { hi: hsl(h, s * 1.1, Math.min(0.6, l + lift)), lo: hsl(h, s, l * 0.4) };
-}
-
 /** A brighter version of the team's alternate color for its glow; neutrals glow silver or white. */
 function brightAccent(accent: string): string {
   const [h, s, l] = hexToHsl(accent);
@@ -174,7 +167,7 @@ export function ClassicRunResults({
             accent: colors.accent,
             glow: brightAccent(colors.accent),
             ink: contrastOnPrimary(colors.primary),
-            ...shades(colors.primary),
+            ...teamPrimaryShades(colors.primary),
           },
         ];
       }),

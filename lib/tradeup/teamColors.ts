@@ -71,17 +71,38 @@ export function getTeamColors(teamId: string): TeamColorPair {
   return TEAM_COLORS[canonical] ?? { primary: '#1a2a6c', accent: '#7a92d8' };
 }
 
+function formatHsl(h: number, s: number, l: number): string {
+  return `hsl(${Math.round(h * 3600) / 10} ${Math.round(Math.min(1, s) * 1000) / 10}% ${Math.round(Math.min(1, l) * 1000) / 10}%)`;
+}
+
 /**
- * Community Voting row surface — CSS vars driven by the card's franchise teamId
- * (the team on that card, not a player's career "famous" team).
+ * Gloss shades of a team primary that keep saturation (same math as Classic
+ * evaluation rows — never wash toward white).
+ */
+export function teamPrimaryShades(primary: string): { hi: string; lo: string } {
+  const parsed = hexToHsl(primary) ?? ([0, 0, 0.22] as [number, number, number]);
+  const [h, s, l] = parsed;
+  const lift = Math.min(0.12, Math.max(0.08, l * 0.3 + 0.03));
+  return {
+    hi: formatHsl(h, Math.min(1, s * 1.1), Math.min(0.6, l + lift)),
+    lo: formatHsl(h, s, l * 0.4),
+  };
+}
+
+/**
+ * Same CSS custom properties as Classic evaluation `cr-row` for the card's
+ * franchise teamId (the team on that card, not a career "famous" team).
  */
 export function votingCardTeamStyle(teamId: string): Record<string, string> {
   const { primary, accent } = getTeamColors(teamId);
+  const { hi, lo } = teamPrimaryShades(primary);
   const ink = contrastOnPrimary(primary);
   return {
-    '--cv-team': primary,
-    '--cv-team-accent': accent,
-    '--cv-team-ink': ink,
+    '--p': primary,
+    '--p-hi': hi,
+    '--p-lo': lo,
+    '--a': accent,
+    '--ink': ink,
   };
 }
 
