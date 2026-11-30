@@ -54,6 +54,7 @@ import {
   commitClassicSwap,
   completeClassicRunSession,
   consumeClassicBoost,
+  flushClassicPickCommits,
   getActiveClassicRunId,
   requestClassicSpin,
   setActiveClassicRunId,
@@ -73,6 +74,7 @@ import { ClassicTriviaSheet } from './trivia/ClassicTriviaSheet';
 import {
   decideTriviaGate,
   lockSettledTriviaTotal,
+  type ClassicSubmitStatus,
   type TriviaEligibility,
 } from '@/lib/tradeup/trivia/triviaGate';
 import { useRunBonus } from '@/hooks/useRunBonus';
@@ -325,6 +327,8 @@ export function BillionTradeEngine({
   const [doubleDraftLeft, setDoubleDraftLeft] = useState(0);
   const [swapMode, setSwapMode] = useState(false);
   const [triviaOpen, setTriviaOpen] = useState(false);
+  /** Re-run trivia gate when Classic submit settles (Bank + trivia_issue need the run on server). */
+  const [submitTick, setSubmitTick] = useState(0);
   const [triviaRunRef, setTriviaRunRef] = useState('');
   const pendingPlayAgainRef = useRef<(() => void) | null>(null);
   /** Settled celebration total — only source for Build Another → trivia eligibility. */
@@ -332,6 +336,8 @@ export function BillionTradeEngine({
   const evaluationSettledRef = useRef(false);
   const triviaEligibilityRef = useRef<TriviaEligibility>('pending');
   const triviaOpenedRef = useRef(false);
+  const classicSubmitStatusRef = useRef<ClassicSubmitStatus>('pending');
+  const classicVerifiedValueRef = useRef<number | null>(null);
   const [spendConfirm, setSpendConfirm] = useState<null | {
     kind: 'perk' | 'reroll';
     perkId?: PerkId;
@@ -1059,7 +1065,7 @@ export function BillionTradeEngine({
 
   const requestPlayAgain = useCallback(() => {
     const again = onPlayAgain ?? onExit;
-    // Classic: gate Trivia only on the locked settled evaluation total — never a live re-sum.
+    // Classic: gate Trivia on settled total AND a verified server run (Bank + trivia_issue).
     const runRef = isClassicRun ? runPayoutRef() : runRefRef.current;
     const decision = decideTriviaGate({
       isClassicRun,
@@ -1069,8 +1075,17 @@ export function BillionTradeEngine({
       runRef,
       triviaOpened: triviaOpenedRef.current,
       triviaOpen,
+      submitStatus:
+        account.status === 'permanent' ? classicSubmitStatusRef.current : 'ok',
+      verifiedValue:
+        account.status === 'permanent' ? classicVerifiedValueRef.current : settledTeamValueRef.current,
     });
-    if (decision.action === 'wait' || decision.action === 'ignore') return;
+    if (decision.action === 'ignore') return;
+    if (decision.action === 'wait') {
+      // Remember the tap — resume when classic submit lands (submitTick).
+      pendingPlayAgainRef.current = again;
+      return;
+    }
     if (decision.action === 'open') {
       triviaOpenedRef.current = true;
       pendingPlayAgainRef.current = again;
@@ -1079,7 +1094,13 @@ export function BillionTradeEngine({
       return;
     }
     again();
-  }, [isClassicRun, onExit, onPlayAgain, runPayoutRef, triviaOpen]);
+  }, [account.status, isClassicRun, onExit, onPlayAgain, runPayoutRef, triviaOpen, submitTick]);
+
+  useEffect(() => {
+    if (submitTick === 0) return;
+    if (!pendingPlayAgainRef.current || triviaOpenedRef.current || triviaOpen) return;
+    requestPlayAgain();
+  }, [submitTick, requestPlayAgain, triviaOpen]);
 
   const finishTrivia = useCallback(() => {
     if (!triviaOpen) return;
@@ -1174,10 +1195,13 @@ export function BillionTradeEngine({
       if (isClassicRun) {
         recordClassicRun(total, [], nextSlots);
         const runRef = getActiveClassicRunId() ?? runPayoutRef();
+        classicSubmitStatusRef.current = 'pending';
+        classicVerifiedValueRef.current = null;
         // Prefer session-authoritative submit (spins/picks already committed).
         // Fall back to legacy lineup RPC when the secure session RPCs are not live yet.
         void withTimeout(
           (async () => {
+            await flushClassicPickCommits();
             if (getActiveClassicRunId()) {
               const submitted = await completeClassicRunSession();
               if (submitted.ok) {
@@ -1199,6 +1223,9 @@ export function BillionTradeEngine({
           { ok: false as const, message: 'timeout' },
         ).then((result) => {
           const skipped = !result.ok && 'skipped' in result && Boolean(result.skipped);
+          classicSubmitStatusRef.current = result.ok ? 'ok' : skipped ? 'skipped' : 'failed';
+          classicVerifiedValueRef.current = result.ok ? result.verifiedValue : null;
+          setSubmitTick((n) => n + 1);
           setEarnings((current) =>
             current
               ? {

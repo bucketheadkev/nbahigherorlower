@@ -11,6 +11,8 @@ import { listValidSpinPairs, type SpinPair } from '@/lib/tradeup/billionDollar';
 const MISSING_RPC = new Set(['PGRST202', '42883']);
 
 let activeSessionId: string | null = null;
+/** In-flight pick/swap commits — must settle before classic_run_submit. */
+const pendingCommits = new Set<Promise<unknown>>();
 
 export function getActiveClassicRunId(): string | null {
   return activeSessionId;
@@ -18,6 +20,19 @@ export function getActiveClassicRunId(): string | null {
 
 export function setActiveClassicRunId(id: string | null): void {
   activeSessionId = id && id.trim() ? id.trim().slice(0, 120) : null;
+}
+
+function trackCommit<T>(p: Promise<T>): Promise<T> {
+  pendingCommits.add(p);
+  void p.finally(() => pendingCommits.delete(p));
+  return p;
+}
+
+/** Wait for every classic_pick_commit / swap still in flight (5th-pick race). */
+export async function flushClassicPickCommits(): Promise<void> {
+  while (pendingCommits.size > 0) {
+    await Promise.allSettled([...pendingCommits]);
+  }
 }
 
 function actionId(prefix: string): string {
@@ -97,45 +112,53 @@ export async function commitClassicSpin(_teamId: string, _era: string): Promise<
 export async function commitClassicPick(playerId: string, slot: string): Promise<boolean> {
   const session = activeSessionId;
   if (!session) return false;
-  try {
-    if (!(await permanentReady())) return false;
-    const { error } = await getSupabaseBrowserClient().rpc('classic_pick_commit', {
-      p_session: session,
-      p_player_id: playerId,
-      p_slot: slot,
-      p_action_id: actionId('pick'),
-    });
-    if (error) {
-      if (error.code && MISSING_RPC.has(error.code)) return false;
-      console.warn('[classic-session] pick', error.message);
-      return false;
-    }
-    return true;
-  } catch {
-    return false;
-  }
+  return trackCommit(
+    (async () => {
+      try {
+        if (!(await permanentReady())) return false;
+        const { error } = await getSupabaseBrowserClient().rpc('classic_pick_commit', {
+          p_session: session,
+          p_player_id: playerId,
+          p_slot: slot,
+          p_action_id: actionId('pick'),
+        });
+        if (error) {
+          if (error.code && MISSING_RPC.has(error.code)) return false;
+          console.warn('[classic-session] pick', error.message);
+          return false;
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    })(),
+  );
 }
 
 export async function commitClassicSwap(outSlot: string, inPlayerId: string): Promise<boolean> {
   const session = activeSessionId;
   if (!session) return false;
-  try {
-    if (!(await permanentReady())) return false;
-    const { error } = await getSupabaseBrowserClient().rpc('classic_swap_commit', {
-      p_session: session,
-      p_out_slot: outSlot,
-      p_in_player_id: inPlayerId,
-      p_action_id: actionId('swap'),
-    });
-    if (error) {
-      if (error.code && MISSING_RPC.has(error.code)) return false;
-      console.warn('[classic-session] swap', error.message);
-      return false;
-    }
-    return true;
-  } catch {
-    return false;
-  }
+  return trackCommit(
+    (async () => {
+      try {
+        if (!(await permanentReady())) return false;
+        const { error } = await getSupabaseBrowserClient().rpc('classic_swap_commit', {
+          p_session: session,
+          p_out_slot: outSlot,
+          p_in_player_id: inPlayerId,
+          p_action_id: actionId('swap'),
+        });
+        if (error) {
+          if (error.code && MISSING_RPC.has(error.code)) return false;
+          console.warn('[classic-session] swap', error.message);
+          return false;
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    })(),
+  );
 }
 
 export async function completeClassicRunSession(_ignored?: string): Promise<{
@@ -147,6 +170,8 @@ export async function completeClassicRunSession(_ignored?: string): Promise<{
   if (!session) return { ok: false };
   try {
     if (!(await permanentReady())) return { ok: false };
+    // Fifth pick is fire-and-forget in the engine — wait so submit sees 5 picks.
+    await flushClassicPickCommits();
     const { data, error } = await getSupabaseBrowserClient().rpc('classic_run_submit', {
       p_session: session,
     });

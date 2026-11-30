@@ -57,6 +57,8 @@ export function lockSettledTriviaTotal(
  * Build Another → Trivia decision. Eligibility is derived only from the locked
  * settled total and is not recomputed from live roster sums.
  */
+export type ClassicSubmitStatus = 'pending' | 'ok' | 'failed' | 'skipped';
+
 export function decideTriviaGate(input: {
   isClassicRun: boolean;
   evaluationSettled: boolean;
@@ -65,6 +67,10 @@ export function decideTriviaGate(input: {
   runRef: string | null | undefined;
   triviaOpened: boolean;
   triviaOpen: boolean;
+  /** Permanent accounts: wait until the verified run is on the server (Bank + trivia_issue). */
+  submitStatus?: ClassicSubmitStatus;
+  /** Server-verified total when submit ok; trivia/bank need this ≥ $1B+1. */
+  verifiedValue?: number | null;
 }): TriviaGateDecision {
   if (!input.isClassicRun) return { action: 'skip' };
   if (input.triviaOpened || input.triviaOpen) return { action: 'ignore' };
@@ -73,6 +79,13 @@ export function decideTriviaGate(input: {
   }
   if (input.eligibility !== 'eligible') return { action: 'skip' };
   if (!input.runRef) return { action: 'skip' };
+  const submit = input.submitStatus ?? 'ok';
+  if (submit === 'pending') return { action: 'wait' };
+  if (submit === 'failed' || submit === 'skipped') return { action: 'skip' };
+  // Server seat math is authoritative — client rollover alone must not open Trivia.
+  if (input.verifiedValue != null && !isTriviaEligibleFromSettledTotal(input.verifiedValue)) {
+    return { action: 'skip' };
+  }
   return {
     action: 'open',
     runRef: input.runRef,

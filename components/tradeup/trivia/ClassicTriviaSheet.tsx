@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { formatCash } from '@/lib/tradeup/bank';
 import { hapticHeavy, hapticSuccess, hapticTap, hapticWarning } from '@/lib/tradeup/haptics';
 import {
@@ -18,7 +19,7 @@ import {
 } from '@/lib/tradeup/trivia';
 import { tickTriviaCountdown } from '@/lib/tradeup/trivia/timerSafety';
 
-type Phase = 'pick' | 'ready' | 'play' | 'result';
+type Phase = 'pick' | 'ready' | 'play' | 'result' | 'error';
 
 interface ClassicTriviaSheetProps {
   open: boolean;
@@ -31,6 +32,8 @@ interface ClassicTriviaSheetProps {
  * Win → gold burst. Miss / timeout → red sink.
  */
 export function ClassicTriviaSheet({ open, runRef, onDone }: ClassicTriviaSheetProps) {
+  const { state: account } = useAccountAuth();
+  const permanent = account.status === 'permanent';
   const [phase, setPhase] = useState<Phase>('pick');
   const [difficulty, setDifficulty] = useState<TriviaDifficulty | null>(null);
   const [question, setQuestion] = useState<TriviaQuestion | null>(null);
@@ -116,20 +119,32 @@ export function ClassicTriviaSheet({ open, runRef, onDone }: ClassicTriviaSheetP
     setPicked(null);
     challengeIdRef.current = null;
     void (async () => {
-      const issued = await issueTriviaChallenge(runRef, d);
-      if (issued?.challengeId && issued.prompt && issued.choices?.length === 4) {
-        challengeIdRef.current = issued.challengeId;
-        usedIds.current = [...usedIds.current, issued.questionId].slice(-80);
-        const q: TriviaQuestion = {
-          id: issued.questionId,
-          difficulty: d,
-          prompt: issued.prompt,
-          choices: issued.choices,
-          // Not authoritative — permanent pay uses trivia_answer.
-          correctIndex: 0,
-        };
-        setQuestion(q);
-        setPhase('ready');
+      // Permanent: only server-issued challenges pay Bank. Retry briefly — submit may
+      // still be linking the session when Trivia opens.
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        const issued = await issueTriviaChallenge(runRef, d);
+        if (issued?.challengeId && issued.prompt && issued.choices?.length === 4) {
+          challengeIdRef.current = issued.challengeId;
+          usedIds.current = [...usedIds.current, issued.questionId].slice(-80);
+          const q: TriviaQuestion = {
+            id: issued.questionId,
+            difficulty: d,
+            prompt: issued.prompt,
+            choices: issued.choices,
+            // Not authoritative — permanent pay uses trivia_answer.
+            correctIndex: 0,
+          };
+          setQuestion(q);
+          setPhase('ready');
+          return;
+        }
+        if (!permanent) break;
+        await new Promise((r) => window.setTimeout(r, 400 * (attempt + 1)));
+      }
+      if (permanent) {
+        // Never invent local Bank cash for signed-in players.
+        setQuestion(null);
+        setPhase('error');
         return;
       }
       const q = pickTriviaQuestion(d, usedIds.current);
@@ -171,6 +186,12 @@ export function ClassicTriviaSheet({ open, runRef, onDone }: ClassicTriviaSheetP
           hapticWarning();
         }
       });
+      return;
+    }
+
+    // Guests only — permanent accounts must use trivia_answer (never local Bank invent).
+    if (permanent) {
+      setPhase('error');
       return;
     }
 
@@ -273,6 +294,22 @@ export function ClassicTriviaSheet({ open, runRef, onDone }: ClassicTriviaSheetP
             </div>
             <button type="button" className="trivia-page__skip" onClick={closeSafe}>
               Skip
+            </button>
+          </div>
+        ) : null}
+
+        {phase === 'error' ? (
+          <div className="trivia-page__panel trivia-page__panel--pick">
+            <p className="trivia-page__eyebrow">Bonus Trivia</p>
+            <h1 id="trivia-title" className="trivia-page__title">
+              Couldn’t verify this run
+            </h1>
+            <p className="trivia-page__copy">
+              Your Classic finish didn’t sync yet, so Trivia can’t pay Bank Money. Your
+              rollover still applies once the run is saved — try again next $1B.
+            </p>
+            <button type="button" className="trivia-page__skip" onClick={closeSafe}>
+              Continue
             </button>
           </div>
         ) : null}
