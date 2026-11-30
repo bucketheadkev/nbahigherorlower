@@ -18,7 +18,6 @@ import {
   type WinsStanding,
 } from '@/lib/account/winsLeaderboardCloud';
 import { subscribeLeaderboardRealtime } from '@/lib/account/leaderboardRealtime';
-import { useBankBalance } from '@/hooks/useBankBalance';
 import { flushPendingTriviaBonuses } from '@/lib/tradeup/trivia/bankTrivia';
 import { formatCash } from '@/lib/tradeup/bank';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
@@ -324,7 +323,6 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
   const { t } = useLocale();
   const reduceMotion = getPrefersReducedMotion();
   const { state: accountState, setState: setAccountState } = useAccountAuth();
-  const liveBank = useBankBalance(accountState.status);
   const [boardMetric, setBoardMetric] = useState<BoardMetric>('wins');
   const [period, setPeriod] = useState<WinsBoardPeriod>('daily');
   const [snapshots, setSnapshots] = useState<Record<string, BoardSnapshot>>({});
@@ -447,24 +445,14 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
   const isYou = (entry: BoardEntry) =>
     myUsername != null && entry.username.toLowerCase() === myUsername.toLowerCase();
 
-  const displayMine =
-    boardMetric === 'bank' && mine && liveBank != null && liveBank > mine.value
-      ? { ...mine, value: liveBank }
-      : mine;
-  const syncedRows = useMemo(() => {
-    if (boardMetric !== 'bank' || liveBank == null || !myUsername) return rows;
-    const me = myUsername.toLowerCase();
-    return rows.map((row) =>
-      row.username.toLowerCase() === me && liveBank > row.value
-        ? { ...row, value: liveBank }
-        : row,
-    );
-  }, [boardMetric, liveBank, myUsername, rows]);
-  const podium = syncedRows.slice(0, 3);
-  const rest = syncedRows.slice(3);
-  const mineInTop = syncedRows.some(isYou);
+  // Bank board is server-only — never overlay local optimistic floors (those
+  // made "my" row disagree with what everyone else sees).
+  const displayMine = mine;
+  const podium = rows.slice(0, 3);
+  const rest = rows.slice(3);
+  const mineInTop = rows.some(isYou);
   const showMineBelow = Boolean(
-    displayMine && !mineInTop && displayMine.rank > syncedRows.length,
+    displayMine && !mineInTop && displayMine.rank > rows.length,
   );
 
   const boardOptions: { id: BoardMetric; text: string }[] = useMemo(

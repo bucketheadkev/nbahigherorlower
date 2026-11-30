@@ -27,9 +27,11 @@ import { flushPendingTriviaBonuses } from '@/lib/tradeup/trivia/bankTrivia';
 const CHANGE_RECHECK_MS = [0, 1500, 4000, 10_000];
 /** …and the balance is re-read on this interval while the app is visible, as a backstop. */
 const POLL_MS = 20_000;
-const CACHE_KEY = 'oneb_bank_server_cache_v1';
+/** v2: do not restore optimistic floors across sessions (v1 left phantom Bank totals). */
+const CACHE_KEY = 'oneb_bank_server_cache_v2';
+const LEGACY_CACHE_KEY = 'oneb_bank_server_cache_v1';
 
-type BankCache = { userId: string; balance: number; floor: number | null };
+type BankCache = { userId: string; balance: number };
 
 /**
  * One shared server balance for every screen (signed-in players). Rules that keep it from ever
@@ -38,8 +40,8 @@ type BankCache = { userId: string; balance: number; floor: number | null };
  *   - cache is applied only when cached.userId matches the live session user;
  *   - an older response can never overwrite a newer one;
  *   - account switches clear the prior balance before the next pull lands;
- *   - display = max(server + device-only local credit, persisted floor) so trivia /
- *     rollover actually stick until the server ledger catches up (or forever for trivia).
+ *   - in-session optimistic floor covers trivia/rollover lag, then drops if the
+ *     ledger never catches up (never persisted — that caused 43M vs 40M boards).
  */
 const store = {
   /** Raw server ledger (never includes device-only trivia). */
@@ -47,10 +49,7 @@ const store = {
   userId: null as string | null,
   started: 0,
   applied: 0,
-  /**
-   * Persisted floor after rollover (and any optimistic bump). Survives remount.
-   * Cleared only when server + device credit has caught up.
-   */
+  /** In-memory only — cleared on remount / when server catches up or goes stale. */
   floor: null as number | null,
   listeners: new Set<() => void>(),
   burst: [] as number[],
@@ -64,23 +63,25 @@ function emit() {
 
 function readCache(): BankCache | null {
   try {
+    try {
+      localStorage.removeItem(LEGACY_CACHE_KEY);
+    } catch {
+      /* private mode */
+    }
     const raw = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') as {
       userId?: unknown;
       balance?: unknown;
-      floor?: unknown;
     } | null;
     if (!raw || typeof raw.userId !== 'string' || typeof raw.balance !== 'number') return null;
-    const floor =
-      typeof raw.floor === 'number' && Number.isFinite(raw.floor) ? Math.round(raw.floor) : null;
-    return { userId: raw.userId, balance: raw.balance, floor };
+    return { userId: raw.userId, balance: raw.balance };
   } catch {
     return null;
   }
 }
 
-function writeCache(userId: string, balance: number, floor: number | null = store.floor) {
+function writeCache(userId: string, balance: number) {
   try {
-    const payload: BankCache = { userId, balance, floor };
+    const payload: BankCache = { userId, balance };
     localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
   } catch {
     /* private mode */
@@ -119,20 +120,20 @@ function applyOptimisticBankCredit(amount: number): void {
     if (cached) {
       store.userId = cached.userId;
       store.server = cached.balance;
-      store.floor = cached.floor;
     }
   }
   const current = displayBalance() ?? store.server ?? 0;
   const next = current + bump;
   store.floor = Math.max(store.floor ?? 0, next);
-  if (store.userId) writeCache(store.userId, store.server ?? 0, store.floor);
   emit();
 }
 
-function maybeClearFloor(serverBalance: number): void {
+function maybeClearFloor(serverBalance: number, opts?: { dropIfStale?: boolean }): void {
   if (store.floor == null) return;
   const caughtUp = serverBalance + getPermanentDeviceBankCredit() >= store.floor;
-  if (caughtUp) store.floor = null;
+  // Drop phantom floors when the ledger never catches up (e.g. run submit failed
+  // after an optimistic rollover bump). Home then matches the Bank board.
+  if (caughtUp || opts?.dropIfStale) store.floor = null;
 }
 
 async function pull(): Promise<void> {
@@ -162,13 +163,6 @@ async function pull(): Promise<void> {
     const cached = readCache();
     if (cached && cached.userId === userId) {
       store.server = cached.balance;
-      if (store.floor == null && cached.floor != null) store.floor = cached.floor;
-      emit();
-    }
-  } else if (store.floor == null) {
-    const cached = readCache();
-    if (cached && cached.userId === userId && cached.floor != null) {
-      store.floor = cached.floor;
       emit();
     }
   }
@@ -188,7 +182,7 @@ async function pull(): Promise<void> {
 
   store.server = result.balance;
   maybeClearFloor(result.balance);
-  writeCache(userId, result.balance, store.floor);
+  writeCache(userId, result.balance);
   emit();
 }
 
@@ -201,7 +195,18 @@ function onBankChanged() {
 
 function recheckSoon() {
   store.burst.forEach((t) => window.clearTimeout(t));
-  store.burst = CHANGE_RECHECK_MS.map((ms) => window.setTimeout(() => void pull(), ms));
+  const lastMs = CHANGE_RECHECK_MS[CHANGE_RECHECK_MS.length - 1] ?? 10_000;
+  store.burst = CHANGE_RECHECK_MS.map((ms) =>
+    window.setTimeout(() => {
+      void pull().then(() => {
+        // After the final lag recheck, abandon floors the server never matched.
+        if (ms !== lastMs || store.floor == null || store.server == null || !store.userId) return;
+        maybeClearFloor(store.server, { dropIfStale: true });
+        writeCache(store.userId, store.server);
+        emit();
+      });
+    }, ms),
+  );
 }
 
 const onVisible = () => {
