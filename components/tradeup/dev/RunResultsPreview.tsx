@@ -64,7 +64,8 @@ export function RunResultsPreview() {
         reduceMotion={show === 'fail'}
         onTotalSettled={() => undefined}
         onComplete={() => undefined}
-        onPlayAgain={() => setShow(null)}
+        onContinue={() => setShow(null)}
+        bonusTriviaUnlocked={show === 'classic'}
       />
     );
   }

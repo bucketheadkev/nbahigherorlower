@@ -43,9 +43,12 @@ import { settleRunBonus } from '@/lib/account/runBonusCloud';
 import {
   awardClassicRunXp,
   awardClassicRunCoins,
+  calculateClassicRunRewards,
   COINS_PERK_COST,
   COINS_REROLL_COST,
+  getXpProfile,
   MAX_BOOSTS_PER_RUN,
+  progressFromTotalXp,
   spendXpCoins,
 } from '@/lib/tradeup/xp';
 import {
@@ -94,6 +97,7 @@ import type { CircuitRunConfig } from '@/lib/account/circuitCloud';
 import type { RunEarningsData, RunBonusOutcome } from './run/RunEarnings';
 import { preloadClassicArena } from '@/lib/tradeup/classicArenaAssets';
 import { ClassicRunResults } from './run/ClassicRunResults';
+import { ClassicRunRewards, type ClassicRunRewardsModel } from './run/ClassicRunRewards';
 import { DraftPlayerSlamFly, type DraftSlamPayload } from './DraftPlayerSlamFly';
 import { FranchisePickScreen } from './FranchisePickScreen';
 import { ClassicRosterReveal } from './ClassicRosterReveal';
@@ -329,12 +333,16 @@ export function BillionTradeEngine({
   const [triviaOpen, setTriviaOpen] = useState(false);
   /** Re-run trivia gate when Classic submit settles (Bank + trivia_issue need the run on server). */
   const [submitTick, setSubmitTick] = useState(0);
-  /** START TRIVIA tapped while submit still saving — show saving state instead of bouncing. */
+  /** CONTINUE (rewards) tapped while submit still saving — show saving state instead of bouncing. */
   const [triviaWaiting, setTriviaWaiting] = useState(false);
   /** Mirror of classicSubmitStatusRef for results UI (SAVING RUN…). */
   const [classicSubmitUi, setClassicSubmitUi] = useState<ClassicSubmitStatus>('pending');
   const [classicVerifiedUi, setClassicVerifiedUi] = useState<number | null>(null);
   const [triviaRunRef, setTriviaRunRef] = useState('');
+  /** Classic post-run: evaluation → rewards (trivia opens as overlay when eligible). */
+  const [postRunStep, setPostRunStep] = useState<'evaluation' | 'rewards'>('evaluation');
+  const [runRewards, setRunRewards] = useState<ClassicRunRewardsModel | null>(null);
+  const [triviaEligibilityUi, setTriviaEligibilityUi] = useState<TriviaEligibility>('pending');
   const pendingPlayAgainRef = useRef<(() => void) | null>(null);
   /** Settled celebration total — only source for Build Another → trivia eligibility. */
   const settledTeamValueRef = useRef(0);
@@ -927,6 +935,9 @@ export function BillionTradeEngine({
             setMovingFrom(null);
             if (isClassicRun) {
               setSheetDismissed(true);
+              setPostRunStep('evaluation');
+              setRunRewards(null);
+              setTriviaEligibilityUi('pending');
               resetTimerRef.current = window.setTimeout(() => {
                 setArenaBlackout(true);
                 resetTimerRef.current = window.setTimeout(() => setPhase('reveal'), reduceMotion ? 0 : 300);
@@ -1099,6 +1110,7 @@ export function BillionTradeEngine({
     evaluationSettledRef.current = true;
     settledTeamValueRef.current = next.settledTotal;
     triviaEligibilityRef.current = next.eligibility;
+    setTriviaEligibilityUi(next.eligibility);
   }, []);
 
   const requestPlayAgain = useCallback(() => {
@@ -1207,8 +1219,20 @@ export function BillionTradeEngine({
         runBonus: runBonusOutcome,
         circuit: circuit ? { name: circuit.name } : null,
       });
-      // XP / coins credit here (idempotent on runRef). Level-up UI waits for hub return.
-      awardClassicRunXp(runRef, total);
+      // XP / coins credit here (idempotent on runRef). Presentation moves to Run Rewards.
+      const award = awardClassicRunXp(runRef, total);
+      const breakdown = award.breakdown ?? calculateClassicRunRewards(total);
+      const profile = award.profile ?? getXpProfile();
+      const endProgress = progressFromTotalXp(profile.totalXp);
+      setRunRewards({
+        coins: award.displayCoins ?? breakdown.coins,
+        xpGained: breakdown.total,
+        fromTotalXp: award.fromTotalXp ?? Math.max(0, profile.totalXp - breakdown.total),
+        toTotalXp: award.toTotalXp ?? profile.totalXp,
+        fromLevel: award.fromLevel ?? endProgress.level,
+        toLevel: award.toLevel ?? endProgress.level,
+        bankRollover: rolloverFor(total),
+      });
       // Offline Dynasty preview records the run here (the server records real accounts' runs).
       if (isDynastyPreview()) {
         const ids = LINEUP_POSITIONS.flatMap((pos) => (finalSlots[pos] ? [finalSlots[pos]!.id] : []));
@@ -1801,7 +1825,7 @@ export function BillionTradeEngine({
         ? createPortal(<div className="cr-blackout" aria-hidden />, document.body)
         : null}
 
-      {showReveal && isClassicRun ? (
+      {showReveal && isClassicRun && postRunStep === 'evaluation' ? (
         <ClassicRunResults
           roster={LINEUP_POSITIONS.flatMap((pos) => {
             const player = slots[pos];
@@ -1810,22 +1834,40 @@ export function BillionTradeEngine({
           reduceMotion={reduceMotion}
           onTotalSettled={handleTotalSettled}
           onComplete={handleRevealComplete}
-          onPlayAgain={requestPlayAgain}
-          onSkipTrivia={skipTriviaAndReplay}
+          onContinue={() => setPostRunStep('rewards')}
           onExit={onExit}
-          triviaWaiting={
-            triviaWaiting ||
-            (account.status === 'permanent' && classicSubmitUi === 'pending')
-          }
-          suppressTrivia={
-            account.status === 'permanent' &&
-            (classicSubmitUi === 'failed' ||
-              classicSubmitUi === 'skipped' ||
-              (classicSubmitUi === 'ok' &&
-                !(classicVerifiedUi != null && rolloverFor(classicVerifiedUi) > 0)))
+          bonusTriviaUnlocked={
+            triviaEligibilityUi === 'eligible' || settledTeamValueRef.current >= BILLION_GOAL
           }
         />
-      ) : showReveal && !isH2H && !(isSynced && deferOnlineReveal) ? (
+      ) : null}
+
+      {showReveal && isClassicRun && postRunStep === 'rewards' && runRewards ? (
+        <ClassicRunRewards
+          model={runRewards}
+          continueToTrivia={
+            triviaEligibilityUi === 'eligible' &&
+            !(
+              account.status === 'permanent' &&
+              (classicSubmitUi === 'failed' ||
+                classicSubmitUi === 'skipped' ||
+                (classicSubmitUi === 'ok' &&
+                  !(classicVerifiedUi != null && rolloverFor(classicVerifiedUi) > 0)))
+            )
+          }
+          triviaWaiting={
+            triviaWaiting ||
+            (account.status === 'permanent' &&
+              classicSubmitUi === 'pending' &&
+              triviaEligibilityUi === 'eligible')
+          }
+          reduceMotion={reduceMotion}
+          onContinue={requestPlayAgain}
+          onBuildAnother={skipTriviaAndReplay}
+        />
+      ) : null}
+
+      {showReveal && !isClassicRun && !isH2H && !(isSynced && deferOnlineReveal) ? (
         <ClassicRosterReveal
           roster={LINEUP_POSITIONS.flatMap((pos) => {
             const player = slots[pos];
@@ -1840,7 +1882,16 @@ export function BillionTradeEngine({
         />
       ) : null}
 
-      <ClassicTriviaSheet open={triviaOpen} runRef={triviaRunRef} onDone={finishTrivia} />
+      <ClassicTriviaSheet
+        open={triviaOpen}
+        runRef={triviaRunRef}
+        onDone={finishTrivia}
+        shareRoster={LINEUP_POSITIONS.flatMap((pos) => {
+          const player = slots[pos];
+          return player ? [{ ...player, seatedSlot: pos }] : [];
+        })}
+        shareTeamValue={settledTeamValueRef.current || playerTeamValue}
+      />
 
       {showDraft ? (
         <div

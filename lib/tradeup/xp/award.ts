@@ -20,6 +20,10 @@ export interface ClassicXpAwardResult {
   profile?: XpProfile;
   fromLevel?: number;
   toLevel?: number;
+  fromTotalXp?: number;
+  toTotalXp?: number;
+  /** Coins to present on Run Rewards (includes level-up coins); credit path may differ for permanent. */
+  displayCoins?: number;
   pending?: PendingXpReveal | null;
 }
 
@@ -56,7 +60,8 @@ export function awardClassicRunXp(runRef: string, teamValue: number): ClassicXpA
     });
   }
 
-  const coinsFromRun = permanent ? 0 : breakdown.coins + levelCoins;
+  const displayCoins = breakdown.coins + levelsGained * COINS_LEVEL_UP;
+  const coinsFromRun = permanent ? 0 : displayCoins;
   if (permanent && breakdown.coins > 0) {
     void import('./cloudCoins')
       .then((mod) => mod.awardClassicRunCoins(ref))
@@ -71,6 +76,9 @@ export function awardClassicRunXp(runRef: string, teamValue: number): ClassicXpA
     profile,
     fromLevel: applied.fromLevel,
     toLevel: applied.toLevel,
+    fromTotalXp: applied.fromTotalXp,
+    toTotalXp: applied.toTotalXp,
+    displayCoins,
     pending: null,
   };
 }

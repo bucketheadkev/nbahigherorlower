@@ -1,0 +1,261 @@
+/* Classic Run Rewards + share card — same --u shell as evaluation (.cr). */
+
+.cr-rewards-screen.is-run-rewards {
+  --u: min(calc(100vw / 580), calc((100dvh - var(--st) - var(--sb)) / 920));
+}
+
+.cr-rewards-screen .cr__stage.cr-rewards-screen__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: calc(var(--u) * 64) calc(var(--u) * 28) calc(var(--u) * 28);
+  gap: calc(var(--u) * 16);
+  box-sizing: border-box;
+}
+
+.cr-rewards-screen .cr__title {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  margin: 0;
+}
+
+.cr-rewards__bonus {
+  text-align: center;
+  margin: 0 0 calc(var(--u) * 4);
+}
+
+.cr-rewards__bonus-title {
+  margin: 0;
+  color: var(--brand-money, #3ddc84);
+  font-family: var(--cr-font);
+  font-size: calc(var(--u) * 22);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cr-rewards__bonus-copy {
+  margin: calc(var(--u) * 4) 0 0;
+  color: rgba(210, 225, 255, 0.82);
+  font-family: var(--cr-font);
+  font-size: calc(var(--u) * 15);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.cr-rewards-screen__heading {
+  margin: calc(var(--u) * 8) 0 0;
+  text-align: center;
+  color: #fff;
+  font-family: var(--cr-font);
+  font-size: calc(var(--u) * 34);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.cr-rewards-screen__coins {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 16);
+  margin-top: calc(var(--u) * 12);
+}
+
+.cr-rewards-screen__label {
+  margin: 0;
+  color: rgba(180, 200, 240, 0.75);
+  font-family: var(--cr-font);
+  font-size: calc(var(--u) * 14);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cr-rewards-screen__value {
+  margin: calc(var(--u) * 2) 0 0;
+  color: #fff;
+  font-family: var(--cr-font);
+  font-size: calc(var(--u) * 36);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.cr-rewards-screen__xp-block {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 8);
+}
+
+.cr-rewards-screen__meter {
+  margin-top: calc(var(--u) * 6);
+}
+
+.cr-rewards-screen__remaining,
+.cr-rewards-screen__level {
+  margin: 0;
+  color: rgba(200, 215, 245, 0.8);
+  font-family: var(--cr-font);
+  font-size: calc(var(--u) * 15);
+  font-weight: 650;
+}
+
+.cr-rewards-screen__levelup {
+  margin: calc(var(--u) * 4) 0 0;
+  color: var(--brand-orange, #ff8a2b);
+  font-family: var(--cr-font);
+  font-size: calc(var(--u) * 20);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.cr-rewards-screen__rollover {
+  margin: 0;
+  text-align: center;
+  color: rgba(210, 225, 255, 0.85);
+  font-family: var(--cr-font);
+  font-size: calc(var(--u) * 16);
+  font-weight: 700;
+}
+
+.cr-rewards-screen__rollover strong {
+  color: var(--brand-money, #3ddc84);
+}
+
+.cr-rewards-screen__actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 10);
+  padding-bottom: max(calc(var(--u) * 8), env(safe-area-inset-bottom, 0px));
+}
+
+.cr-rewards-screen__skip {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: rgba(180, 200, 240, 0.7);
+  font-family: var(--cr-font);
+  font-size: calc(var(--u) * 14);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  padding: calc(var(--u) * 8);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cr-rewards-screen .cr-rewards__begin:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+/* Share card — fixed capture width */
+.cr-share-card {
+  width: 390px;
+  box-sizing: border-box;
+  padding: 28px 22px 24px;
+  background: linear-gradient(180deg, #04122e 0%, #020612 100%);
+  color: #fff;
+  font-family: 'Avenir Next Condensed', 'Avenir Next', 'SF Pro Display', sans-serif;
+}
+
+.cr-share-card__brand {
+  margin: 0;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  color: rgba(200, 220, 255, 0.9);
+}
+
+.cr-share-card__total {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.cr-share-card__badge {
+  margin: 8px 0 0;
+  text-align: center;
+  color: #3ddc84;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+.cr-share-card__rows {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cr-share-card__row {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(12, 28, 64, 0.85);
+  border: 1px solid rgba(120, 160, 230, 0.28);
+}
+
+.cr-share-card__pos {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #ff8a2b;
+}
+
+.cr-share-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cr-share-card__meta strong {
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cr-share-card__meta em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 650;
+  color: rgba(180, 200, 235, 0.8);
+}
+
+.cr-share-card__val {
+  font-size: 14px;
+  font-weight: 900;
+  color: #3ddc84;
+}
+
+.cr-share-card__cta {
+  margin: 20px 0 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 800;
+  color: rgba(230, 240, 255, 0.92);
+}
+
+.cr-share-card__url {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  color: rgba(160, 190, 255, 0.85);
+}

@@ -38,6 +38,7 @@ import './franchise-v5.css';
 import './dynasty.css';
 import './classic-arena.css';
 import './classic-results.css';
+import './classic-run-rewards.css';
 import './rh11-system.css';
 import './classic-gen2.css';
 import './classic-g3.css';

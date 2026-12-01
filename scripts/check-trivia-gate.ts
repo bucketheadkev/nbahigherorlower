@@ -181,9 +181,12 @@ const pending = {
     /rolloverFor\(/,
     'eligibility precomputed at settle — not rechecked via live total',
   );
-  // Results UI unchanged for Build Another wiring
-  assert.match(results, /onPlayAgain\(\)/, 'Build Another still calls onPlayAgain');
-  assert.match(results, /BUILD ANOTHER/, 'results CTA label preserved');
+  // Evaluation → Continue → Run Rewards; trivia opens from rewards via requestPlayAgain
+  assert.match(results, /onContinue\(\)/, 'evaluation CONTINUE advances post-run');
+  assert.match(results, /CONTINUE/, 'evaluation primary CTA is CONTINUE');
+  assert.match(results, /SHARE LINEUP/, 'evaluation keeps SHARE LINEUP');
+  assert.match(engine, /ClassicRunRewards/, 'engine mounts dedicated Run Rewards screen');
+  assert.match(engine, /postRunStep/, 'engine tracks evaluation → rewards steps');
 }
 
 console.log('check-trivia-gate: all assertions passed');

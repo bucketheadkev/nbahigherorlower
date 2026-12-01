@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { formatCash } from '@/lib/tradeup/bank';
+import type { ValuedPlayer } from '@/lib/tradeup/billionDollar';
 import { hapticHeavy, hapticSuccess, hapticTap, hapticWarning } from '@/lib/tradeup/haptics';
+import { shareClassicLineup } from '@/lib/tradeup/shareClassicLineup';
 import {
   answerTriviaChallenge,
   issueTriviaChallenge,
@@ -18,20 +20,32 @@ import {
   type TriviaQuestion,
 } from '@/lib/tradeup/trivia';
 import { tickTriviaCountdown } from '@/lib/tradeup/trivia/timerSafety';
+import type { Position } from '@/lib/tradeup/types';
 
 type Phase = 'pick' | 'ready' | 'play' | 'result' | 'error';
+
+type ShareRosterPlayer = ValuedPlayer & { seatedSlot?: Position };
 
 interface ClassicTriviaSheetProps {
   open: boolean;
   runRef: string;
   onDone: () => void;
+  /** Completed Classic lineup for post-trivia SHARE LINEUP (optional). */
+  shareRoster?: ShareRosterPlayer[];
+  shareTeamValue?: number;
 }
 
 /**
  * Full-page post–$1B Trivia. Difficulty first, then the question on the same page.
  * Win → gold burst. Miss / timeout → red sink.
  */
-export function ClassicTriviaSheet({ open, runRef, onDone }: ClassicTriviaSheetProps) {
+export function ClassicTriviaSheet({
+  open,
+  runRef,
+  onDone,
+  shareRoster,
+  shareTeamValue = 0,
+}: ClassicTriviaSheetProps) {
   const { state: account } = useAccountAuth();
   const permanent = account.status === 'permanent';
   const [phase, setPhase] = useState<Phase>('pick');
@@ -43,6 +57,7 @@ export function ClassicTriviaSheet({ open, runRef, onDone }: ClassicTriviaSheetP
   const [bonus, setBonus] = useState(0);
   const [readyVisible, setReadyVisible] = useState(false);
   const [fxOn, setFxOn] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const timerRef = useRef<number | null>(null);
   const usedIds = useRef<string[]>([]);
   /** Sheet dismissed (Skip / Continue) — onDone once. */
@@ -90,6 +105,17 @@ export function ClassicTriviaSheet({ open, runRef, onDone }: ClassicTriviaSheetP
     clearTimer();
     onDone();
   };
+
+  const handleShare = useCallback(async () => {
+    if (sharing || !shareRoster?.length) return;
+    setSharing(true);
+    hapticTap();
+    try {
+      await shareClassicLineup(shareRoster, shareTeamValue);
+    } finally {
+      setSharing(false);
+    }
+  }, [shareRoster, shareTeamValue, sharing]);
 
   useEffect(() => {
     if (phase !== 'ready' || !question) return;
@@ -266,9 +292,9 @@ export function ClassicTriviaSheet({ open, runRef, onDone }: ClassicTriviaSheetP
       <div className="trivia-page__body">
         {phase === 'pick' ? (
           <div className="trivia-page__panel trivia-page__panel--pick">
-            <p className="trivia-page__eyebrow">Bonus Trivia</p>
+            <p className="trivia-page__eyebrow">Bonus Round Unlocked</p>
             <h1 id="trivia-title" className="trivia-page__title">
-              Pick your difficulty
+              Bonus Trivia
             </h1>
             <p className="trivia-page__copy">
               Correct = extra Bank Money. Wrong keeps your rollover.
@@ -293,7 +319,7 @@ export function ClassicTriviaSheet({ open, runRef, onDone }: ClassicTriviaSheetP
               ))}
             </div>
             <button type="button" className="trivia-page__skip" onClick={closeSafe}>
-              Skip
+              Skip Bonus Round
             </button>
           </div>
         ) : null}
@@ -360,8 +386,18 @@ export function ClassicTriviaSheet({ open, runRef, onDone }: ClassicTriviaSheetP
                   : `Answer was ${question.choices[question.correctIndex]}.`}
             </p>
             <button type="button" className="trivia-page__continue" onClick={closeSafe}>
-              Continue
+              BUILD ANOTHER
             </button>
+            {shareRoster && shareRoster.length > 0 ? (
+              <button
+                type="button"
+                className="trivia-page__skip"
+                disabled={sharing}
+                onClick={() => void handleShare()}
+              >
+                {sharing ? 'PREPARING…' : 'SHARE LINEUP'}
+              </button>
+            ) : null}
           </div>
         ) : null}
       </div>

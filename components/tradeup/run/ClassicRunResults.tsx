@@ -24,18 +24,13 @@ import {
   stopFinalTotalSettleSound,
   warmResultsRevealSounds,
 } from '@/lib/tradeup/gameAudio';
-import { formatCash } from '@/lib/tradeup/bank';
 import { hapticFail, hapticHeavy, hapticLight, hapticSuccess, hapticTap, warmFailHaptics } from '@/lib/tradeup/haptics';
 import { holdInterruptions } from '@/lib/tradeup/interruptions';
 import { cancelFrame, easeOutCubic, scheduleFrame } from '@/lib/tradeup/perf/rafClock';
-import { rolloverFor } from '@/lib/tradeup/rollover';
-import { captureRunShareCard, shareRunResultImage } from '@/lib/tradeup/shareRunResult';
+import { shareClassicLineup } from '@/lib/tradeup/shareClassicLineup';
 import { LINEUP_POSITIONS } from '@/lib/tradeup/startingLineup';
 import { contrastOnPrimary, getTeamColors, teamPrimaryShades } from '@/lib/tradeup/teamColors';
 import type { Position } from '@/lib/tradeup/types';
-import { useXpProfile } from '@/hooks/useXpProfile';
-import { calculateClassicRunRewards } from '@/lib/tradeup/xp/config';
-import { XpProgressBar } from '../xp/XpProgressBar';
 import { WinCelebration } from './WinCelebration';
 
 type SeatedPlayer = ValuedPlayer & { seatedSlot?: Position };
@@ -65,16 +60,12 @@ interface Props {
   onTotalSettled: (payload: { teamValue: number }) => void;
   /** The run is complete (verification, personal best, outcome). */
   onComplete: (payload: { teamValue: number }) => void;
-  /** Begin trivia (eligible $1B+) or build another. */
-  onPlayAgain: () => void;
-  /** Skip trivia and start a new run (eligible $1B+ only). */
-  onSkipTrivia?: () => void;
+  /** Leave evaluation → Run Rewards (never auto-navigates). */
+  onContinue: () => void;
   /** Leave results and return home. */
   onExit?: () => void;
-  /** START TRIVIA tapped while the verified run is still saving. */
-  triviaWaiting?: boolean;
-  /** Permanent accounts: hide Trivia once the server says the run is under $1B+ / failed. */
-  suppressTrivia?: boolean;
+  /** True when bonus trivia is available for this finish (strictly above $1B). */
+  bonusTriviaUnlocked?: boolean;
 }
 
 interface Row {
@@ -152,11 +143,9 @@ export function ClassicRunResults({
   reduceMotion = false,
   onTotalSettled,
   onComplete,
-  onPlayAgain,
-  onSkipTrivia,
+  onContinue,
   onExit,
-  triviaWaiting = false,
-  suppressTrivia = false,
+  bonusTriviaUnlocked = false,
 }: Props) {
   const rows = useMemo<Row[]>(
     () =>
@@ -188,14 +177,8 @@ export function ClassicRunResults({
   /** Fifth-row hesitation only when the first four land on exactly $790M. */
   const holdFifth = Math.round(fourPlayerTotal) === FIFTH_SUSPENSE_AT;
   const rowTimes = holdFifth ? T_ROWS_SUSPENSE : T_ROWS_EVEN;
-  const rollover = rolloverFor(teamValue);
-  const xpBreakdown = calculateClassicRunRewards(teamValue);
-  /**
-   * Trivia only when there is Bank rollover (total strictly above $1B).
-   * Exact $1B is still a win — green celebration, no rollover, no trivia.
-   */
-  const showTrivia = isBillion && rollover > 0 && !suppressTrivia;
-  const { progress } = useXpProfile();
+  /** UI unlock copy for any $1B+ finish; actual trivia still gated by rollover > 0. */
+  const showBonusTrivia = bonusTriviaUnlocked || isBillion;
 
   const [shown, setShown] = useState(0);
   const [display, setDisplay] = useState(0);
@@ -342,31 +325,17 @@ export function ClassicRunResults({
   }, [done, rows.length, settle]);
 
   const handleShare = useCallback(async () => {
-    const node = rootRef.current;
-    if (sharing || !node) return;
+    if (sharing) return;
     setSharing(true);
     setShareError(null);
     hapticTap();
     try {
-      const blob = await captureRunShareCard(node, {
-        pixelRatio: Math.min(3, Math.max(2, window.devicePixelRatio || 2)),
-        backgroundColor: '#020612',
-        exclude: (el) =>
-          el.classList.contains('cr__actions') ||
-          el.classList.contains('cr__fx') ||
-          el.classList.contains('cr__party') ||
-          el.classList.contains('cr__home'),
-      });
-      if (!blob) {
-        setShareError('Could not capture results');
-        return;
-      }
-      const result = await shareRunResultImage(blob);
+      const result = await shareClassicLineup(roster, teamValue);
       if (result.ok === false && !result.cancelled) setShareError(result.message);
     } finally {
       setSharing(false);
     }
-  }, [sharing]);
+  }, [roster, sharing, teamValue]);
 
   // On <body>: the game shell is a containing block that would size a fixed screen to nothing.
   if (typeof document === 'undefined') return null;
@@ -376,7 +345,7 @@ export function ClassicRunResults({
       className={`cr${skipped || reduceMotion ? ' is-skipped' : ''}${suspense ? ' is-suspense' : ''}${final ? ' is-final' : ''}${
         final && isBillion ? ' is-billion' : ''
       }${done ? ' is-done' : ''}${live ? ' is-live' : ''}${shaking ? ' is-shaking' : ''} is-run-rewards${
-        showTrivia ? ' is-trivia-rewards' : ''
+        showBonusTrivia ? ' is-trivia-rewards' : ''
       }`}
       onPointerDown={done ? undefined : skip}
       aria-label="Run results"
@@ -438,52 +407,24 @@ export function ClassicRunResults({
           </ol>
           <div className="cr__actions">
             <div className="cr-rewards">
-              <div className="cr-rewards__xp">
-                <XpProgressBar
-                  progress={progress}
-                  levelLabel="LVL"
-                  gainedXp={done ? xpBreakdown.total : null}
-                  compact
-                  className="cr-rewards__meter"
-                />
-                {done && xpBreakdown.coins > 0 ? (
-                  <p className="cr-rewards__coins-plain">+{xpBreakdown.coins} coins</p>
-                ) : null}
-              </div>
-
-              {rollover > 0 ? (
-                <p className="cr-rewards__rollover">
-                  Bank rollover <strong>+{formatCash(rollover)}</strong>
-                </p>
-              ) : null}
-
-              {showTrivia ? (
-                <div className="cr-rewards__trivia-note">
-                  <button
-                    type="button"
-                    className="cr-rewards__begin"
-                    disabled={triviaWaiting}
-                    onClick={() => {
-                      if (triviaWaiting) return;
-                      hapticTap();
-                      onPlayAgain();
-                    }}
-                  >
-                    {triviaWaiting ? 'SAVING RUN…' : 'START TRIVIA RUN'}
-                  </button>
+              {showBonusTrivia ? (
+                <div className="cr-rewards__bonus">
+                  <p className="cr-rewards__bonus-title">BONUS TRIVIA UNLOCKED</p>
+                  <p className="cr-rewards__bonus-copy">
+                    Earn up to an extra $45M for your bank.
+                  </p>
                 </div>
               ) : null}
 
               <button
                 type="button"
-                className="cr__again cr__again--inline"
+                className="cr-rewards__begin"
                 onClick={() => {
                   hapticTap();
-                  if (showTrivia && onSkipTrivia) onSkipTrivia();
-                  else onPlayAgain();
+                  onContinue();
                 }}
               >
-                BUILD ANOTHER
+                CONTINUE
               </button>
 
               <button
@@ -495,7 +436,7 @@ export function ClassicRunResults({
                 <svg className="cr__share-icon" viewBox="0 0 24 24" aria-hidden>
                   <path d="M12 14V2.8M7.6 7 12 2.6 16.4 7M8.6 9.8H6.2A2.2 2.2 0 0 0 4 12v7.3a2.2 2.2 0 0 0 2.2 2.2h11.6a2.2 2.2 0 0 0 2.2-2.2V12a2.2 2.2 0 0 0-2.2-2.2h-2.4" />
                 </svg>
-                <span>{sharing ? 'PREPARING…' : 'SHARE'}</span>
+                <span>{sharing ? 'PREPARING…' : 'SHARE LINEUP'}</span>
               </button>
 
               {shareError ? (
