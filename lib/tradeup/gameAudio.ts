@@ -982,9 +982,9 @@ export function playSpinClickSound(): void {
 let spinLaunchNoise: AudioBuffer | null = null;
 
 /**
- * Arena SPIN press (Classic + 1V1): a sub thump, a rising air sweep and a bright chord stab,
- * synthesized so it fires with no decode delay. Falls back to the click until audio is running.
- * Call from the tap.
+ * Arena SPIN press (Classic + 1V1): a hardwood slam, a motor rev that launches the reels and an
+ * arena chime ringing off the rafters, synthesized so it fires with no decode delay. Falls back to
+ * the click until audio is running. Call from the tap.
  */
 export function playSpinLaunchSound(): void {
   if (typeof window === 'undefined') return;
@@ -1013,75 +1013,112 @@ export function playSpinLaunchSound(): void {
   out.connect(comp);
   comp.connect(audio.destination);
 
-  // Sub thump: the press landing.
-  const thump = audio.createOscillator();
-  const thumpAmp = audio.createGain();
-  thump.type = 'sine';
-  thump.frequency.setValueAtTime(150, t0);
-  thump.frequency.exponentialRampToValueAtTime(46, t0 + 0.2);
-  thumpAmp.gain.setValueAtTime(0.0001, t0);
-  thumpAmp.gain.exponentialRampToValueAtTime(0.9, t0 + 0.008);
-  thumpAmp.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.26);
-  thump.connect(thumpAmp);
-  thumpAmp.connect(out);
-  thump.start(t0);
-  thump.stop(t0 + 0.28);
-
-  // Air sweep: band-passed noise rising into the reels.
   if (!spinLaunchNoise) {
     const len = Math.floor(audio.sampleRate * 0.5);
     spinLaunchNoise = audio.createBuffer(1, len, audio.sampleRate);
     const ch = spinLaunchNoise.getChannelData(0);
     for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
   }
-  const air = audio.createBufferSource();
-  air.buffer = spinLaunchNoise;
-  const band = audio.createBiquadFilter();
-  band.type = 'bandpass';
-  band.Q.value = 1.4;
-  band.frequency.setValueAtTime(480, t0);
-  band.frequency.exponentialRampToValueAtTime(4200, t0 + 0.34);
-  const airAmp = audio.createGain();
-  airAmp.gain.setValueAtTime(0.0001, t0);
-  airAmp.gain.exponentialRampToValueAtTime(0.34, t0 + 0.16);
-  airAmp.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.42);
-  air.connect(band);
-  band.connect(airAmp);
-  airAmp.connect(out);
-  air.start(t0);
-  air.stop(t0 + 0.44);
 
-  // Chord stab: bright major voicing that rings as the reels take off.
-  const stabAt = t0 + 0.05;
-  const lowpass = audio.createBiquadFilter();
-  lowpass.type = 'lowpass';
-  lowpass.frequency.setValueAtTime(5200, stabAt);
-  lowpass.frequency.exponentialRampToValueAtTime(1400, stabAt + 0.4);
-  lowpass.connect(out);
-  [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+  // Hardwood slam: a short body drop under a bright snap.
+  const slam = audio.createOscillator();
+  const slamAmp = audio.createGain();
+  slam.type = 'sine';
+  slam.frequency.setValueAtTime(118, t0);
+  slam.frequency.exponentialRampToValueAtTime(38, t0 + 0.16);
+  slamAmp.gain.setValueAtTime(0.0001, t0);
+  slamAmp.gain.exponentialRampToValueAtTime(1, t0 + 0.004);
+  slamAmp.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+  slam.connect(slamAmp);
+  slamAmp.connect(out);
+  slam.start(t0);
+  slam.stop(t0 + 0.22);
+
+  const snap = audio.createBufferSource();
+  snap.buffer = spinLaunchNoise;
+  const snapHp = audio.createBiquadFilter();
+  snapHp.type = 'highpass';
+  snapHp.frequency.value = 2600;
+  const snapAmp = audio.createGain();
+  snapAmp.gain.setValueAtTime(0.0001, t0);
+  snapAmp.gain.exponentialRampToValueAtTime(0.5, t0 + 0.002);
+  snapAmp.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.045);
+  snap.connect(snapHp);
+  snapHp.connect(snapAmp);
+  snapAmp.connect(out);
+  snap.start(t0, 0.1);
+  snap.stop(t0 + 0.05);
+
+  // Motor rev: two detuned saws gliding up through an opening filter as the reels launch.
+  const revLp = audio.createBiquadFilter();
+  revLp.type = 'lowpass';
+  revLp.Q.value = 6;
+  revLp.frequency.setValueAtTime(420, t0);
+  revLp.frequency.exponentialRampToValueAtTime(3800, t0 + 0.3);
+  revLp.frequency.exponentialRampToValueAtTime(900, t0 + 0.46);
+  const revAmp = audio.createGain();
+  revAmp.gain.setValueAtTime(0.0001, t0);
+  revAmp.gain.exponentialRampToValueAtTime(0.16, t0 + 0.08);
+  revAmp.gain.setValueAtTime(0.16, t0 + 0.24);
+  revAmp.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.46);
+  revLp.connect(revAmp);
+  revAmp.connect(out);
+  [-9, 9].forEach((cents) => {
     const osc = audio.createOscillator();
+    osc.type = 'sawtooth';
+    osc.detune.value = cents;
+    osc.frequency.setValueAtTime(92, t0);
+    osc.frequency.exponentialRampToValueAtTime(370, t0 + 0.32);
+    osc.connect(revLp);
+    osc.start(t0);
+    osc.stop(t0 + 0.48);
+  });
+
+  // Arena chime: a quick rising major arpeggio that rings off the rafters.
+  const echo = audio.createDelay(0.5);
+  echo.delayTime.value = 0.13;
+  const echoFb = audio.createGain();
+  echoFb.gain.value = 0.32;
+  const echoLp = audio.createBiquadFilter();
+  echoLp.type = 'lowpass';
+  echoLp.frequency.value = 3200;
+  const echoOut = audio.createGain();
+  echoOut.gain.value = 0.45;
+  echo.connect(echoLp);
+  echoLp.connect(echoFb);
+  echoFb.connect(echo);
+  echoLp.connect(echoOut);
+  echoOut.connect(out);
+  [1318.51, 1661.22, 1975.53].forEach((freq, i) => {
+    const at = t0 + 0.07 + i * 0.055;
     const amp = audio.createGain();
-    osc.type = i === 3 ? 'sine' : 'sawtooth';
-    osc.frequency.setValueAtTime(freq * 0.985, stabAt);
-    osc.frequency.exponentialRampToValueAtTime(freq, stabAt + 0.06);
-    const peak = i === 3 ? 0.16 : 0.07;
-    amp.gain.setValueAtTime(0.0001, stabAt);
-    amp.gain.exponentialRampToValueAtTime(peak, stabAt + 0.012);
-    amp.gain.exponentialRampToValueAtTime(0.0001, stabAt + 0.46);
-    osc.connect(amp);
-    amp.connect(lowpass);
-    osc.start(stabAt);
-    osc.stop(stabAt + 0.5);
+    amp.gain.setValueAtTime(0.0001, at);
+    amp.gain.exponentialRampToValueAtTime(i === 2 ? 0.2 : 0.14, at + 0.006);
+    amp.gain.exponentialRampToValueAtTime(0.0001, at + (i === 2 ? 0.55 : 0.3));
+    amp.connect(out);
+    amp.connect(echo);
+    (['triangle', 'sine'] as const).forEach((type, j) => {
+      const osc = audio.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq * (j === 0 ? 1 : 2), at);
+      const voice = audio.createGain();
+      voice.gain.value = j === 0 ? 1 : 0.28;
+      osc.connect(voice);
+      voice.connect(amp);
+      osc.start(at);
+      osc.stop(at + 0.6);
+    });
   });
 
   window.setTimeout(() => {
     try {
+      echoFb.disconnect();
       out.disconnect();
       comp.disconnect();
     } catch {
       /* ignore */
     }
-  }, 700);
+  }, 1400);
 }
 
 /**

@@ -123,6 +123,8 @@ import { ArenaPicker } from './draft/ArenaPicker';
 const EXPERIMENTAL_DRAFT_HUB_CARDS = true;
 /** Bolt, soft fill, then fade. Class drops only after opacity is already 0. */
 const COURT_COLOR_WASH_MS = 1080;
+/** Arena → evaluation camera tilt (keep in step with .cr-pan in app/classic-arena-v7.css). */
+const CAMERA_PAN_MS = 1050;
 
 interface BillionTradeEngineProps {
   onExit: () => void;
@@ -316,8 +318,11 @@ export function BillionTradeEngine({
   const [courtAnalyze, setCourtAnalyze] = useState(false);
   /** True after the hub-court siphon — ClassicRosterReveal starts at FINALIZING VALUE. */
   const [revealSkipAnalyze, setRevealSkipAnalyze] = useState(false);
-  /** Classic: the arena lights go out between the fifth pick and the results. */
+  /** Classic: the camera leaves the court between the fifth pick and the results. */
   const [arenaBlackout, setArenaBlackout] = useState(false);
+  useEffect(() => {
+    if (phase === 'reveal') setArenaBlackout(false);
+  }, [phase]);
   const pendingAssignRef = useRef<{
     slot: Position;
     valued: ValuedPlayer & { era?: DecadeEra };
@@ -949,10 +954,15 @@ export function BillionTradeEngine({
               settledTeamValueRef.current = 0;
               setTriviaWaiting(false);
               setTriviaOpen(false);
+              // The fifth jersey lands, then the camera tilts up off the court to the lit upper
+              // bowl (see .cr-pan) where the evaluation plays.
               resetTimerRef.current = window.setTimeout(() => {
                 setArenaBlackout(true);
-                resetTimerRef.current = window.setTimeout(() => setPhase('reveal'), reduceMotion ? 0 : 300);
-              }, reduceMotion ? 0 : 320);
+                resetTimerRef.current = window.setTimeout(
+                  () => setPhase('reveal'),
+                  reduceMotion ? 0 : arenaLayout ? CAMERA_PAN_MS : 300,
+                );
+              }, reduceMotion ? 0 : arenaLayout ? 760 : 320);
             } else if (EXPERIMENTAL_DRAFT_HUB_CARDS) {
               resetTimerRef.current = window.setTimeout(() => {
                 setCourtAnalyze(true);
@@ -1019,6 +1029,7 @@ export function BillionTradeEngine({
       );
     },
     [
+      arenaLayout,
       deferOnlineReveal,
       doubleDraftLeft,
       isClassicRun,
@@ -1827,7 +1838,9 @@ export function BillionTradeEngine({
         courtAnalyze ? ' is-court-collapsing' : ''
       }${
         isH2H || isOnline ? ' billion-shell--h2h' : ''
-      }${arenaDraft ? ' billion-shell--arena' : ''}${showReveal && isClassicRun ? ' billion-shell--results' : ''}`}
+      }${arenaDraft ? ' billion-shell--arena' : ''}${arenaDraft && arenaBlackout ? ' is-camera-out' : ''}${
+        showReveal && isClassicRun ? ' billion-shell--results' : ''
+      }`}
     >
       <GameBackground />
       {arenaDraft ? <div className="cj-arena" aria-hidden /> : null}
@@ -1885,7 +1898,16 @@ export function BillionTradeEngine({
       ) : null}
 
       {arenaBlackout && !showReveal && typeof document !== 'undefined'
-        ? createPortal(<div className="cr-blackout" aria-hidden />, document.body)
+        ? createPortal(
+            arenaDraft ? (
+              <div className={`cr-pan${reduceMotion ? ' is-instant' : ''}`} aria-hidden>
+                <span className="cr-pan__bg" />
+              </div>
+            ) : (
+              <div className="cr-blackout" aria-hidden />
+            ),
+            document.body,
+          )
         : null}
 
       {showReveal && isClassicRun && postRunStep === 'evaluation' && !triviaOpen ? (
@@ -2005,6 +2027,17 @@ export function BillionTradeEngine({
                   picks={filledCount}
                   opponentPicks={isOnline ? oppProgress : null}
                   opponentName={isOnline ? oppLabel : null}
+                  hint={
+                    arenaDraft &&
+                    readyToDraft &&
+                    spunTeam &&
+                    spunEra &&
+                    !courtAnalyze &&
+                    !sheetDismissed &&
+                    filledCount < 5
+                      ? pickHint
+                      : null
+                  }
                 />
                 {circuit ? (
                   <CircuitRunCard name={circuit.name} rerollsAllowed={circuit.rerollsAllowed} />

@@ -36,7 +36,7 @@ import { WinCelebration } from './WinCelebration';
 type SeatedPlayer = ValuedPlayer & { seatedSlot?: Position };
 
 /*
- * Timeline (ms from mount; the arena has already faded to black). The spotlight flickers on,
+ * Timeline (ms from mount; the camera has already tilted up off the court). The rig lights up,
  * then the rows light up PG → C, each adding its value to the total. The fifth only waits a
  * beat when the four-player total is exactly $790M.
  */
@@ -136,7 +136,7 @@ function FitName({ text }: { text: string }) {
 }
 
 /**
- * Classic results: the arena goes dark, a spotlight flickers on, the five rows light up in their
+ * Classic results, in the upper bowl over the court: the rig lights up, the five rows light up in their
  * final places PG → C while the team total counts up, and the screen settles on the approved
  * layout (design/classic-results-reference.png). Tap anywhere during the reveal to finish it.
  */
@@ -345,7 +345,7 @@ export function ClassicRunResults({
   return createPortal(
     <div
       ref={rootRef}
-      className={`cr${skipped || reduceMotion ? ' is-skipped' : ''}${suspense ? ' is-suspense' : ''}${final ? ' is-final' : ''}${
+      className={`cr cr--v7${skipped || reduceMotion ? ' is-skipped' : ''}${suspense ? ' is-suspense' : ''}${final ? ' is-final' : ''}${
         final && isBillion ? ' is-billion' : ''
       }${done ? ' is-done' : ''}${live ? ' is-live' : ''}${shaking ? ' is-shaking' : ''} is-run-rewards${
         showBonusTrivia ? ' is-trivia-rewards' : ''
@@ -376,10 +376,24 @@ export function ClassicRunResults({
             </button>
           ) : null}
           <p className="cr__title">1B RUN</p>
+          <p className={`cr__eyebrow${totalIn ? ' is-in' : ''}`}>Final five</p>
           <p className={`cr__total${totalIn ? ' is-in' : ''}`} aria-live="polite">
             <span className="cr__total-num" data-text={formatDollarsExact(display)}>
               {formatDollarsExact(display)}
             </span>
+          </p>
+          <div
+            className={`cr__meter${totalIn ? ' is-in' : ''}`}
+            style={{ '--fill': Math.min(1, display / BILLION_GOAL) } as CSSProperties}
+            aria-hidden
+          >
+            <span className="cr__meter-track">
+              <span className="cr__meter-fill" />
+            </span>
+            <span className="cr__meter-goal">$1B</span>
+          </div>
+          <p className={`cr__verdict${final ? ' is-in' : ''}`}>
+            {isBillion ? 'Billion dollar team' : `${millions(BILLION_GOAL - teamValue)} short of $1B`}
           </p>
           <ol className="cr__rows">
             {rows.map((row, index) => (

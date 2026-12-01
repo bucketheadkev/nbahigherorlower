@@ -1,0 +1,511 @@
+/* =========================================================
+   Classic evaluation — v7: the lit upper bowl over the court
+   The camera arrives here from the court (.cr-pan in app/classic-arena-v7.css) on the same plate,
+   public/images/classic/arena-eval-v7.webp. The rig flickers on, then the reveal plays as before.
+   Reference grid: 580 × 920 (--u from app/classic-results.css .cr.is-run-rewards).
+   Loaded last; scoped to .cr--v7 (Classic only).
+   ========================================================= */
+
+.cr.cr--v7 {
+  --v7-ink: #000637;
+  --v7-cb-royal: #002dc8;
+  --v7-cb-mid: #011b96;
+  --v7-cb-lit: #8fb0ff;
+  --v7-orange: #e55622;
+  --v7-orange-hi: #ff8b4a;
+  --v7-orange-lo: #b9390c;
+  --v7-orange-rgb: 229, 86, 34;
+  --v7-green: #29e490;
+  --v7-green-rgb: 41, 228, 144;
+  --v7-display: "Avenir Next Condensed", "AvenirNextCondensed-Heavy", "Avenir Next", "Helvetica Neue", sans-serif;
+  --v7-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  background: #01061f;
+}
+
+/* ---------- The bowl ---------- */
+
+.cr.cr--v7 .cr__bg {
+  background: #01061f url("/images/classic/arena-eval-v7.webp") no-repeat center bottom / cover;
+}
+
+/* Keep the beams, calm the middle enough for the rows to read. */
+.cr.cr--v7 .cr__bg::before {
+  background:
+    radial-gradient(ellipse 70% 34% at 50% 18%, rgba(170, 200, 255, 0.16), transparent 70%),
+    linear-gradient(
+      180deg,
+      rgba(0, 4, 30, 0.34) 0%,
+      rgba(0, 4, 30, 0.12) 26%,
+      rgba(0, 4, 30, 0.34) 52%,
+      rgba(0, 4, 30, 0.5) 78%,
+      rgba(0, 4, 30, 0.72) 100%
+    );
+}
+
+/* Arrival: the dim the pan ends on, then the rig clunks on. */
+.cr.cr--v7 .cr__dark {
+  background: linear-gradient(180deg, rgba(0, 4, 30, 0.6), rgba(0, 4, 30, 0.35) 70%, rgba(0, 4, 30, 0.7));
+  animation: v7r-lights 0.6s linear forwards;
+}
+
+@keyframes v7r-lights {
+  0% {
+    opacity: 1;
+  }
+  14% {
+    opacity: 0.2;
+  }
+  22% {
+    opacity: 0.85;
+  }
+  34% {
+    opacity: 0.1;
+  }
+  44% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.cr.cr--v7 .cr__spot {
+  background:
+    radial-gradient(ellipse 34% 30% at 50% 22%, rgba(225, 236, 255, 0.5), transparent 70%),
+    radial-gradient(ellipse 70% 40% at 50% 52%, rgba(120, 160, 255, 0.18), transparent 70%);
+  animation: v7r-spot 1.4s ease-out forwards;
+}
+
+@keyframes v7r-spot {
+  0%,
+  12% {
+    opacity: 0;
+  }
+  24% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Tall phones: the header and rows drop toward the beams instead of leaving a hole above the
+   buttons (the actions stay pinned to the bottom). */
+.cr.cr--v7 {
+  --v7-drop: max(0px, (100dvh - var(--st) - var(--sb) - var(--u) * 920) * 0.42);
+}
+
+.cr.cr--v7 .cr__stage {
+  top: calc(var(--st) + var(--v7-drop));
+}
+
+.cr.cr--v7 .cr__home {
+  top: calc(var(--u) * 18 - var(--v7-drop));
+}
+
+/* ---------- Header ---------- */
+
+.cr.cr--v7 .cr__title {
+  top: calc(var(--u) * 22);
+  left: 50%;
+  right: auto;
+  width: calc(var(--u) * 140);
+  height: calc(var(--u) * 34);
+  display: grid;
+  place-items: center;
+  border-radius: calc(var(--u) * 9);
+  transform: translateX(-50%) skewX(-12deg);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, var(--v7-orange-hi) 0%, #f26a2c 34%, var(--v7-orange) 62%, var(--v7-orange-lo) 100%);
+  box-shadow:
+    inset 0 calc(var(--u) * 1.5) 0 rgba(255, 226, 200, 0.85),
+    inset 0 calc(var(--u) * -2.5) 0 rgba(110, 26, 0, 0.4),
+    0 calc(var(--u) * 4) 0 #7a2406,
+    0 0 calc(var(--u) * 20) rgba(var(--v7-orange-rgb), 0.45);
+  font-family: var(--v7-display);
+  font-size: calc(var(--u) * 22);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-shadow: 0 calc(var(--u) * 1.5) 0 rgba(120, 32, 0, 0.55);
+}
+
+.cr.cr--v7 .cr__eyebrow {
+  position: absolute;
+  top: calc(var(--u) * 78);
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-family: var(--v7-display);
+  font-size: calc(var(--u) * 16);
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: 0.34em;
+  padding-left: 0.34em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: rgba(190, 210, 255, 0.8);
+  text-shadow: 0 1px 6px rgba(0, 4, 30, 0.8);
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+
+.cr.cr--v7 .cr__eyebrow.is-in {
+  opacity: 1;
+}
+
+.cr.cr--v7 .cr__total {
+  top: calc(var(--u) * 96);
+}
+
+.cr.cr--v7 .cr__total-num {
+  font-size: calc(var(--u) * 86);
+}
+
+/* Short of $1B: clean white numerals with a cool arena glow (the verdict carries the miss). */
+.cr.cr--v7.is-final:not(.is-billion) .cr__total-num {
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+  text-shadow:
+    0 calc(var(--u) * 3) 0 rgba(0, 10, 70, 0.9),
+    0 0 calc(var(--u) * 14) rgba(120, 160, 255, 0.55),
+    0 0 calc(var(--u) * 34) rgba(60, 100, 255, 0.35);
+}
+
+/* ---------- Goal meter ---------- */
+
+.cr.cr--v7 .cr__meter {
+  position: absolute;
+  top: calc(var(--u) * 206);
+  left: calc(var(--u) * 70);
+  width: calc(var(--u) * 440);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 12);
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+
+.cr.cr--v7 .cr__meter.is-in {
+  opacity: 1;
+}
+
+.cr.cr--v7 .cr__meter-track {
+  position: relative;
+  flex: 1 1 auto;
+  height: calc(var(--u) * 12);
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(0, 6, 55, 0.75);
+  box-shadow:
+    inset 0 0 0 calc(var(--u) * 1.5) rgba(150, 182, 255, 0.35),
+    inset 0 calc(var(--u) * 2) calc(var(--u) * 4) rgba(0, 0, 0, 0.5);
+}
+
+.cr.cr--v7 .cr__meter-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--fill, 0));
+  background: linear-gradient(90deg, #2a5bff 0%, var(--v7-cb-lit) 70%, #ffffff 100%);
+  box-shadow: 0 0 calc(var(--u) * 10) rgba(120, 160, 255, 0.6);
+}
+
+.cr.cr--v7.is-billion .cr__meter-fill {
+  background: linear-gradient(90deg, #0fae6a 0%, var(--v7-green) 70%, #c9ffe4 100%);
+  box-shadow: 0 0 calc(var(--u) * 12) rgba(var(--v7-green-rgb), 0.7);
+}
+
+.cr.cr--v7 .cr__meter-goal {
+  flex: 0 0 auto;
+  font-family: var(--v7-display);
+  font-size: calc(var(--u) * 18);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--v7-green);
+  text-shadow: 0 calc(var(--u) * 1.5) 0 rgba(0, 40, 22, 0.8);
+}
+
+.cr.cr--v7 .cr__verdict {
+  position: absolute;
+  top: calc(var(--u) * 230);
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-family: var(--v7-display);
+  font-size: calc(var(--u) * 18);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  padding-left: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--v7-orange-hi);
+  text-shadow: 0 calc(var(--u) * 1.5) 0 rgba(80, 20, 0, 0.7);
+  opacity: 0;
+  transform: translate3d(0, calc(var(--u) * 6), 0);
+  transition: opacity 0.35s ease-out, transform 0.45s var(--v7-ease);
+}
+
+.cr.cr--v7.is-billion .cr__verdict {
+  color: var(--v7-green);
+  text-shadow:
+    0 calc(var(--u) * 1.5) 0 rgba(0, 40, 22, 0.8),
+    0 0 calc(var(--u) * 12) rgba(var(--v7-green-rgb), 0.5);
+}
+
+.cr.cr--v7 .cr__verdict.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- The five: navy glass rows, team-color plate for the position ---------- */
+
+.cr.cr--v7.is-run-rewards .cr__rows {
+  top: calc(var(--u) * 270);
+  left: calc(var(--u) * 30);
+  width: calc(var(--u) * 520);
+  gap: calc(var(--u) * 10);
+}
+
+.cr.cr--v7 .cr-row,
+.cr.cr--v7.is-run-rewards .cr-row {
+  height: calc(var(--u) * 62);
+  overflow: hidden;
+  border: 0;
+  border-radius: calc(var(--u) * 12);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 45%),
+    linear-gradient(90deg, color-mix(in srgb, var(--p) 34%, #020a3c) 0%, rgba(3, 12, 70, 0.9) 38%, rgba(1, 8, 48, 0.92) 100%);
+  box-shadow:
+    inset 0 calc(var(--u) * 1.2) 0 rgba(190, 210, 255, 0.35),
+    inset 0 0 0 calc(var(--u) * 1.2) rgba(150, 182, 255, 0.22),
+    0 calc(var(--u) * 4) 0 rgba(0, 4, 30, 0.75),
+    0 calc(var(--u) * 10) calc(var(--u) * 20) rgba(0, 4, 30, 0.5);
+  color: #ffffff;
+  transform: translate3d(calc(var(--u) * 36), 0, 0);
+}
+
+.cr.cr--v7 .cr-row::before {
+  content: none;
+  animation: none;
+}
+
+.cr.cr--v7 .cr-row::after {
+  left: 4%;
+  right: 4%;
+  bottom: auto;
+  top: 0;
+  height: calc(var(--u) * 1.2);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+}
+
+.cr.cr--v7 .cr-row.is-in {
+  animation: v7r-row-in 0.5s var(--v7-ease) forwards;
+}
+
+.cr.cr--v7 .cr-row.is-last.is-in {
+  animation-duration: 0.7s;
+}
+
+.cr.cr--v7.is-skipped .cr-row.is-in {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes v7r-row-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(calc(var(--u) * 36), 0, 0);
+    filter: brightness(1.8);
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.25);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+.cr.cr--v7 .cr-row__sweep {
+  border-radius: inherit;
+}
+
+/* Position: a slanted plate in the team's own colors. */
+.cr.cr--v7 .cr-row__pos {
+  position: relative;
+  flex: 0 0 calc(var(--u) * 86);
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  margin-left: calc(var(--u) * -12);
+  padding: 0 0 0 calc(var(--u) * 12);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--u) * 13) 100%, 0 100%);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, var(--p-hi) 0%, var(--p) 46%, var(--p-lo) 100%);
+  color: var(--ink, #ffffff);
+  font-family: var(--v7-display);
+  font-size: calc(var(--u) * 27);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-shadow: 0 calc(var(--u) * 1.5) 0 rgba(0, 0, 0, 0.35);
+}
+
+/* The team's alternate color as a thin slanted seam after the plate. */
+.cr.cr--v7 .cr-row__div {
+  flex: 0 0 calc(var(--u) * 5);
+  align-self: stretch;
+  height: auto;
+  margin-left: calc(var(--u) * -4);
+  background: var(--a-glow);
+  transform: skewX(-12deg);
+  opacity: 0.9;
+}
+
+.cr.cr--v7 .cr-row__name {
+  margin-left: calc(var(--u) * 18);
+}
+
+.cr.cr--v7 .cr-row__name-text {
+  font-size: calc(var(--u) * 28);
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #ffffff;
+}
+
+.cr.cr--v7 .cr-row__val {
+  padding-right: calc(var(--u) * 18);
+  font-family: var(--v7-display);
+  font-size: calc(var(--u) * 31);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--v7-green);
+}
+
+.cr.cr--v7 .cr-row__name-text,
+.cr.cr--v7 .cr-row__val {
+  text-shadow: 0 calc(var(--u) * 1.5) 0 rgba(0, 6, 55, 0.8);
+}
+
+/* The held beat before the fifth player. */
+.cr.cr--v7.is-suspense .cr-row.is-last:not(.is-in) {
+  opacity: 1;
+  transform: none;
+  background: rgba(0, 10, 70, 0.4);
+  box-shadow:
+    inset 0 0 0 calc(var(--u) * 1.5) rgba(190, 210, 255, 0.6),
+    0 0 calc(var(--u) * 14) rgba(120, 160, 255, 0.35);
+}
+
+/* ---------- Actions: Home PLAY / MODES enamel ---------- */
+
+.cr.cr--v7.is-run-rewards .cr__actions {
+  left: calc(var(--u) * 30);
+  right: calc(var(--u) * 30);
+  bottom: calc(var(--u) * 14);
+}
+
+.cr.cr--v7 .cr-rewards {
+  gap: calc(var(--u) * 12);
+}
+
+.cr.cr--v7 .cr-rewards__bonus-title {
+  font-family: var(--v7-display);
+  font-style: italic;
+  color: var(--v7-green);
+  text-shadow:
+    0 calc(var(--u) * 1.5) 0 rgba(0, 40, 22, 0.8),
+    0 0 calc(var(--u) * 12) rgba(var(--v7-green-rgb), 0.45);
+}
+
+.cr.cr--v7 .cr-rewards__begin,
+.cr.cr--v7.is-run-rewards .cr-rewards__begin--hero {
+  border: 0;
+  border-radius: calc(var(--u) * 16);
+  background:
+    radial-gradient(90% 120% at 50% 120%, rgba(120, 28, 0, 0.4) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.02) 50%),
+    linear-gradient(180deg, var(--v7-orange-hi) 0%, #f26a2c 30%, var(--v7-orange) 60%, var(--v7-orange-lo) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 226, 200, 0.85),
+    inset 0 -3px 0 rgba(110, 26, 0, 0.4),
+    0 0 0 1px rgba(100, 26, 0, 0.6),
+    0 5px 0 #7a2406,
+    0 14px 26px rgba(0, 4, 30, 0.55),
+    0 0 26px rgba(var(--v7-orange-rgb), 0.35);
+  font-family: var(--v7-display);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.1em;
+  padding-left: 0.1em;
+  text-shadow:
+    0 2px 0 rgba(120, 32, 0, 0.55),
+    0 4px 12px rgba(90, 20, 0, 0.3);
+  transition: transform 0.08s var(--v7-ease), box-shadow 0.08s linear;
+}
+
+.cr.cr--v7 .cr-rewards__begin:active:not(:disabled) {
+  transform: translateY(3px);
+  filter: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 226, 200, 0.85),
+    0 2px 0 #7a2406,
+    0 6px 12px rgba(0, 4, 30, 0.5);
+}
+
+.cr.cr--v7 .cr__share,
+.cr.cr--v7.is-run-rewards .cr__share--inline {
+  border: 0;
+  border-radius: calc(var(--u) * 14);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #1440f0 0%, var(--v7-cb-royal) 46%, var(--v7-cb-mid) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(190, 210, 255, 0.8),
+    inset 0 0 0 1.5px rgba(150, 182, 255, 0.45),
+    0 4px 0 var(--v7-ink),
+    0 10px 18px rgba(0, 4, 30, 0.5);
+  font-family: var(--v7-display);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.12em;
+}
+
+.cr.cr--v7 .cr__share:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(190, 210, 255, 0.8),
+    0 1px 0 var(--v7-ink),
+    0 5px 10px rgba(0, 4, 30, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-full-motion]) .cr.cr--v7 .cr-row.is-in,
+  html:not([data-full-motion]) .cr.cr--v7 .cr__dark,
+  html:not([data-full-motion]) .cr.cr--v7 .cr__spot {
+    animation: none;
+  }
+
+  html:not([data-full-motion]) .cr.cr--v7 .cr-row.is-in {
+    opacity: 1;
+    transform: none;
+  }
+
+  html:not([data-full-motion]) .cr.cr--v7 .cr__dark {
+    opacity: 0;
+  }
+}

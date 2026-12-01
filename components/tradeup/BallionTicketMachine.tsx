@@ -75,6 +75,8 @@ interface BallionTicketMachineProps {
   /** Arena scoreboard in 1V1: the opponent's seats filled and display name. */
   opponentPicks?: number | null;
   opponentName?: string | null;
+  /** Arena scoreboard ribbon: the placement instruction while the player sheet is up. */
+  hint?: string | null;
 }
 
 function PanelChevrons() {
@@ -220,6 +222,7 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
   picks = 0,
   opponentPicks = null,
   opponentName = null,
+  hint = null,
 }: BallionTicketMachineProps) {
   const { t } = useLocale();
   const customGoal = Boolean(goalCopy && goalCopy.trim());
@@ -461,26 +464,17 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
     );
     return (
       <div
-        className={`cj cj--v5${versus ? ' cj--versus' : ''}${pristine ? ' is-pristine' : ''}${
+        className={`cj cj--v7${versus ? ' cj--versus' : ''}${pristine ? ' is-pristine' : ''}${
           mode === 'spinning' ? ' is-spinning' : ''
-        }${mode === 'landed' ? ' is-landed' : ''}`}
+        }${mode === 'landed' ? ' is-landed' : ''}${hint ? ' has-hint' : ''}`}
         aria-label="Team and era roll"
       >
         <div className="cjs" aria-hidden>
-          <span className="cjs__rig cjs__rig--l" />
-          <span className="cjs__rig cjs__rig--r" />
-          <span className="cjs__spill" />
-          <span className="cjs__body" />
-          <span className="cjs__led cjs__led--l">
-            <i />
-          </span>
-          <span className="cjs__led cjs__led--r">
-            <i />
-          </span>
-          <span className="cjs__strip" />
-          <span className="cjs__sweep" />
-          <span className="cjs__tab cjs__tab--team">Team</span>
-          <span className="cjs__tab cjs__tab--era">Era</span>
+          <span className="cjs__halo" />
+          <span className="cjs__plate cjs__plate--team" />
+          <span className="cjs__plate cjs__plate--era" />
+          <span className="cjs__sweep cjs__sweep--team" />
+          <span className="cjs__sweep cjs__sweep--era" />
         </div>
         <span className="cj__logo" aria-hidden>
           {versus ? '1V1' : '1B RUN'}
@@ -499,7 +493,11 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
             </>
           )}
         </div>
-        {versus ? (
+        {hint ? (
+          <p className="cj__headline cj__headline--ribbon cj__headline--hint" aria-live="polite">
+            <span key={hint}>{hint}</span>
+          </p>
+        ) : versus ? (
           <h2
             className="cj__headline cj__headline--ribbon cjs__duel"
             aria-label={`You ${seated} of 5, ${opponentName ?? 'opponent'} ${oppSeated} of 5`}
