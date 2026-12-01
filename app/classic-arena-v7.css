@@ -2,13 +2,14 @@
    Classic + 1V1 arena — v8 (Home cobalt, on-court camera)
    Photographic plate: public/images/classic/arena-court-v8.webp (720 × 1680; the top 1280 is the
    court, the rest is floor bleed), shot from just above head height at the top of the key.
-   Drawn at 1.2× the stage width (691.2u), 57.6u left of the stage and 107u above it, so the rim
-   sits at y 235, the baseline at 347, the free-throw line at 417 and the top of the arc at 477
+   Drawn at 1.2× the stage width (691.2u), 57.6u left of the stage and 107u above it, so the
+   backboard spans y 185–235 with the rim at 230, the baseline at 350, the free-throw line at 416
+   and the top of the arc at 479; the arc crosses the wings near (86, 447) and (490, 447)
    (reference px × --u, the 576 × 1024 stage from app/classic-arena.css).
 
-   Vertical budget (reference px): top bar 0–40 · scoreboard 10–174 · PF / C in the paint
-   (feet 372) · wings on the arc (452) · PG at the top of the arc (482, label to 508) ·
-   player sheet from 514 · SPIN 872–960. The camera never moves while picking.
+   Vertical budget (reference px, sheet up): top bar 0–40 · jumbotron 4–194 · PF / C under the
+   rim (feet 365) · wings on the arc (448) · PG at the top of the arc (490, label to 516) ·
+   player sheet from 522 · SPIN 872–960. With the sheet away the camera sits 28 lower.
    Everything stays inside x 24–552, the part of the stage every phone shows.
    Loaded last; scoped to .billion-shell--arena and the .cr-pan transition.
    ========================================================= */
@@ -114,7 +115,9 @@
 }
 
 /* =========================================================
-   Scoreboard — Home enamel: slanted cobalt plates, picks medallion, ribbon
+   Jumbotron — a gunmetal cube hung over the bowl. TEAM / PICKS / ERA live on its LED face,
+   the goal (or the placement hint) on the lower ring. Front face x 32–544, y 36–170;
+   LED face 44–532 × 46–160; ring 170–194; crest on the crown 4–36.
    ========================================================= */
 
 .cj--v7 .cjs {
@@ -128,74 +131,240 @@
   display: block;
 }
 
-.cj--v7 .cjs__halo {
+/* Light the screen throws on the upper bowl. */
+.cj--v7 .cjs__glow {
   left: calc(var(--u) * 8);
-  top: calc(var(--u) * 6);
+  top: calc(var(--u) * 60);
   width: calc(var(--u) * 560);
-  height: calc(var(--u) * 200);
+  height: calc(var(--u) * 210);
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(var(--v7-cb-rgb), 0.42), rgba(var(--v7-cb-rgb), 0.14) 60%, rgba(var(--v7-cb-rgb), 0));
-  opacity: 0.75;
-  transition: opacity 0.3s ease-out;
+  background: radial-gradient(closest-side, rgba(var(--v7-cb-rgb), 0.34), rgba(var(--v7-cb-rgb), 0.1) 60%, rgba(var(--v7-cb-rgb), 0));
+  opacity: 0.7;
+  transition: opacity 0.4s ease-out;
 }
 
-.cj--v7.is-spinning .cjs__halo {
+.cj--v7.is-spinning .cjs__glow {
   opacity: 1;
 }
 
-/* The plates: the Home MODES enamel. */
-.cj--v7 .cjs__plate {
-  top: calc(var(--u) * 46);
-  width: calc(var(--u) * 214);
-  height: calc(var(--u) * 100);
-  border-radius: calc(var(--u) * 14);
+.cj--v7 .cjs__cable {
+  top: calc(var(--u) * -90);
+  width: calc(var(--u) * 3);
+  height: calc(var(--u) * 118);
+  background: linear-gradient(90deg, #0d121d 0%, #7d889e 50%, #0d121d 100%);
+  opacity: 0.85;
+}
+
+.cj--v7 .cjs__cable--l {
+  left: calc(var(--u) * 132);
+}
+
+.cj--v7 .cjs__cable--r {
+  left: calc(var(--u) * 441);
+}
+
+/* The crown the crest sits on. */
+.cj--v7 .cjs__crown {
+  left: calc(var(--u) * 70);
+  top: calc(var(--u) * 26);
+  width: calc(var(--u) * 436);
+  height: calc(var(--u) * 12);
+  clip-path: polygon(2.5% 0, 97.5% 0, 100% 100%, 0 100%);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 44%),
-    linear-gradient(180deg, #1440f0 0%, var(--v7-cb-royal) 46%, var(--v7-cb-mid) 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0, rgba(255, 255, 255, 0) 40%),
+    linear-gradient(180deg, #4a5570 0%, #222a3b 100%);
+}
+
+/* Side faces: the cube turning away from the camera. */
+.cj--v7 .cjs__side {
+  top: calc(var(--u) * 42);
+  width: calc(var(--u) * 13);
+  height: calc(var(--u) * 122);
+  background:
+    linear-gradient(180deg, rgba(var(--v7-cb-rgb), 0) 8%, rgba(61, 107, 255, 0.5) 50%, rgba(var(--v7-cb-rgb), 0) 92%) center / 34% 100% no-repeat,
+    linear-gradient(180deg, #2c3549 0%, #121826 60%, #0a0e18 100%);
+}
+
+.cj--v7 .cjs__side--l {
+  left: calc(var(--u) * 20);
+  clip-path: polygon(0 7%, 100% 0, 100% 100%, 0 93%);
+}
+
+.cj--v7 .cjs__side--r {
+  left: calc(var(--u) * 543);
+  clip-path: polygon(0 0, 100% 7%, 100% 93%, 0 100%);
+}
+
+/* Front face: brushed gunmetal, a top specular, four rivets. */
+.cj--v7 .cjs__frame {
+  left: calc(var(--u) * 32);
+  top: calc(var(--u) * 36);
+  width: calc(var(--u) * 512);
+  height: calc(var(--u) * 134);
+  border-radius: calc(var(--u) * 12);
+  background:
+    radial-gradient(circle calc(var(--u) * 2.6) at calc(var(--u) * 8) calc(var(--u) * 8), #c3cde2 0%, #5d6880 70%, transparent 100%),
+    radial-gradient(circle calc(var(--u) * 2.6) at calc(100% - var(--u) * 8) calc(var(--u) * 8), #c3cde2 0%, #5d6880 70%, transparent 100%),
+    radial-gradient(circle calc(var(--u) * 2.6) at calc(var(--u) * 8) calc(100% - var(--u) * 8), #c3cde2 0%, #5d6880 70%, transparent 100%),
+    radial-gradient(circle calc(var(--u) * 2.6) at calc(100% - var(--u) * 8) calc(100% - var(--u) * 8), #c3cde2 0%, #5d6880 70%, transparent 100%),
+    linear-gradient(104deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.1) 44%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(180deg, #6a7590 0%, #343d53 14%, #1a2131 52%, #0d121d 100%);
   box-shadow:
-    inset 0 calc(var(--u) * 1.5) 0 rgba(190, 210, 255, 0.8),
-    inset 0 0 0 calc(var(--u) * 1.5) rgba(150, 182, 255, 0.45),
-    inset 0 calc(var(--u) * -3) 0 rgba(0, 6, 55, 0.4),
-    0 0 0 calc(var(--u) * 1.5) rgba(0, 6, 55, 0.7),
-    0 calc(var(--u) * 5) 0 var(--v7-ink),
-    0 calc(var(--u) * 14) calc(var(--u) * 26) rgba(0, 4, 30, 0.6);
-  transition: box-shadow 0.25s ease-out;
+    inset 0 calc(var(--u) * 1.2) 0 rgba(225, 233, 255, 0.6),
+    inset 0 0 0 calc(var(--u) * 1.2) rgba(150, 168, 205, 0.3),
+    inset 0 calc(var(--u) * -2) 0 rgba(0, 0, 0, 0.55),
+    0 calc(var(--u) * 12) calc(var(--u) * 26) rgba(0, 2, 14, 0.7);
 }
 
-.cj--v7 .cjs__plate--team {
-  left: calc(var(--u) * 26);
+.cj--v7.is-landed .cjs__frame {
+  animation: v8-frame-lock 0.9s ease-out both;
 }
 
-.cj--v7 .cjs__plate--era {
-  left: calc(var(--u) * 336);
+@keyframes v8-frame-lock {
+  0% {
+    box-shadow:
+      inset 0 calc(var(--u) * 1.2) 0 rgba(225, 233, 255, 0.6),
+      inset 0 0 0 calc(var(--u) * 1.2) rgba(190, 210, 255, 0.8),
+      inset 0 calc(var(--u) * -2) 0 rgba(0, 0, 0, 0.55),
+      0 0 calc(var(--u) * 34) rgba(61, 107, 255, 0.75);
+  }
+  100% {
+    box-shadow:
+      inset 0 calc(var(--u) * 1.2) 0 rgba(225, 233, 255, 0.6),
+      inset 0 0 0 calc(var(--u) * 1.2) rgba(150, 168, 205, 0.3),
+      inset 0 calc(var(--u) * -2) 0 rgba(0, 0, 0, 0.55),
+      0 calc(var(--u) * 12) calc(var(--u) * 26) rgba(0, 2, 14, 0.7);
+  }
 }
 
-.cj--v7.is-spinning .cjs__plate {
-  box-shadow:
-    inset 0 calc(var(--u) * 1.5) 0 rgba(210, 225, 255, 0.95),
-    inset 0 0 0 calc(var(--u) * 1.5) rgba(170, 200, 255, 0.7),
-    inset 0 calc(var(--u) * -3) 0 rgba(0, 6, 55, 0.4),
-    0 0 0 calc(var(--u) * 1.5) rgba(0, 6, 55, 0.7),
-    0 calc(var(--u) * 5) 0 var(--v7-ink),
-    0 0 calc(var(--u) * 26) rgba(61, 107, 255, 0.75);
-}
-
-/* One light pass over each plate when the reels lock. */
-.cj--v7 .cjs__sweep {
+/* The LED face, with seams between the TEAM, PICKS and ERA displays. */
+.cj--v7 .cjs__screen,
+.cj--v7 .cjs__led {
+  left: calc(var(--u) * 44);
   top: calc(var(--u) * 46);
-  width: calc(var(--u) * 214);
-  height: calc(var(--u) * 100);
+  width: calc(var(--u) * 488);
+  height: calc(var(--u) * 114);
+  border-radius: calc(var(--u) * 7);
+}
+
+.cj--v7 .cjs__screen {
+  background:
+    linear-gradient(
+      90deg,
+      transparent calc(var(--u) * 211),
+      rgba(61, 107, 255, 0.3) calc(var(--u) * 211) calc(var(--u) * 212.5),
+      transparent calc(var(--u) * 212.5) calc(var(--u) * 275.5),
+      rgba(61, 107, 255, 0.3) calc(var(--u) * 275.5) calc(var(--u) * 277),
+      transparent calc(var(--u) * 277)
+    ),
+    radial-gradient(70% 100% at 50% 0%, rgba(40, 70, 210, 0.2), transparent 70%),
+    #01030b;
+  box-shadow:
+    inset 0 0 0 calc(var(--u) * 1.5) rgba(0, 0, 0, 0.9),
+    inset 0 calc(var(--u) * 6) calc(var(--u) * 14) rgba(0, 0, 0, 0.75),
+    0 0 0 calc(var(--u) * 1) rgba(140, 160, 200, 0.4);
+}
+
+/* Over the displays: the pixel grid, the glass glare, and a slow refresh band. */
+.cj--v7 .cjs__led {
+  z-index: 2;
   overflow: hidden;
-  border-radius: calc(var(--u) * 14);
+  background:
+    radial-gradient(circle, rgba(0, 0, 0, 0) 0.85px, rgba(0, 2, 10, 0.4) 1.35px) 0 0 / 3px 3px,
+    linear-gradient(158deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.03) 26%, rgba(255, 255, 255, 0) 40%);
+}
+
+.cj--v7 .cjs__led::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 34%;
+  background: linear-gradient(180deg, rgba(170, 196, 255, 0), rgba(170, 196, 255, 0.07), rgba(170, 196, 255, 0));
+  transform: translate3d(0, -100%, 0);
+  animation: v8-refresh 6s linear infinite;
+}
+
+.cj--v7.is-spinning .cjs__led::after {
+  animation-duration: 1.1s;
+}
+
+@keyframes v8-refresh {
+  0% {
+    transform: translate3d(0, -100%, 0);
+  }
+  40%,
+  100% {
+    transform: translate3d(0, 300%, 0);
+  }
+}
+
+/* Marquee bulbs along the top and bottom of the face: they chase while the reels run. */
+.cj--v7 .cjs__bulbs {
+  --bulb: rgba(255, 139, 74, 0.42);
+  left: calc(var(--u) * 54);
+  width: calc(var(--u) * 468);
+  height: calc(var(--u) * 6);
+  background: radial-gradient(circle, var(--bulb) 0 38%, rgba(255, 139, 74, 0) 62%) 0 50% / calc(var(--u) * 12) 100% repeat-x;
+  transition: filter 0.3s ease-out;
+}
+
+.cj--v7 .cjs__bulbs--top {
+  top: calc(var(--u) * 38);
+}
+
+.cj--v7 .cjs__bulbs--bottom {
+  top: calc(var(--u) * 161.5);
+}
+
+.cj--v7.is-spinning .cjs__bulbs {
+  --bulb: #ffb07a;
+  filter: drop-shadow(0 0 calc(var(--u) * 3) rgba(var(--v7-orange-rgb), 0.9));
+  animation: v8-chase 0.42s linear infinite;
+}
+
+.cj--v7.is-spinning .cjs__bulbs--bottom {
+  animation-direction: reverse;
+}
+
+.cj--v7.is-landed .cjs__bulbs {
+  animation: v8-bulbs-lock 0.9s ease-out both;
+}
+
+@keyframes v8-chase {
+  to {
+    background-position: calc(var(--u) * 12) 50%;
+  }
+}
+
+@keyframes v8-bulbs-lock {
+  0%,
+  40% {
+    --bulb: #fff3e6;
+    filter: drop-shadow(0 0 calc(var(--u) * 4) rgba(255, 200, 150, 0.95));
+  }
+  100% {
+    filter: none;
+  }
+}
+
+/* One light pass over each display when the reels lock. */
+.cj--v7 .cjs__sweep {
+  top: calc(var(--u) * 54);
+  width: calc(var(--u) * 200);
+  height: calc(var(--u) * 98);
+  overflow: hidden;
+  border-radius: calc(var(--u) * 4);
   z-index: 3;
 }
 
 .cj--v7 .cjs__sweep--team {
-  left: calc(var(--u) * 26);
+  left: calc(var(--u) * 52);
 }
 
 .cj--v7 .cjs__sweep--era {
-  left: calc(var(--u) * 336);
+  left: calc(var(--u) * 324);
 }
 
 .cj--v7 .cjs__sweep::before {
@@ -205,7 +374,7 @@
   bottom: -10%;
   left: -40%;
   width: 30%;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.42), transparent);
   opacity: 0;
 }
 
@@ -228,17 +397,17 @@
   }
 }
 
-/* Crest: Home's orange PLAY enamel. */
+/* Crest on the crown: Home's orange PLAY enamel. */
 .billion-shell--arena .cj--v7 .cj__logo {
   position: absolute;
-  left: calc(var(--u) * 218);
-  top: calc(var(--u) * 6);
-  width: calc(var(--u) * 140);
-  height: calc(var(--u) * 34);
+  left: calc(var(--u) * 220);
+  top: calc(var(--u) * 4);
+  width: calc(var(--u) * 136);
+  height: calc(var(--u) * 32);
   z-index: 2;
   display: grid;
   place-items: center;
-  border-radius: calc(var(--u) * 9);
+  border-radius: calc(var(--u) * 8) calc(var(--u) * 8) calc(var(--u) * 4) calc(var(--u) * 4);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 50%),
     linear-gradient(180deg, var(--v7-orange-hi) 0%, #f26a2c 34%, var(--v7-orange) 62%, var(--v7-orange-lo) 100%);
@@ -246,10 +415,10 @@
     inset 0 calc(var(--u) * 1.5) 0 rgba(255, 226, 200, 0.85),
     inset 0 calc(var(--u) * -2.5) 0 rgba(110, 26, 0, 0.4),
     0 0 0 calc(var(--u) * 1.5) rgba(100, 26, 0, 0.6),
-    0 calc(var(--u) * 4) 0 #7a2406,
-    0 0 calc(var(--u) * 18) rgba(var(--v7-orange-rgb), 0.45);
+    0 calc(var(--u) * 3) 0 #7a2406,
+    0 0 calc(var(--u) * 18) rgba(var(--v7-orange-rgb), 0.4);
   font-family: var(--v7-display);
-  font-size: calc(var(--u) * 22);
+  font-size: calc(var(--u) * 21);
   font-style: italic;
   font-weight: 900;
   letter-spacing: 0.08em;
@@ -257,39 +426,38 @@
   text-shadow: 0 calc(var(--u) * 1.5) 0 rgba(120, 32, 0, 0.55);
 }
 
-/* TEAM / ERA windows: deep navy glass set into each plate. */
+/* TEAM / ERA displays. */
 .billion-shell--arena .cj--v7 .cj__panel,
 .billion-shell--arena .cj--v7.is-pristine .cj__panel {
-  top: calc(var(--u) * 52) !important;
-  width: calc(var(--u) * 204) !important;
-  height: calc(var(--u) * 88) !important;
+  top: calc(var(--u) * 54) !important;
+  width: calc(var(--u) * 200) !important;
+  height: calc(var(--u) * 98) !important;
   border: 0 !important;
-  border-radius: calc(var(--u) * 10) !important;
-  box-shadow:
-    inset 0 calc(var(--u) * 7) calc(var(--u) * 12) rgba(0, 0, 0, 0.5),
-    inset 0 calc(var(--u) * -1) 0 rgba(150, 182, 255, 0.25) !important;
+  border-radius: calc(var(--u) * 4) !important;
+  box-shadow: inset 0 0 calc(var(--u) * 10) rgba(0, 0, 0, 0.55) !important;
+  transition: box-shadow 0.25s ease-out;
 }
 
 .billion-shell--arena .cj--v7 .cj__panel--team {
-  left: calc(var(--u) * 31) !important;
+  left: calc(var(--u) * 52) !important;
 }
 
 .billion-shell--arena .cj--v7 .cj__panel--era {
-  left: calc(var(--u) * 341) !important;
+  left: calc(var(--u) * 324) !important;
 }
 
 .billion-shell--arena .cj--v7 .cj__panel:not(.is-team),
 .billion-shell--arena .cj--v7.is-pristine .cj__panel:not(.is-team) {
   --p-ink: #ffffff;
   background:
-    radial-gradient(120% 110% at 50% 0%, rgba(61, 107, 255, 0.32) 0%, rgba(61, 107, 255, 0) 60%),
-    linear-gradient(180deg, #061566 0%, #020a3c 100%) !important;
+    radial-gradient(120% 100% at 50% 0%, rgba(61, 107, 255, 0.26) 0%, rgba(61, 107, 255, 0) 62%),
+    linear-gradient(180deg, #05103c 0%, #020722 100%) !important;
 }
 
 .billion-shell--arena .cj--v7 .cj__panel.is-live {
   box-shadow:
-    inset 0 0 0 calc(var(--u) * 2) var(--v7-cb-lit),
-    inset 0 0 calc(var(--u) * 16) rgba(61, 107, 255, 0.7) !important;
+    inset 0 0 0 calc(var(--u) * 1.5) rgba(143, 176, 255, 0.85),
+    inset 0 0 calc(var(--u) * 18) rgba(61, 107, 255, 0.65) !important;
 }
 
 .billion-shell--arena .cj--v7 .barrel-card {
@@ -298,50 +466,44 @@
   font-style: italic !important;
   font-weight: 900 !important;
   letter-spacing: 0.04em !important;
+  text-shadow:
+    0 0 calc(var(--u) * 10) rgba(160, 190, 255, 0.55),
+    0 calc(var(--u) * 2) calc(var(--u) * 3) rgba(0, 0, 0, 0.45) !important;
 }
 
 .billion-shell--arena .cj--v7 .barrel-card.is-ready {
   font-size: calc(var(--u) * 28) !important;
-  letter-spacing: 0.2em !important;
-  color: rgba(214, 226, 255, 0.45) !important;
+  letter-spacing: 0.22em !important;
+  color: rgba(190, 210, 255, 0.5) !important;
+  text-shadow: 0 0 calc(var(--u) * 10) rgba(61, 107, 255, 0.6) !important;
 }
 
 .billion-shell--arena .cj--v7 .cj__chev--up {
-  top: calc(var(--u) * 7);
+  top: calc(var(--u) * 8);
 }
 
 .billion-shell--arena .cj--v7 .cj__chev--down {
-  top: calc(var(--u) * 70);
+  top: calc(var(--u) * 79);
 }
 
 .billion-shell--arena .cj--v7 .cj__chev {
-  stroke: rgba(170, 196, 255, 0.7);
+  stroke: rgba(170, 196, 255, 0.65);
 }
 
-/* Center medallion: picks so far. */
+/* Center display: picks so far, in LED numerals. */
 .cj--v7 .cjs__count {
   position: absolute;
-  left: calc(var(--u) * 248);
-  top: calc(var(--u) * 56);
-  width: calc(var(--u) * 80);
-  height: calc(var(--u) * 80);
+  left: calc(var(--u) * 258);
+  top: calc(var(--u) * 54);
+  width: calc(var(--u) * 60);
+  height: calc(var(--u) * 98);
   z-index: 2;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: calc(var(--u) * 3);
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 50% 30%, rgba(61, 107, 255, 0.35), rgba(61, 107, 255, 0) 62%),
-    linear-gradient(180deg, #071a78 0%, var(--v7-ink) 100%);
-  box-shadow:
-    inset 0 0 0 calc(var(--u) * 3) var(--v7-cb-bright),
-    inset 0 0 0 calc(var(--u) * 4.5) rgba(190, 210, 255, 0.6),
-    0 0 0 calc(var(--u) * 1.5) rgba(0, 6, 55, 0.8),
-    0 calc(var(--u) * 4) 0 var(--v7-ink),
-    0 0 calc(var(--u) * 20) rgba(var(--v7-cb-rgb), 0.55);
+  gap: calc(var(--u) * 6);
   font-family: var(--v7-display);
   color: #ffffff;
   line-height: 1;
@@ -351,42 +513,43 @@
   font-size: calc(var(--u) * 10);
   font-style: italic;
   font-weight: 800;
-  letter-spacing: 0.2em;
-  padding-left: 0.2em;
-  color: rgba(190, 210, 255, 0.75);
+  letter-spacing: 0.18em;
+  padding-left: 0.18em;
+  color: rgba(170, 196, 255, 0.75);
 }
 
 .cj--v7 .cjs__count strong {
-  font-size: calc(var(--u) * 28);
+  font-size: calc(var(--u) * 32);
   font-style: italic;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
+  text-shadow: 0 0 calc(var(--u) * 10) rgba(160, 190, 255, 0.75);
 }
 
 .cj--v7 .cjs__count small {
-  font-size: 0.55em;
+  font-size: 0.5em;
   font-weight: 800;
-  color: rgba(190, 210, 255, 0.65);
+  color: rgba(170, 196, 255, 0.7);
+  text-shadow: none;
 }
 
 .cj--v7 .cjs__pips {
   display: flex;
-  gap: calc(var(--u) * 3.5);
+  gap: calc(var(--u) * 3);
 }
 
 .cj--v7 .cjs__pips i {
-  width: calc(var(--u) * 6.5);
-  height: calc(var(--u) * 6.5);
+  width: calc(var(--u) * 6);
+  height: calc(var(--u) * 6);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 0 0 calc(var(--u) * 1) rgba(255, 255, 255, 0.14);
-  transition: background-color 0.25s ease, transform 0.25s var(--v7-ease);
+  background: rgba(255, 255, 255, 0.14);
+  transition: background-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .cj--v7 .cjs__pips i.is-on {
   background: var(--v7-green);
-  box-shadow: 0 0 calc(var(--u) * 6) rgba(var(--v7-green-rgb), 0.75);
+  box-shadow: 0 0 calc(var(--u) * 6) rgba(var(--v7-green-rgb), 0.8);
 }
 
 .cj--v7 .cjs__pips--opp i.is-on {
@@ -394,12 +557,12 @@
   box-shadow: 0 0 calc(var(--u) * 6) rgba(143, 176, 255, 0.8);
 }
 
-/* Ribbon: the goal (Classic), the live duel (1V1), or the placement hint while picking. */
+/* Lower ring: the goal (Classic), the live duel (1V1), or the placement hint while picking. */
 .billion-shell--arena .cj--v7 .cj__headline--ribbon {
   position: absolute;
-  left: calc(var(--u) * 70) !important;
-  top: calc(var(--u) * 153) !important;
-  width: calc(var(--u) * 436) !important;
+  left: calc(var(--u) * 76) !important;
+  top: calc(var(--u) * 170) !important;
+  width: calc(var(--u) * 424) !important;
   height: calc(var(--u) * 24) !important;
   margin: 0;
   display: grid;
@@ -416,7 +579,7 @@
   text-transform: uppercase;
   white-space: nowrap;
   color: #ffffff !important;
-  text-shadow: 0 calc(var(--u) * 1.5) 0 rgba(0, 6, 55, 0.7) !important;
+  text-shadow: 0 0 calc(var(--u) * 8) rgba(160, 190, 255, 0.6) !important;
 }
 
 .billion-shell--arena .cj--v7 .cj__headline--ribbon::before {
@@ -424,18 +587,20 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: calc(var(--u) * 6);
-  background: linear-gradient(180deg, rgba(2, 10, 60, 0.92), rgba(0, 6, 40, 0.92));
+  border-radius: 0 0 calc(var(--u) * 8) calc(var(--u) * 8);
+  background:
+    radial-gradient(circle, rgba(0, 0, 0, 0) 0.85px, rgba(0, 2, 10, 0.4) 1.35px) 0 0 / 3px 3px,
+    linear-gradient(180deg, #050c2c 0%, #01040f 100%);
   box-shadow:
-    inset 0 0 0 calc(var(--u) * 1) rgba(150, 182, 255, 0.35),
-    0 calc(var(--u) * 6) calc(var(--u) * 14) rgba(0, 4, 30, 0.45);
+    inset 0 0 0 calc(var(--u) * 1) rgba(140, 160, 200, 0.4),
+    0 0 0 calc(var(--u) * 2.5) #1c2334,
+    0 calc(var(--u) * 3) 0 calc(var(--u) * 2.5) #0b0f1a,
+    0 calc(var(--u) * 12) calc(var(--u) * 20) rgba(0, 4, 30, 0.55);
 }
 
 .billion-shell--arena .cj--v7 .cj__headline-cash {
   color: var(--v7-green) !important;
-  text-shadow:
-    0 calc(var(--u) * 1.5) 0 rgba(0, 40, 22, 0.8),
-    0 0 calc(var(--u) * 10) rgba(var(--v7-green-rgb), 0.45);
+  text-shadow: 0 0 calc(var(--u) * 9) rgba(var(--v7-green-rgb), 0.7);
 }
 
 .billion-shell--arena .cj--v7 .cj__headline--hint {
@@ -450,12 +615,14 @@
 .billion-shell--arena .cj--v7 .cj__headline--hint::before {
   box-shadow:
     inset 0 0 0 calc(var(--u) * 1.5) rgba(var(--v7-orange-rgb), 0.85),
+    0 0 0 calc(var(--u) * 2.5) #1c2334,
+    0 calc(var(--u) * 3) 0 calc(var(--u) * 2.5) #0b0f1a,
     0 0 calc(var(--u) * 14) rgba(var(--v7-orange-rgb), 0.35);
 }
 
 .billion-shell--arena .cj--v7 .cj__headline--hint span {
   display: block;
-  max-width: calc(var(--u) * 410);
+  max-width: calc(var(--u) * 400);
   overflow: hidden;
   text-overflow: ellipsis;
   animation: v7-hint-in 0.32s var(--v7-ease) both;
@@ -511,19 +678,19 @@
 
 .cj--v7.cj--versus .cjs__vs {
   font-family: var(--v7-display);
-  font-size: calc(var(--u) * 34) !important;
+  font-size: calc(var(--u) * 30) !important;
   font-style: italic;
   font-weight: 900;
   letter-spacing: 0.02em;
   color: #ffffff;
   text-shadow:
     0 calc(var(--u) * 2) 0 var(--v7-orange-lo),
-    0 0 calc(var(--u) * 12) rgba(var(--v7-orange-rgb), 0.6);
+    0 0 calc(var(--u) * 12) rgba(var(--v7-orange-rgb), 0.7);
 }
 
-/* Where the docked sheet starts: under the PG label (508). */
+/* Where the docked sheet starts: under the PG label (516). */
 .billion-shell--arena .cj--v7 .cj__anchor {
-  height: calc(var(--u) * 514) !important;
+  height: calc(var(--u) * 522) !important;
 }
 
 /* ---------- SPIN: Home's orange PLAY enamel, low in the thumb zone ---------- */
@@ -614,8 +781,8 @@
 }
 
 /* =========================================================
-   Court — PF / C in the paint by the rim, SG / SF on the wings, PG at the top of the arc.
-   Each jersey's hem sits on its spot; the far pair is drawn smaller (perspective)
+   Court — five equal jerseys (90 × 111): PF / C side by side under the rim, SG / SF on the
+   wings of the arc, PG at the top of it. Labels centered under each jersey, 4 below the hem
    ========================================================= */
 
 .billion-shell--arena .draft-hub-court.draft-hub-court--arena {
@@ -623,43 +790,61 @@
 }
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--pf {
-  --pill-w: 52;
-  left: calc(var(--u) * 171) !important;
-  top: calc(var(--u) * 270) !important;
-  width: calc(var(--u) * 82) !important;
-  height: calc(var(--u) * 102) !important;
+  --pill-w: 54;
+  left: calc(var(--u) * 163) !important;
+  top: calc(var(--u) * 254) !important;
+  width: calc(var(--u) * 90) !important;
+  height: calc(var(--u) * 111) !important;
 }
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--c {
-  --pill-w: 52;
+  --pill-w: 54;
   left: calc(var(--u) * 323) !important;
-  top: calc(var(--u) * 270) !important;
-  width: calc(var(--u) * 82) !important;
-  height: calc(var(--u) * 102) !important;
+  top: calc(var(--u) * 254) !important;
+  width: calc(var(--u) * 90) !important;
+  height: calc(var(--u) * 111) !important;
 }
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--sg {
-  --pill-w: 56;
-  left: calc(var(--u) * 26) !important;
-  top: calc(var(--u) * 338) !important;
-  width: calc(var(--u) * 92) !important;
-  height: calc(var(--u) * 114) !important;
+  --pill-w: 54;
+  left: calc(var(--u) * 43) !important;
+  top: calc(var(--u) * 337) !important;
+  width: calc(var(--u) * 90) !important;
+  height: calc(var(--u) * 111) !important;
 }
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--sf {
-  --pill-w: 56;
-  left: calc(var(--u) * 458) !important;
-  top: calc(var(--u) * 338) !important;
-  width: calc(var(--u) * 92) !important;
-  height: calc(var(--u) * 114) !important;
+  --pill-w: 54;
+  left: calc(var(--u) * 443) !important;
+  top: calc(var(--u) * 337) !important;
+  width: calc(var(--u) * 90) !important;
+  height: calc(var(--u) * 111) !important;
 }
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--pg {
-  --pill-w: 60;
-  left: calc(var(--u) * 238) !important;
-  top: calc(var(--u) * 358) !important;
-  width: calc(var(--u) * 100) !important;
-  height: calc(var(--u) * 124) !important;
+  --pill-w: 54;
+  left: calc(var(--u) * 243) !important;
+  top: calc(var(--u) * 379) !important;
+  width: calc(var(--u) * 90) !important;
+  height: calc(var(--u) * 111) !important;
+}
+
+/* Camera: with the sheet away it settles a touch lower over the court; when the sheet rises it
+   eases back up so every jersey clears it. Plate and seats move together. */
+.billion-shell.billion-shell--arena .cj-arena::before {
+  transform: translate3d(0, calc(var(--u) * 28), 0);
+  transition: transform 0.8s var(--v7-ease) 0.2s;
+}
+
+.billion-shell--arena .draft-hub-court--arena .draft-hub-court__stage {
+  transform: translate3d(0, calc(var(--u) * 28), 0) !important;
+  transition: transform 0.8s var(--v7-ease) 0.2s;
+}
+
+.billion-shell.billion-shell--arena:has(.draft-sheet.is-present) .cj-arena::before,
+.billion-shell--arena:has(.draft-sheet.is-present) .draft-hub-court--arena .draft-hub-court__stage {
+  transform: translate3d(0, 0, 0) !important;
+  transition-delay: 0s;
 }
 
 /* A pool of cool arena light on the hardwood under every seat. */
@@ -764,34 +949,33 @@
 }
 
 /* =========================================================
-   Docked player sheet — Home cobalt enamel, starts under the court, never over it
+   Docked player sheet — deep navy glass under a cobalt rim; starts under the court, never over it
    ========================================================= */
 
 .billion-shell--arena .draft-sheet.is-docked {
   border: 0;
-  border-radius: 22px 22px 0 0;
+  border-radius: 24px 24px 0 0;
   background:
-    radial-gradient(120% 70px at 50% 0, rgba(120, 160, 255, 0.35), rgba(120, 160, 255, 0) 100%),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, rgba(255, 255, 255, 0) 1px 44px),
-    linear-gradient(180deg, #0a33d6 0%, var(--v7-cb-mid) 90px, #021066 52%, #010a48 100%) !important;
+    radial-gradient(90% 90px at 50% 0, rgba(61, 107, 255, 0.28), rgba(61, 107, 255, 0) 100%),
+    linear-gradient(180deg, #0a1a5c 0%, #061244 120px, #040c33 60%, #030926 100%) !important;
   box-shadow:
-    inset 0 1.5px 0 rgba(190, 210, 255, 0.85),
-    inset 0 0 0 1px rgba(150, 182, 255, 0.28),
-    0 -14px 34px rgba(0, 4, 30, 0.55) !important;
+    inset 0 1px 0 rgba(170, 196, 255, 0.7),
+    inset 0 0 0 1px rgba(120, 150, 230, 0.18),
+    0 -18px 40px rgba(0, 3, 20, 0.6) !important;
 }
 
 /* Orange seam across the top edge, like the Home PLAY plate's glow. */
 .billion-shell--arena .draft-sheet.is-docked::before {
-  left: 22%;
-  right: 22%;
-  height: 3px;
+  left: 30%;
+  right: 30%;
+  height: 2px;
   border-radius: 99px;
   background: linear-gradient(90deg, rgba(var(--v7-orange-rgb), 0), var(--v7-orange-hi), rgba(var(--v7-orange-rgb), 0));
-  box-shadow: 0 0 12px rgba(var(--v7-orange-rgb), 0.7);
+  box-shadow: 0 0 10px rgba(var(--v7-orange-rgb), 0.6);
 }
 
 .billion-shell--arena .draft-sheet.is-docked .draft-sheet__body {
-  padding: 9px 12px 0;
+  padding: 12px 14px 0;
   opacity: 1;
 }
 
@@ -805,7 +989,7 @@
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap {
-  gap: 9px;
+  gap: 10px;
 }
 
 /* Rerolls: two orange buttons across the top of the sheet. */
@@ -819,8 +1003,8 @@
 .billion-shell--arena .draft-sheet.is-docked .ap-reroll {
   position: relative;
   min-width: 0;
-  height: 46px;
-  min-height: 46px;
+  height: 44px;
+  min-height: 44px;
   margin: 0;
   padding: 0 12px;
   display: flex;
@@ -829,7 +1013,7 @@
   justify-content: center;
   gap: 9px;
   border: 0;
-  border-radius: 13px;
+  border-radius: 12px;
   background:
     radial-gradient(90% 120% at 50% 120%, rgba(120, 28, 0, 0.35) 0%, transparent 60%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 50%),
@@ -911,10 +1095,10 @@
 /* Perks: one cobalt row pinned under the list. */
 .billion-shell--arena .draft-sheet.is-docked .ap__footer {
   flex: 0 0 auto;
-  margin: 0 -12px;
-  padding: 8px 12px 8px;
-  border-top: 1px solid rgba(150, 182, 255, 0.22);
-  background: linear-gradient(180deg, rgba(0, 4, 30, 0.35), rgba(0, 4, 30, 0.1));
+  margin: 0 -14px;
+  padding: 8px 14px 8px;
+  border-top: 1px solid rgba(150, 182, 255, 0.16);
+  background: rgba(1, 5, 26, 0.55);
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap__footer .perk-bar {
@@ -1036,57 +1220,106 @@
   white-space: nowrap;
 }
 
-/* Player rows: full team-primary fill, same size as before (54px), glossy enamel edge. */
+/* Player cards: the team's primary lit from above, its secondary as a seam down the left edge.
+   The list scrolls under a soft fade so the next card always peeks. */
 .billion-shell--arena .draft-sheet.is-docked .ap__list {
-  gap: 7px;
-  padding: 0 0 6px;
+  gap: 8px;
+  padding: 2px 0 14px;
+  scroll-snap-type: y proximity;
+  scroll-padding-top: 2px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap__list > li {
+  scroll-snap-align: start;
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-row {
-  grid-template-columns: 38px minmax(0, 1fr) 24px;
-  gap: 11px;
-  min-height: 54px;
-  padding: 7px 12px 7px 8px;
-  border-radius: 13px;
+  position: relative;
+  overflow: hidden;
+  grid-template-columns: 40px minmax(0, 1fr) 24px;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 14px 8px 16px;
+  border: 0;
+  border-radius: 14px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.22),
-    0 3px 0 rgba(0, 4, 30, 0.55),
-    0 6px 14px rgba(0, 4, 30, 0.35);
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.18),
+    0 3px 0 rgba(0, 3, 22, 0.6),
+    0 8px 16px rgba(0, 3, 22, 0.32);
+  transition: transform 0.12s var(--v7-ease), box-shadow 0.16s ease-out;
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: var(--ap-accent, rgba(255, 255, 255, 0.6));
+  box-shadow: 1px 0 0 rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+}
+
+/* Gloss on the upper half. */
+.billion-shell--arena .draft-sheet.is-docked .ap-row::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 50% 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap-row:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-row.is-selected {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.4),
     0 0 0 2px #ffffff,
-    0 0 0 4px rgba(var(--v7-green-rgb), 0.85),
-    0 0 18px rgba(var(--v7-green-rgb), 0.45);
+    0 0 0 4px rgba(var(--v7-green-rgb), 0.9),
+    0 0 20px rgba(var(--v7-green-rgb), 0.45);
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap-row.is-disabled {
+  opacity: 0.38;
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-row__pos {
-  width: 38px;
-  height: 38px;
+  position: relative;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
   border-radius: 10px;
+  background: rgba(0, 0, 0, 0.22);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 0 0 1.5px rgba(255, 255, 255, 0.55);
+    inset 0 0 0 1.5px color-mix(in srgb, var(--ap-accent, #ffffff) 70%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
   font-family: var(--v7-display);
-  font-size: 16px;
+  font-size: 17px;
   font-style: italic;
   font-weight: 900;
   letter-spacing: 0.02em;
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-row__meta {
-  gap: 4px;
+  position: relative;
+  z-index: 1;
+  gap: 5px;
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-row__meta strong {
   font-family: var(--cj-font);
-  font-size: 16px;
+  font-size: 16.5px;
   font-style: normal;
   font-weight: 700;
   letter-spacing: 0;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.22);
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-row__meta em {
@@ -1110,6 +1343,8 @@
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-row__check {
+  position: relative;
+  z-index: 1;
   width: 24px;
   height: 24px;
 }
@@ -1225,7 +1460,15 @@
   html:not([data-full-motion]) .billion-shell--arena .cj--v7 .cj__headline--hint span,
   html:not([data-full-motion]) .billion-shell--arena .draft-hub-court--arena .draft-hub-court__slot.is-target .aj,
   html:not([data-full-motion]) .billion-shell--arena .draft-sheet.is-docked .ap__footer .perk-card.is-on,
-  html:not([data-full-motion]) .cr-pan__bg {
+  html:not([data-full-motion]) .cr-pan__bg,
+  html:not([data-full-motion]) .cj--v7 .cjs__led::after,
+  html:not([data-full-motion]) .cj--v7 .cjs__bulbs,
+  html:not([data-full-motion]) .cj--v7.is-landed .cjs__frame {
     animation: none;
+  }
+
+  html:not([data-full-motion]) .billion-shell.billion-shell--arena .cj-arena::before,
+  html:not([data-full-motion]) .billion-shell--arena .draft-hub-court--arena .draft-hub-court__stage {
+    transition: none;
   }
 }

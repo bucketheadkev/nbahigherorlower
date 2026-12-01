@@ -377,10 +377,6 @@ export function ClassicRunResults({
           ) : null}
           {final && isBillion ? (
             <div className="cr-win" aria-hidden>
-              <span className="cr-win__beam cr-win__beam--l" />
-              <span className="cr-win__beam cr-win__beam--r" />
-              <span className="cr-win__rays" />
-              <span className="cr-win__core" />
               <span className="cr-win__ring" />
               <span className="cr-win__ring cr-win__ring--late" />
             </div>
@@ -485,7 +481,6 @@ export function ClassicRunResults({
         <span className="cr__bloom" />
         <span className="cr__spot" />
         <span className="cr__dark" />
-        {final && isBillion ? <span className="cr-win__flash" /> : null}
       </div>
     </div>,
     document.body,

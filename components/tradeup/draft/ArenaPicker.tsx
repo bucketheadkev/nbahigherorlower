@@ -4,15 +4,16 @@ import { memo, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { EraOfferPlayer } from '@/lib/tradeup/billionDollar';
 import { playerFitsSlot } from '@/lib/tradeup/alternatePositions';
 import { hapticMedium, hapticTap } from '@/lib/tradeup/haptics';
-import { contrastOnPrimary, getTeamColors } from '@/lib/tradeup/teamColors';
+import { contrastOnPrimary, getTeamColors, teamPrimaryShades } from '@/lib/tradeup/teamColors';
 import type { Position, TeamInfo } from '@/lib/tradeup/types';
 import type { TicketRerollKind } from '../BallionTicketMachine';
 
 const TAP_SLOP_PX = 18;
 
-/** Horizontal player bar tinted with the board team's primary. */
+/** Horizontal player bar in the board team's primary, lit from above. */
 function teamRowFill(primary: string): string {
-  return `linear-gradient(180deg, ${primary} 0%, color-mix(in srgb, ${primary} 68%, #041018) 100%)`;
+  const { hi, lo } = teamPrimaryShades(primary);
+  return `linear-gradient(180deg, ${hi} 0%, ${primary} 46%, ${lo} 100%)`;
 }
 
 interface Props {
@@ -78,6 +79,8 @@ export const ArenaPicker = memo(function ArenaPicker({
     borderColor: `color-mix(in srgb, ${colors.primary} 45%, rgba(255, 255, 255, 0.35))`,
     ['--ap-ink' as string]: ink,
     ['--ap-muted' as string]: muted,
+    ['--ap-primary' as string]: colors.primary,
+    ['--ap-accent' as string]: colors.accent,
   } as CSSProperties;
   const pointer = useRef<{ id: number; x: number; y: number; playerId: string } | null>(null);
   const dragged = useRef(false);
@@ -176,7 +179,7 @@ export const ArenaPicker = memo(function ArenaPicker({
                   e.preventDefault();
                 }}
               >
-                <span className="ap-row__pos" style={{ background: colors.primary, color: ink }}>
+                <span className="ap-row__pos" style={{ color: ink }}>
                   {player.primaryPosition}
                 </span>
                 <span className="ap-row__meta">

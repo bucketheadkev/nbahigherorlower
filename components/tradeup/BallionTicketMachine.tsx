@@ -470,9 +470,17 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
         aria-label="Team and era roll"
       >
         <div className="cjs" aria-hidden>
-          <span className="cjs__halo" />
-          <span className="cjs__plate cjs__plate--team" />
-          <span className="cjs__plate cjs__plate--era" />
+          <span className="cjs__glow" />
+          <span className="cjs__cable cjs__cable--l" />
+          <span className="cjs__cable cjs__cable--r" />
+          <span className="cjs__crown" />
+          <span className="cjs__side cjs__side--l" />
+          <span className="cjs__side cjs__side--r" />
+          <span className="cjs__frame" />
+          <span className="cjs__screen" />
+          <span className="cjs__bulbs cjs__bulbs--top" />
+          <span className="cjs__bulbs cjs__bulbs--bottom" />
+          <span className="cjs__led" />
           <span className="cjs__sweep cjs__sweep--team" />
           <span className="cjs__sweep cjs__sweep--era" />
         </div>
