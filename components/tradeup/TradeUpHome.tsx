@@ -21,11 +21,12 @@ import {
   resetAccountPromptSeen,
 } from '@/lib/account/accountPromptStorage';
 import { preloadClassicArena } from '@/lib/tradeup/classicArenaAssets';
+import { playBallBounceSound } from '@/lib/tradeup/gameAudio';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
 import { AccountProgressPrompt } from './AccountProgressPrompt';
 import { HomeModesSheet } from './HomeModesSheet';
 import { CoachClipboardSheet, DailyClipboardButton } from './daily/CoachClipboard';
-import { HomeRafters } from './home/HomeRafters';
+import { HomeVault } from './home/HomeVault';
 import { WallOfFameScreen } from './WallOfFameScreen';
 import { useBankBalance } from '@/hooks/useBankBalance';
 import { COINS_WELCOME, ensureWelcomeCoins } from '@/lib/tradeup/xp';
@@ -53,9 +54,8 @@ const PLATE_SPOT = { x: 0.503, y: 0.482 };
 const PLATE_RATIO = 9 / 16;
 
 /**
- * Premium home body — "Raise Your Banner": arena rafters over the cobalt floor, Wall of Fame
- * legends hanging up top and the player's banner climbing toward them with their Bank, Bank
- * readout on the spotlit centre circle, live wordmark, slanted CTAs.
+ * Premium home body — "Center Stage": cobalt arena floor, the game ball on the spotlit centre
+ * circle (tap = dribble, flick up = tip off a run), Bank readout, live wordmark, slanted CTAs.
  * All Home motion is GSAP; framer-motion stays in sheets/chrome only.
  * Top chrome lives in HomeHubChromeHost (shared).
  * Memoized so hub Shop taps don't rebuild the home tree on website.
@@ -129,10 +129,10 @@ export const TradeUpHome = memo(function TradeUpHome({
     };
   }, []);
 
-  /* Lock the court's centre circle under the Bank readout at any viewport size. */
+  /* Lock the court's centre circle under the hero dial at any viewport size. */
   useEffect(() => {
     const stage = rootRef.current?.querySelector<HTMLElement>('.rh9-stage');
-    const dial = rootRef.current?.querySelector<HTMLElement>('.rh11-readout');
+    const dial = rootRef.current?.querySelector<HTMLElement>('.rh9-vault__dial');
     const plate = rootRef.current?.querySelector<HTMLElement>('.rh9-plate');
     if (!stage || !dial || !plate) return;
     const apply = () => {
@@ -142,7 +142,7 @@ export const TradeUpHome = memo(function TradeUpHome({
       const h = Math.max(s.height * 1.12, (s.width * 1.06) / PLATE_RATIO);
       const w = h * PLATE_RATIO;
       const cx = d.left - s.left + d.width / 2;
-      const cy = d.top - s.top + d.height * 0.5;
+      const cy = d.top - s.top + d.height * 0.9;
       const left = Math.min(0, Math.max(s.width - w, cx - w * PLATE_SPOT.x));
       const top = Math.min(0, Math.max(s.height - h, cy - h * PLATE_SPOT.y));
       plate.style.width = `${w.toFixed(1)}px`;
@@ -216,12 +216,11 @@ export const TradeUpHome = memo(function TradeUpHome({
       const word = q('.rh9-logo__word');
       const chars = q('.rh9-logo__char');
       const tagline = q('.rh9-tagline__word');
-      const rafters = q('.rh11-rafters');
-      const wallPlate = q('.rh11-plate');
-      const legends = q('.rh11-legend');
-      const track = q('.rh11-track');
-      const mine = q('.rh11-mine__btn');
-      const readout = q('.rh11-readout');
+      const orb = q('.rh9-vault__orb');
+      const ball = q('.rh9-vault__ball');
+      const shadow = q('.rh9-vault__shadow');
+      const readout = q('.rh9-vault__readout');
+      const wof = q('.rh9-vault__wof-wrap');
       const ctas = q('.rh9-cta');
       const all = [
         plate,
@@ -233,12 +232,11 @@ export const TradeUpHome = memo(function TradeUpHome({
         word,
         chars,
         tagline,
-        rafters,
-        wallPlate,
-        legends,
-        track,
-        mine,
+        orb,
+        ball,
+        shadow,
         readout,
+        wof,
         ctas,
       ];
 
@@ -258,12 +256,11 @@ export const TradeUpHome = memo(function TradeUpHome({
       gsap.set(cone, { autoAlpha: 0 });
       gsap.set(chars, { yPercent: 150 });
       gsap.set(tagline, { y: 10, autoAlpha: 0 });
-      gsap.set(rafters, { autoAlpha: 0, yPercent: -6 });
-      gsap.set(wallPlate, { y: -18, autoAlpha: 0 });
-      gsap.set(legends, { y: -60, autoAlpha: 0 });
-      gsap.set(track, { autoAlpha: 0 });
-      gsap.set(mine, { y: 40, autoAlpha: 0 });
+      gsap.set(orb, { y: -260, autoAlpha: 0 });
+      gsap.set(ball, { rotation: -120 });
+      gsap.set(shadow, { scale: 0.3, autoAlpha: 0 });
       gsap.set(readout, { y: 18, autoAlpha: 0 });
+      gsap.set(wof, { y: 14, autoAlpha: 0 });
       gsap.set(ctas, { y: 44, autoAlpha: 0 });
 
       cancelAnimationFrame(introFrame.current);
@@ -279,7 +276,8 @@ export const TradeUpHome = memo(function TradeUpHome({
           .to(plate, { scale: 1.03, duration: 16, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0)
           .to(spot, { autoAlpha: 0.78, duration: 3.6, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0)
           .to(cone, { autoAlpha: 0.7, duration: 4.4, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0.6)
-          .to(rafters, { yPercent: 1.2, duration: 9, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0)
+          .to(orb, { y: -7, duration: 2.4, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0)
+          .to(shadow, { scale: 0.9, autoAlpha: 0.75, duration: 2.4, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0)
           .fromTo(
             sweep,
             { xPercent: -120 },
@@ -307,17 +305,16 @@ export const TradeUpHome = memo(function TradeUpHome({
           /* Arena light hits the centre circle: two-stage flicker, then settles. */
           .to(spot, { keyframes: { autoAlpha: [0, 0.7, 0.25, 1] }, duration: 0.42, ease: 'none' }, 0.22)
           .to(cone, { keyframes: { autoAlpha: [0, 0.6, 0.2, 1] }, duration: 0.42, ease: 'none' }, 0.24)
-          /* Rafters come out of the dark, legends drop on their wires, your banner rises into place. */
-          .to(rafters, { autoAlpha: 1, yPercent: 0, duration: 1.6, ease: 'power2.out' }, 0.1)
-          .to(legends, { y: 0, autoAlpha: 1, duration: 1.1, stagger: { each: 0.07, from: 'edges' }, ease: 'back.out(1.6)' }, 0.45)
-          .to(wallPlate, { y: 0, autoAlpha: 1, duration: 0.8 }, 0.6)
-          .to(track, { autoAlpha: 1, duration: 0.6, ease: 'power1.out' }, 0.7)
-          .to(mine, { y: 0, autoAlpha: 1, duration: 0.9, ease: 'back.out(1.3)' }, 0.75)
+          .to(orb, { autoAlpha: 1, duration: 0.12, ease: 'none' }, 0.5)
+          .to(orb, { y: 0, duration: 0.95, ease: 'bounce.out' }, 0.5)
+          .to(ball, { rotation: 0, duration: 1.3, ease: 'power3.out' }, 0.5)
+          .to(shadow, { scale: 1, autoAlpha: 1, duration: 0.95, ease: 'bounce.out' }, 0.5)
           .to(chars, { yPercent: 0, duration: 0.75, stagger: 0.05 }, 0.7)
           .fromTo(impact, { autoAlpha: 0.5 }, { autoAlpha: 0, duration: 0.6, ease: 'power2.out', immediateRender: false }, 0.84)
           .to(word, { keyframes: { y: [0, 3, -1, 0] }, duration: 0.28, ease: 'none' }, 0.95)
           .to(tagline, { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.12 }, 1.0)
           .to(readout, { y: 0, autoAlpha: 1, duration: 0.85 }, 1.15)
+          .to(wof, { y: 0, autoAlpha: 1, duration: 0.85 }, 1.25)
           .to(ctas, { y: 0, autoAlpha: 1, duration: 0.9, stagger: 0.08, ease: 'back.out(1.4)' }, 1.3);
       });
       introFrame.current = requestAnimationFrame(() => {
@@ -430,6 +427,11 @@ export const TradeUpHome = memo(function TradeUpHome({
     setPromptOpen(false);
   };
 
+  const ballTap = (gain: number) => {
+    resume();
+    playBallBounceSound(gain);
+  };
+
   return (
     <div
       ref={rootRef}
@@ -444,7 +446,6 @@ export const TradeUpHome = memo(function TradeUpHome({
             <div className="rh9-plate__spot" />
             <div className="rh9-plate__sweep" />
           </div>
-          <div className="rh11-rafters" />
           <div className="rh9-cone" />
           <div className="rh9-bg__shade" />
           <div className="rh9-bg__lift" />
@@ -471,11 +472,13 @@ export const TradeUpHome = memo(function TradeUpHome({
             </p>
           </header>
 
-          <HomeRafters
+          <HomeVault
             revealed={revealed}
-            active={active}
             onOpenBoard={onOpenBoard ? go(onOpenBoard) : undefined}
             onOpenWall={go(() => setWallOpen(true))}
+            locked={playShake}
+            onTipOff={launchClassic}
+            onDribble={ballTap}
             onPressIn={pressIn}
             onPressOut={pressOut}
           />
