@@ -86,16 +86,14 @@ export function decideTriviaGate(input: {
   if (submit === 'pending') return { action: 'wait' };
   // Failed / skipped: do not open Trivia (no verified Bank run). Continue to rewards.
   if (submit === 'failed' || submit === 'skipped') return { action: 'skip' };
-  if (typeof input.verifiedValue === 'number') {
-    if (!isTriviaEligibleFromSettledTotal(input.verifiedValue)) {
-      return { action: 'skip' };
-    }
-  }
+  // Open from the locked settled total once submit is ok. Do not block on a lower
+  // verified_value (seat catalog lag) — that previously skipped Trivia + Bank UX.
   return {
     action: 'open',
     runRef: input.runRef,
     settledTotal:
-      typeof input.verifiedValue === 'number' && input.verifiedValue > 0
+      typeof input.verifiedValue === 'number' &&
+      isTriviaEligibleFromSettledTotal(input.verifiedValue)
         ? input.verifiedValue
         : input.settledTotal,
   };

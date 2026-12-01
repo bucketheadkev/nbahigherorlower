@@ -344,6 +344,8 @@ export function BillionTradeEngine({
   const [runRewards, setRunRewards] = useState<ClassicRunRewardsModel | null>(null);
   const [triviaEligibilityUi, setTriviaEligibilityUi] = useState<TriviaEligibility>('pending');
   const pendingPlayAgainRef = useRef<(() => void) | null>(null);
+  /** User tapped CONTINUE and gate said wait — resume when submitTick advances. */
+  const pendingTriviaContinueRef = useRef(false);
   /** Settled celebration total — only source for Build Another → trivia eligibility. */
   const settledTeamValueRef = useRef(0);
   const evaluationSettledRef = useRef(false);
@@ -938,6 +940,13 @@ export function BillionTradeEngine({
               setPostRunStep('evaluation');
               setRunRewards(null);
               setTriviaEligibilityUi('pending');
+              pendingTriviaContinueRef.current = false;
+              triviaOpenedRef.current = false;
+              evaluationSettledRef.current = false;
+              triviaEligibilityRef.current = 'pending';
+              settledTeamValueRef.current = 0;
+              setTriviaWaiting(false);
+              setTriviaOpen(false);
               resetTimerRef.current = window.setTimeout(() => {
                 setArenaBlackout(true);
                 resetTimerRef.current = window.setTimeout(() => setPhase('reveal'), reduceMotion ? 0 : 300);
@@ -1116,6 +1125,7 @@ export function BillionTradeEngine({
   /** Evaluation CONTINUE → Trivia ($1B+) or Run Rewards. */
   const continueFromEvaluation = useCallback(() => {
     const goRewards = () => {
+      pendingTriviaContinueRef.current = false;
       setTriviaWaiting(false);
       setPostRunStep('rewards');
     };
@@ -1135,16 +1145,17 @@ export function BillionTradeEngine({
         account.status === 'permanent' ? classicVerifiedValueRef.current : settledTeamValueRef.current,
     });
     if (decision.action === 'ignore') {
-      // Trivia already opened this run — still land on rewards.
-      goRewards();
+      // Already opened / in progress — never bounce to rewards.
       return;
     }
     if (decision.action === 'wait') {
-      // Resume when classic submit lands (submitTick + triviaWaiting).
+      // Durable resume when classic submit lands (submitTick).
+      pendingTriviaContinueRef.current = true;
       setTriviaWaiting(true);
       return;
     }
     if (decision.action === 'open') {
+      pendingTriviaContinueRef.current = false;
       triviaOpenedRef.current = true;
       pendingPlayAgainRef.current = null;
       setTriviaWaiting(false);
@@ -1157,9 +1168,10 @@ export function BillionTradeEngine({
 
   useEffect(() => {
     if (submitTick === 0) return;
-    if (!triviaWaiting || triviaOpenedRef.current || triviaOpen) return;
+    if (!pendingTriviaContinueRef.current) return;
+    if (triviaOpenedRef.current || triviaOpen) return;
     continueFromEvaluation();
-  }, [submitTick, continueFromEvaluation, triviaOpen, triviaWaiting]);
+  }, [submitTick, continueFromEvaluation, triviaOpen]);
 
   /** Trivia finished / skipped → Run Rewards (final step). */
   const finishTrivia = useCallback(
@@ -1293,7 +1305,8 @@ export function BillionTradeEngine({
         classicSubmitStatusRef.current = 'pending';
         classicVerifiedValueRef.current = null;
         setClassicSubmitUi('pending');
-        setTriviaWaiting(true);
+        // Do not set triviaWaiting here — only after the player taps CONTINUE and the
+        // gate says wait. Clearing a premature waiting flag used to skip Trivia resume.
         // Prefer session submit; always fall back to lineup RPC so Bank can post.
         // Retry once — incomplete fifth-pick / transient RPC failures are common.
         void withTimeout(
@@ -1337,7 +1350,10 @@ export function BillionTradeEngine({
           classicVerifiedValueRef.current = result.ok ? result.verifiedValue : null;
           setClassicSubmitUi(nextStatus);
           setClassicVerifiedUi(result.ok ? result.verifiedValue : null);
-          setTriviaWaiting(false);
+          // Keep triviaWaiting if CONTINUE is pending resume; continueFromEvaluation clears it.
+          if (!pendingTriviaContinueRef.current) {
+            setTriviaWaiting(false);
+          }
           setSubmitTick((n) => n + 1);
           setEarnings((current) =>
             current
@@ -1366,9 +1382,14 @@ export function BillionTradeEngine({
           }
           if (result.ok) {
             void awardClassicRunCoins(runRef);
-            const surplus = rolloverFor(result.verifiedValue);
+            // Prefer server verified surplus; fall back to settled total when catalog lag
+            // returns a sub-$1B verify on a client $1B+ finish (still after accept).
+            const surplus = Math.max(
+              rolloverFor(result.verifiedValue),
+              rolloverFor(settledTeamValueRef.current),
+            );
             if (surplus > 0) {
-              // Floor only after the server accepted the $1B+ run (trigger posts bank_post).
+              // Floor only after the server accepted the run (trigger posts bank_post).
               announceOptimisticBankCredit(surplus);
             }
             if (typeof window !== 'undefined') {

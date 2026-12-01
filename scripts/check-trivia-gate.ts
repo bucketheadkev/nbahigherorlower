@@ -132,7 +132,7 @@ const pending = {
   assert.equal(whileOpen.action, 'ignore');
 }
 
-// --- Permanent: wait for submit; open only when verified clears $1B+ ---
+// --- Permanent: wait for submit; open once ok (settled eligibility), even if verify lags ---
 {
   const total = ROLLOVER_GOAL + 25_000_000;
   const base = {
@@ -146,14 +146,13 @@ const pending = {
   };
   assert.equal(decideTriviaGate({ ...base, submitStatus: 'pending' }).action, 'wait');
   assert.equal(decideTriviaGate({ ...base, submitStatus: 'failed' }).action, 'skip');
-  assert.equal(
-    decideTriviaGate({
-      ...base,
-      submitStatus: 'ok',
-      verifiedValue: ROLLOVER_GOAL - 1,
-    }).action,
-    'skip',
-  );
+  // Catalog lag: verified under $1B must not skip Trivia when settled is eligible.
+  const lagged = decideTriviaGate({
+    ...base,
+    submitStatus: 'ok',
+    verifiedValue: ROLLOVER_GOAL - 1,
+  });
+  assert.deepEqual(lagged, { action: 'open', runRef: 'sess-1', settledTotal: total });
   const opened = decideTriviaGate({
     ...base,
     submitStatus: 'ok',
@@ -184,8 +183,19 @@ const pending = {
   assert.match(results, /SHARE LINEUP/, 'evaluation keeps SHARE LINEUP');
   assert.match(engine, /ClassicRunRewards/, 'engine mounts dedicated Run Rewards screen');
   assert.match(engine, /continueFromEvaluation/, 'evaluation opens trivia before rewards');
+  assert.match(engine, /pendingTriviaContinueRef/, 'CONTINUE wait resumes after submit');
   assert.match(engine, /postRunStep/, 'engine tracks evaluation → rewards steps');
   assert.match(engine, /setPostRunStep\('rewards'\)/, 'trivia exit lands on rewards');
+  const finishSubmit = engine.slice(
+    engine.indexOf('classicSubmitStatusRef.current = \'pending\''),
+    engine.indexOf('Prefer session submit'),
+  );
+  assert.doesNotMatch(
+    finishSubmit,
+    /setTriviaWaiting\(true\)/,
+    'finishRun must not arm triviaWaiting before CONTINUE',
+  );
+  assert.match(engine, /pendingTriviaContinueRef\.current = true/, 'wait path arms durable CONTINUE resume');
 }
 
 console.log('check-trivia-gate: all assertions passed');
