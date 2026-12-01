@@ -17,30 +17,25 @@ export type ClassicRunRewardsModel = {
   toTotalXp: number;
   fromLevel: number;
   toLevel: number;
+  /** Rollover from the Classic finish (above $1B). */
   bankRollover: number;
+  /** Bonus Bank money from trivia this run (0 if skipped/missed). */
+  triviaBonus: number;
 };
 
 type Props = {
   model: ClassicRunRewardsModel;
-  /** True when next step is bonus trivia (strictly above $1B + eligible). */
-  continueToTrivia: boolean;
-  /** Waiting on verified submit before trivia can open. */
-  triviaWaiting?: boolean;
   reduceMotion?: boolean;
-  onContinue: () => void;
   onBuildAnother: () => void;
 };
 
 /**
- * Full-screen Classic Run Rewards — same shell geometry as evaluation (.cr).
- * XP/coins are already credited once before this mounts; this only presents them.
+ * Full-screen Classic Run Rewards — final post-run step (after trivia when unlocked).
+ * XP/coins/bank are already credited; this only presents them.
  */
 export function ClassicRunRewards({
   model,
-  continueToTrivia,
-  triviaWaiting = false,
   reduceMotion: reduceMotionProp,
-  onContinue,
   onBuildAnother,
 }: Props) {
   const reduceMotion = reduceMotionProp ?? getPrefersReducedMotion();
@@ -69,6 +64,7 @@ export function ClassicRunRewards({
   const endProgress = useMemo(() => progressFromTotalXp(model.toTotalXp), [model.toTotalXp]);
   const leveled = model.toLevel > model.fromLevel;
   const xpRemaining = Math.max(0, endProgress.xpForNext - endProgress.xpIntoLevel);
+  const bankMoney = Math.max(0, model.bankRollover) + Math.max(0, model.triviaBonus);
 
   const skip = useCallback(() => {
     if (skipped) return;
@@ -76,12 +72,6 @@ export function ClassicRunRewards({
     setReady(true);
     hapticTap();
   }, [skipped]);
-
-  const primary = () => {
-    hapticTap();
-    if (continueToTrivia) onContinue();
-    else onBuildAnother();
-  };
 
   if (typeof document === 'undefined') return null;
 
@@ -96,12 +86,22 @@ export function ClassicRunRewards({
           <p className="cr__title">1B RUN</p>
           <p className="cr-rewards-screen__heading">Run Rewards</p>
 
-          <div className="cr-rewards-screen__coins">
-            <RunCoinIcon size={56} glint={!reduceMotion && !skipped} />
-            <div>
-              <p className="cr-rewards-screen__label">Coins earned</p>
-              <p className="cr-rewards-screen__value">+{model.coins.toLocaleString('en-US')}</p>
-            </div>
+          <div className="cr-rewards-screen__bank">
+            <p className="cr-rewards-screen__label">Bank money earned</p>
+            <p className="cr-rewards-screen__value cr-rewards-screen__value--bank">
+              {bankMoney > 0 ? `+${formatCash(bankMoney)}` : formatCash(0)}
+            </p>
+            {model.triviaBonus > 0 || model.bankRollover > 0 ? (
+              <p className="cr-rewards-screen__bank-breakdown">
+                {model.bankRollover > 0 ? (
+                  <span>Rollover {formatCash(model.bankRollover)}</span>
+                ) : null}
+                {model.bankRollover > 0 && model.triviaBonus > 0 ? <span> · </span> : null}
+                {model.triviaBonus > 0 ? (
+                  <span>Trivia {formatCash(model.triviaBonus)}</span>
+                ) : null}
+              </p>
+            ) : null}
           </div>
 
           <div className="cr-rewards-screen__xp-block">
@@ -127,10 +127,14 @@ export function ClassicRunRewards({
             )}
           </div>
 
-          {model.bankRollover > 0 ? (
-            <p className="cr-rewards-screen__rollover">
-              Bank rollover <strong>+{formatCash(model.bankRollover)}</strong>
-            </p>
+          {model.coins > 0 ? (
+            <div className="cr-rewards-screen__coins">
+              <RunCoinIcon size={48} glint={!reduceMotion && !skipped} />
+              <div>
+                <p className="cr-rewards-screen__label">Coins earned</p>
+                <p className="cr-rewards-screen__value">+{model.coins.toLocaleString('en-US')}</p>
+              </div>
+            </div>
           ) : null}
 
           <div className="cr-rewards-screen__actions">
@@ -142,14 +146,12 @@ export function ClassicRunRewards({
             <button
               type="button"
               className="cr-rewards__begin"
-              disabled={continueToTrivia && triviaWaiting}
-              onClick={primary}
+              onClick={() => {
+                hapticTap();
+                onBuildAnother();
+              }}
             >
-              {continueToTrivia
-                ? triviaWaiting
-                  ? 'SAVING RUN…'
-                  : 'CONTINUE'
-                : 'BUILD ANOTHER'}
+              BUILD ANOTHER
             </button>
           </div>
         </div>

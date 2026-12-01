@@ -48,7 +48,7 @@ const pending = {
   assert.deepEqual(open, { action: 'open', runRef: 'run-win', settledTotal: win });
 }
 
-// --- Losing run (at or under $1B): skip Trivia ---
+// --- Losing run (under $1B): skip Trivia ---
 {
   const loss = ROLLOVER_GOAL - 1;
   assert.equal(isTriviaEligibleFromSettledTotal(loss), false);
@@ -66,11 +66,13 @@ const pending = {
   assert.equal(decision.action, 'skip');
 }
 
-// --- Exact eligibility threshold: $1B exactly → no rollover → skip ---
+// --- Exact $1B (and above) unlocks Trivia; rollover cash can still be $0 at exact ---
 {
   assert.equal(rolloverFor(ROLLOVER_GOAL), 0);
-  assert.equal(isTriviaEligibleFromSettledTotal(ROLLOVER_GOAL), false);
+  assert.equal(isTriviaEligibleFromSettledTotal(ROLLOVER_GOAL), true);
   assert.equal(isTriviaEligibleFromSettledTotal(ROLLOVER_GOAL + 1), true);
+  const locked = lockSettledTriviaTotal(pending, ROLLOVER_GOAL);
+  assert.equal(locked.eligibility, 'eligible');
 }
 
 // --- Delayed evaluation: not settled → wait (never open on partial/animated) ---
@@ -166,27 +168,24 @@ const pending = {
   assert.match(engine, /lockSettledTriviaTotal|markTriviaEvaluationSettled/, 'locks settled total');
   assert.match(engine, /triviaOpenedRef/, 'once-open guard');
   assert.match(engine, /evaluationSettledRef/, 'settled flag');
-  // requestPlayAgain body must not re-sum for the gate
+  // Evaluation CONTINUE gate must not re-sum for Trivia
   const gateSection = engine.slice(
-    engine.indexOf('const requestPlayAgain'),
+    engine.indexOf('const continueFromEvaluation'),
     engine.indexOf('const finishTrivia'),
   );
   assert.doesNotMatch(
     gateSection,
     /pricedLineup\(slots\)\.reduce|sumTeamValue\(rosterList/,
-    'requestPlayAgain must not use live re-sum for Trivia',
+    'continueFromEvaluation must not use live re-sum for Trivia',
   );
-  assert.doesNotMatch(
-    gateSection,
-    /rolloverFor\(/,
-    'eligibility precomputed at settle — not rechecked via live total',
-  );
-  // Evaluation → Continue → Run Rewards; trivia opens from rewards via requestPlayAgain
+  // Evaluation → Trivia ($1B+) → Run Rewards (last)
   assert.match(results, /onContinue\(\)/, 'evaluation CONTINUE advances post-run');
   assert.match(results, /CONTINUE/, 'evaluation primary CTA is CONTINUE');
   assert.match(results, /SHARE LINEUP/, 'evaluation keeps SHARE LINEUP');
   assert.match(engine, /ClassicRunRewards/, 'engine mounts dedicated Run Rewards screen');
+  assert.match(engine, /continueFromEvaluation/, 'evaluation opens trivia before rewards');
   assert.match(engine, /postRunStep/, 'engine tracks evaluation → rewards steps');
+  assert.match(engine, /setPostRunStep\('rewards'\)/, 'trivia exit lands on rewards');
 }
 
 console.log('check-trivia-gate: all assertions passed');

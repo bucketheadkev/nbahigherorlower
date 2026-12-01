@@ -60,12 +60,14 @@ interface Props {
   onTotalSettled: (payload: { teamValue: number }) => void;
   /** The run is complete (verification, personal best, outcome). */
   onComplete: (payload: { teamValue: number }) => void;
-  /** Leave evaluation → Run Rewards (never auto-navigates). */
+  /** Leave evaluation → Trivia ($1B+) or Run Rewards (never auto-navigates). */
   onContinue: () => void;
   /** Leave results and return home. */
   onExit?: () => void;
-  /** True when bonus trivia is available for this finish (strictly above $1B). */
+  /** True when bonus trivia is available for this finish ($1B or more). */
   bonusTriviaUnlocked?: boolean;
+  /** CONTINUE waiting on verified submit before trivia can open. */
+  triviaWaiting?: boolean;
 }
 
 interface Row {
@@ -146,6 +148,7 @@ export function ClassicRunResults({
   onContinue,
   onExit,
   bonusTriviaUnlocked = false,
+  triviaWaiting = false,
 }: Props) {
   const rows = useMemo<Row[]>(
     () =>
@@ -418,13 +421,15 @@ export function ClassicRunResults({
 
               <button
                 type="button"
-                className="cr-rewards__begin"
+                className={`cr-rewards__begin${showBonusTrivia ? ' cr-rewards__begin--hero' : ''}`}
+                disabled={triviaWaiting}
                 onClick={() => {
+                  if (triviaWaiting) return;
                   hapticTap();
                   onContinue();
                 }}
               >
-                CONTINUE
+                {triviaWaiting ? 'SAVING RUN…' : 'CONTINUE'}
               </button>
 
               <button

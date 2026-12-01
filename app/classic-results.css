@@ -705,6 +705,22 @@
   filter: brightness(1.08);
 }
 
+.cr-rewards__begin:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+/* Billion finish — larger primary CONTINUE into bonus trivia. */
+.cr.is-trivia-rewards .cr-rewards__begin--hero,
+.cr-rewards__begin--hero {
+  height: calc(var(--u) * 74);
+  font-size: calc(var(--u) * 34);
+  letter-spacing: -0.03em;
+  box-shadow:
+    0 0 calc(var(--u) * 18) rgba(255, 120, 0, 0.55),
+    inset 0 calc(var(--u) * 2) 0 rgba(255, 255, 255, 0.45);
+}
+
 .cr__again--inline,
 .cr__share--inline {
   position: relative !important;

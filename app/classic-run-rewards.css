@@ -56,11 +56,28 @@
   letter-spacing: 0.04em;
 }
 
+.cr-rewards-screen__bank {
+  margin-top: calc(var(--u) * 10);
+  text-align: center;
+}
+
+.cr-rewards-screen__value--bank {
+  color: var(--brand-money, #3ddc84);
+}
+
+.cr-rewards-screen__bank-breakdown {
+  margin: calc(var(--u) * 4) 0 0;
+  color: rgba(180, 200, 240, 0.75);
+  font-family: var(--cr-font);
+  font-size: calc(var(--u) * 14);
+  font-weight: 650;
+}
+
 .cr-rewards-screen__coins {
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 16);
-  margin-top: calc(var(--u) * 12);
+  margin-top: calc(var(--u) * 8);
 }
 
 .cr-rewards-screen__label {

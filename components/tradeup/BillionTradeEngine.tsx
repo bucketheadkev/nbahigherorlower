@@ -1113,8 +1113,12 @@ export function BillionTradeEngine({
     setTriviaEligibilityUi(next.eligibility);
   }, []);
 
-  const requestPlayAgain = useCallback(() => {
-    const again = onPlayAgain ?? onExit;
+  /** Evaluation CONTINUE → Trivia ($1B+) or Run Rewards. */
+  const continueFromEvaluation = useCallback(() => {
+    const goRewards = () => {
+      setTriviaWaiting(false);
+      setPostRunStep('rewards');
+    };
     // Classic: gate Trivia on settled total AND a verified server run (Bank + trivia_issue).
     const runRef = isClassicRun ? runPayoutRef() : runRefRef.current;
     const decision = decideTriviaGate({
@@ -1130,43 +1134,69 @@ export function BillionTradeEngine({
       verifiedValue:
         account.status === 'permanent' ? classicVerifiedValueRef.current : settledTeamValueRef.current,
     });
-    if (decision.action === 'ignore') return;
+    if (decision.action === 'ignore') {
+      // Trivia already opened this run — still land on rewards.
+      goRewards();
+      return;
+    }
     if (decision.action === 'wait') {
-      // Remember the tap — resume when classic submit lands (submitTick).
-      pendingPlayAgainRef.current = again;
+      // Resume when classic submit lands (submitTick + triviaWaiting).
       setTriviaWaiting(true);
       return;
     }
     if (decision.action === 'open') {
       triviaOpenedRef.current = true;
-      pendingPlayAgainRef.current = again;
+      pendingPlayAgainRef.current = null;
       setTriviaWaiting(false);
       setTriviaRunRef(decision.runRef);
       setTriviaOpen(true);
       return;
     }
-    setTriviaWaiting(false);
-    again();
-  }, [account.status, isClassicRun, onExit, onPlayAgain, runPayoutRef, triviaOpen, submitTick]);
+    goRewards();
+  }, [account.status, isClassicRun, runPayoutRef, triviaOpen, submitTick]);
 
   useEffect(() => {
     if (submitTick === 0) return;
-    if (!pendingPlayAgainRef.current || triviaOpenedRef.current || triviaOpen) return;
-    requestPlayAgain();
-  }, [submitTick, requestPlayAgain, triviaOpen]);
+    if (!triviaWaiting || triviaOpenedRef.current || triviaOpen) return;
+    continueFromEvaluation();
+  }, [submitTick, continueFromEvaluation, triviaOpen, triviaWaiting]);
 
-  const finishTrivia = useCallback(() => {
-    if (!triviaOpen) return;
-    setTriviaOpen(false);
-    const again = pendingPlayAgainRef.current ?? onPlayAgain ?? onExit;
-    pendingPlayAgainRef.current = null;
-    // Defer remount so the trivia portal can unmount cleanly first.
-    window.setTimeout(() => again(), 0);
-  }, [onExit, onPlayAgain, triviaOpen]);
+  /** Trivia finished / skipped → Run Rewards (final step). */
+  const finishTrivia = useCallback(
+    (payload: { triviaBonus: number }) => {
+      if (!triviaOpen) return;
+      setTriviaOpen(false);
+      const bonus = Math.max(0, Math.round(payload.triviaBonus || 0));
+      setRunRewards((prev) =>
+        prev
+          ? { ...prev, triviaBonus: bonus }
+          : {
+              coins: 0,
+              xpGained: 0,
+              fromTotalXp: 0,
+              toTotalXp: 0,
+              fromLevel: 1,
+              toLevel: 1,
+              bankRollover: rolloverFor(settledTeamValueRef.current),
+              triviaBonus: bonus,
+            },
+      );
+      pendingPlayAgainRef.current = null;
+      // Defer so the trivia portal can unmount cleanly first.
+      window.setTimeout(() => setPostRunStep('rewards'), 0);
+    },
+    [triviaOpen],
+  );
 
-  /** Leave results without Trivia (still starts a new run). */
+  /** Non-classic reveal / rewards BUILD ANOTHER — start a new run. */
+  const requestPlayAgain = useCallback(() => {
+    const again = onPlayAgain ?? onExit;
+    again();
+  }, [onExit, onPlayAgain]);
+
+  /** Leave post-run without opening Trivia again (starts a new run). */
   const skipTriviaAndReplay = useCallback(() => {
-    if (triviaOpen || triviaOpenedRef.current) return;
+    if (triviaOpen) return;
     triviaOpenedRef.current = true;
     const again = onPlayAgain ?? onExit;
     again();
@@ -1232,6 +1262,7 @@ export function BillionTradeEngine({
         fromLevel: award.fromLevel ?? endProgress.level,
         toLevel: award.toLevel ?? endProgress.level,
         bankRollover: rolloverFor(total),
+        triviaBonus: 0,
       });
       // Offline Dynasty preview records the run here (the server records real accounts' runs).
       if (isDynastyPreview()) {
@@ -1825,7 +1856,7 @@ export function BillionTradeEngine({
         ? createPortal(<div className="cr-blackout" aria-hidden />, document.body)
         : null}
 
-      {showReveal && isClassicRun && postRunStep === 'evaluation' ? (
+      {showReveal && isClassicRun && postRunStep === 'evaluation' && !triviaOpen ? (
         <ClassicRunResults
           roster={LINEUP_POSITIONS.flatMap((pos) => {
             const player = slots[pos];
@@ -1834,35 +1865,19 @@ export function BillionTradeEngine({
           reduceMotion={reduceMotion}
           onTotalSettled={handleTotalSettled}
           onComplete={handleRevealComplete}
-          onContinue={() => setPostRunStep('rewards')}
+          onContinue={continueFromEvaluation}
           onExit={onExit}
           bonusTriviaUnlocked={
             triviaEligibilityUi === 'eligible' || settledTeamValueRef.current >= BILLION_GOAL
           }
+          triviaWaiting={triviaWaiting}
         />
       ) : null}
 
-      {showReveal && isClassicRun && postRunStep === 'rewards' && runRewards ? (
+      {showReveal && isClassicRun && postRunStep === 'rewards' && runRewards && !triviaOpen ? (
         <ClassicRunRewards
           model={runRewards}
-          continueToTrivia={
-            triviaEligibilityUi === 'eligible' &&
-            !(
-              account.status === 'permanent' &&
-              (classicSubmitUi === 'failed' ||
-                classicSubmitUi === 'skipped' ||
-                (classicSubmitUi === 'ok' &&
-                  !(classicVerifiedUi != null && rolloverFor(classicVerifiedUi) > 0)))
-            )
-          }
-          triviaWaiting={
-            triviaWaiting ||
-            (account.status === 'permanent' &&
-              classicSubmitUi === 'pending' &&
-              triviaEligibilityUi === 'eligible')
-          }
           reduceMotion={reduceMotion}
-          onContinue={requestPlayAgain}
           onBuildAnother={skipTriviaAndReplay}
         />
       ) : null}

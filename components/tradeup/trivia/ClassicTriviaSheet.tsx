@@ -26,10 +26,15 @@ type Phase = 'pick' | 'ready' | 'play' | 'result' | 'error';
 
 type ShareRosterPlayer = ValuedPlayer & { seatedSlot?: Position };
 
+export type ClassicTriviaDonePayload = {
+  triviaBonus: number;
+};
+
 interface ClassicTriviaSheetProps {
   open: boolean;
   runRef: string;
-  onDone: () => void;
+  /** After skip / results CONTINUE — go to Run Rewards (not a new run). */
+  onDone: (payload: ClassicTriviaDonePayload) => void;
   /** Completed Classic lineup for post-trivia SHARE LINEUP (optional). */
   shareRoster?: ShareRosterPlayer[];
   shareTeamValue?: number;
@@ -58,6 +63,8 @@ export function ClassicTriviaSheet({
   const [readyVisible, setReadyVisible] = useState(false);
   const [fxOn, setFxOn] = useState(false);
   const [sharing, setSharing] = useState(false);
+  /** Permanent answer RPC in flight — hold CONTINUE so bank total is accurate. */
+  const [answerPending, setAnswerPending] = useState(false);
   const timerRef = useRef<number | null>(null);
   const usedIds = useRef<string[]>([]);
   /** Sheet dismissed (Skip / Continue) — onDone once. */
@@ -67,10 +74,12 @@ export function ClassicTriviaSheet({
   const difficultyRef = useRef<TriviaDifficulty | null>(null);
   const questionRef = useRef<TriviaQuestion | null>(null);
   const challengeIdRef = useRef<string | null>(null);
+  const bonusRef = useRef(0);
   const finishRef = useRef<(choiceIndex: number | null) => void>(() => {});
 
   difficultyRef.current = difficulty;
   questionRef.current = question;
+  bonusRef.current = bonus;
 
   const clearTimer = () => {
     if (timerRef.current != null) {
@@ -90,6 +99,7 @@ export function ClassicTriviaSheet({
       setBonus(0);
       setReadyVisible(false);
       setFxOn(false);
+      setAnswerPending(false);
       doneRef.current = false;
       settledRef.current = false;
       clearTimer();
@@ -103,7 +113,7 @@ export function ClassicTriviaSheet({
     if (doneRef.current) return;
     doneRef.current = true;
     clearTimer();
-    onDone();
+    onDone({ triviaBonus: Math.max(0, bonusRef.current) });
   };
 
   const handleShare = useCallback(async () => {
@@ -201,10 +211,13 @@ export function ClassicTriviaSheet({
     if (challengeId) {
       setPicked(choiceIndex);
       setPhase('result');
+      setAnswerPending(true);
       void answerTriviaChallenge(challengeId, choiceIndex, runRef, d).then((paid) => {
         const isCorrect = paid > 0;
         setCorrect(isCorrect);
         setBonus(paid);
+        bonusRef.current = paid;
+        setAnswerPending(false);
         if (isCorrect) {
           hapticHeavy();
           window.setTimeout(() => hapticSuccess(), 220);
@@ -385,8 +398,13 @@ export function ClassicTriviaSheet({
                   ? 'Time ran out — no trivia bonus.'
                   : `Answer was ${question.choices[question.correctIndex]}.`}
             </p>
-            <button type="button" className="trivia-page__continue" onClick={closeSafe}>
-              BUILD ANOTHER
+            <button
+              type="button"
+              className="trivia-page__continue"
+              disabled={answerPending}
+              onClick={closeSafe}
+            >
+              {answerPending ? 'SAVING…' : 'CONTINUE'}
             </button>
             {shareRoster && shareRoster.length > 0 ? (
               <button

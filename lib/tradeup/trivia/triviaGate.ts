@@ -5,7 +5,7 @@
  * Never animated / partial / re-summed live totals.
  */
 
-import { rolloverFor } from '../rollover';
+import { ROLLOVER_GOAL } from '../rollover';
 
 export type TriviaEligibility = 'pending' | 'eligible' | 'ineligible';
 
@@ -19,9 +19,9 @@ export type TriviaGateDecision =
   /** Duplicate Build Another / completion — ignore. */
   | { action: 'ignore' };
 
-/** Same threshold as today: any Bank rollover above $1B unlocks Trivia. */
+/** Bonus trivia unlocks at $1B or more (exact $1B included). */
 export function isTriviaEligibleFromSettledTotal(settledTotal: number): boolean {
-  return rolloverFor(settledTotal) > 0;
+  return Math.round(settledTotal) >= ROLLOVER_GOAL;
 }
 
 /**
@@ -69,7 +69,7 @@ export function decideTriviaGate(input: {
   triviaOpen: boolean;
   /** Permanent accounts: wait until the verified run is on the server (Bank + trivia_issue). */
   submitStatus?: ClassicSubmitStatus;
-  /** Server-verified total when submit ok; trivia/bank need this ≥ $1B+1. */
+  /** Server-verified total when submit ok; trivia needs verified ≥ $1B. */
   verifiedValue?: number | null;
 }): TriviaGateDecision {
   if (!input.isClassicRun) return { action: 'skip' };
@@ -79,12 +79,12 @@ export function decideTriviaGate(input: {
   }
   if (input.eligibility !== 'eligible') return { action: 'skip' };
   if (!input.runRef) return { action: 'skip' };
-  // Permanent accounts: Trivia + Bank require a verified $1B+ run on the server.
-  // Wait while submit is in flight; open only once verifiedValue clears the threshold.
+  // Permanent accounts: Trivia requires a verified ≥ $1B run on the server.
+  // Wait while submit is in flight; open once verifiedValue clears the threshold.
   // Guests (submitStatus omitted / 'ok') keep the settled client total path.
   const submit = input.submitStatus ?? 'ok';
   if (submit === 'pending') return { action: 'wait' };
-  // Failed / skipped: do not open Trivia (no verified Bank run). Build Another continues.
+  // Failed / skipped: do not open Trivia (no verified Bank run). Continue to rewards.
   if (submit === 'failed' || submit === 'skipped') return { action: 'skip' };
   if (typeof input.verifiedValue === 'number') {
     if (!isTriviaEligibleFromSettledTotal(input.verifiedValue)) {
