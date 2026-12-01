@@ -13,6 +13,7 @@ import {
   decadePlayerToTradePlayer,
   getDecadeRoster,
   getHistPlayerById,
+  hasDecadeRoster,
   resolveValidTeamEra,
   teamsForEra,
   type DecadeEra,
@@ -958,13 +959,16 @@ export function eraAdjustStats(
  */
 export function buildEraRoster(team: TeamInfo, era: DecadeEra): EraOfferPlayer[] {
   try {
-    const resolved = resolveValidTeamEra(team, era);
-    const historical = getDecadeRoster(resolved.team.id, resolved.era);
+    // Draft boards must match the spun ticket exactly. Do not silently swap to
+    // another franchise/era — that desynced Classic/1v1 (wrong colors + roster).
+    if (!hasDecadeRoster(team.id, era)) {
+      console.warn(`[billionDollar] No roster for spun pair ${team.id} · ${era}`);
+      return [];
+    }
+    const historical = getDecadeRoster(team.id, era);
 
     if (historical.length === 0) {
-      console.warn(
-        `[billionDollar] Empty historical roster for ${resolved.team.id} · ${resolved.era}`,
-      );
+      console.warn(`[billionDollar] Empty historical roster for ${team.id} · ${era}`);
       return [];
     }
 
@@ -976,7 +980,7 @@ export function buildEraRoster(team: TeamInfo, era: DecadeEra): EraOfferPlayer[]
 
     return picked
       .map((row) => {
-        const player = decadePlayerToTradePlayer(row, resolved.team.id, resolved.era);
+        const player = decadePlayerToTradePlayer(row, team.id, era);
         return {
           ...withValue(player),
           // Use authored decade averages directly (no modern-stat scaling).
@@ -985,7 +989,7 @@ export function buildEraRoster(team: TeamInfo, era: DecadeEra): EraOfferPlayer[]
             rpg: row.rpg,
             apg: row.apg,
           },
-          sourceEra: resolved.era,
+          sourceEra: era,
         };
       })
       .sort((a, b) => b.dollarValue - a.dollarValue);

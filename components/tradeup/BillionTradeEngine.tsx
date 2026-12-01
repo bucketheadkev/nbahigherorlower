@@ -684,6 +684,9 @@ export function BillionTradeEngine({
       lockInteractions();
       setSelectedOfferId(null);
       setMovingFrom(null);
+      // Drop the previous board immediately so a team/era reroll cannot flash the
+      // old roster (Brunson on a 2010s Knicks ticket, Heat under Timberwolves, etc.).
+      setOffers([]);
       if (useClassicDraftChrome) {
         setRerollFrom(baseline);
         setBoothRerolling(true);
@@ -787,7 +790,10 @@ export function BillionTradeEngine({
       if (cancelled) return;
       try {
         const next = buildEraRoster(team, era).filter(
-          (p) => !names.has(normalizePlayerName(p.name)),
+          (p) =>
+            !names.has(normalizePlayerName(p.name)) &&
+            p.teamId === team.id &&
+            (p.sourceEra ?? era) === era,
         );
         if (cancelled) return;
         setOffers(next);

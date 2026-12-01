@@ -44,12 +44,17 @@ export function DraftSheet({ present, open, onOpenChange, peek, cue, children, a
   const [top, setTop] = useState<number | null>(null);
   const pressRef = useRef<{ id: number; x: number; y: number } | null>(null);
 
-  // Keep the last content on screen while the sheet slides away.
-  const lastPeek = useRef(peek);
-  const lastChildren = useRef(children);
+  // Only mirror live content while present. Keeping the previous franchise board
+  // after present flips false caused the next spin/reroll to still show the old
+  // team's players/colors (e.g. Heat red under a Timberwolves ticket).
+  const lastPeek = useRef<ReactNode>(null);
+  const lastChildren = useRef<ReactNode>(null);
   if (present) {
     lastPeek.current = peek;
     lastChildren.current = children;
+  } else {
+    lastPeek.current = null;
+    lastChildren.current = null;
   }
 
   const measure = useCallback(() => {

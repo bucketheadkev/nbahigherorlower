@@ -54,11 +54,10 @@ async function permanentReady(): Promise<boolean> {
 
 function pairFromServer(teamId: string, era: string): SpinPair | null {
   const id = teamId.toUpperCase();
-  const found = listValidSpinPairs().find((p) => p.team.id === id && p.era === era);
-  if (found) return found;
-  const anyTeam = listValidSpinPairs().find((p) => p.team.id === id);
-  if (anyTeam) return { team: anyTeam.team, era: era as SpinPair['era'] };
-  return null;
+  const eraKey = era.trim();
+  // Exact team+era only — never accept a team with a foreign/invalid era (that
+  // made buildEraRoster silently remap to another franchise board).
+  return listValidSpinPairs().find((p) => p.team.id === id && p.era === eraKey) ?? null;
 }
 
 export async function beginClassicRunSession(_clientHint?: string): Promise<string | null> {
