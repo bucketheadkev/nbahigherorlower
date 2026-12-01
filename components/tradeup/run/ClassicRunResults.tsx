@@ -71,6 +71,10 @@ interface Props {
   onSkipTrivia?: () => void;
   /** Leave results and return home. */
   onExit?: () => void;
+  /** START TRIVIA tapped while the verified run is still saving. */
+  triviaWaiting?: boolean;
+  /** Permanent accounts: hide Trivia once the server says the run is under $1B+ / failed. */
+  suppressTrivia?: boolean;
 }
 
 interface Row {
@@ -151,6 +155,8 @@ export function ClassicRunResults({
   onPlayAgain,
   onSkipTrivia,
   onExit,
+  triviaWaiting = false,
+  suppressTrivia = false,
 }: Props) {
   const rows = useMemo<Row[]>(
     () =>
@@ -188,7 +194,7 @@ export function ClassicRunResults({
    * Trivia only when there is Bank rollover (total strictly above $1B).
    * Exact $1B is still a win — green celebration, no rollover, no trivia.
    */
-  const showTrivia = isBillion && rollover > 0;
+  const showTrivia = isBillion && rollover > 0 && !suppressTrivia;
   const { progress } = useXpProfile();
 
   const [shown, setShown] = useState(0);
@@ -456,12 +462,14 @@ export function ClassicRunResults({
                   <button
                     type="button"
                     className="cr-rewards__begin"
+                    disabled={triviaWaiting}
                     onClick={() => {
+                      if (triviaWaiting) return;
                       hapticTap();
                       onPlayAgain();
                     }}
                   >
-                    START TRIVIA RUN
+                    {triviaWaiting ? 'SAVING RUN…' : 'START TRIVIA RUN'}
                   </button>
                 </div>
               ) : null}

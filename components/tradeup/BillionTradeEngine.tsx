@@ -35,8 +35,8 @@ import {
 } from '@/lib/tradeup/worldLeaderboard';
 import { submitVerifiedClassicLineup } from '@/lib/account/leaderboardCloud';
 import { isDynastyPreview, previewRecordRun } from '@/lib/account/dynastyPreview';
-import { announceOptimisticBankCredit } from '@/lib/tradeup/bank';
-import { payLocalRollover } from '@/lib/tradeup/rollover';
+import { announceOptimisticBankCredit, BANK_CHANGED_EVENT } from '@/lib/tradeup/bank';
+import { payLocalRollover, rolloverFor } from '@/lib/tradeup/rollover';
 import { runBonusFacts } from '@/lib/tradeup/runBonuses';
 import { settleLocalRunBonus } from '@/lib/tradeup/runBonusLocal';
 import { settleRunBonus } from '@/lib/account/runBonusCloud';
@@ -329,6 +329,11 @@ export function BillionTradeEngine({
   const [triviaOpen, setTriviaOpen] = useState(false);
   /** Re-run trivia gate when Classic submit settles (Bank + trivia_issue need the run on server). */
   const [submitTick, setSubmitTick] = useState(0);
+  /** START TRIVIA tapped while submit still saving — show saving state instead of bouncing. */
+  const [triviaWaiting, setTriviaWaiting] = useState(false);
+  /** Mirror of classicSubmitStatusRef for results UI (SAVING RUN…). */
+  const [classicSubmitUi, setClassicSubmitUi] = useState<ClassicSubmitStatus>('pending');
+  const [classicVerifiedUi, setClassicVerifiedUi] = useState<number | null>(null);
   const [triviaRunRef, setTriviaRunRef] = useState('');
   const pendingPlayAgainRef = useRef<(() => void) | null>(null);
   /** Settled celebration total — only source for Build Another → trivia eligibility. */
@@ -585,9 +590,20 @@ export function BillionTradeEngine({
 
   const resolveClassicRoll = useCallback(async (): Promise<SpinPair | null> => {
     if (!isClassicRun || circuit) return null;
+    // Permanent + live session: server spin only. A local fallback leaves spin_team
+    // null on the session so classic_pick_commit fails (no Bank / no Trivia path).
+    if (account.status === 'permanent' && getActiveClassicRunId()) {
+      for (let i = 0; i < 3; i += 1) {
+        const server = await requestClassicSpin();
+        if (server) return server;
+        await new Promise((r) => window.setTimeout(r, 200 * (i + 1)));
+      }
+      setStatus('Couldn’t lock this roll — tap Print again.');
+      return null;
+    }
     const server = await requestClassicSpin();
     if (server) return server;
-    // Guest / RPC missing: local fair pick (unchanged mechanics).
+    // Guest / RPC missing: local fair pick.
     const pairs = listValidSpinPairs();
     if (pairs.length === 0) return null;
     const teams = [...new Map(pairs.map((p) => [p.team.id, p.team])).values()];
@@ -595,7 +611,7 @@ export function BillionTradeEngine({
     const eras = pairs.filter((p) => p.team.id === team.id).map((p) => p.era);
     const era = eras[Math.floor(Math.random() * eras.length)]!;
     return { team, era };
-  }, [circuit, isClassicRun]);
+  }, [account.status, circuit, isClassicRun]);
 
   const { coins: liveCoins } = useXpProfile();
   /** Shared Classic budget: every Team/Era reroll + every perk draws from the same 3. */
@@ -852,7 +868,9 @@ export function BillionTradeEngine({
       const nextSlots: RosterSlots = { ...slots, [targetSlot]: player };
       const full = LINEUP_POSITIONS.every((pos) => nextSlots[pos]);
       setSlots(nextSlots);
-      void commitClassicPick(player.id, targetSlot);
+      // Fifth pick must land on the server before evaluation/submit (Bank + Trivia path).
+      const pickPromise = commitClassicPick(player.id, targetSlot);
+      if (!full) void pickPromise;
       setSelectedOfferId(null);
       setMovingFrom(null);
       setJustFilledSlot(targetSlot);
@@ -893,36 +911,49 @@ export function BillionTradeEngine({
             ? 'Lineup complete — value showdown…'
             : 'Lineup complete — valuing your five…',
         );
-        // Classic: return to hub court (same as after every pick), siphon there, then value.
-        if (useClassicDraftChrome && !deferOnlineReveal) {
-          if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+        const startReveal = () => {
+          if (useClassicDraftChrome && !deferOnlineReveal) {
+            if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+            setSpunTeam(null);
+            setSpunEra(null);
+            setOffers([]);
+            setSelectedOfferId(null);
+            setMovingFrom(null);
+            if (isClassicRun) {
+              setSheetDismissed(true);
+              resetTimerRef.current = window.setTimeout(() => {
+                setArenaBlackout(true);
+                resetTimerRef.current = window.setTimeout(() => setPhase('reveal'), reduceMotion ? 0 : 300);
+              }, reduceMotion ? 0 : 320);
+            } else if (EXPERIMENTAL_DRAFT_HUB_CARDS) {
+              resetTimerRef.current = window.setTimeout(() => {
+                setCourtAnalyze(true);
+              }, reduceMotion ? 40 : 150);
+            } else {
+              resetTimerRef.current = window.setTimeout(() => {
+                setPhase('reveal');
+              }, reduceMotion ? 80 : 480);
+            }
+            return;
+          }
           setSpunTeam(null);
           setSpunEra(null);
           setOffers([]);
-          setSelectedOfferId(null);
-          setMovingFrom(null);
-          if (isClassicRun) {
-            // The fifth jersey lands, the arena lights go out, then the results light up.
-            setSheetDismissed(true);
-            resetTimerRef.current = window.setTimeout(() => {
-              setArenaBlackout(true);
-              resetTimerRef.current = window.setTimeout(() => setPhase('reveal'), reduceMotion ? 0 : 300);
-            }, reduceMotion ? 0 : 320);
-          } else if (EXPERIMENTAL_DRAFT_HUB_CARDS) {
-            resetTimerRef.current = window.setTimeout(() => {
-              setCourtAnalyze(true);
-            }, reduceMotion ? 40 : 150);
-          } else {
-            resetTimerRef.current = window.setTimeout(() => {
-              setPhase('reveal');
-            }, reduceMotion ? 80 : 480);
-          }
+          setPhase('reveal');
+        };
+        if (isClassicRun && account.status === 'permanent' && getActiveClassicRunId()) {
+          void (async () => {
+            let ok = await pickPromise;
+            if (!ok) ok = await commitClassicPick(player.id, targetSlot);
+            if (!ok) {
+              console.warn('[classic] fifth pick did not commit — submit will use lineup fallback');
+            }
+            startReveal();
+          })();
           return;
         }
-        setSpunTeam(null);
-        setSpunEra(null);
-        setOffers([]);
-        setPhase('reveal');
+        void pickPromise;
+        startReveal();
         return;
       }
 
@@ -975,6 +1006,7 @@ export function BillionTradeEngine({
       spunTeam,
       unlockInteractions,
       useClassicDraftChrome,
+      account.status,
     ],
   );
 
@@ -1084,15 +1116,18 @@ export function BillionTradeEngine({
     if (decision.action === 'wait') {
       // Remember the tap — resume when classic submit lands (submitTick).
       pendingPlayAgainRef.current = again;
+      setTriviaWaiting(true);
       return;
     }
     if (decision.action === 'open') {
       triviaOpenedRef.current = true;
       pendingPlayAgainRef.current = again;
+      setTriviaWaiting(false);
       setTriviaRunRef(decision.runRef);
       setTriviaOpen(true);
       return;
     }
+    setTriviaWaiting(false);
     again();
   }, [account.status, isClassicRun, onExit, onPlayAgain, runPayoutRef, triviaOpen, submitTick]);
 
@@ -1136,11 +1171,10 @@ export function BillionTradeEngine({
       runRecordedRef.current = true;
       const runRef = runPayoutRef();
       const local = account.status !== 'permanent';
-      const surplus = payLocalRollover(runRef, total);
-      // Signed-in Bank is server-based — floor the credit so it cannot vanish before /
-      // unless the verified-run trigger posts classic_run_bonus.
-      if (!local && surplus > 0) {
-        announceOptimisticBankCredit(surplus);
+      // Guests keep the on-device ledger. Permanent Bank posts only after verified submit
+      // (see finishRun) so phantom +$XM cannot appear then vanish off the public board.
+      if (local) {
+        payLocalRollover(runRef, total);
       }
       const bonus = circuit ? null : runBonusRef.current;
       let runBonusOutcome: RunBonusOutcome = { status: 'none', bonusId: null, payout: 0 };
@@ -1197,34 +1231,52 @@ export function BillionTradeEngine({
         const runRef = getActiveClassicRunId() ?? runPayoutRef();
         classicSubmitStatusRef.current = 'pending';
         classicVerifiedValueRef.current = null;
-        // Prefer session-authoritative submit (spins/picks already committed).
-        // Fall back to legacy lineup RPC when the secure session RPCs are not live yet.
+        setClassicSubmitUi('pending');
+        setTriviaWaiting(true);
+        // Prefer session submit; always fall back to lineup RPC so Bank can post.
+        // Retry once — incomplete fifth-pick / transient RPC failures are common.
         void withTimeout(
           (async () => {
-            await flushClassicPickCommits();
-            if (getActiveClassicRunId()) {
-              const submitted = await completeClassicRunSession();
-              if (submitted.ok) {
-                if (typeof submitted.coinsBalance === 'number') {
-                  const { setXpCoins } = await import('@/lib/tradeup/xp');
-                  setXpCoins(submitted.coinsBalance);
+            const attempt = async () => {
+              await flushClassicPickCommits();
+              if (getActiveClassicRunId()) {
+                const submitted = await completeClassicRunSession();
+                if (submitted.ok) {
+                  if (typeof submitted.coinsBalance === 'number') {
+                    const { setXpCoins } = await import('@/lib/tradeup/xp');
+                    setXpCoins(submitted.coinsBalance);
+                  }
+                  return {
+                    ok: true as const,
+                    verifiedValue: submitted.verifiedValue ?? total,
+                    isNewBest: false,
+                    verifiedBest: submitted.verifiedValue ?? total,
+                  };
                 }
-                return {
-                  ok: true as const,
-                  verifiedValue: submitted.verifiedValue ?? total,
-                  isNewBest: false,
-                  verifiedBest: submitted.verifiedValue ?? total,
-                };
               }
+              return submitVerifiedClassicLineup(lineup, runRef);
+            };
+            let result = await attempt();
+            if (!result.ok && !('skipped' in result && result.skipped)) {
+              await new Promise((r) => window.setTimeout(r, 400));
+              result = await attempt();
             }
-            return submitVerifiedClassicLineup(lineup, runRef);
+            return result;
           })(),
           SUBMIT_TIMEOUT_MS,
           { ok: false as const, message: 'timeout' },
         ).then((result) => {
           const skipped = !result.ok && 'skipped' in result && Boolean(result.skipped);
-          classicSubmitStatusRef.current = result.ok ? 'ok' : skipped ? 'skipped' : 'failed';
+          const nextStatus: ClassicSubmitStatus = result.ok
+            ? 'ok'
+            : skipped
+              ? 'skipped'
+              : 'failed';
+          classicSubmitStatusRef.current = nextStatus;
           classicVerifiedValueRef.current = result.ok ? result.verifiedValue : null;
+          setClassicSubmitUi(nextStatus);
+          setClassicVerifiedUi(result.ok ? result.verifiedValue : null);
+          setTriviaWaiting(false);
           setSubmitTick((n) => n + 1);
           setEarnings((current) =>
             current
@@ -1253,11 +1305,23 @@ export function BillionTradeEngine({
           }
           if (result.ok) {
             void awardClassicRunCoins(runRef);
+            const surplus = rolloverFor(result.verifiedValue);
+            if (surplus > 0) {
+              // Floor only after the server accepted the $1B+ run (trigger posts bank_post).
+              announceOptimisticBankCredit(surplus);
+            }
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new Event(BANK_CHANGED_EVENT));
+            }
             void import('@/lib/tradeup/triviaRun/api')
               .then((m) => m.noteClassicDailyProgress())
               .catch(() => {});
             void import('@/lib/account/leaderboardRealtime')
-              .then((m) => m.invalidateLeaderboard())
+              .then((m) => {
+                m.invalidateLeaderboard();
+                window.setTimeout(() => m.invalidateLeaderboard(), 800);
+                window.setTimeout(() => m.invalidateLeaderboard(), 2500);
+              })
               .catch(() => {});
           }
           if (!result.ok && !skipped) {
@@ -1743,6 +1807,17 @@ export function BillionTradeEngine({
           onPlayAgain={requestPlayAgain}
           onSkipTrivia={skipTriviaAndReplay}
           onExit={onExit}
+          triviaWaiting={
+            triviaWaiting ||
+            (account.status === 'permanent' && classicSubmitUi === 'pending')
+          }
+          suppressTrivia={
+            account.status === 'permanent' &&
+            (classicSubmitUi === 'failed' ||
+              classicSubmitUi === 'skipped' ||
+              (classicSubmitUi === 'ok' &&
+                !(classicVerifiedUi != null && rolloverFor(classicVerifiedUi) > 0)))
+          }
         />
       ) : showReveal && !isH2H && !(isSynced && deferOnlineReveal) ? (
         <ClassicRosterReveal

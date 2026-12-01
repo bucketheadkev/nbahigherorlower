@@ -79,16 +79,24 @@ export function decideTriviaGate(input: {
   }
   if (input.eligibility !== 'eligible') return { action: 'skip' };
   if (!input.runRef) return { action: 'skip' };
+  // Permanent accounts: Trivia + Bank require a verified $1B+ run on the server.
+  // Wait while submit is in flight; open only once verifiedValue clears the threshold.
+  // Guests (submitStatus omitted / 'ok') keep the settled client total path.
   const submit = input.submitStatus ?? 'ok';
   if (submit === 'pending') return { action: 'wait' };
+  // Failed / skipped: do not open Trivia (no verified Bank run). Build Another continues.
   if (submit === 'failed' || submit === 'skipped') return { action: 'skip' };
-  // Server seat math is authoritative — client rollover alone must not open Trivia.
-  if (input.verifiedValue != null && !isTriviaEligibleFromSettledTotal(input.verifiedValue)) {
-    return { action: 'skip' };
+  if (typeof input.verifiedValue === 'number') {
+    if (!isTriviaEligibleFromSettledTotal(input.verifiedValue)) {
+      return { action: 'skip' };
+    }
   }
   return {
     action: 'open',
     runRef: input.runRef,
-    settledTotal: input.settledTotal,
+    settledTotal:
+      typeof input.verifiedValue === 'number' && input.verifiedValue > 0
+        ? input.verifiedValue
+        : input.settledTotal,
   };
 }

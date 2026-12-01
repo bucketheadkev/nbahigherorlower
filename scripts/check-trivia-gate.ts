@@ -130,6 +130,36 @@ const pending = {
   assert.equal(whileOpen.action, 'ignore');
 }
 
+// --- Permanent: wait for submit; open only when verified clears $1B+ ---
+{
+  const total = ROLLOVER_GOAL + 25_000_000;
+  const base = {
+    isClassicRun: true,
+    evaluationSettled: true,
+    settledTotal: total,
+    eligibility: 'eligible' as const,
+    runRef: 'sess-1',
+    triviaOpened: false,
+    triviaOpen: false,
+  };
+  assert.equal(decideTriviaGate({ ...base, submitStatus: 'pending' }).action, 'wait');
+  assert.equal(decideTriviaGate({ ...base, submitStatus: 'failed' }).action, 'skip');
+  assert.equal(
+    decideTriviaGate({
+      ...base,
+      submitStatus: 'ok',
+      verifiedValue: ROLLOVER_GOAL - 1,
+    }).action,
+    'skip',
+  );
+  const opened = decideTriviaGate({
+    ...base,
+    submitStatus: 'ok',
+    verifiedValue: total,
+  });
+  assert.deepEqual(opened, { action: 'open', runRef: 'sess-1', settledTotal: total });
+}
+
 // --- Source: gate must not fall back to live priced/sumTeamValue for Trivia ---
 {
   assert.match(engine, /decideTriviaGate/, 'engine uses trivia gate helper');
