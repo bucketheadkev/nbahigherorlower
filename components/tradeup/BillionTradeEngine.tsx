@@ -1122,12 +1122,19 @@ export function BillionTradeEngine({
     setTriviaEligibilityUi(next.eligibility);
   }, []);
 
-  /** Evaluation CONTINUE → Trivia ($1B+) or Run Rewards. */
+  /** Evaluation CONTINUE / BUILD ANOTHER → Trivia ($1B+) or new run (under $1B). */
   const continueFromEvaluation = useCallback(() => {
     const goRewards = () => {
       pendingTriviaContinueRef.current = false;
       setTriviaWaiting(false);
       setPostRunStep('rewards');
+    };
+    const buildAnother = () => {
+      pendingTriviaContinueRef.current = false;
+      setTriviaWaiting(false);
+      triviaOpenedRef.current = true;
+      const again = onPlayAgain ?? onExit;
+      again();
     };
     // Classic: gate Trivia on settled total AND a verified server run (Bank + trivia_issue).
     const runRef = isClassicRun ? runPayoutRef() : runRefRef.current;
@@ -1145,7 +1152,7 @@ export function BillionTradeEngine({
         account.status === 'permanent' ? classicVerifiedValueRef.current : settledTeamValueRef.current,
     });
     if (decision.action === 'ignore') {
-      // Already opened / in progress — never bounce to rewards.
+      // Already opened / in progress — never bounce away.
       return;
     }
     if (decision.action === 'wait') {
@@ -1163,8 +1170,10 @@ export function BillionTradeEngine({
       setTriviaOpen(true);
       return;
     }
-    goRewards();
-  }, [account.status, isClassicRun, runPayoutRef, triviaOpen, submitTick]);
+    // Skip Trivia: Run Rewards only for $1B+ finishes; under $1B starts a new run.
+    if (settledTeamValueRef.current >= BILLION_GOAL) goRewards();
+    else buildAnother();
+  }, [account.status, isClassicRun, onExit, onPlayAgain, runPayoutRef, triviaOpen, submitTick]);
 
   useEffect(() => {
     if (submitTick === 0) return;

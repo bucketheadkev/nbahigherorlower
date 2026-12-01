@@ -186,6 +186,11 @@ const pending = {
   assert.match(engine, /pendingTriviaContinueRef/, 'CONTINUE wait resumes after submit');
   assert.match(engine, /postRunStep/, 'engine tracks evaluation → rewards steps');
   assert.match(engine, /setPostRunStep\('rewards'\)/, 'trivia exit lands on rewards');
+  assert.match(
+    engine,
+    /settledTeamValueRef\.current >= BILLION_GOAL/,
+    'under-$1B skips Run Rewards and builds another',
+  );
   const finishSubmit = engine.slice(
     engine.indexOf('classicSubmitStatusRef.current = \'pending\''),
     engine.indexOf('Prefer session submit'),

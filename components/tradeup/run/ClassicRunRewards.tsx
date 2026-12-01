@@ -87,21 +87,23 @@ export function ClassicRunRewards({
           <p className="cr-rewards-screen__heading">Run Rewards</p>
 
           <div className="cr-rewards-screen__bank">
-            <p className="cr-rewards-screen__label">Bank money earned</p>
+            <p className="cr-rewards-screen__label">Bank money</p>
             <p className="cr-rewards-screen__value cr-rewards-screen__value--bank">
-              {bankMoney > 0 ? `+${formatCash(bankMoney)}` : formatCash(0)}
+              {bankMoney > 0 ? `+${formatCash(bankMoney)}` : `+${formatCash(0)}`}
             </p>
-            {model.triviaBonus > 0 || model.bankRollover > 0 ? (
-              <p className="cr-rewards-screen__bank-breakdown">
-                {model.bankRollover > 0 ? (
-                  <span>Rollover {formatCash(model.bankRollover)}</span>
-                ) : null}
-                {model.bankRollover > 0 && model.triviaBonus > 0 ? <span> · </span> : null}
-                {model.triviaBonus > 0 ? (
-                  <span>Trivia {formatCash(model.triviaBonus)}</span>
-                ) : null}
-              </p>
-            ) : null}
+            <p className="cr-rewards-screen__bank-breakdown">
+              {model.bankRollover > 0 ? (
+                <span>Rollover {formatCash(model.bankRollover)}</span>
+              ) : (
+                <span>Rollover {formatCash(0)}</span>
+              )}
+              <span> · </span>
+              {model.triviaBonus > 0 ? (
+                <span>Trivia {formatCash(model.triviaBonus)}</span>
+              ) : (
+                <span>Trivia {formatCash(0)}</span>
+              )}
+            </p>
           </div>
 
           <div className="cr-rewards-screen__xp-block">
