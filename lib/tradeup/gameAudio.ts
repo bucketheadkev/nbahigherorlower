@@ -979,6 +979,111 @@ export function playSpinClickSound(): void {
   playClick('spin_click');
 }
 
+let spinLaunchNoise: AudioBuffer | null = null;
+
+/**
+ * Arena SPIN press (Classic + 1V1): a sub thump, a rising air sweep and a bright chord stab,
+ * synthesized so it fires with no decode delay. Falls back to the click until audio is running.
+ * Call from the tap.
+ */
+export function playSpinLaunchSound(): void {
+  if (typeof window === 'undefined') return;
+  if (getAudioSettings().sfxMuted) return;
+  unlockGameAudio();
+  const audio = getCtx();
+  if (audio?.state === 'suspended') {
+    try {
+      void audio.resume();
+    } catch {
+      /* ignore */
+    }
+  }
+  if (!audio || audio.state !== 'running') {
+    playClick('spin_click');
+    return;
+  }
+
+  const scale = masterScale();
+  const t0 = audio.currentTime + 0.005;
+  const out = audio.createGain();
+  out.gain.value = Math.min(1, 0.62 * scale);
+  const comp = audio.createDynamicsCompressor();
+  comp.threshold.value = -14;
+  comp.ratio.value = 4;
+  out.connect(comp);
+  comp.connect(audio.destination);
+
+  // Sub thump: the press landing.
+  const thump = audio.createOscillator();
+  const thumpAmp = audio.createGain();
+  thump.type = 'sine';
+  thump.frequency.setValueAtTime(150, t0);
+  thump.frequency.exponentialRampToValueAtTime(46, t0 + 0.2);
+  thumpAmp.gain.setValueAtTime(0.0001, t0);
+  thumpAmp.gain.exponentialRampToValueAtTime(0.9, t0 + 0.008);
+  thumpAmp.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.26);
+  thump.connect(thumpAmp);
+  thumpAmp.connect(out);
+  thump.start(t0);
+  thump.stop(t0 + 0.28);
+
+  // Air sweep: band-passed noise rising into the reels.
+  if (!spinLaunchNoise) {
+    const len = Math.floor(audio.sampleRate * 0.5);
+    spinLaunchNoise = audio.createBuffer(1, len, audio.sampleRate);
+    const ch = spinLaunchNoise.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+  }
+  const air = audio.createBufferSource();
+  air.buffer = spinLaunchNoise;
+  const band = audio.createBiquadFilter();
+  band.type = 'bandpass';
+  band.Q.value = 1.4;
+  band.frequency.setValueAtTime(480, t0);
+  band.frequency.exponentialRampToValueAtTime(4200, t0 + 0.34);
+  const airAmp = audio.createGain();
+  airAmp.gain.setValueAtTime(0.0001, t0);
+  airAmp.gain.exponentialRampToValueAtTime(0.34, t0 + 0.16);
+  airAmp.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.42);
+  air.connect(band);
+  band.connect(airAmp);
+  airAmp.connect(out);
+  air.start(t0);
+  air.stop(t0 + 0.44);
+
+  // Chord stab: bright major voicing that rings as the reels take off.
+  const stabAt = t0 + 0.05;
+  const lowpass = audio.createBiquadFilter();
+  lowpass.type = 'lowpass';
+  lowpass.frequency.setValueAtTime(5200, stabAt);
+  lowpass.frequency.exponentialRampToValueAtTime(1400, stabAt + 0.4);
+  lowpass.connect(out);
+  [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+    const osc = audio.createOscillator();
+    const amp = audio.createGain();
+    osc.type = i === 3 ? 'sine' : 'sawtooth';
+    osc.frequency.setValueAtTime(freq * 0.985, stabAt);
+    osc.frequency.exponentialRampToValueAtTime(freq, stabAt + 0.06);
+    const peak = i === 3 ? 0.16 : 0.07;
+    amp.gain.setValueAtTime(0.0001, stabAt);
+    amp.gain.exponentialRampToValueAtTime(peak, stabAt + 0.012);
+    amp.gain.exponentialRampToValueAtTime(0.0001, stabAt + 0.46);
+    osc.connect(amp);
+    amp.connect(lowpass);
+    osc.start(stabAt);
+    osc.stop(stabAt + 0.5);
+  });
+
+  window.setTimeout(() => {
+    try {
+      out.disconnect();
+      comp.disconnect();
+    } catch {
+      /* ignore */
+    }
+  }, 700);
+}
+
 /**
  * In-game placement click: picking a player from the list, placing him on a jersey, or moving /
  * swapping him to another jersey. Never for menus or navigation. Call from the tap.

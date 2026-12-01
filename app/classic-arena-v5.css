@@ -1,67 +1,75 @@
 /* =========================================================
    Classic + 1V1 arena — v5
-   Photographic plate: public/images/classic/arena-court-v5.webp (720 × 1280). Placed at
-   640u wide, 32u left of the stage and 135u above it, so the rim sits at y 254, the baseline at
-   378, the free-throw line at 500 and the top of the arc at 609 (reference px × --u, the
-   576 × 1024 stage from app/classic-arena.css).
+   Photographic plate: public/images/classic/arena-court-v6.webp (720 × 1440, Home-blue floor
+   paint). Placed at 640u wide, 32u left of the stage and 135u above it, so the rim sits at
+   y 254, the baseline at 378, the free-throw line at 500 and the top of the arc at 609
+   (reference px × --u, the 576 × 1024 stage from app/classic-arena.css). The hardwood runs
+   to y 1145, past the bottom of every phone.
 
    Vertical budget (reference px): top bar 0–40 · scoreboard 26–194 · court 254–658 ·
-   docked player sheet from 666 down. Every jersey and position label sits above 660, so the
-   sheet can never cover one. Loaded last; scoped to .billion-shell--arena.
+   SPIN 880–958. While the player sheet is up, the camera pans the plate and lineup up by
+   --v5-pan (110) and the sheet starts at 556, under the PG label (548). Loaded last; scoped
+   to .billion-shell--arena.
    ========================================================= */
 
 .billion-shell.billion-shell--arena {
   --v5-void: #0b1120;
-  --v5-steel-hi: #3a4459;
-  --v5-steel: #1f2738;
-  --v5-steel-lo: #121827;
-  --v5-glass: #060a13;
+  --v5-steel-hi: #33456e;
+  --v5-steel: #1a2848;
+  --v5-steel-lo: #0f1a33;
+  --v5-glass: #050b18;
   --v5-orange: #e55622;
   --v5-orange-hi: #ff8a4c;
   --v5-orange-rgb: 229, 86, 34;
   --v5-green: #29e490;
   --v5-green-rgb: 41, 228, 144;
-  --v5-blue: #2f6bff;
+  /* Home court blue (app/oneb-theme.css --brand-blue family). */
+  --v5-blue: #0047c8;
+  --v5-blue-hi: #1a7dff;
+  --v5-blue-lit: #4da3ff;
+  --v5-blue-deep: #002a7a;
+  --v5-blue-rgb: 26, 125, 255;
   --v5-navy: #0a1634;
   --v5-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --v5-pan: 0;
+  --v5-pan-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --cj-font: "Avenir Next", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
   background: var(--v5-void) !important;
+}
+
+/* Player sheet up: pan the camera toward the rim so the list gets the lower half. */
+.billion-shell.billion-shell--arena:has(.draft-sheet.is-docked.is-present) {
+  --v5-pan: 110;
 }
 
 /* ---------- Arena plate ---------- */
 
 .billion-shell.billion-shell--arena .cj-arena {
-  background-color: var(--v5-void);
-  background-image:
-    linear-gradient(180deg, rgba(8, 12, 24, 0.5) 0%, rgba(8, 12, 24, 0) 22%),
-    url("/images/classic/arena-court-v5.webp");
-  background-repeat: no-repeat;
-  background-size:
-    var(--stage-w) var(--stage-h),
-    calc(var(--u) * 640) calc(var(--u) * 1137.8);
-  background-position:
-    var(--stage-x) var(--stage-y),
-    calc(var(--stage-x) - var(--u) * 32) calc(var(--stage-y) - var(--u) * 135);
+  background: var(--v5-void) !important;
 }
 
-/* The plate ends at y 1003; tall screens fade into the surround instead of a hard edge. */
 .billion-shell.billion-shell--arena .cj-arena::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: auto;
+  left: calc(var(--stage-x) - var(--u) * 32);
+  top: calc(var(--stage-y) - var(--u) * 135);
+  width: calc(var(--u) * 640);
+  height: calc(var(--u) * 1280);
   pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    var(--v5-void) var(--stage-y),
-    rgba(11, 17, 32, 0) calc(var(--stage-y) + var(--u) * 20),
-    rgba(58, 36, 18, 0) calc(var(--stage-y) + var(--u) * 900),
-    #3a2412 calc(var(--stage-y) + var(--u) * 1003)
-  );
-}
-
-/* Below the plate on tall screens: the hardwood falling out of the light. */
-.billion-shell.billion-shell--arena .cj-arena {
-  background-color: #3a2412;
+  background:
+    linear-gradient(
+      180deg,
+      var(--v5-void) 0,
+      var(--v5-void) calc(var(--u) * 135),
+      rgba(8, 12, 24, 0.5) calc(var(--u) * 155),
+      rgba(8, 12, 24, 0) calc(var(--u) * 360)
+    ),
+    url("/images/classic/arena-court-v6.webp") center / 100% 100% no-repeat,
+    #b98a52;
+  transform: translate3d(0, calc(var(--u) * var(--v5-pan) * -1), 0);
+  transition: transform 0.6s var(--v5-pan-ease);
+  will-change: transform;
 }
 
 @media (min-aspect-ratio: 3/4) {
@@ -134,9 +142,9 @@
   border-radius: 50%;
   background: radial-gradient(
     closest-side,
-    rgba(255, 196, 150, 0.22) 0%,
-    rgba(var(--v5-orange-rgb), 0.08) 55%,
-    rgba(var(--v5-orange-rgb), 0) 100%
+    rgba(190, 220, 255, 0.22) 0%,
+    rgba(var(--v5-blue-rgb), 0.1) 55%,
+    rgba(var(--v5-blue-rgb), 0) 100%
   );
   opacity: 0.7;
   transition: opacity 0.3s ease-out;
@@ -193,9 +201,10 @@
   height: 200%;
   background: repeating-linear-gradient(
     180deg,
-    rgba(255, 150, 90, 0.95) 0 calc(var(--u) * 3),
-    rgba(255, 150, 90, 0) calc(var(--u) * 3) calc(var(--u) * 8)
+    rgba(77, 163, 255, 0.98) 0 calc(var(--u) * 3),
+    rgba(77, 163, 255, 0) calc(var(--u) * 3) calc(var(--u) * 8)
   );
+  filter: drop-shadow(0 0 calc(var(--u) * 3) rgba(var(--v5-blue-rgb), 0.8));
   animation: v5-led 2.4s linear infinite;
   will-change: transform;
 }
@@ -222,13 +231,13 @@
   border-radius: 99px;
   background: linear-gradient(
     90deg,
-    rgba(var(--v5-orange-rgb), 0),
-    var(--v5-orange-hi) 20%,
-    #ffd9bf 50%,
-    var(--v5-orange-hi) 80%,
-    rgba(var(--v5-orange-rgb), 0)
+    rgba(var(--v5-blue-rgb), 0),
+    var(--v5-blue-hi) 20%,
+    #cfe5ff 50%,
+    var(--v5-blue-hi) 80%,
+    rgba(var(--v5-blue-rgb), 0)
   );
-  box-shadow: 0 calc(var(--u) * 4) calc(var(--u) * 16) rgba(var(--v5-orange-rgb), 0.55);
+  box-shadow: 0 calc(var(--u) * 4) calc(var(--u) * 16) rgba(var(--v5-blue-rgb), 0.6);
 }
 
 /* One light pass across the whole board when the reels lock. */
@@ -289,7 +298,7 @@
   width: calc(var(--u) * 12);
   height: calc(var(--u) * 2.5);
   border-radius: 99px;
-  background: var(--v5-orange-hi);
+  background: var(--v5-blue-lit);
 }
 
 .cj--v5 .cjs__tab--team {
@@ -303,7 +312,7 @@
   flex-direction: row-reverse;
 }
 
-/* Crest: navy enamel badge breaking the board's top edge. */
+/* Crest: Home-blue enamel badge breaking the board's top edge. */
 .billion-shell--arena .cj--v5 .cj__logo {
   left: calc(var(--u) * 208);
   top: calc(var(--u) * 24);
@@ -314,12 +323,13 @@
   place-items: center;
   border-radius: calc(var(--u) * 10);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 48%),
-    linear-gradient(180deg, #16306e 0%, var(--v5-navy) 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, var(--v5-blue-hi) 0%, var(--v5-blue) 100%);
   box-shadow:
-    inset 0 calc(var(--u) * 1.5) 0 rgba(200, 215, 255, 0.45),
-    inset 0 calc(var(--u) * -3) 0 var(--v5-orange),
+    inset 0 calc(var(--u) * 1.5) 0 rgba(205, 228, 255, 0.75),
+    inset 0 calc(var(--u) * -3) 0 var(--v5-blue-deep),
     0 0 0 calc(var(--u) * 1.5) #070a12,
+    0 0 calc(var(--u) * 18) rgba(var(--v5-blue-rgb), 0.45),
     0 calc(var(--u) * 6) calc(var(--u) * 12) rgba(0, 0, 0, 0.5);
   font-family: var(--cj-font);
   font-size: calc(var(--u) * 21);
@@ -361,11 +371,11 @@
     radial-gradient(120% 100% at 50% 30%, #121a2b 0%, var(--v5-glass) 100%) !important;
 }
 
-/* A running reel: the face rim goes hot orange. */
+/* A running reel: the face rim lights up Home blue. */
 .billion-shell--arena .cj--v5 .cj__panel.is-live {
   box-shadow:
-    inset 0 0 0 calc(var(--u) * 2) var(--v5-orange-hi),
-    0 0 calc(var(--u) * 14) rgba(var(--v5-orange-rgb), 0.6) !important;
+    inset 0 0 0 calc(var(--u) * 2) var(--v5-blue-lit),
+    0 0 calc(var(--u) * 16) rgba(var(--v5-blue-rgb), 0.7) !important;
 }
 
 .billion-shell--arena .cj--v5 .barrel-card {
@@ -387,7 +397,7 @@
 }
 
 .billion-shell--arena .cj--v5 .cj__chev {
-  stroke: rgba(255, 180, 130, 0.7);
+  stroke: rgba(140, 195, 255, 0.75);
 }
 
 /* Center column: picks so far. */
@@ -448,8 +458,8 @@
 }
 
 .cj--v5 .cjs__pips--opp i.is-on {
-  background: var(--v5-orange-hi);
-  box-shadow: 0 0 calc(var(--u) * 6) rgba(var(--v5-orange-rgb), 0.7);
+  background: var(--v5-blue-lit);
+  box-shadow: 0 0 calc(var(--u) * 6) rgba(var(--v5-blue-rgb), 0.8);
 }
 
 /* Ribbon: the goal (Classic) or the live duel (1V1). */
@@ -504,7 +514,7 @@
 }
 
 .cj--v5 .cjs__duel-side--opp b {
-  color: var(--v5-orange-hi);
+  color: var(--v5-blue-lit);
 }
 
 .cj--v5 .cjs__duel-side strong {
@@ -513,49 +523,30 @@
   letter-spacing: 0.04em;
 }
 
-/* 1V1: hotter board — orange crest edge, VS in the center, twin-color LEDs. */
+/* 1V1: VS in the center of the same Home-blue board. */
 .cj--v5.cj--versus .cjs__vs {
   font-size: calc(var(--u) * 34) !important;
   font-style: normal;
   font-weight: 800;
   letter-spacing: 0.04em;
-  background: linear-gradient(180deg, #ffffff 0%, #ffc7a6 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #b9d8ff 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 0 calc(var(--u) * 6) rgba(var(--v5-orange-rgb), 0.6));
+  filter: drop-shadow(0 0 calc(var(--u) * 7) rgba(var(--v5-blue-rgb), 0.75));
 }
 
-.billion-shell--arena .cj--v5.cj--versus .cj__logo {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 48%),
-    linear-gradient(180deg, #ff7a3d 0%, #c63f0c 100%);
-  box-shadow:
-    inset 0 calc(var(--u) * 1.5) 0 rgba(255, 228, 204, 0.7),
-    inset 0 calc(var(--u) * -3) 0 #8f2a05,
-    0 0 0 calc(var(--u) * 1.5) #070a12,
-    0 0 calc(var(--u) * 18) rgba(var(--v5-orange-rgb), 0.45);
-}
-
-.cj--v5.cj--versus .cjs__led--l i {
-  background: repeating-linear-gradient(
-    180deg,
-    rgba(var(--v5-green-rgb), 0.95) 0 calc(var(--u) * 3),
-    rgba(var(--v5-green-rgb), 0) calc(var(--u) * 3) calc(var(--u) * 8)
-  );
-}
-
-/* Where the docked sheet starts: just under the PG label (bottom 658). */
+/* Where the docked sheet starts: just under the PG label (658, or 548 once the camera pans). */
 .billion-shell--arena .cj--v5 .cj__anchor {
-  height: calc(var(--u) * 666) !important;
+  height: calc(var(--u) * (666 - var(--v5-pan))) !important;
 }
 
-/* ---------- SPIN: centered in the open floor below the arc ---------- */
+/* ---------- SPIN: low in the thumb zone; only on screen while a draw is available ---------- */
 
 .billion-shell--arena .cj--v5 .cj__spin,
 .billion-shell--arena .cj--v5 .cj__spin.is-off {
   left: calc(var(--u) * 98) !important;
-  top: calc(var(--u) * 716) !important;
+  top: calc(var(--u) * 880) !important;
   width: calc(var(--u) * 380) !important;
   height: calc(var(--u) * 78) !important;
 }
@@ -568,18 +559,53 @@
   letter-spacing: 0.24em !important;
 }
 
-/* Between draws: graphite, clearly resting. */
-.billion-shell--arena .cj--v5:not(.is-spinning) .cj__spin.is-off .cj__spin-body {
-  background: linear-gradient(180deg, #3a4357 0%, #262e40 100%) !important;
-  box-shadow:
-    inset 0 calc(var(--u) * 1.5) 0 rgba(255, 255, 255, 0.22),
-    0 calc(var(--u) * 5) 0 #141a27,
-    0 calc(var(--u) * 10) calc(var(--u) * 20) rgba(0, 0, 0, 0.45) !important;
+.billion-shell--arena .cj--v5 .cj__spin:not(.is-off) {
+  animation: v5-spin-in 0.5s var(--v5-ease) both !important;
+}
+
+/* Pressed (or not yet available): sinks into the floor and fades out. */
+.billion-shell--arena .cj--v5 .cj__spin.is-off,
+.billion-shell--arena .cj--v5.is-spinning .cj__spin.is-off {
+  opacity: 0;
+  pointer-events: none;
+  animation: v5-spin-out 0.34s cubic-bezier(0.4, 0, 0.7, 0.2) both !important;
+}
+
+@keyframes v5-spin-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, calc(var(--u) * 26), 0) scale(0.86);
+  }
+  62% {
+    opacity: 1;
+    transform: translate3d(0, calc(var(--u) * -3), 0) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes v5-spin-out {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, calc(var(--u) * 4), 0) scale(0.97);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, calc(var(--u) * 30), 0) scale(0.88);
+  }
 }
 
 /* =========================================================
    Court — PF / C on the blocks, wings outside the lane, PG at the top of the key
    ========================================================= */
+
+/* The lineup rides the same camera pan as the plate, so every jersey stays on its spot. */
+.billion-shell--arena .draft-hub-court.draft-hub-court--arena {
+  translate: 0 calc(var(--u) * var(--v5-pan) * -1);
+  transition: translate 0.6s var(--v5-pan-ease);
+}
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--pf {
   --pill-gap: 4;
@@ -640,7 +666,7 @@
   pointer-events: none;
 }
 
-/* Position labels: navy enamel, centered under their own jersey only. */
+/* Position labels: basketball-orange enamel, centered under their own jersey only. */
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat-pos,
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat-pos.is-empty {
   left: 50% !important;
@@ -650,19 +676,23 @@
   transform: translateX(-50%) !important;
   border: 0 !important;
   border-radius: 999px !important;
-  background: linear-gradient(180deg, #1b3270 0%, var(--v5-navy) 100%) !important;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, #ff8f4f 0%, #f26a2a 50%, #d24b14 100%) !important;
   box-shadow:
-    inset 0 1px 0 rgba(190, 210, 255, 0.4),
-    0 calc(var(--u) * 2) 0 #050b1c,
+    inset 0 1px 0 rgba(255, 226, 204, 0.85),
+    inset 0 calc(var(--u) * -1.5) 0 rgba(120, 30, 0, 0.3),
+    0 calc(var(--u) * 2) 0 #8a2c06,
     0 calc(var(--u) * 4) calc(var(--u) * 8) rgba(0, 0, 0, 0.4) !important;
   color: #ffffff !important;
+  transition: opacity 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
   font-family: var(--cj-font) !important;
   font-size: calc(var(--u) * 14) !important;
   font-style: normal !important;
   font-weight: 800 !important;
   letter-spacing: 0.06em !important;
   text-indent: 0.06em;
-  text-shadow: none !important;
+  text-shadow: 0 1px 0 rgba(120, 30, 0, 0.45) !important;
 }
 
 /* Undrafted: brushed silver with graphite trim (finish drawn in ArenaJersey). */
@@ -688,13 +718,19 @@
   mix-blend-mode: normal;
 }
 
+/* Open seat for the selected player: the label lights up. */
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat:has(> .draft-hub-court__slot.is-target) .draft-hub-court__seat-pos {
-  background: linear-gradient(180deg, #5cf0ad 0%, #1fc77a 100%) !important;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, #ff9a5c 0%, #f5702e 50%, #d64f16 100%) !important;
+  color: #ffffff !important;
   box-shadow:
-    inset 0 1px 0 rgba(230, 255, 242, 0.8),
-    0 calc(var(--u) * 2) 0 #0d6b40,
-    0 0 calc(var(--u) * 10) rgba(var(--v5-green-rgb), 0.55) !important;
-  color: #04271a !important;
+    inset 0 1px 0 rgba(255, 236, 220, 0.95),
+    inset 0 calc(var(--u) * -1.5) 0 rgba(120, 30, 0, 0.3),
+    0 calc(var(--u) * 2) 0 #8a2c06,
+    0 0 0 calc(var(--u) * 1.5) rgba(255, 255, 255, 0.9),
+    0 0 calc(var(--u) * 14) rgba(var(--v5-orange-rgb), 0.75) !important;
+  filter: brightness(1.08);
 }
 
 /* Not a valid seat for the player being placed: dimmed, never blurred. */

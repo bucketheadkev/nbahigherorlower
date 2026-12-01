@@ -20,6 +20,7 @@ import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
 import {
   WHEEL_SPIN_DURATION_MS,
   playSpinClickSound,
+  playSpinLaunchSound,
   startWheelSpinSound,
   stopWheelSpinSound,
 } from '@/lib/tradeup/gameAudio';
@@ -347,7 +348,8 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
     beginSpin(localPair, { team: true, era: true }, { playSound: false });
     hapticLight();
     // Unlock + arm spin audio in this tap (WKWebView userActivation is unreliable).
-    playSpinClickSound();
+    if (variant === 'arena') playSpinLaunchSound();
+    else playSpinClickSound();
     startWheelSpinSound(WHEEL_SPIN_DURATION_MS);
     onPrint();
 
@@ -365,7 +367,7 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
       pendingRef.current = pair;
       setResult(pair);
     });
-  }, [allPairs, beginSpin, mode, onPrint, resolveRoll, rollLocked, teamMs]);
+  }, [allPairs, beginSpin, mode, onPrint, resolveRoll, rollLocked, teamMs, variant]);
 
   // One-sided auto-reroll from pick screen. Re-arms once consumed so a later reroll of the
   // other reel runs on this same (already landed) board.

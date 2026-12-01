@@ -1,5 +1,5 @@
 /** The Classic arena plate and results stage, warmed before the draft opens. */
-export const CLASSIC_ARENA_IMAGES = ['/images/classic/arena-court-v5.webp', '/images/classic/results-bg-rh11.jpg'];
+export const CLASSIC_ARENA_IMAGES = ['/images/classic/arena-court-v6.webp', '/images/classic/results-bg-rh11.jpg'];
 
 let warmed = false;
 
