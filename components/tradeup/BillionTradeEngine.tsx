@@ -281,10 +281,12 @@ export function BillionTradeEngine({
   /** A real Classic Run: Run Bonus, run records, achievements, Rollover. */
   const isClassicRun = !isH2H && !isSynced;
   useEffect(() => {
-    if (isClassicRun) preloadClassicArena();
-  }, [isClassicRun]);
+    if (isClassicRun || isOnline) preloadClassicArena();
+  }, [isClassicRun, isOnline]);
   /** Classic Run draft chrome (vertical five + hub/pick) — also used for online 1v1. */
   const useClassicDraftChrome = !isH2H;
+  /** Classic and 1V1 draft in the arena: scoreboard, court, and a sheet docked below the court. */
+  const arenaLayout = isClassicRun || isOnline;
   const playerHandle = (h2hPlayerName ?? 'YOU').trim() || 'YOU';
   const oppLabel = (onlineOpponentName ?? 'OPPONENT').trim() || 'OPPONENT';
   const oppProgress = Math.max(0, Math.min(5, Math.round(onlineOpponentProgress)));
@@ -1492,13 +1494,13 @@ export function BillionTradeEngine({
       setSelectedOfferId(selecting ? player.id : null);
       const alts = formatEligiblePositions(player);
       setStatus(`Selected ${player.name} (${alts}) — tap an open matching jersey.`);
-      if (selecting && useClassicDraftChrome) {
+      if (selecting && useClassicDraftChrome && !arenaLayout) {
         // Reveal the court in the same frame; the check mark shows while the sheet slides down.
         if (sheetTimerRef.current) window.clearTimeout(sheetTimerRef.current);
         setSheetOpen(false);
       }
     },
-    [phase, readyToDraft, resume, selectedOfferId, slamPayload, ticketPrinting, useClassicDraftChrome],
+    [arenaLayout, phase, readyToDraft, resume, selectedOfferId, slamPayload, ticketPrinting, useClassicDraftChrome],
   );
 
   const handleSlotClick = useCallback(
@@ -1778,7 +1780,7 @@ export function BillionTradeEngine({
 
   const showDraft = phase === 'draft';
   /** Classic draft in the full-screen arena (Jumbotron, court, SPIN). 1v1 keeps its own board. */
-  const arenaDraft = isClassicRun && showDraft;
+  const arenaDraft = arenaLayout && showDraft;
   const showReveal = phase === 'reveal';
   const lineupLocked = isSynced && deferOnlineReveal && filledCount >= 5;
   /** Once five are seated, Franchise shows its own roster preview in place of the court. */
@@ -2000,6 +2002,9 @@ export function BillionTradeEngine({
                   onResult={handleTicketResult}
                   onReroll={handleTicketReroll}
                   variant={arenaDraft ? 'arena' : 'board'}
+                  picks={filledCount}
+                  opponentPicks={isOnline ? oppProgress : null}
+                  opponentName={isOnline ? oppLabel : null}
                 />
                 {circuit ? (
                   <CircuitRunCard name={circuit.name} rerollsAllowed={circuit.rerollsAllowed} />
@@ -2229,6 +2234,7 @@ export function BillionTradeEngine({
             <DraftSheet
               present={readyToDraft && Boolean(spunTeam && spunEra) && !courtAnalyze && !sheetDismissed}
               open={sheetOpen}
+              docked={arenaDraft}
               onOpenChange={setSheetOpen}
               anchorSelectors={['.cj__anchor', '.billion-booth-stage .ter__goal-block', '.billion-h2h-bar--draft', '.billion-top']}
               label="Player selection"
@@ -2303,7 +2309,7 @@ export function BillionTradeEngine({
                 ) : null
               }
             >
-              {spunTeam && spunEra && isClassicRun ? (
+              {spunTeam && spunEra && arenaDraft ? (
                 <div className="billion-pick-stage">
                   <ArenaPicker
                     team={spunTeam}
@@ -2327,17 +2333,19 @@ export function BillionTradeEngine({
                     rerollsOff={!rerollsAllowed}
                     interactionLocked={pickInteractionLocked || Boolean(slamPayload)}
                     hint={pickHint}
-                    belowRerolls={
-                      <ClassicPerksBar
-                        activationsUsed={boostsUsedCount}
-                        active={{
-                          xray: xrayActive,
-                          double_draft: doubleDraftLeft > 0,
-                          player_swap: swapMode,
-                        }}
-                        disabled={pickInteractionLocked || Boolean(slamPayload)}
-                        onActivate={handleActivatePerk}
-                      />
+                    footer={
+                      isClassicRun ? (
+                        <ClassicPerksBar
+                          activationsUsed={boostsUsedCount}
+                          active={{
+                            xray: xrayActive,
+                            double_draft: doubleDraftLeft > 0,
+                            player_swap: swapMode,
+                          }}
+                          disabled={pickInteractionLocked || Boolean(slamPayload)}
+                          onActivate={handleActivatePerk}
+                        />
+                      ) : null
                     }
                     onSelect={handleSelectOffer}
                     onReroll={handleTicketReroll}

@@ -42,6 +42,7 @@ import './classic-run-rewards.css';
 import './rh11-system.css';
 import './classic-gen2.css';
 import './classic-g3.css';
+import './classic-arena-v5.css';
 import './trivia-run.css';
 import './community-voting.css';
 

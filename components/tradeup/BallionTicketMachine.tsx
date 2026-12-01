@@ -69,6 +69,11 @@ interface BallionTicketMachineProps {
   onReroll: (kind: TicketRerollKind) => void;
   /** `arena`: Classic's Jumbotron (two full-panel displays) and the court's SPIN button. */
   variant?: 'board' | 'arena';
+  /** Arena scoreboard: seats filled so far (0–5). */
+  picks?: number;
+  /** Arena scoreboard in 1V1: the opponent's seats filled and display name. */
+  opponentPicks?: number | null;
+  opponentName?: string | null;
 }
 
 function PanelChevrons() {
@@ -211,6 +216,9 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
   onResult,
   onReroll: _onReroll,
   variant = 'board',
+  picks = 0,
+  opponentPicks = null,
+  opponentName = null,
 }: BallionTicketMachineProps) {
   const { t } = useLocale();
   const customGoal = Boolean(goalCopy && goalCopy.trim());
@@ -439,34 +447,79 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
     const canRoll = mode === 'idle' && !autoReroll && !rollLocked;
     // Arrows and the center band belong to the untouched TEAM / ERA displays only.
     const pristine = mode === 'idle' && !displayTeam && !displayEra && !spinTeam && !spinEra;
+    const seated = Math.max(0, Math.min(5, picks));
+    const versus = opponentPicks != null;
+    const oppSeated = Math.max(0, Math.min(5, opponentPicks ?? 0));
+    const pips = (count: number, side: string) => (
+      <span className={`cjs__pips cjs__pips--${side}`} aria-hidden>
+        {Array.from({ length: 5 }, (_, i) => (
+          <i key={i} className={i < count ? 'is-on' : undefined} />
+        ))}
+      </span>
+    );
     return (
       <div
-        className={`cj${pristine ? ' is-pristine' : ''}${mode === 'spinning' ? ' is-spinning' : ''}${
-          mode === 'landed' ? ' is-landed' : ''
-        }`}
+        className={`cj cj--v5${versus ? ' cj--versus' : ''}${pristine ? ' is-pristine' : ''}${
+          mode === 'spinning' ? ' is-spinning' : ''
+        }${mode === 'landed' ? ' is-landed' : ''}`}
         aria-label="Team and era roll"
       >
-        <div className="cjb" aria-hidden>
-          <span className="cjb__cable cjb__cable--l" />
-          <span className="cjb__cable cjb__cable--r" />
-          <span className="cjb__wing cjb__wing--l" />
-          <span className="cjb__wing cjb__wing--r" />
-          <span className="cjb__housing" />
-          <span className="cjb__face" />
-          <span className="cjb__crown" />
-          <span className="cjb__ribbon" />
-          <span className="cjb__under" />
-          <span className="cjb__tab cjb__tab--team">Team</span>
-          <span className="cjb__tab cjb__tab--era">Era</span>
+        <div className="cjs" aria-hidden>
+          <span className="cjs__rig cjs__rig--l" />
+          <span className="cjs__rig cjs__rig--r" />
+          <span className="cjs__spill" />
+          <span className="cjs__body" />
+          <span className="cjs__led cjs__led--l">
+            <i />
+          </span>
+          <span className="cjs__led cjs__led--r">
+            <i />
+          </span>
+          <span className="cjs__strip" />
+          <span className="cjs__sweep" />
+          <span className="cjs__tab cjs__tab--team">Team</span>
+          <span className="cjs__tab cjs__tab--era">Era</span>
         </div>
         <span className="cj__logo" aria-hidden>
-          1B RUN
+          {versus ? '1V1' : '1B RUN'}
         </span>
-        <h2 className="cj__headline cj__headline--ribbon" aria-label="Build a $1,000,000,000 team">
-          <span aria-hidden>
-            Build a <span className="cj__headline-cash">$1,000,000,000</span> team
-          </span>
-        </h2>
+        <div className="cjs__count" aria-label={`${seated} of 5 drafted`}>
+          {versus ? (
+            <strong className="cjs__vs">VS</strong>
+          ) : (
+            <>
+              <b>PICKS</b>
+              <strong>
+                {seated}
+                <small>/5</small>
+              </strong>
+              {pips(seated, 'you')}
+            </>
+          )}
+        </div>
+        {versus ? (
+          <h2
+            className="cj__headline cj__headline--ribbon cjs__duel"
+            aria-label={`You ${seated} of 5, ${opponentName ?? 'opponent'} ${oppSeated} of 5`}
+          >
+            <span className="cjs__duel-side cjs__duel-side--you" aria-hidden>
+              <b>YOU</b>
+              {pips(seated, 'you')}
+              <strong>{seated}/5</strong>
+            </span>
+            <span className="cjs__duel-side cjs__duel-side--opp" aria-hidden>
+              <strong>{oppSeated}/5</strong>
+              {pips(oppSeated, 'opp')}
+              <b>{opponentName ?? 'OPP'}</b>
+            </span>
+          </h2>
+        ) : (
+          <h2 className="cj__headline cj__headline--ribbon" aria-label="Build a $1,000,000,000 team">
+            <span aria-hidden>
+              Build a <span className="cj__headline-cash">$1,000,000,000</span> team
+            </span>
+          </h2>
+        )}
         <span className="cj__anchor" aria-hidden />
         <div
           className={`cj__panel cj__panel--team${teamFill ? ' is-team' : ''}${

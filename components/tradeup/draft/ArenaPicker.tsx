@@ -30,8 +30,10 @@ interface Props {
   showValues?: boolean;
   interactionLocked?: boolean;
   hint: string;
-  /** Rendered under Team/Era rerolls (Classic perks). */
+  /** Rendered under Team/Era rerolls. */
   belowRerolls?: ReactNode;
+  /** Pinned under the player list (Classic perks). */
+  footer?: ReactNode;
   onSelect: (player: EraOfferPlayer) => void;
   onReroll: (kind: TicketRerollKind) => void;
 }
@@ -64,6 +66,7 @@ export const ArenaPicker = memo(function ArenaPicker({
   interactionLocked = false,
   hint,
   belowRerolls,
+  footer,
   onSelect,
   onReroll,
 }: Props) {
@@ -177,7 +180,7 @@ export const ArenaPicker = memo(function ArenaPicker({
                 </span>
                 <span className="ap-row__meta">
                   <strong>{player.name}</strong>
-                  <em>
+                  <em className={showValues ? 'is-value' : undefined}>
                     {showValues ? (
                       <>${Math.round(player.dollarValue).toLocaleString('en-US')}</>
                     ) : (
@@ -209,6 +212,8 @@ export const ArenaPicker = memo(function ArenaPicker({
           );
         })}
       </ul>
+
+      {footer ? <div className="ap__footer">{footer}</div> : null}
     </section>
   );
 });

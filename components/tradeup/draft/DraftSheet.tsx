@@ -30,13 +30,26 @@ type Props = {
   /** The expanded sheet stops just below the first of these that exists. */
   anchorSelectors?: string[];
   label: string;
+  /** Always expanded below the court (no handle or peek bar); the court above stays tappable. */
+  docked?: boolean;
 };
 
 /**
  * Bottom sheet over the lower court. Open/close is tap-only on the handle / peek bar —
  * no drag or flick — so gestures never leak into the booth spinners behind the sheet.
  */
-export function DraftSheet({ present, open, onOpenChange, peek, cue, children, anchorSelectors, label }: Props) {
+export function DraftSheet({
+  present,
+  open: openProp,
+  onOpenChange,
+  peek,
+  cue,
+  children,
+  anchorSelectors,
+  label,
+  docked = false,
+}: Props) {
+  const open = docked || openProp;
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const grabRef = useRef<HTMLDivElement | null>(null);
   const peekRef = useRef<HTMLDivElement | null>(null);
@@ -153,11 +166,12 @@ export function DraftSheet({ present, open, onOpenChange, peek, cue, children, a
   return (
     <div
       ref={sheetRef}
-      className={`draft-sheet${present ? ' is-present' : ''}${open ? ' is-open' : ''}`}
+      className={`draft-sheet${present ? ' is-present' : ''}${open ? ' is-open' : ''}${docked ? ' is-docked' : ''}`}
       style={top == null ? undefined : { top }}
       role="region"
       aria-label={label}
     >
+      {docked ? null : (
       <div
         className="draft-sheet__grab"
         onPointerDown={onPointerDown}
@@ -189,6 +203,7 @@ export function DraftSheet({ present, open, onOpenChange, peek, cue, children, a
           {lastPeek.current}
         </div>
       </div>
+      )}
       <div className="draft-sheet__body" inert={!open || !present || undefined}>
         {lastChildren.current}
       </div>

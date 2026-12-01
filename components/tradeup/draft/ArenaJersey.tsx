@@ -13,6 +13,10 @@ const BACK_EDGE = 'M36 0L78 0';
 const ARMHOLES =
   'M37 0C30 0.5 23.5 3.5 21.5 8C20.2 13 17.5 19.5 15 23.5C12 27.5 6 33 1.4 37Q0 39 0.6 43M77 0C84 0.5 90.5 3.5 92.5 8C93.8 13 96.5 19.5 99 23.5C102 27.5 108 33 112.6 37Q114 39 113.4 43';
 const HEM = 'M7.2 125C7 131 7.5 135 13 139.5Q17 142 23 142L91 142Q97 142 101 139.5C106.5 135 107 131 106.8 125';
+/** Twin-needle stitch lines just inside the trim and above the hem. */
+const STITCH_ARM_L = 'M37 0C30 0.5 23.5 3.5 21.5 8C20.2 13 17.5 19.5 15 23.5C12 27.5 6 33 1.4 37';
+const STITCH_ARM_R = 'M77 0C84 0.5 90.5 3.5 92.5 8C93.8 13 96.5 19.5 99 23.5C102 27.5 108 33 112.6 37';
+const STITCH_HEM = 'M9 132.5L105 132.5';
 const FOLDS = 'M12 52C19 80 21 108 17 132M102 52C95 80 93 108 97 132';
 
 /** Front: deep scoop with the inside of the back showing. Back: shallow collar. */
@@ -51,8 +55,28 @@ function jerseyPalette(primary: string, accent: string) {
   return { body: primary, trim, piping, ink: contrastOnPrimary(primary) };
 }
 
-const SILVER = '#a9adb3';
-const EMPTY = { body: SILVER, trim: '#4a4e55', piping: '#e4e7eb' as string | null, ink: '#ffffff' };
+const SILVER = '#b4b9c1';
+const EMPTY = { body: SILVER, trim: '#3c414a', piping: '#eef1f5' as string | null, ink: '#ffffff' };
+
+function Stitches({ collar, opacity }: { collar: string; opacity: number }) {
+  const line = { fill: 'none', strokeWidth: 0.9, strokeDasharray: '2.3 1.7', strokeLinecap: 'round' as const };
+  return (
+    <g className="aj__stitch" aria-hidden>
+      <g stroke="#000" strokeOpacity={opacity * 0.55} transform="translate(0 0.7)">
+        <path d={STITCH_ARM_L} transform="translate(6.6 2.4)" {...line} />
+        <path d={STITCH_ARM_R} transform="translate(-6.6 2.4)" {...line} />
+        <path d={collar} transform="translate(0 5.2)" {...line} />
+        <path d={STITCH_HEM} {...line} />
+      </g>
+      <g stroke="#fff" strokeOpacity={opacity}>
+        <path d={STITCH_ARM_L} transform="translate(6.6 2.4)" {...line} />
+        <path d={STITCH_ARM_R} transform="translate(-6.6 2.4)" {...line} />
+        <path d={collar} transform="translate(0 5.2)" {...line} />
+        <path d={STITCH_HEM} {...line} />
+      </g>
+    </g>
+  );
+}
 
 /** One line, shrunk until the whole surname fits across the back. */
 function Surname({ text }: { text: string }) {
@@ -144,11 +168,13 @@ export const ArenaJersey = memo(function ArenaJersey({
   const metal = `aj-metal-${uid}`;
   const knit = `aj-knit-${uid}`;
   const sheen = `aj-sheen-${uid}`;
+  const satin = `aj-satin-${uid}`;
   const revealing = filled && landing;
   const silverFinish = (
     <>
       <rect width="114" height="142" fill={`url(#${knit})`} />
       <rect width="114" height="142" fill={`url(#${metal})`} />
+      <rect width="114" height="142" fill={`url(#${satin})`} />
     </>
   );
 
@@ -215,6 +241,15 @@ export const ArenaJersey = memo(function ArenaJersey({
               <stop offset="0.74" stopColor="#fff" stopOpacity="0.2" />
               <stop offset="1" stopColor="#000" stopOpacity="0.26" />
             </linearGradient>
+            {/* Satin fold: a bright vertical band left of center, as under arena lights. */}
+            <linearGradient id={satin} x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0.18" stopColor="#fff" stopOpacity="0" />
+              <stop offset="0.36" stopColor="#fff" stopOpacity="0.32" />
+              <stop offset="0.46" stopColor="#fff" stopOpacity="0.06" />
+              <stop offset="0.64" stopColor="#fff" stopOpacity="0" />
+              <stop offset="0.8" stopColor="#fff" stopOpacity="0.14" />
+              <stop offset="0.9" stopColor="#fff" stopOpacity="0" />
+            </linearGradient>
             <pattern id={knit} width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
               <rect width="3" height="1.1" fill="#fff" fillOpacity="0.07" />
             </pattern>
@@ -229,7 +264,7 @@ export const ArenaJersey = memo(function ArenaJersey({
           <path className="aj__body" d={BODY} fill="var(--aj-body)" />
           <g clipPath={`url(#${clip})`}>
             <rect width="114" height="142" fill={`url(#${mesh})`} />
-            {filled ? null : silverFinish}
+            {filled ? <rect width="114" height="142" fill={`url(#${satin})`} opacity="0.6" /> : silverFinish}
             <path d={FOLDS} fill="none" stroke="#000" strokeOpacity="0.07" strokeWidth="7" strokeLinecap="round" />
             <rect width="114" height="142" fill={`url(#${side})`} />
             <rect width="114" height="142" fill={`url(#${fall})`} />
@@ -250,6 +285,7 @@ export const ArenaJersey = memo(function ArenaJersey({
             <path d={ARMHOLES} fill="none" stroke="var(--aj-trim)" strokeWidth="13.6" />
             <path d={neck.collar} fill="none" stroke="var(--aj-trim)" strokeWidth="7" />
             <path d={BACK_EDGE} fill="none" stroke="var(--aj-trim)" strokeWidth="4" />
+            <Stitches collar={neck.collar} opacity={filled ? 0.34 : 0.5} />
             {revealing ? (
               <>
                 {/* The silver shirt drains upward into the team's colors, then a light pass. */}
