@@ -375,6 +375,16 @@ export function ClassicRunResults({
               <span>Home</span>
             </button>
           ) : null}
+          {final && isBillion ? (
+            <div className="cr-win" aria-hidden>
+              <span className="cr-win__beam cr-win__beam--l" />
+              <span className="cr-win__beam cr-win__beam--r" />
+              <span className="cr-win__rays" />
+              <span className="cr-win__core" />
+              <span className="cr-win__ring" />
+              <span className="cr-win__ring cr-win__ring--late" />
+            </div>
+          ) : null}
           <p className="cr__title">1B RUN</p>
           <p className={`cr__eyebrow${totalIn ? ' is-in' : ''}`}>Final five</p>
           <p className={`cr__total${totalIn ? ' is-in' : ''}`} aria-live="polite">
@@ -475,6 +485,7 @@ export function ClassicRunResults({
         <span className="cr__bloom" />
         <span className="cr__spot" />
         <span className="cr__dark" />
+        {final && isBillion ? <span className="cr-win__flash" /> : null}
       </div>
     </div>,
     document.body,

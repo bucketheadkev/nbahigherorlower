@@ -164,16 +164,6 @@
   font-size: calc(var(--u) * 86);
 }
 
-/* Short of $1B: clean white numerals with a cool arena glow (the verdict carries the miss). */
-.cr.cr--v7.is-final:not(.is-billion) .cr__total-num {
-  color: #ffffff;
-  -webkit-text-fill-color: #ffffff;
-  text-shadow:
-    0 calc(var(--u) * 3) 0 rgba(0, 10, 70, 0.9),
-    0 0 calc(var(--u) * 14) rgba(120, 160, 255, 0.55),
-    0 0 calc(var(--u) * 34) rgba(60, 100, 255, 0.35);
-}
-
 /* ---------- Goal meter ---------- */
 
 .cr.cr--v7 .cr__meter {
@@ -493,11 +483,319 @@
     0 5px 10px rgba(0, 4, 30, 0.45);
 }
 
+/* =========================================================
+   $1B or more: the arena erupts around the total. A white-gold flash, two shockwaves off the
+   number, the rig's beams swing onto it, and a gold / green sunburst keeps turning behind it.
+   The total sits at about (290, 148) on the 580 grid.
+   ========================================================= */
+
+.cr.cr--v7 .cr-win {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cr.cr--v7 .cr-win > span {
+  position: absolute;
+  pointer-events: none;
+}
+
+.cr.cr--v7 .cr-win__rays {
+  left: calc(var(--u) * -160);
+  top: calc(var(--u) * -302);
+  width: calc(var(--u) * 900);
+  height: calc(var(--u) * 900);
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 214, 102, 0.55) 0deg 5deg,
+    rgba(255, 214, 102, 0) 9deg 15deg,
+    rgba(var(--v7-green-rgb), 0.42) 19deg 24deg,
+    rgba(var(--v7-green-rgb), 0) 28deg 30deg
+  );
+  -webkit-mask-image: radial-gradient(closest-side, #000 6%, rgba(0, 0, 0, 0.75) 32%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 6%, rgba(0, 0, 0, 0.75) 32%, transparent 100%);
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  animation:
+    v7w-rays-in 1.1s var(--v7-ease) both,
+    v7w-rays-turn 38s linear infinite;
+}
+
+.cr.cr--v7 .cr-win__core {
+  left: calc(var(--u) * 40);
+  top: calc(var(--u) * 38);
+  width: calc(var(--u) * 500);
+  height: calc(var(--u) * 220);
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 246, 210, 0.55) 0%,
+    rgba(255, 206, 90, 0.32) 34%,
+    rgba(var(--v7-green-rgb), 0.18) 62%,
+    rgba(var(--v7-green-rgb), 0) 100%
+  );
+  mix-blend-mode: screen;
+  animation: v7w-core 2.4s ease-out both;
+}
+
+.cr.cr--v7 .cr-win__ring {
+  left: calc(var(--u) * 210);
+  top: calc(var(--u) * 68);
+  width: calc(var(--u) * 160);
+  height: calc(var(--u) * 160);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 calc(var(--u) * 3) rgba(255, 226, 140, 0.95),
+    0 0 calc(var(--u) * 24) calc(var(--u) * 4) rgba(255, 196, 70, 0.55),
+    inset 0 0 calc(var(--u) * 24) rgba(var(--v7-green-rgb), 0.5);
+  opacity: 0;
+  animation: v7w-ring 0.95s cubic-bezier(0.12, 0.7, 0.3, 1) both;
+}
+
+.cr.cr--v7 .cr-win__ring--late {
+  box-shadow:
+    0 0 0 calc(var(--u) * 2) rgba(var(--v7-green-rgb), 0.9),
+    0 0 calc(var(--u) * 20) calc(var(--u) * 3) rgba(var(--v7-green-rgb), 0.45);
+  animation-delay: 0.2s;
+  animation-duration: 1.15s;
+}
+
+/* The rig's two beams swing in from the top corners and lock onto the number. */
+.cr.cr--v7 .cr-win__beam {
+  top: calc(var(--u) * -120);
+  width: calc(var(--u) * 150);
+  height: calc(var(--u) * 360);
+  transform-origin: 50% 0;
+  background: linear-gradient(180deg, rgba(255, 248, 224, 0.75) 0%, rgba(255, 228, 150, 0.32) 46%, rgba(255, 228, 150, 0) 100%);
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+  filter: blur(calc(var(--u) * 4));
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+
+.cr.cr--v7 .cr-win__beam--l {
+  left: calc(var(--u) * 10);
+  --from: -52deg;
+  --to: -36deg;
+  animation:
+    v7w-beam-in 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both,
+    v7w-beam-sway 5.5s ease-in-out 1.2s infinite alternate;
+}
+
+.cr.cr--v7 .cr-win__beam--r {
+  right: calc(var(--u) * 10);
+  --from: 52deg;
+  --to: 36deg;
+  animation:
+    v7w-beam-in 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both,
+    v7w-beam-sway 5.5s ease-in-out 1.2s infinite alternate-reverse;
+}
+
+.cr.cr--v7 .cr-win__flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 50% at 50% 24%, rgba(255, 252, 236, 0.95) 0%, rgba(255, 220, 130, 0.5) 40%, rgba(255, 220, 130, 0) 80%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: v7w-flash 0.7s ease-out both;
+}
+
+/* The quote stamps in big, then a shine runs across it. */
+.cr.cr--v7.is-billion .cr__verdict {
+  top: calc(var(--u) * 232);
+  font-size: calc(var(--u) * 23);
+  letter-spacing: 0.12em;
+  padding-left: 0.12em;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background: linear-gradient(
+      100deg,
+      rgba(255, 255, 255, 0) 38%,
+      rgba(255, 255, 255, 0.95) 50%,
+      rgba(255, 255, 255, 0) 62%
+    )
+    -150% 0 / 250% 100% no-repeat,
+    linear-gradient(180deg, #f2ffe0 0%, #7dffbf 38%, var(--v7-green) 62%, #12b56c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-shadow: none;
+  filter: drop-shadow(0 calc(var(--u) * 2) 0 rgba(0, 40, 22, 0.85)) drop-shadow(0 0 calc(var(--u) * 10) rgba(var(--v7-green-rgb), 0.55));
+}
+
+.cr.cr--v7.is-billion:not(.is-skipped) .cr__verdict.is-in {
+  animation:
+    v7w-stamp 0.62s cubic-bezier(0.2, 1.4, 0.4, 1) 0.18s both,
+    v7w-shine 1.3s ease-in-out 0.9s both;
+}
+
+/* Each row catches the light in turn. */
+.cr.cr--v7.is-billion:not(.is-skipped) .cr-row.is-in {
+  animation:
+    v7r-row-in 0.5s var(--v7-ease) forwards,
+    v7w-row 0.9s ease-out var(--win-d, 0.3s);
+}
+
+.cr.cr--v7.is-billion .cr-row:nth-child(1) { --win-d: 0.3s; }
+.cr.cr--v7.is-billion .cr-row:nth-child(2) { --win-d: 0.38s; }
+.cr.cr--v7.is-billion .cr-row:nth-child(3) { --win-d: 0.46s; }
+.cr.cr--v7.is-billion .cr-row:nth-child(4) { --win-d: 0.54s; }
+.cr.cr--v7.is-billion .cr-row:nth-child(5) { --win-d: 0.62s; }
+
+/* Skipping straight to the end: the settled glory, no shockwaves. */
+.cr.cr--v7.is-skipped .cr-win__flash,
+.cr.cr--v7.is-skipped .cr-win__ring {
+  display: none;
+}
+
+.cr.cr--v7.is-skipped .cr-win__beam {
+  animation: v7w-beam-sway 5.5s ease-in-out infinite alternate;
+  opacity: 1;
+}
+
+.cr.cr--v7.is-skipped .cr-win__beam--r {
+  animation-direction: alternate-reverse;
+}
+
+@keyframes v7w-flash {
+  0% {
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes v7w-rays-in {
+  0% {
+    opacity: 0;
+    scale: 0.25;
+  }
+  40% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0.55;
+    scale: 1;
+  }
+}
+
+@keyframes v7w-rays-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes v7w-core {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+}
+
+@keyframes v7w-ring {
+  0% {
+    opacity: 1;
+    transform: scale(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(4.6);
+  }
+}
+
+@keyframes v7w-beam-in {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--from));
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(var(--to));
+  }
+}
+
+@keyframes v7w-beam-sway {
+  from {
+    transform: rotate(var(--to));
+  }
+  to {
+    transform: rotate(calc(var(--to) * 0.78));
+  }
+}
+
+@keyframes v7w-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes v7w-shine {
+  from {
+    background-position: -150% 0, 0 0;
+  }
+  to {
+    background-position: 250% 0, 0 0;
+  }
+}
+
+@keyframes v7w-row {
+  0% {
+    filter: brightness(1);
+  }
+  30% {
+    filter: brightness(1.45) drop-shadow(0 0 calc(var(--u) * 10) rgba(var(--v7-green-rgb), 0.75));
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html:not([data-full-motion]) .cr.cr--v7 .cr-row.is-in,
   html:not([data-full-motion]) .cr.cr--v7 .cr__dark,
-  html:not([data-full-motion]) .cr.cr--v7 .cr__spot {
+  html:not([data-full-motion]) .cr.cr--v7 .cr__spot,
+  html:not([data-full-motion]) .cr.cr--v7 .cr-win > span,
+  html:not([data-full-motion]) .cr.cr--v7.is-billion .cr__verdict.is-in {
     animation: none;
+  }
+
+  html:not([data-full-motion]) .cr.cr--v7 .cr-win__flash,
+  html:not([data-full-motion]) .cr.cr--v7 .cr-win__ring {
+    display: none;
+  }
+
+  html:not([data-full-motion]) .cr.cr--v7 .cr-win__beam--l {
+    opacity: 1;
+    transform: rotate(var(--to));
+  }
+
+  html:not([data-full-motion]) .cr.cr--v7 .cr-win__beam--r {
+    opacity: 1;
+    transform: rotate(var(--to));
   }
 
   html:not([data-full-motion]) .cr.cr--v7 .cr-row.is-in {

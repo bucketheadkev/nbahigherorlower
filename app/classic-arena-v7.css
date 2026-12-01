@@ -1,14 +1,14 @@
 /* =========================================================
-   Classic + 1V1 arena — v7 (Home cobalt)
-   Photographic plate: public/images/classic/arena-court-v7.webp (720 × 1680; the top 1280 is the
-   court, the rest is floor bleed). Placed at the stage's width (576u) and 80u above it, so the
-   backboard sits at y 150–192, the rim at 190, the baseline at 247, the free-throw line at 425,
-   the top of the arc at 512 and the center circle at 580–732 (reference px × --u, the
-   576 × 1024 stage from app/classic-arena.css).
+   Classic + 1V1 arena — v8 (Home cobalt, on-court camera)
+   Photographic plate: public/images/classic/arena-court-v8.webp (720 × 1680; the top 1280 is the
+   court, the rest is floor bleed), shot from just above head height at the top of the key.
+   Drawn at 1.2× the stage width (691.2u), 57.6u left of the stage and 107u above it, so the rim
+   sits at y 235, the baseline at 347, the free-throw line at 417 and the top of the arc at 477
+   (reference px × --u, the 576 × 1024 stage from app/classic-arena.css).
 
-   Vertical budget (reference px): top bar 0–40 · scoreboard 18–158 · jerseys 230–432 ·
-   player sheet from 436 · SPIN 872–952. The camera never moves while picking: the sheet starts
-   under the PG / wing labels, which leaves room for six full-size player rows on a 6.1" phone.
+   Vertical budget (reference px): top bar 0–40 · scoreboard 10–174 · PF / C in the paint
+   (feet 372) · wings on the arc (452) · PG at the top of the arc (482, label to 508) ·
+   player sheet from 514 · SPIN 872–960. The camera never moves while picking.
    Everything stays inside x 24–552, the part of the stage every phone shows.
    Loaded last; scoped to .billion-shell--arena and the .cr-pan transition.
    ========================================================= */
@@ -31,7 +31,6 @@
   --v7-green-rgb: 41, 228, 144;
   --v7-display: "Avenir Next Condensed", "AvenirNextCondensed-Heavy", "Avenir Next", "Helvetica Neue", sans-serif;
   --v7-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --v7-skew: -12deg;
   --cj-font: "Avenir Next", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
   background: var(--v7-void) !important;
 }
@@ -46,21 +45,21 @@
   content: "";
   position: absolute;
   inset: auto;
-  left: var(--stage-x);
-  top: calc(var(--stage-y) - var(--u) * 80);
-  width: var(--stage-w);
-  height: calc(var(--u) * 1344);
+  left: calc(var(--stage-x) - var(--u) * 57.6);
+  top: calc(var(--stage-y) - var(--u) * 107);
+  width: calc(var(--u) * 691.2);
+  height: calc(var(--u) * 1612.8);
   pointer-events: none;
   background:
     linear-gradient(
       180deg,
       var(--v7-void) 0,
-      rgba(4, 10, 34, 0.55) calc(var(--u) * 70),
-      rgba(4, 10, 34, 0) calc(var(--u) * 200),
-      rgba(4, 10, 34, 0) calc(var(--u) * 960),
-      var(--v7-void) calc(var(--u) * 1120)
+      rgba(4, 10, 34, 0.5) calc(var(--u) * 110),
+      rgba(4, 10, 34, 0) calc(var(--u) * 250),
+      rgba(4, 10, 34, 0) calc(var(--u) * 1090),
+      var(--v7-void) calc(var(--u) * 1260)
     ),
-    url("/images/classic/arena-court-v7.webp") center top / 100% 100% no-repeat,
+    url("/images/classic/arena-court-v8.webp") center top / 100% 100% no-repeat,
     var(--v7-void);
 }
 
@@ -69,9 +68,9 @@
   content: "";
   position: absolute;
   left: calc(var(--stage-x) + var(--u) * 48);
-  top: calc(var(--stage-y) + var(--u) * 170);
+  top: calc(var(--stage-y) + var(--u) * 250);
   width: calc(var(--u) * 480);
-  height: calc(var(--u) * 360);
+  height: calc(var(--u) * 280);
   border-radius: 50%;
   pointer-events: none;
   background: radial-gradient(closest-side, rgba(150, 190, 255, 0.16), rgba(var(--v7-cb-rgb), 0.06) 55%, rgba(var(--v7-cb-rgb), 0));
@@ -133,7 +132,7 @@
   left: calc(var(--u) * 8);
   top: calc(var(--u) * 6);
   width: calc(var(--u) * 560);
-  height: calc(var(--u) * 176);
+  height: calc(var(--u) * 200);
   border-radius: 50%;
   background: radial-gradient(closest-side, rgba(var(--v7-cb-rgb), 0.42), rgba(var(--v7-cb-rgb), 0.14) 60%, rgba(var(--v7-cb-rgb), 0));
   opacity: 0.75;
@@ -144,13 +143,12 @@
   opacity: 1;
 }
 
-/* The plates: the Home MODES enamel, slanted like Home's PLAY plate. */
+/* The plates: the Home MODES enamel. */
 .cj--v7 .cjs__plate {
-  top: calc(var(--u) * 52);
-  width: calc(var(--u) * 212);
-  height: calc(var(--u) * 74);
-  border-radius: calc(var(--u) * 12);
-  transform: skewX(var(--v7-skew));
+  top: calc(var(--u) * 46);
+  width: calc(var(--u) * 214);
+  height: calc(var(--u) * 100);
+  border-radius: calc(var(--u) * 14);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 44%),
     linear-gradient(180deg, #1440f0 0%, var(--v7-cb-royal) 46%, var(--v7-cb-mid) 100%);
@@ -165,11 +163,11 @@
 }
 
 .cj--v7 .cjs__plate--team {
-  left: calc(var(--u) * 32);
+  left: calc(var(--u) * 26);
 }
 
 .cj--v7 .cjs__plate--era {
-  left: calc(var(--u) * 332);
+  left: calc(var(--u) * 336);
 }
 
 .cj--v7.is-spinning .cjs__plate {
@@ -184,21 +182,20 @@
 
 /* One light pass over each plate when the reels lock. */
 .cj--v7 .cjs__sweep {
-  top: calc(var(--u) * 52);
-  width: calc(var(--u) * 212);
-  height: calc(var(--u) * 74);
+  top: calc(var(--u) * 46);
+  width: calc(var(--u) * 214);
+  height: calc(var(--u) * 100);
   overflow: hidden;
-  border-radius: calc(var(--u) * 12);
-  transform: skewX(var(--v7-skew));
+  border-radius: calc(var(--u) * 14);
   z-index: 3;
 }
 
 .cj--v7 .cjs__sweep--team {
-  left: calc(var(--u) * 32);
+  left: calc(var(--u) * 26);
 }
 
 .cj--v7 .cjs__sweep--era {
-  left: calc(var(--u) * 332);
+  left: calc(var(--u) * 336);
 }
 
 .cj--v7 .cjs__sweep::before {
@@ -235,14 +232,13 @@
 .billion-shell--arena .cj--v7 .cj__logo {
   position: absolute;
   left: calc(var(--u) * 218);
-  top: calc(var(--u) * 14);
+  top: calc(var(--u) * 6);
   width: calc(var(--u) * 140);
   height: calc(var(--u) * 34);
   z-index: 2;
   display: grid;
   place-items: center;
   border-radius: calc(var(--u) * 9);
-  transform: skewX(var(--v7-skew));
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 50%),
     linear-gradient(180deg, var(--v7-orange-hi) 0%, #f26a2c 34%, var(--v7-orange) 62%, var(--v7-orange-lo) 100%);
@@ -264,23 +260,22 @@
 /* TEAM / ERA windows: deep navy glass set into each plate. */
 .billion-shell--arena .cj--v7 .cj__panel,
 .billion-shell--arena .cj--v7.is-pristine .cj__panel {
-  top: calc(var(--u) * 57) !important;
-  width: calc(var(--u) * 202) !important;
-  height: calc(var(--u) * 64) !important;
+  top: calc(var(--u) * 52) !important;
+  width: calc(var(--u) * 204) !important;
+  height: calc(var(--u) * 88) !important;
   border: 0 !important;
-  border-radius: 0 !important;
-  clip-path: polygon(calc(var(--u) * 13.6) 0, 100% 0, calc(100% - var(--u) * 13.6) 100%, 0 100%);
+  border-radius: calc(var(--u) * 10) !important;
   box-shadow:
     inset 0 calc(var(--u) * 7) calc(var(--u) * 12) rgba(0, 0, 0, 0.5),
     inset 0 calc(var(--u) * -1) 0 rgba(150, 182, 255, 0.25) !important;
 }
 
 .billion-shell--arena .cj--v7 .cj__panel--team {
-  left: calc(var(--u) * 37) !important;
+  left: calc(var(--u) * 31) !important;
 }
 
 .billion-shell--arena .cj--v7 .cj__panel--era {
-  left: calc(var(--u) * 337) !important;
+  left: calc(var(--u) * 341) !important;
 }
 
 .billion-shell--arena .cj--v7 .cj__panel:not(.is-team),
@@ -291,10 +286,6 @@
     linear-gradient(180deg, #061566 0%, #020a3c 100%) !important;
 }
 
-.billion-shell--arena .cj--v7 .cj__panel::before {
-  border-radius: 0;
-}
-
 .billion-shell--arena .cj--v7 .cj__panel.is-live {
   box-shadow:
     inset 0 0 0 calc(var(--u) * 2) var(--v7-cb-lit),
@@ -303,24 +294,24 @@
 
 .billion-shell--arena .cj--v7 .barrel-card {
   font-family: var(--v7-display) !important;
-  font-size: calc(var(--u) * var(--fs) * 0.9) !important;
+  font-size: calc(var(--u) * var(--fs)) !important;
   font-style: italic !important;
   font-weight: 900 !important;
   letter-spacing: 0.04em !important;
 }
 
 .billion-shell--arena .cj--v7 .barrel-card.is-ready {
-  font-size: calc(var(--u) * 24) !important;
+  font-size: calc(var(--u) * 28) !important;
   letter-spacing: 0.2em !important;
   color: rgba(214, 226, 255, 0.45) !important;
 }
 
 .billion-shell--arena .cj--v7 .cj__chev--up {
-  top: calc(var(--u) * 4);
+  top: calc(var(--u) * 7);
 }
 
 .billion-shell--arena .cj--v7 .cj__chev--down {
-  top: calc(var(--u) * 49);
+  top: calc(var(--u) * 70);
 }
 
 .billion-shell--arena .cj--v7 .cj__chev {
@@ -330,10 +321,10 @@
 /* Center medallion: picks so far. */
 .cj--v7 .cjs__count {
   position: absolute;
-  left: calc(var(--u) * 249);
-  top: calc(var(--u) * 50);
-  width: calc(var(--u) * 78);
-  height: calc(var(--u) * 78);
+  left: calc(var(--u) * 248);
+  top: calc(var(--u) * 56);
+  width: calc(var(--u) * 80);
+  height: calc(var(--u) * 80);
   z-index: 2;
   box-sizing: border-box;
   display: flex;
@@ -407,9 +398,9 @@
 .billion-shell--arena .cj--v7 .cj__headline--ribbon {
   position: absolute;
   left: calc(var(--u) * 70) !important;
-  top: calc(var(--u) * 133) !important;
+  top: calc(var(--u) * 153) !important;
   width: calc(var(--u) * 436) !important;
-  height: calc(var(--u) * 26) !important;
+  height: calc(var(--u) * 24) !important;
   margin: 0;
   display: grid;
   place-items: center;
@@ -434,7 +425,6 @@
   inset: 0;
   z-index: -1;
   border-radius: calc(var(--u) * 6);
-  transform: skewX(var(--v7-skew));
   background: linear-gradient(180deg, rgba(2, 10, 60, 0.92), rgba(0, 6, 40, 0.92));
   box-shadow:
     inset 0 0 0 calc(var(--u) * 1) rgba(150, 182, 255, 0.35),
@@ -531,12 +521,12 @@
     0 0 calc(var(--u) * 12) rgba(var(--v7-orange-rgb), 0.6);
 }
 
-/* Where the docked sheet starts: under the PG and wing labels (432). */
+/* Where the docked sheet starts: under the PG label (508). */
 .billion-shell--arena .cj--v7 .cj__anchor {
-  height: calc(var(--u) * 436) !important;
+  height: calc(var(--u) * 514) !important;
 }
 
-/* ---------- SPIN: Home's slanted orange PLAY plate, low in the thumb zone ---------- */
+/* ---------- SPIN: Home's orange PLAY enamel, low in the thumb zone ---------- */
 
 .billion-shell--arena .cj--v7 .cj__spin,
 .billion-shell--arena .cj--v7 .cj__spin.is-off {
@@ -548,7 +538,6 @@
 
 .billion-shell--arena .cj--v7 .cj__spin-body {
   border-radius: calc(var(--u) * 16);
-  transform: skewX(var(--v7-skew));
   background:
     radial-gradient(90% 120% at 50% 120%, rgba(120, 28, 0, 0.4) 0%, transparent 60%),
     linear-gradient(180deg, var(--v7-orange-hi) 0%, #f26a2c 30%, var(--v7-orange) 60%, var(--v7-orange-lo) 100%);
@@ -625,7 +614,8 @@
 }
 
 /* =========================================================
-   Court — PF / C on the blocks, wings on the arc, PG at the free-throw circle
+   Court — PF / C in the paint by the rim, SG / SF on the wings, PG at the top of the arc.
+   Each jersey's hem sits on its spot; the far pair is drawn smaller (perspective)
    ========================================================= */
 
 .billion-shell--arena .draft-hub-court.draft-hub-court--arena {
@@ -633,43 +623,43 @@
 }
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--pf {
-  --pill-w: 54;
-  left: calc(var(--u) * 126) !important;
-  top: calc(var(--u) * 230) !important;
-  width: calc(var(--u) * 84) !important;
-  height: calc(var(--u) * 104) !important;
+  --pill-w: 52;
+  left: calc(var(--u) * 171) !important;
+  top: calc(var(--u) * 270) !important;
+  width: calc(var(--u) * 82) !important;
+  height: calc(var(--u) * 102) !important;
 }
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--c {
-  --pill-w: 54;
-  left: calc(var(--u) * 366) !important;
-  top: calc(var(--u) * 230) !important;
-  width: calc(var(--u) * 84) !important;
-  height: calc(var(--u) * 104) !important;
+  --pill-w: 52;
+  left: calc(var(--u) * 323) !important;
+  top: calc(var(--u) * 270) !important;
+  width: calc(var(--u) * 82) !important;
+  height: calc(var(--u) * 102) !important;
 }
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--sg {
-  --pill-w: 58;
-  left: calc(var(--u) * 24) !important;
-  top: calc(var(--u) * 290) !important;
-  width: calc(var(--u) * 94) !important;
-  height: calc(var(--u) * 116) !important;
+  --pill-w: 56;
+  left: calc(var(--u) * 26) !important;
+  top: calc(var(--u) * 338) !important;
+  width: calc(var(--u) * 92) !important;
+  height: calc(var(--u) * 114) !important;
 }
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--sf {
-  --pill-w: 58;
+  --pill-w: 56;
   left: calc(var(--u) * 458) !important;
-  top: calc(var(--u) * 290) !important;
-  width: calc(var(--u) * 94) !important;
-  height: calc(var(--u) * 116) !important;
+  top: calc(var(--u) * 338) !important;
+  width: calc(var(--u) * 92) !important;
+  height: calc(var(--u) * 114) !important;
 }
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--pg {
-  --pill-w: 62;
-  left: calc(var(--u) * 236) !important;
-  top: calc(var(--u) * 276) !important;
-  width: calc(var(--u) * 104) !important;
-  height: calc(var(--u) * 128) !important;
+  --pill-w: 60;
+  left: calc(var(--u) * 238) !important;
+  top: calc(var(--u) * 358) !important;
+  width: calc(var(--u) * 100) !important;
+  height: calc(var(--u) * 124) !important;
 }
 
 /* A pool of cool arena light on the hardwood under every seat. */
@@ -686,14 +676,14 @@
   pointer-events: none;
 }
 
-/* Position labels: slanted orange enamel, centered under their own jersey. */
+/* Position labels: orange enamel, centered under their own jersey. */
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat-pos,
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat-pos.is-empty {
   left: 50% !important;
   top: calc(100% + var(--u) * 4) !important;
   width: calc(var(--u) * var(--pill-w, 56)) !important;
   height: calc(var(--u) * 22) !important;
-  transform: translateX(-50%) skewX(var(--v7-skew)) !important;
+  transform: translateX(-50%) !important;
   border: 0 !important;
   border-radius: calc(var(--u) * 6) !important;
   background:
@@ -818,178 +808,196 @@
   gap: 9px;
 }
 
-/* One row of tools: TEAM · ERA rerolls, then the two perks. */
-.billion-shell--arena .draft-sheet.is-docked .ap__tools {
+/* Rerolls: two orange buttons across the top of the sheet. */
+.billion-shell--arena .draft-sheet.is-docked .ap__rerolls {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
   flex: 0 0 auto;
 }
 
-.billion-shell--arena .draft-sheet.is-docked .ap__tools.has-perks {
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr);
-}
-
-.billion-shell--arena .draft-sheet.is-docked .ap__tools .ap__rerolls,
-.billion-shell--arena .draft-sheet.is-docked .ap__tools .ap__perks,
-.billion-shell--arena .draft-sheet.is-docked .ap__tools .perk-bar,
-.billion-shell--arena .draft-sheet.is-docked .ap__tools .perk-bar__row {
-  display: contents !important;
-}
-
-.billion-shell--arena .draft-sheet.is-docked .ap-reroll,
-.billion-shell--arena .draft-sheet.is-docked .ap__tools .perk-card {
+.billion-shell--arena .draft-sheet.is-docked .ap-reroll {
   position: relative;
   min-width: 0;
-  height: 42px;
-  min-height: 42px;
+  height: 46px;
+  min-height: 46px;
   margin: 0;
+  padding: 0 12px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
   border: 0;
-  border-radius: 11px;
+  border-radius: 13px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 50%),
-    linear-gradient(180deg, #1440f0 0%, var(--v7-cb-royal) 46%, var(--v7-cb-mid) 100%) !important;
+    radial-gradient(90% 120% at 50% 120%, rgba(120, 28, 0, 0.35) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, var(--v7-orange-hi) 0%, #f26a2c 30%, var(--v7-orange) 60%, var(--v7-orange-lo) 100%) !important;
   box-shadow:
-    inset 0 1px 0 rgba(190, 210, 255, 0.8),
-    inset 0 0 0 1px rgba(150, 182, 255, 0.4),
-    0 3px 0 var(--v7-ink),
-    0 6px 12px rgba(0, 4, 30, 0.45) !important;
+    inset 0 1px 0 rgba(255, 226, 200, 0.85),
+    inset 0 -2px 0 rgba(110, 26, 0, 0.4),
+    0 0 0 1px rgba(100, 26, 0, 0.55),
+    0 4px 0 #7a2406,
+    0 8px 16px rgba(0, 4, 30, 0.45) !important;
   color: #ffffff;
-  text-align: left;
   transition: transform 0.08s var(--v7-ease), box-shadow 0.12s linear;
 }
 
-.billion-shell--arena .draft-sheet.is-docked .ap-reroll:active:not(:disabled),
-.billion-shell--arena .draft-sheet.is-docked .ap__tools .perk-card:active:not(:disabled) {
-  transform: translateY(2px);
+.billion-shell--arena .draft-sheet.is-docked .ap-reroll:active:not(:disabled) {
+  transform: translateY(3px);
   box-shadow:
-    inset 0 1px 0 rgba(190, 210, 255, 0.8),
-    inset 0 0 0 1px rgba(150, 182, 255, 0.4),
-    0 1px 0 var(--v7-ink) !important;
-}
-
-/* Reroll tiles: icon + TEAM / ERA on top, the allowance across the full width under it. */
-.billion-shell--arena .draft-sheet.is-docked .ap-reroll {
-  display: grid;
-  grid-template-columns: 14px minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  align-content: center;
-  column-gap: 5px;
-  row-gap: 3px;
-  padding: 0 5px 0 7px;
+    inset 0 1px 0 rgba(255, 226, 200, 0.85),
+    0 0 0 1px rgba(100, 26, 0, 0.55),
+    0 1px 0 #7a2406 !important;
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-reroll__icon {
-  align-self: center;
-  width: 14px;
-  height: 14px;
-  color: var(--v7-orange-hi);
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  color: #ffffff;
+  filter: drop-shadow(0 1px 0 rgba(120, 32, 0, 0.6));
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-reroll__copy {
-  display: contents;
-}
-
-.billion-shell--arena .draft-sheet.is-docked .ap-reroll__copy em {
-  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  text-align: left;
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-reroll__copy strong {
   font-family: var(--v7-display);
-  font-size: 14px;
+  font-size: 15px;
   font-style: italic;
   font-weight: 900;
   letter-spacing: 0.06em;
   line-height: 1;
-  text-shadow: 0 1px 0 rgba(0, 6, 55, 0.6);
+  white-space: nowrap;
+  text-shadow: 0 1.5px 0 rgba(120, 32, 0, 0.55);
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-reroll__copy em {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-family: var(--cj-font);
-  font-size: 9px;
+  font-size: 10.5px;
   font-style: normal;
   font-weight: 700;
-  letter-spacing: 0;
+  letter-spacing: 0.02em;
   line-height: 1;
-  color: var(--v7-green);
+  white-space: nowrap;
+  color: #fff1e2;
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-reroll.is-used,
 .billion-shell--arena .draft-sheet.is-docked .ap-reroll:disabled {
   background: rgba(0, 10, 70, 0.55) !important;
-  box-shadow: inset 0 0 0 1px rgba(150, 182, 255, 0.18) !important;
+  box-shadow: inset 0 0 0 1px rgba(150, 182, 255, 0.2) !important;
   color: rgba(190, 210, 255, 0.45);
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-reroll:disabled .ap-reroll__icon,
 .billion-shell--arena .draft-sheet.is-docked .ap-reroll:disabled .ap-reroll__copy em {
   color: inherit;
-}
-
-/* Perk tiles: icon, then the tap line over the price. */
-.billion-shell--arena .draft-sheet.is-docked .ap__tools .perk-card {
-  display: grid !important;
-  grid-template-columns: 20px minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  align-content: center;
-  column-gap: 5px;
-  row-gap: 3px;
-  padding: 0 4px 0 6px !important;
-  width: auto !important;
-}
-
-.billion-shell--arena .draft-sheet.is-docked .ap__tools .perk-card__icon {
-  grid-row: 1 / 3;
-  align-self: center;
-  width: 20px;
-  height: 20px;
-}
-
-.billion-shell--arena .draft-sheet.is-docked .ap__tools .perk-card__icon svg,
-.billion-shell--arena .draft-sheet.is-docked .ap__tools .perk-card__icon .perk-tile {
-  width: 20px !important;
-  height: 20px !important;
   filter: none;
 }
 
-.billion-shell--arena .draft-sheet.is-docked .ap__tools .perk-card__tap {
-  min-width: 0;
+.billion-shell--arena .draft-sheet.is-docked .ap-reroll:disabled .ap-reroll__copy strong {
+  text-shadow: none;
+}
+
+/* Perks: one cobalt row pinned under the list. */
+.billion-shell--arena .draft-sheet.is-docked .ap__footer {
+  flex: 0 0 auto;
+  margin: 0 -12px;
+  padding: 8px 12px 8px;
+  border-top: 1px solid rgba(150, 182, 255, 0.22);
+  background: linear-gradient(180deg, rgba(0, 4, 30, 0.35), rgba(0, 4, 30, 0.1));
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap__footer .perk-bar {
+  padding: 0;
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap__footer .perk-bar__row--pair {
+  width: 100%;
+  gap: 8px;
+  justify-items: stretch;
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap__footer .perk-card {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 42px;
+  padding: 0 10px 0 7px;
+  border: 0;
+  border-radius: 12px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 50%),
+    linear-gradient(180deg, #1440f0 0%, var(--v7-cb-royal) 46%, var(--v7-cb-mid) 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(190, 210, 255, 0.8),
+    inset 0 0 0 1px rgba(150, 182, 255, 0.4),
+    0 3px 0 var(--v7-ink) !important;
+  text-align: left;
+  transition: transform 0.08s var(--v7-ease), box-shadow 0.12s linear;
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap__footer .perk-card:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(190, 210, 255, 0.8),
+    0 1px 0 var(--v7-ink) !important;
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap__footer .perk-card__icon {
+  width: 28px;
+  height: 28px;
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap__footer .perk-card__icon svg,
+.billion-shell--arena .draft-sheet.is-docked .ap__footer .perk-card__icon .perk-tile {
+  width: 28px !important;
+  height: 28px !important;
+  filter: none;
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap__footer .perk-card__tap {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--v7-display);
-  font-size: 11.5px;
+  font-size: 13px;
   font-style: italic;
   font-weight: 900;
   letter-spacing: 0;
-  line-height: 1;
   color: #ffffff;
   text-shadow: 0 1px 0 rgba(0, 6, 55, 0.6);
 }
 
-.billion-shell--arena .draft-sheet.is-docked .ap__tools .perk-card__price {
-  justify-self: start;
+.billion-shell--arena .draft-sheet.is-docked .ap__footer .perk-card__price {
   margin: 0;
-  padding: 0;
-  background: none;
+  padding: 3px 6px;
+  border-radius: 99px;
+  background: rgba(0, 4, 30, 0.45);
   font-family: var(--cj-font);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.04em;
-  line-height: 1;
   color: #ffd27a;
   text-shadow: none;
 }
 
-.billion-shell--arena .draft-sheet.is-docked .ap__tools .perk-card:disabled:not(.is-on) {
+.billion-shell--arena .draft-sheet.is-docked .ap__footer .perk-card:disabled:not(.is-on) {
   opacity: 0.55;
 }
 
-.billion-shell--arena .draft-sheet.is-docked .ap__tools .perk-card.is-on {
+.billion-shell--arena .draft-sheet.is-docked .ap__footer .perk-card.is-on {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 50%),
     linear-gradient(180deg, #0f7a52 0%, #075c3c 100%) !important;
@@ -1000,8 +1008,9 @@
   animation: v7-perk-on 0.42s var(--v7-ease);
 }
 
-.billion-shell--arena .draft-sheet.is-docked .ap__tools .perk-card.is-on .perk-card__price {
-  color: var(--v7-green);
+.billion-shell--arena .draft-sheet.is-docked .ap__footer .perk-card.is-on .perk-card__price {
+  background: var(--v7-green);
+  color: #04271a;
 }
 
 @keyframes v7-perk-on {
@@ -1114,10 +1123,18 @@
     gap: 7px;
   }
 
-  .billion-shell--arena .draft-sheet.is-docked .ap-reroll,
-  .billion-shell--arena .draft-sheet.is-docked .ap__tools .perk-card {
-    height: 38px;
-    min-height: 38px;
+  .billion-shell--arena .draft-sheet.is-docked .ap-reroll {
+    height: 40px;
+    min-height: 40px;
+  }
+
+  .billion-shell--arena .draft-sheet.is-docked .ap__footer {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .billion-shell--arena .draft-sheet.is-docked .ap__footer .perk-card {
+    height: 36px;
   }
 }
 
@@ -1207,7 +1224,7 @@
   html:not([data-full-motion]) .cj--v7.is-landed .cjs__sweep::before,
   html:not([data-full-motion]) .billion-shell--arena .cj--v7 .cj__headline--hint span,
   html:not([data-full-motion]) .billion-shell--arena .draft-hub-court--arena .draft-hub-court__slot.is-target .aj,
-  html:not([data-full-motion]) .billion-shell--arena .draft-sheet.is-docked .ap__tools .perk-card.is-on,
+  html:not([data-full-motion]) .billion-shell--arena .draft-sheet.is-docked .ap__footer .perk-card.is-on,
   html:not([data-full-motion]) .cr-pan__bg {
     animation: none;
   }

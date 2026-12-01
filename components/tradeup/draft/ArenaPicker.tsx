@@ -32,7 +32,7 @@ interface Props {
   hint: string;
   /** Rendered under Team/Era rerolls. */
   belowRerolls?: ReactNode;
-  /** Shares the tools row with the rerolls (Classic perks). */
+  /** Pinned under the player list (Classic perks). */
   footer?: ReactNode;
   onSelect: (player: EraOfferPlayer) => void;
   onReroll: (kind: TicketRerollKind) => void;
@@ -89,7 +89,6 @@ export const ArenaPicker = memo(function ArenaPicker({
         type="button"
         className={`ap-reroll ap-reroll--${kind}${can ? '' : ' is-used'}`}
         disabled={!open}
-        aria-label={kind === 'team' ? 'Reroll team' : 'Reroll era'}
         onPointerDown={(e) => {
           if (e.button !== 0 || !open) return;
           e.preventDefault();
@@ -100,7 +99,7 @@ export const ArenaPicker = memo(function ArenaPicker({
       >
         <RerollIcon />
         <span className="ap-reroll__copy">
-          <strong>{kind === 'team' ? 'TEAM' : 'ERA'}</strong>
+          <strong>{kind === 'team' ? 'REROLL TEAM' : 'REROLL ERA'}</strong>
           <em>
             {can
               ? kind === 'team'
@@ -117,12 +116,9 @@ export const ArenaPicker = memo(function ArenaPicker({
 
   return (
     <section className="ap" aria-label="Player selection">
-      <div className={`ap__tools${footer ? ' has-perks' : ''}`}>
-        <div className="ap__rerolls">
-          {reroll('team', canRerollTeam)}
-          {reroll('era', canRerollEra)}
-        </div>
-        {footer ? <div className="ap__perks">{footer}</div> : null}
+      <div className="ap__rerolls">
+        {reroll('team', canRerollTeam)}
+        {reroll('era', canRerollEra)}
       </div>
 
       {belowRerolls ? <div className="ap__below-rerolls">{belowRerolls}</div> : null}
@@ -217,6 +213,8 @@ export const ArenaPicker = memo(function ArenaPicker({
           );
         })}
       </ul>
+
+      {footer ? <div className="ap__footer">{footer}</div> : null}
     </section>
   );
 });
