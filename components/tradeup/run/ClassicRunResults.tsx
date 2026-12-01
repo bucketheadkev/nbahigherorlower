@@ -31,6 +31,7 @@ import { shareClassicLineup } from '@/lib/tradeup/shareClassicLineup';
 import { LINEUP_POSITIONS } from '@/lib/tradeup/startingLineup';
 import { contrastOnPrimary, getTeamColors, teamPrimaryShades } from '@/lib/tradeup/teamColors';
 import type { Position } from '@/lib/tradeup/types';
+import { HomeRisingBubbles } from '../home/HomeRisingBubbles';
 import { WinCelebration } from './WinCelebration';
 
 type SeatedPlayer = ValuedPlayer & { seatedSlot?: Position };
@@ -355,6 +356,7 @@ export function ClassicRunResults({
     >
       <div className="cr__world">
         <div className="cr__bg" aria-hidden />
+        {!reduceMotion ? <HomeRisingBubbles /> : null}
         {/* Between the arena and the content: the money pours behind the total and the names. */}
         {party ? <WinCelebration reduceMotion={reduceMotion} onDone={() => setParty(false)} /> : null}
         <div className="cr__stage">

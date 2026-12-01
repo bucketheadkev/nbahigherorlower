@@ -28,6 +28,15 @@
   background: #01061f url("/images/classic/arena-eval-v7.webp") no-repeat center bottom / cover;
 }
 
+/* Tiny quick bubbles behind the total and rows (same component as Home). */
+.cr.cr--v7 .rh5-bubbles {
+  z-index: 1;
+}
+
+.cr.cr--v7 .cr__stage {
+  z-index: 2;
+}
+
 /* Calm the bowl enough for the total and the rows to read, and dim the rig behind the header. */
 .cr.cr--v7 .cr__bg::before {
   background:
@@ -280,32 +289,34 @@
 .cr.cr--v7.is-run-rewards .cr-row {
   height: calc(var(--u) * 62);
   overflow: hidden;
-  border: 0;
+  border: calc(var(--u) * 2.2) solid var(--a);
   border-radius: calc(var(--u) * 12);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 45%),
-    linear-gradient(90deg, color-mix(in srgb, var(--p) 34%, #020a3c) 0%, rgba(3, 12, 70, 0.9) 38%, rgba(1, 8, 48, 0.92) 100%);
+    radial-gradient(72% 120% at 50% -30%, rgba(255, 255, 255, 0.24), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 34%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.28), transparent 14%, transparent 86%, rgba(0, 0, 0, 0.28)),
+    linear-gradient(180deg, var(--p-hi) 0%, var(--p) 30%, var(--p-lo) 76%, var(--p-lo) 100%);
   box-shadow:
-    inset 0 calc(var(--u) * 1.2) 0 rgba(190, 210, 255, 0.35),
-    inset 0 0 0 calc(var(--u) * 1.2) rgba(150, 182, 255, 0.22),
-    0 calc(var(--u) * 4) 0 rgba(0, 4, 30, 0.75),
-    0 calc(var(--u) * 10) calc(var(--u) * 20) rgba(0, 4, 30, 0.5);
-  color: #ffffff;
+    0 0 calc(var(--u) * 4) color-mix(in srgb, var(--a-glow) 42%, transparent),
+    inset 0 calc(var(--u) * 1.4) 0 rgba(255, 255, 255, 0.32),
+    0 calc(var(--u) * 4) 0 rgba(0, 4, 30, 0.7),
+    0 calc(var(--u) * 10) calc(var(--u) * 20) rgba(0, 4, 30, 0.45);
+  color: var(--ink, #ffffff);
   transform: translate3d(calc(var(--u) * 36), 0, 0);
 }
 
 .cr.cr--v7 .cr-row::before {
-  content: none;
-  animation: none;
+  content: "";
+  animation: cr-rim-sparkle 2.8s ease-in-out infinite;
 }
 
 .cr.cr--v7 .cr-row::after {
-  left: 4%;
-  right: 4%;
-  bottom: auto;
-  top: 0;
+  left: 7%;
+  right: 7%;
+  top: auto;
+  bottom: calc(var(--u) * 3);
   height: calc(var(--u) * 1.2);
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
 }
 
 .cr.cr--v7 .cr-row.is-in {
@@ -343,64 +354,59 @@
   border-radius: inherit;
 }
 
-/* Position: a slanted plate in the team's own colors. */
+/* Position / name / value sit on the full team-primary face. */
 .cr.cr--v7 .cr-row__pos {
-  position: relative;
-  flex: 0 0 calc(var(--u) * 86);
-  align-self: stretch;
-  display: grid;
-  place-items: center;
-  margin-left: calc(var(--u) * -12);
-  padding: 0 0 0 calc(var(--u) * 12);
-  clip-path: polygon(0 0, 100% 0, calc(100% - var(--u) * 13) 100%, 0 100%);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 52%),
-    linear-gradient(180deg, var(--p-hi) 0%, var(--p) 46%, var(--p-lo) 100%);
-  color: var(--ink, #ffffff);
+  flex: 0 0 calc(var(--u) * 68);
+  align-self: auto;
+  display: block;
+  margin-left: 0;
+  padding-left: calc(var(--u) * 3);
+  clip-path: none;
+  background: none;
+  color: inherit;
   font-family: var(--v7-display);
-  font-size: calc(var(--u) * 27);
+  font-size: calc(var(--u) * 27.5);
   font-style: italic;
   font-weight: 900;
-  letter-spacing: 0.02em;
-  text-shadow: 0 calc(var(--u) * 1.5) 0 rgba(0, 0, 0, 0.35);
+  letter-spacing: 0.01em;
+  text-shadow: 0 calc(var(--u) * 1.5) calc(var(--u) * 2.5) rgba(0, 0, 0, 0.38);
 }
 
-/* The team's alternate color as a thin slanted seam after the plate. */
 .cr.cr--v7 .cr-row__div {
-  flex: 0 0 calc(var(--u) * 5);
-  align-self: stretch;
-  height: auto;
-  margin-left: calc(var(--u) * -4);
-  background: var(--a-glow);
-  transform: skewX(-12deg);
-  opacity: 0.9;
+  flex: 0 0 calc(var(--u) * 1.6);
+  align-self: auto;
+  height: calc(var(--u) * 28);
+  margin-left: 0;
+  background: color-mix(in srgb, var(--ink, #fff) 42%, transparent);
+  transform: none;
+  opacity: 1;
 }
 
 .cr.cr--v7 .cr-row__name {
-  margin-left: calc(var(--u) * 18);
+  margin-left: calc(var(--u) * 15);
 }
 
 .cr.cr--v7 .cr-row__name-text {
   font-size: calc(var(--u) * 28);
   font-weight: 700;
   letter-spacing: 0;
-  color: #ffffff;
+  color: inherit;
 }
 
 .cr.cr--v7 .cr-row__val {
-  padding-right: calc(var(--u) * 18);
+  padding-right: calc(var(--u) * 14);
   font-family: var(--v7-display);
   font-size: calc(var(--u) * 31);
   font-style: italic;
   font-weight: 900;
   letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
-  color: var(--v7-green);
+  color: inherit;
 }
 
 .cr.cr--v7 .cr-row__name-text,
 .cr.cr--v7 .cr-row__val {
-  text-shadow: 0 calc(var(--u) * 1.5) 0 rgba(0, 6, 55, 0.8);
+  text-shadow: 0 calc(var(--u) * 1.5) calc(var(--u) * 2.5) rgba(0, 0, 0, 0.38);
 }
 
 /* The held beat before the fifth player. */

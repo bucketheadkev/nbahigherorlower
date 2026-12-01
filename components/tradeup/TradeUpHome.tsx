@@ -26,6 +26,7 @@ import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
 import { AccountProgressPrompt } from './AccountProgressPrompt';
 import { HomeModesSheet } from './HomeModesSheet';
 import { CoachClipboardSheet, DailyClipboardButton } from './daily/CoachClipboard';
+import { HomeRisingBubbles } from './home/HomeRisingBubbles';
 import { HomeVault } from './home/HomeVault';
 import { WallOfFameScreen } from './WallOfFameScreen';
 import { useBankBalance } from '@/hooks/useBankBalance';
@@ -450,6 +451,7 @@ export const TradeUpHome = memo(function TradeUpHome({
           <div className="rh9-bg__shade" />
           <div className="rh9-bg__lift" />
         </div>
+        {!reduceMotion ? <HomeRisingBubbles /> : null}
 
         <main className="rh9-main">
           <header className="rh9-brand">

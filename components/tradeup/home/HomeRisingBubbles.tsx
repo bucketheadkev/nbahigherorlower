@@ -1,32 +1,41 @@
 'use client';
 
-/**
- * Home arena motes — sparse, slow money/atmosphere particles.
- * Intentionally few so the baked growth bars stay the hero metaphor.
- */
-const MOTES = [
-  { left: 12, delay: 0, dur: 6.8, size: 3.6, drift: 14, tone: 'green' },
-  { left: 28, delay: 1.8, dur: 7.4, size: 2.8, drift: -10, tone: 'white' },
-  { left: 46, delay: 0.9, dur: 6.2, size: 4.0, drift: 8, tone: 'green' },
-  { left: 63, delay: 3.2, dur: 7.8, size: 2.6, drift: -12, tone: 'white' },
-  { left: 78, delay: 2.1, dur: 6.5, size: 3.4, drift: 9, tone: 'green' },
-  { left: 88, delay: 4.0, dur: 7.1, size: 2.4, drift: -6, tone: 'white' },
-] as const;
+/** Deterministic spread so server and client markup match. */
+const BUBBLES = Array.from({ length: 22 }, (_, i) => {
+  const r = (n: number) => {
+    const x = Math.sin((i + 1) * 12.9898 + n * 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  return {
+    left: 2 + r(1) * 96,
+    size: 2 + Math.round(r(2) * 3.5),
+    dur: 2.1 + r(3) * 1.9,
+    delay: -r(4) * 4.2,
+    drift: (r(5) - 0.5) * 28,
+    alpha: 0.22 + r(6) * 0.38,
+    green: r(7) > 0.55,
+  };
+});
 
+/**
+ * Tiny bubbles rising quickly over the arena — Home and Classic evaluation.
+ * Transform/opacity only; compositor work, no paint thrash.
+ */
 export function HomeRisingBubbles() {
   return (
     <div className="rh5-bubbles" aria-hidden>
-      {MOTES.map((b, i) => (
+      {BUBBLES.map((b, i) => (
         <span
           key={i}
-          className={`rh5-bubble rh5-bubble--${b.tone}`}
+          className={`rh5-bubble${b.green ? ' rh5-bubble--green' : ' rh5-bubble--white'}`}
           style={{
-            left: `${b.left}%`,
-            width: `${b.size}px`,
-            height: `${b.size}px`,
-            animationDuration: `${b.dur}s`,
-            animationDelay: `${b.delay}s`,
-            ['--rh5-bubble-drift' as string]: `${b.drift}px`,
+            left: `${b.left.toFixed(2)}%`,
+            width: b.size,
+            height: b.size,
+            animationDuration: `${b.dur.toFixed(2)}s`,
+            animationDelay: `${b.delay.toFixed(2)}s`,
+            ['--rh5-bubble-drift' as string]: `${b.drift.toFixed(1)}px`,
+            ['--rh5-bubble-a' as string]: b.alpha.toFixed(2),
           }}
         />
       ))}

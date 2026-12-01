@@ -230,59 +230,60 @@ html[data-platform="native"] .rh5-fx__subtitle {
   pointer-events: none;
 }
 
-/* Sparse atmospheric motes — slow, intentional */
+/* Tiny quick bubbles rising through the arena (Home + Classic evaluation). */
 .rh5-bubbles {
   position: absolute;
   inset: 0;
   z-index: 1;
   overflow: hidden;
   pointer-events: none;
+  contain: strict;
 }
 
 .rh5-bubble {
   position: absolute;
-  bottom: -3%;
+  bottom: -12px;
   border-radius: 50%;
   opacity: 0;
   animation-name: rh5-bubble-rise;
-  animation-timing-function: cubic-bezier(0.33, 0.05, 0.67, 0.95);
+  animation-timing-function: linear;
   animation-iteration-count: infinite;
+  will-change: transform, opacity;
 }
 
 .rh5-bubble--white {
   background: radial-gradient(
-    circle at 32% 28%,
-    rgba(255, 255, 255, 0.88),
-    rgba(210, 225, 255, 0.28) 55%,
-    transparent 100%
+    circle at 35% 30%,
+    rgba(255, 255, 255, 0.95),
+    rgba(190, 214, 255, 0.55) 60%,
+    rgba(190, 214, 255, 0.1)
   );
-  box-shadow: 0 0 6px rgba(210, 230, 255, 0.28);
+  box-shadow: 0 0 0 0.5px rgba(220, 234, 255, 0.4);
 }
 
 .rh5-bubble--green {
   background: radial-gradient(
-    circle at 32% 28%,
-    rgba(210, 255, 230, 0.9),
-    rgba(var(--rh5-green-glow), 0.42) 52%,
-    transparent 100%
+    circle at 35% 30%,
+    rgba(235, 255, 244, 0.95),
+    rgba(var(--rh5-green-glow, 41, 228, 144), 0.55) 60%,
+    rgba(var(--rh5-green-glow, 41, 228, 144), 0.1)
   );
-  box-shadow: 0 0 7px rgba(var(--rh5-green-glow), 0.35);
 }
 
 @keyframes rh5-bubble-rise {
   0% {
     opacity: 0;
-    transform: translate3d(0, 0, 0) scale(0.55);
+    transform: translate3d(0, 0, 0);
   }
-  12% {
-    opacity: 0.55;
+  10% {
+    opacity: var(--rh5-bubble-a, 0.4);
   }
-  70% {
-    opacity: 0.28;
+  78% {
+    opacity: calc(var(--rh5-bubble-a, 0.4) * 0.65);
   }
   100% {
     opacity: 0;
-    transform: translate3d(var(--rh5-bubble-drift, 0px), -95vh, 0) scale(1.05);
+    transform: translate3d(var(--rh5-bubble-drift, 0px), -100dvh, 0);
   }
 }
 
