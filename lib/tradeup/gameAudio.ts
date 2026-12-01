@@ -1085,6 +1085,88 @@ export function playSpinLaunchSound(): void {
 }
 
 /**
+ * Home banner hoist. `tug` — steel rod clink + cloth flap when the player taps their banner;
+ * `ratchet` — winch clicks while the banner climbs after a Bank gain (`clicks` ≈ climb length).
+ * Silent until the audio context is running (never queues before the first gesture).
+ */
+export function playBannerSound(kind: 'tug' | 'ratchet', clicks = 8): void {
+  if (typeof window === 'undefined') return;
+  if (getAudioSettings().sfxMuted) return;
+  const audio = getCtx();
+  if (!audio || audio.state !== 'running') return;
+
+  const scale = masterScale();
+  const t0 = audio.currentTime + 0.005;
+  const out = audio.createGain();
+  out.gain.value = Math.min(1, 0.5 * scale);
+  out.connect(audio.destination);
+  if (!spinLaunchNoise) {
+    const len = Math.floor(audio.sampleRate * 0.5);
+    spinLaunchNoise = audio.createBuffer(1, len, audio.sampleRate);
+    const ch = spinLaunchNoise.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+  }
+  const noise = (at: number, from: number, to: number, peak: number, dur: number, q = 0.9) => {
+    const src = audio.createBufferSource();
+    src.buffer = spinLaunchNoise;
+    const band = audio.createBiquadFilter();
+    band.type = 'bandpass';
+    band.Q.value = q;
+    band.frequency.setValueAtTime(from, at);
+    band.frequency.exponentialRampToValueAtTime(to, at + dur);
+    const amp = audio.createGain();
+    amp.gain.setValueAtTime(0.0001, at);
+    amp.gain.exponentialRampToValueAtTime(peak, at + Math.min(0.02, dur / 3));
+    amp.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    src.connect(band);
+    band.connect(amp);
+    amp.connect(out);
+    src.start(at, Math.random() * 0.2);
+    src.stop(at + dur + 0.02);
+  };
+  const ping = (at: number, freq: number, peak: number, dur: number) => {
+    const osc = audio.createOscillator();
+    const amp = audio.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, at);
+    amp.gain.setValueAtTime(0.0001, at);
+    amp.gain.exponentialRampToValueAtTime(peak, at + 0.004);
+    amp.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    osc.connect(amp);
+    amp.connect(out);
+    osc.start(at);
+    osc.stop(at + dur + 0.02);
+  };
+
+  let tail = 0.6;
+  if (kind === 'tug') {
+    // Inharmonic partials read as a steel rod knocking its bracket.
+    ping(t0, 1870, 0.16, 0.32);
+    ping(t0, 2963, 0.08, 0.22);
+    ping(t0 + 0.012, 4410, 0.04, 0.14);
+    noise(t0 + 0.02, 900, 2600, 0.22, 0.24, 0.7);
+    noise(t0 + 0.2, 1400, 700, 0.1, 0.2, 0.7);
+  } else {
+    const n = Math.max(3, Math.min(18, Math.round(clicks)));
+    const step = 0.075;
+    for (let i = 0; i < n; i++) {
+      const at = t0 + i * step;
+      noise(at, 3800, 2400, 0.16, 0.03, 3);
+      ping(at, 1150 + i * 22, 0.05, 0.05);
+    }
+    ping(t0 + n * step + 0.04, 2350, 0.1, 0.4);
+    tail = n * step + 0.6;
+  }
+  window.setTimeout(() => {
+    try {
+      out.disconnect();
+    } catch {
+      /* ignore */
+    }
+  }, tail * 1000);
+}
+
+/**
  * In-game placement click: picking a player from the list, placing him on a jersey, or moving /
  * swapping him to another jersey. Never for menus or navigation. Call from the tap.
  */

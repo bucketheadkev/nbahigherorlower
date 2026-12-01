@@ -54,6 +54,13 @@ export type MessageKey =
   | 'home.wallOfFame'
   | 'home.wallOfFameBlurb'
   | 'home.tipOffHint'
+  | 'home.hoistBank'
+  | 'home.hoistToGo'
+  | 'home.hoistMade'
+  | 'home.hoistYou'
+  | 'home.hoistOpen'
+  | 'home.hoistClub'
+  | 'home.hoistBannerLabel'
   | 'xp.level'
   | 'xp.toNext'
   | 'xp.congrats'
@@ -311,6 +318,13 @@ const EN: Record<MessageKey, string> = {
   'home.wallOfFame': 'Wall of Fame',
   'home.wallOfFameBlurb': 'For $1B Bank holders',
   'home.tipOffHint': 'Swipe up to tip off',
+  'home.hoistBank': 'Bank Money',
+  'home.hoistToGo': '{amount} to the Wall of Fame',
+  'home.hoistMade': 'Your banner made the rafters · Sign the Wall',
+  'home.hoistYou': 'You',
+  'home.hoistOpen': 'Open',
+  'home.hoistClub': '$1 Billion Club',
+  'home.hoistBannerLabel': 'Your banner is {pct}% of the way to the Wall of Fame',
   'xp.level': 'LVL',
   'xp.toNext': 'XP to next level',
   'xp.congrats': 'CONGRATULATIONS',
@@ -595,6 +609,13 @@ const ES: Record<MessageKey, string> = {
   'home.wallOfFame': 'Muro de la Fama',
   'home.wallOfFameBlurb': 'Para titulares Bank $1B',
   'home.tipOffHint': 'Desliza arriba para el salto',
+  'home.hoistBank': 'Dinero del Banco',
+  'home.hoistToGo': 'Faltan {amount} para el Muro de la Fama',
+  'home.hoistMade': 'Tu estandarte llegó al techo · Firma el Muro',
+  'home.hoistYou': 'Tú',
+  'home.hoistOpen': 'Libre',
+  'home.hoistClub': 'Club de $1B',
+  'home.hoistBannerLabel': 'Tu estandarte va al {pct}% del camino al Muro de la Fama',
   'xp.level': 'NVL',
   'xp.toNext': 'XP al siguiente nivel',
   'xp.congrats': 'FELICIDADES',
