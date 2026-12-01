@@ -261,16 +261,13 @@ const DECADE_DOLLAR_BAND_OVERRIDES: Record<
 
   // 2020s — hand-tuned Classic market prices (fixed bands)
   '2020s|BKN|Kevin Durant': { minDollars: 205_000_000, maxDollars: 205_000_000 },
-  '2020s|HOU|Kevin Durant': { minDollars: 202_000_000, maxDollars: 202_000_000 },
   '2020s|PHX|Kevin Durant': { minDollars: 202_000_000, maxDollars: 202_000_000 },
   '2020s|MIN|Anthony Edwards': { minDollars: 199_000_000, maxDollars: 199_000_000 },
   '2020s|NYK|Jalen Brunson': { minDollars: 199_000_000, maxDollars: 199_000_000 },
   '2020s|DAL|Jalen Brunson': { minDollars: 199_000_000, maxDollars: 199_000_000 },
-  '2020s|DET|Jalen Brunson': { minDollars: 199_000_000, maxDollars: 199_000_000 },
   // Kyrie: $198M on both Dallas and Brooklyn (clarifies dual-franchise pricing)
 
   '2020s|DAL|Kyrie Irving': { minDollars: 198_000_000, maxDollars: 198_000_000 },
-  '2020s|DAL|Anthony Davis': { minDollars: 200_000_000, maxDollars: 200_000_000 },
   '2020s|LAL|Anthony Davis': { minDollars: 200_000_000, maxDollars: 200_000_000 },
   '2020s|DET|Cade Cunningham': { minDollars: 199_000_000, maxDollars: 199_000_000 },
   '2020s|CHA|LaMelo Ball': { minDollars: 189_000_000, maxDollars: 189_000_000 },
@@ -280,14 +277,11 @@ const DECADE_DOLLAR_BAND_OVERRIDES: Record<
 
 
   '2020s|IND|Tyrese Haliburton': { minDollars: 190_000_000, maxDollars: 190_000_000 },
-  '2020s|PHI|Tyrese Haliburton': { minDollars: 190_000_000, maxDollars: 190_000_000 },
   '2020s|SAC|Tyrese Haliburton': { minDollars: 190_000_000, maxDollars: 190_000_000 },
   '2020s|HOU|Alperen Şengün': { minDollars: 189_000_000, maxDollars: 189_000_000 },
   '2020s|NYK|Karl-Anthony Towns': { minDollars: 192_000_000, maxDollars: 192_000_000 },
   '2020s|PHI|Tyrese Maxey': { minDollars: 194_000_000, maxDollars: 194_000_000 },
   '2020s|LAC|Kawhi Leonard': { minDollars: 199_000_000, maxDollars: 199_000_000 },
-  '2020s|SAS|Kawhi Leonard': { minDollars: 199_000_000, maxDollars: 199_000_000 },
-  '2020s|TOR|Kawhi Leonard': { minDollars: 199_000_000, maxDollars: 199_000_000 },
   '2020s|DEN|Nikola Jokić': { minDollars: 204_000_000, maxDollars: 204_000_000 },
 
   '2020s|LAL|LeBron James': { minDollars: 206_000_000, maxDollars: 206_000_000 },
@@ -398,18 +392,14 @@ const DECADE_DOLLAR_BAND_OVERRIDES: Record<
   '2020s|DEN|Jamal Murray': { minDollars: 197_000_000, maxDollars: 197_000_000 },
   '2020s|PHI|James Harden': { minDollars: 191_000_000, maxDollars: 191_000_000 },
   '2020s|BOS|Jaylen Brown': { minDollars: 198_000_000, maxDollars: 198_000_000 },
-  '2020s|PHI|Jaylen Brown': { minDollars: 197_000_000, maxDollars: 197_000_000 },
   '2020s|BOS|Jayson Tatum': { minDollars: 199_000_000, maxDollars: 199_000_000 },
-  '2020s|GSW|Jimmy Butler': { minDollars: 189_000_000, maxDollars: 189_000_000 },
   '2020s|MIA|Jimmy Butler': { minDollars: 194_000_000, maxDollars: 194_000_000 },
-  '2020s|PHI|Jimmy Butler': { minDollars: 193_000_000, maxDollars: 193_000_000 },
   '1980s|PHI|Julius Erving': { minDollars: 192_000_000, maxDollars: 192_000_000 },
   '2010s|MIN|Karl-Anthony Towns': { minDollars: 190_000_000, maxDollars: 190_000_000 },
   '2020s|MIN|Karl-Anthony Towns': { minDollars: 189_000_000, maxDollars: 189_000_000 },
   '1990s|MIN|Kevin Garnett': { minDollars: 187_000_000, maxDollars: 187_000_000 },
   '2020s|BKN|Kyrie Irving': { minDollars: 200_000_000, maxDollars: 200_000_000 },
   '1990s|BOS|Larry Bird': { minDollars: 189_000_000, maxDollars: 189_000_000 },
-  '2020s|PHI|LeBron James': { minDollars: 198_000_000, maxDollars: 198_000_000 },
   '1970s|HOU|Moses Malone': { minDollars: 192_000_000, maxDollars: 192_000_000 },
   '1980s|ATL|Moses Malone': { minDollars: 189_000_000, maxDollars: 189_000_000 },
   '2020s|IND|Pascal Siakam': { minDollars: 186_000_000, maxDollars: 186_000_000 },

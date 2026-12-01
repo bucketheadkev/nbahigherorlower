@@ -421,7 +421,7 @@ export function ClassicRunResults({
 
               <button
                 type="button"
-                className={`cr-rewards__begin${showBonusTrivia ? ' cr-rewards__begin--hero' : ''}`}
+                className="cr-rewards__begin cr-rewards__begin--hero"
                 disabled={triviaWaiting}
                 onClick={() => {
                   if (triviaWaiting) return;
@@ -429,12 +429,16 @@ export function ClassicRunResults({
                   onContinue();
                 }}
               >
-                {triviaWaiting ? 'SAVING RUN…' : 'CONTINUE'}
+                {triviaWaiting
+                  ? 'SAVING RUN…'
+                  : showBonusTrivia
+                    ? 'CONTINUE'
+                    : 'BUILD ANOTHER'}
               </button>
 
               <button
                 type="button"
-                className="cr__share cr__share--inline"
+                className="cr__share cr__share--inline cr__share--hero"
                 onClick={() => void handleShare()}
                 disabled={sharing}
               >

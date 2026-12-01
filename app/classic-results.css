@@ -710,8 +710,8 @@
   cursor: wait;
 }
 
-/* Billion finish — larger primary CONTINUE into bonus trivia. */
-.cr.is-trivia-rewards .cr-rewards__begin--hero,
+/* Large primary CTA — Build Another / Continue (match prior end-of-run scale). */
+.cr.is-run-rewards .cr-rewards__begin--hero,
 .cr-rewards__begin--hero {
   height: calc(var(--u) * 74);
   font-size: calc(var(--u) * 34);
@@ -719,6 +719,14 @@
   box-shadow:
     0 0 calc(var(--u) * 18) rgba(255, 120, 0, 0.55),
     inset 0 calc(var(--u) * 2) 0 rgba(255, 255, 255, 0.45);
+}
+
+.cr.is-run-rewards .cr__share--hero,
+.cr__share--hero {
+  height: 3.2rem !important;
+  min-height: 3.2rem !important;
+  max-height: 3.2rem !important;
+  font-size: 1.15rem !important;
 }
 
 .cr__again--inline,
