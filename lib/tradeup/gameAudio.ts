@@ -985,24 +985,40 @@ let spinLaunchNoise: AudioBuffer | null = null;
  * Arena SPIN press (Classic + 1V1): a hardwood slam, a motor rev that launches the reels and an
  * arena chime ringing off the rafters, synthesized so it fires with no decode delay. Falls back to
  * the click until audio is running. Call from the tap.
+ *
+ * iOS WKWebView: AudioContext often starts `suspended` and `resume()` is async — never gate the
+ * synth on a synchronous state check after a fire-and-forget resume (that skipped the launch and
+ * sometimes left only a missed HTML fallback).
  */
 export function playSpinLaunchSound(): void {
   if (typeof window === 'undefined') return;
   if (getAudioSettings().sfxMuted) return;
   unlockGameAudio();
   const audio = getCtx();
-  if (audio?.state === 'suspended') {
-    try {
-      void audio.resume();
-    } catch {
-      /* ignore */
+
+  const fire = () => {
+    const ctx = getCtx();
+    if (!ctx || ctx.state !== 'running') {
+      playClick('spin_click');
+      return;
     }
-  }
-  if (!audio || audio.state !== 'running') {
+    playSpinLaunchSoundNow(ctx);
+  };
+
+  if (!audio) {
     playClick('spin_click');
     return;
   }
+  if (audio.state === 'suspended') {
+    // Immediate click in the gesture, then synth once resume lands.
+    playClick('spin_click');
+    void audio.resume().then(fire).catch(() => undefined);
+    return;
+  }
+  fire();
+}
 
+function playSpinLaunchSoundNow(audio: AudioContext): void {
   const scale = masterScale();
   const t0 = audio.currentTime + 0.005;
   const out = audio.createGain();
@@ -1300,7 +1316,52 @@ export function warmResultsRevealSounds(): void {
   warmFinalTotalSettleSound();
   void ensureClickBuffer('billion_celebration');
   void ensureClickBuffer('defeat');
+  void ensureClickBuffer('place_click');
   unlockGameAudio();
+}
+
+/**
+ * Keep Web Audio alive across Classic’s camera-pan delay before evaluation.
+ * Call from the fifth-seat tap (user gesture). iOS WKWebView otherwise suspends the
+ * context before timer-driven row / settle SFX fire, so the reveal goes silent.
+ */
+export function primeGameAudioForDelayedSfx(holdMs = 3200): void {
+  if (typeof window === 'undefined') return;
+  if (getAudioSettings().sfxMuted) return;
+  warmResultsRevealSounds();
+  const audio = getCtx();
+  if (!audio) return;
+
+  const hold = () => {
+    const ctx = getCtx();
+    if (!ctx || ctx.state !== 'running') return;
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      gain.gain.value = 0.00001;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      const t = ctx.currentTime;
+      osc.start(t);
+      osc.stop(t + Math.max(0.2, holdMs / 1000));
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          gain.disconnect();
+        } catch {
+          /* ignore */
+        }
+      };
+    } catch {
+      /* ignore */
+    }
+  };
+
+  if (audio.state === 'suspended') {
+    void audio.resume().then(hold).catch(() => undefined);
+    return;
+  }
+  hold();
 }
 
 /**
@@ -1399,14 +1460,21 @@ export function playResultsRowSound(index: number): void {
   if (typeof window === 'undefined' || getAudioSettings().sfxMuted) return;
   unlockGameAudio();
   const audio = getCtx();
-  if (!audio) return;
   const fire = () => {
     const ctx = getCtx();
-    if (!ctx || ctx.state !== 'running') return;
+    if (!ctx || ctx.state !== 'running') {
+      // Timer-fired resume can fail on iOS — still give an audible seat tick.
+      playClick('place_click', index >= 4 ? 1 : 0.75);
+      return;
+    }
     playResultsRowSoundNow(ctx, index);
   };
+  if (!audio) {
+    playClick('place_click', index >= 4 ? 1 : 0.75);
+    return;
+  }
   if (audio.state === 'suspended') {
-    void audio.resume().then(fire).catch(() => undefined);
+    void audio.resume().then(fire).catch(() => playClick('place_click', 0.75));
     return;
   }
   fire();

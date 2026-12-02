@@ -297,6 +297,18 @@ if (!ref) {
   say(`backend in this build: ${label} (${ref}.supabase.co)`);
 }
 
+{
+  const envText = existsSync(envFile) ? readFileSync(envFile, 'utf8') : '';
+  const voteOn = /^\s*NEXT_PUBLIC_COMMUNITY_VOTING\s*=\s*1\s*$/m.test(envText);
+  if (voteOn) say('feature flag: Community Vote ON (NEXT_PUBLIC_COMMUNITY_VOTING=1)');
+  else {
+    say(
+      'WARNING: NEXT_PUBLIC_COMMUNITY_VOTING is not 1 — Modes will hide Community Vote in this build.\n' +
+        '  Add NEXT_PUBLIC_COMMUNITY_VOTING=1 to .env.local (website already sets this in hosting env).',
+    );
+  }
+}
+
 // 6. Build + sync Capacitor web assets into ios/
 say('building and syncing Capacitor (npm run build:ios) ...');
 if (run('npm', ['run', 'build:ios']) !== 0) stop('npm run build:ios failed (see output above). Xcode was not opened.');

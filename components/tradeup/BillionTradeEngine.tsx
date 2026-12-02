@@ -83,7 +83,16 @@ import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { contrastOnPrimary, getTeamColors, teamGlowColor, teamRingColor } from '@/lib/tradeup/teamColors';
 import { hapticMedium, hapticSelection, hapticSlam, hapticSlotConfirm, hapticTap } from '@/lib/tradeup/haptics';
 import { measureDraftSlam } from '@/lib/tradeup/draftSlamRects';
-import { playPlaceClickSound, playSpinClickSound, preloadGameAudio, startWheelSpinSound, stopWheelSpinSound, unlockGameAudio, WHEEL_SPIN_DURATION_MS } from '@/lib/tradeup/gameAudio';
+import {
+  playPlaceClickSound,
+  playSpinClickSound,
+  preloadGameAudio,
+  primeGameAudioForDelayedSfx,
+  startWheelSpinSound,
+  stopWheelSpinSound,
+  unlockGameAudio,
+  WHEEL_SPIN_DURATION_MS,
+} from '@/lib/tradeup/gameAudio';
 import { useSound } from '@/hooks/useSound';
 import { useLocale } from '@/hooks/useLocale';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
@@ -952,6 +961,10 @@ export function BillionTradeEngine({
               settledTeamValueRef.current = 0;
               setTriviaWaiting(false);
               setTriviaOpen(false);
+              // Hold Web Audio across the camera pan — iOS suspends the context before timer SFX.
+              const audioHoldMs =
+                (reduceMotion ? 0 : arenaLayout ? 760 + CAMERA_PAN_MS : 480) + 2200;
+              primeGameAudioForDelayedSfx(audioHoldMs);
               // The fifth jersey lands, then the camera tilts up off the court to the lit upper
               // bowl (see .cr-pan) where the evaluation plays.
               resetTimerRef.current = window.setTimeout(() => {
