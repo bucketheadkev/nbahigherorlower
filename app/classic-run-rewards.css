@@ -4,6 +4,18 @@
   --u: min(calc(100vw / 580), calc((100dvh - var(--st) - var(--sb)) / 920));
 }
 
+/* Home cobalt field — no hardwood plate. Keep the rewards screen simple. */
+.cr-rewards-screen.is-run-rewards .cr__bg {
+  background:
+    radial-gradient(85% 55% at 50% 38%, #2a5fff 0%, #003beb 22%, #002dc8 48%, #011b96 76%, #000f5c 100%) !important;
+  background-size: cover !important;
+}
+
+.cr-rewards-screen.is-run-rewards .cr__bg::before,
+.cr-rewards-screen.is-run-rewards .cr__bg::after {
+  display: none !important;
+}
+
 .cr-rewards-screen .cr__stage.cr-rewards-screen__stage {
   display: flex;
   flex-direction: column;
@@ -51,26 +63,39 @@
   text-align: center;
   color: #fff;
   font-family: var(--cr-font);
-  font-size: calc(var(--u) * 34);
+  font-size: calc(var(--u) * 30);
   font-weight: 900;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .cr-rewards-screen__bank {
   margin-top: calc(var(--u) * 14);
   text-align: center;
-  padding: calc(var(--u) * 14) calc(var(--u) * 12);
-  border-radius: calc(var(--u) * 14);
-  border: calc(var(--u) * 1.5) solid rgba(61, 220, 132, 0.35);
+  padding: calc(var(--u) * 18) calc(var(--u) * 14);
+  border-radius: calc(var(--u) * 16);
+  border: calc(var(--u) * 1.5) solid rgba(80, 255, 160, 0.55);
   background:
-    linear-gradient(180deg, rgba(61, 220, 132, 0.12), transparent 70%),
-    rgba(4, 18, 46, 0.72);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 42%),
+    linear-gradient(180deg, #1ad968 0%, #0fb853 48%, #0a7a38 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(220, 255, 235, 0.7),
+    inset 0 -3px 0 rgba(0, 60, 25, 0.35),
+    0 12px 24px rgba(0, 20, 10, 0.35);
+}
+
+.cr-rewards-screen__bank .cr-rewards-screen__label {
+  color: rgba(235, 255, 245, 0.9);
 }
 
 .cr-rewards-screen__value--bank {
-  color: var(--brand-money, #3ddc84);
-  font-size: calc(var(--u) * 44);
-  text-shadow: 0 0 calc(var(--u) * 12) rgba(61, 220, 132, 0.35);
+  color: #ffffff;
+  font-size: calc(var(--u) * 46);
+  text-shadow: 0 2px 0 rgba(0, 60, 25, 0.35);
+}
+
+.cr-rewards-screen__bank-breakdown {
+  color: rgba(230, 255, 242, 0.88) !important;
 }
 
 .cr-rewards-screen__bank-breakdown {

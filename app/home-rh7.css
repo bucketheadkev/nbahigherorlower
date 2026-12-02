@@ -30,7 +30,8 @@
   --rh7-green-lo: #13a865;
   --rh7-display: "Avenir Next Condensed", "AvenirNextCondensed-Heavy", "Avenir Next", "Helvetica Neue", sans-serif;
   --rh7-ui: "Avenir Next", "Avenir", "SF Pro Text", "Helvetica Neue", sans-serif;
-  --rh7-tab-clear: calc(var(--home-tabbar-h, calc(5.4rem + env(safe-area-inset-bottom, 0px))) + 0.85rem);
+  /* Extra clearance so PLAY / MODES sit fully above the measured tab bar on iOS + web. */
+  --rh7-tab-clear: calc(var(--home-tabbar-h, calc(5.4rem + env(safe-area-inset-bottom, 0px))) + 1.35rem);
 
   position: relative;
   display: flex;
@@ -693,7 +694,8 @@ body:has(.rh7) .rh5-top .home-coin__plus {
 body:has(.rh7) .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--tri .oneb-tabbar__glider {
   display: block !important;
   opacity: 1 !important;
-  transition: none !important;
+  transform: translate3d(calc(var(--tab-index, 1) * 100%), 0, 0) !important;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
   transform-origin: 50% 60%;
   will-change: transform;
   pointer-events: none;

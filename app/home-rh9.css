@@ -495,7 +495,12 @@
   grid-template-columns: 1.6fr 1fr;
   gap: 0.7rem;
   width: min(calc(100% - 0.6rem), 22.5rem);
-  margin-top: clamp(0.8rem, 2.4vh, 1.4rem);
+  /* Pin PLAY / MODES above the hub tab bar — never let the vault push them under it. */
+  margin-top: auto;
+  margin-bottom: 0.15rem;
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 6;
   pointer-events: auto;
 }
 

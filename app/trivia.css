@@ -320,14 +320,16 @@
   margin: 0;
   padding: 1.1rem 1.15rem;
   border-radius: 0.95rem;
-  border: 2px solid rgba(255, 201, 133, 0.45);
-  border-bottom-color: #ff9b3d;
+  border: 0;
   background:
-    linear-gradient(90deg, rgba(150, 40, 0, 0.16), transparent 14%, transparent 86%, rgba(150, 40, 0, 0.16)),
-    linear-gradient(180deg, #0c1e4a 0%, #061234 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 42%),
+    linear-gradient(180deg, #0a2fcf 0%, #011b96 46%, #00126a 100%);
   box-shadow:
-    0 0 16px rgba(255, 120, 0, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    inset 0 1px 0 rgba(200, 220, 255, 0.75),
+    inset 0 0 0 1.5px rgba(150, 182, 255, 0.45),
+    inset 0 -3px 0 rgba(0, 6, 55, 0.35),
+    0 0 0 1px rgba(0, 6, 55, 0.45),
+    0 10px 20px rgba(0, 4, 30, 0.4);
   color: #fff;
   font-family: "Avenir Next", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
   cursor: pointer;
@@ -351,13 +353,28 @@
 }
 
 .trivia-diff--easy {
-  border-color: rgba(80, 200, 120, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(200, 220, 255, 0.75),
+    inset 0 0 0 1.5px rgba(80, 220, 140, 0.45),
+    inset 0 -3px 0 rgba(0, 6, 55, 0.35),
+    0 0 0 1px rgba(0, 6, 55, 0.45),
+    0 10px 20px rgba(0, 4, 30, 0.4);
 }
 .trivia-diff--medium {
-  border-color: rgba(255, 180, 60, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(200, 220, 255, 0.75),
+    inset 0 0 0 1.5px rgba(255, 190, 90, 0.42),
+    inset 0 -3px 0 rgba(0, 6, 55, 0.35),
+    0 0 0 1px rgba(0, 6, 55, 0.45),
+    0 10px 20px rgba(0, 4, 30, 0.4);
 }
 .trivia-diff--hard {
-  border-color: rgba(255, 90, 90, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(200, 220, 255, 0.75),
+    inset 0 0 0 1.5px rgba(255, 120, 120, 0.42),
+    inset 0 -3px 0 rgba(0, 6, 55, 0.35),
+    0 0 0 1px rgba(0, 6, 55, 0.45),
+    0 10px 20px rgba(0, 4, 30, 0.4);
 }
 
 .trivia-page__skip,
@@ -386,15 +403,17 @@
 
 .trivia-page__continue {
   margin-top: 1.5rem;
-  border: 2px solid #ffc985;
-  border-bottom-color: #ff9b3d;
+  border: 0;
   background:
-    linear-gradient(90deg, rgba(150, 40, 0, 0.18), transparent 12%, transparent 88%, rgba(150, 40, 0, 0.18)),
-    linear-gradient(180deg, #ffa53b 0%, #ff8716 22%, #f86e00 55%, #da4700 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 42%),
+    linear-gradient(180deg, #0a2fcf 0%, #011b96 46%, #00126a 100%);
   color: #fff;
   box-shadow:
-    0 0 14px rgba(255, 120, 0, 0.42),
-    inset 0 2px 0 rgba(255, 255, 255, 0.4);
+    inset 0 1px 0 rgba(200, 220, 255, 0.75),
+    inset 0 0 0 1.5px rgba(150, 182, 255, 0.45),
+    inset 0 -3px 0 rgba(0, 6, 55, 0.35),
+    0 0 0 1px rgba(0, 6, 55, 0.45),
+    0 10px 20px rgba(0, 4, 30, 0.4);
   font-style: italic;
 }
 
@@ -407,14 +426,17 @@
   color: #ff8a7a;
 }
 
-.trivia-page.is-win .trivia-page__continue {
-  background: linear-gradient(180deg, #5aef9a, #3ddc84 55%, #1fa85a);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-}
-
+.trivia-page.is-win .trivia-page__continue,
 .trivia-page.is-lose .trivia-page__continue {
-  background: linear-gradient(180deg, #ffa53b 0%, #ff8716 22%, #f86e00 55%, #da4700 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 42%),
+    linear-gradient(180deg, #0a2fcf 0%, #011b96 46%, #00126a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(200, 220, 255, 0.75),
+    inset 0 0 0 1.5px rgba(150, 182, 255, 0.45),
+    inset 0 -3px 0 rgba(0, 6, 55, 0.35),
+    0 0 0 1px rgba(0, 6, 55, 0.45),
+    0 10px 20px rgba(0, 4, 30, 0.4);
 }
 
 .trivia-page__meta {
