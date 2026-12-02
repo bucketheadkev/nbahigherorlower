@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSound } from '@/hooks/useSound';
 import { usePerkInventory } from '@/hooks/usePerkInventory';
 import { useXpProfile } from '@/hooks/useXpProfile';
-import { hapticMedium, hapticTap } from '@/lib/tradeup/haptics';
+import { playPerkActivateSound, playPerksTraySound } from '@/lib/tradeup/gameAudio';
+import { hapticMedium, hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
 import {
   MAX_PERK_USES,
   PERK_DEFS,
@@ -16,7 +17,7 @@ import { PerkIcon } from './PerkIcon';
 const DRAFT_PERK_IDS: readonly PerkId[] = ['double_draft', 'xray'];
 
 /** Long enough to see the card turn green before the tray folds away. */
-const CLOSE_AFTER_ACTIVATE_MS = 720;
+const CLOSE_AFTER_ACTIVATE_MS = 1050;
 
 interface ClassicPerksBarProps {
   /** Shared Classic boost count (rerolls + perk activations). Cap is MAX_PERK_USES. */
@@ -44,7 +45,7 @@ export function ClassicPerksBar({
   disabled,
   onActivate,
 }: ClassicPerksBarProps) {
-  const { resume, playClassicTap } = useSound();
+  const { resume } = useSound();
   const inv = usePerkInventory();
   const { coins } = useXpProfile();
   const [open, setOpen] = useState(false);
@@ -72,13 +73,15 @@ export function ClassicPerksBar({
     void resume();
     hapticTap();
     clearCloseTimer();
+    playPerksTraySound(!open);
     setOpen((v) => !v);
-  }, [disabled, resume]);
+  }, [disabled, open, resume]);
 
   const close = useCallback(() => {
     clearCloseTimer();
+    if (open) playPerksTraySound(false);
     setOpen(false);
-  }, []);
+  }, [open]);
 
   const summary = onPerks.length
     ? `${onPerks.map((p) => p.title).join(' · ')} on`
@@ -115,8 +118,9 @@ export function ClassicPerksBar({
                 disabled={locked}
                 onClick={() => {
                   void resume();
-                  playClassicTap();
+                  playPerkActivateSound();
                   hapticMedium();
+                  window.setTimeout(hapticSuccess, 220);
                   onActivate(perk.id);
                   setJustOn(perk.id);
                   clearCloseTimer();

@@ -44,7 +44,6 @@ import {
   awardClassicRunXp,
   awardClassicRunCoins,
   calculateClassicRunRewards,
-  COINS_PERK_COST,
   COINS_REROLL_COST,
   getXpProfile,
   MAX_BOOSTS_PER_RUN,
@@ -65,7 +64,6 @@ import {
 import { useXpProfile } from '@/hooks/useXpProfile';
 import { holdInterruptions } from '@/lib/tradeup/interruptions';
 import {
-  PERK_DEFS,
   canAffordPerk,
   purchasePerkActivation,
   type PerkId,
@@ -1098,25 +1096,13 @@ export function BillionTradeEngine({
       if (id === 'xray' && xrayActive) return;
       if (id === 'double_draft' && doubleDraftLeft > 0) return;
       if (id === 'player_swap' && swapMode) return;
-      const def = PERK_DEFS.find((p) => p.id === id);
-      const stock = getPerkStock(id);
-      const canPay = canAffordPerk(id);
-      if (!canPay && stock <= 0) {
+      if (!canAffordPerk(id) && getPerkStock(id) <= 0) {
         setStatus('Need 100 coins for that perk.');
         return;
       }
-      // Always confirm — never auto-fire inventory or coin spends.
-      setSpendConfirm({
-        kind: 'perk',
-        perkId: id,
-        title: `Use ${def?.title ?? 'perk'}?`,
-        copy:
-          stock > 0
-            ? `Use 1 inventory charge? Each perk can only be used once this run.`
-            : `Spend ${COINS_PERK_COST} coins? Each perk can only be used once this run.`,
-      });
+      applyPerk(id);
     },
-    [doubleDraftLeft, isClassicRun, phase, swapMode, xrayActive],
+    [applyPerk, doubleDraftLeft, isClassicRun, phase, swapMode, xrayActive],
   );
 
   const markTriviaEvaluationSettled = useCallback((teamValue: number) => {

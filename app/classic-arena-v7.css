@@ -1,6 +1,6 @@
 /* =========================================================
    Classic + 1V1 arena — v10 (Home cobalt showcourt, raised game camera)
-   Plate: public/images/classic/arena-court-v10.webp (720 × 2080: 200 px of mirrored bowl above
+   Plate: public/images/classic/arena-court-v11.webp (720 × 2080: 200 px of mirrored bowl above
    the 1280 px court, 600 px of mirrored floor below). Drawn at the stage width, 160u above the
    stage, so the backboard spans y 185–240, the cobalt stanchion pad 280–335, the baseline sits
    at 338, the free-throw line at 490 and the top of the arc at 600; the centre circle (Home's)
@@ -59,7 +59,7 @@
       rgba(4, 10, 34, 0) calc(var(--u) * 1180),
       var(--v7-void) calc(var(--u) * 1560)
     ),
-    url("/images/classic/arena-court-v10.webp") center top / 100% 100% no-repeat,
+    url("/images/classic/arena-court-v11.webp") center top / 100% 100% no-repeat,
     var(--v7-void);
 }
 
@@ -787,8 +787,14 @@
   height: calc(var(--u) * 111) !important;
 }
 
-/* v10 showcourt: PF / C on the lane stripes either side of the cobalt stanchion pad, SG / SF
-   out on the wings, PG at the free-throw line. */
+/* Showcourt lineup (sheet away): PF / C on the lane lines either side of the cobalt stanchion
+   pad, SG / SF standing on the left / right wings of the arc, PG at the top of the arc. */
+.billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat {
+  transition:
+    left 0.62s var(--v7-ease),
+    top 0.62s var(--v7-ease);
+}
+
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--pf {
   left: calc(var(--u) * 163) !important;
   top: calc(var(--u) * 266) !important;
@@ -800,16 +806,32 @@
 }
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--sg {
+  left: calc(var(--u) * 66) !important;
+  top: calc(var(--u) * 466) !important;
+}
+
+.billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--sf {
+  left: calc(var(--u) * 420) !important;
+  top: calc(var(--u) * 466) !important;
+}
+
+.billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--pg {
+  left: calc(var(--u) * 243) !important;
+  top: calc(var(--u) * 495) !important;
+}
+
+/* Player list up: the guards gather in toward the paint so every jersey clears the sheet. */
+.billion-shell--arena:has(.draft-sheet.is-present) .draft-hub-court--arena .draft-hub-court__seat--sg {
   left: calc(var(--u) * 40) !important;
   top: calc(var(--u) * 340) !important;
 }
 
-.billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--sf {
+.billion-shell--arena:has(.draft-sheet.is-present) .draft-hub-court--arena .draft-hub-court__seat--sf {
   left: calc(var(--u) * 446) !important;
   top: calc(var(--u) * 340) !important;
 }
 
-.billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--pg {
+.billion-shell--arena:has(.draft-sheet.is-present) .draft-hub-court--arena .draft-hub-court__seat--pg {
   left: calc(var(--u) * 243) !important;
   top: calc(var(--u) * 384) !important;
 }
@@ -899,12 +921,16 @@
 }
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat:has(> .draft-hub-court__slot.is-target) .draft-hub-court__seat-pos {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, var(--v7-orange-hi) 0%, #f26a2c 40%, var(--v7-orange) 70%, var(--v7-orange-lo) 100%) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 0 rgba(120, 30, 0, 0.5) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 236, 220, 0.95),
     inset 0 calc(var(--u) * -1.5) 0 rgba(120, 30, 0, 0.3),
     0 calc(var(--u) * 2.5) 0 #7a2406,
-    0 0 0 calc(var(--u) * 1.5) rgba(255, 255, 255, 0.9),
-    0 0 calc(var(--u) * 14) rgba(var(--v7-orange-rgb), 0.75) !important;
+    0 0 calc(var(--u) * 14) rgba(var(--v7-orange-rgb), 0.8) !important;
   filter: brightness(1.08);
 }
 
@@ -913,7 +939,8 @@
 }
 
 .billion-shell--arena .draft-hub-court--arena.is-choosing .draft-hub-court__seat:not(:has(> .draft-hub-court__slot.is-target)) .draft-hub-court__seat-pos {
-  opacity: 0.55 !important;
+  opacity: 1 !important;
+  filter: brightness(0.78) saturate(0.9);
 }
 
 @keyframes v7-target {
@@ -1391,27 +1418,22 @@
     inset 0 0 0 1px rgba(120, 160, 255, 0.35),
     0 0 0 1px rgba(0, 4, 30, 0.6),
     0 22px 40px rgba(0, 3, 20, 0.6);
-  transform-origin: 50% 100%;
   opacity: 0;
   visibility: hidden;
-  transform: translate3d(0, 20px, 0) scale(0.94);
-  clip-path: inset(55% 0 0 0 round 20px);
+  transform: translate3d(0, 18px, 0);
   transition:
-    opacity 0.18s ease-in,
-    transform 0.26s cubic-bezier(0.4, 0, 1, 1),
-    clip-path 0.26s cubic-bezier(0.4, 0, 1, 1),
-    visibility 0s linear 0.26s;
+    opacity 0.16s ease-in,
+    transform 0.2s cubic-bezier(0.4, 0, 1, 1),
+    visibility 0s linear 0.2s;
 }
 
 .billion-shell--arena .draft-sheet.is-docked .pkd.is-open .pkd__tray {
   opacity: 1;
   visibility: visible;
   transform: none;
-  clip-path: inset(0 0 0 0 round 20px);
   transition:
-    opacity 0.16s ease-out,
-    transform 0.5s var(--v7-ease),
-    clip-path 0.5s var(--v7-ease),
+    opacity 0.22s ease-out,
+    transform 0.46s var(--v7-ease),
     visibility 0s linear 0s;
 }
 
@@ -1497,11 +1519,13 @@
   text-align: center;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+  overflow: hidden;
+  isolation: isolate;
   opacity: 0;
-  transform: translate3d(0, 24px, 0) scale(0.9);
+  transform: translate3d(0, 14px, 0);
   transition:
     opacity 0.12s ease-in,
-    transform 0.2s ease-in,
+    transform 0.16s ease-in,
     box-shadow 0.12s linear;
 }
 
@@ -1509,8 +1533,8 @@
   opacity: 1;
   transform: none;
   transition:
-    opacity 0.3s ease-out calc(0.1s + var(--i, 0) * 0.07s),
-    transform 0.56s cubic-bezier(0.2, 1.25, 0.3, 1) calc(0.1s + var(--i, 0) * 0.07s),
+    opacity 0.28s ease-out calc(0.08s + var(--i, 0) * 0.05s),
+    transform 0.5s var(--v7-ease) calc(0.08s + var(--i, 0) * 0.05s),
     box-shadow 0.12s linear;
 }
 
@@ -1558,7 +1582,7 @@
 }
 
 .billion-shell--arena .draft-sheet.is-docked .pkd.is-open .pkd__card-art {
-  animation: pkd-art-pop 0.62s cubic-bezier(0.2, 1.4, 0.3, 1) calc(0.18s + var(--i, 0) * 0.07s) both;
+  animation: pkd-art-pop 0.5s var(--v7-ease) calc(0.14s + var(--i, 0) * 0.05s) both;
 }
 
 .billion-shell--arena .draft-sheet.is-docked .pkd__card-copy {
@@ -1623,36 +1647,185 @@
   opacity: 0.5;
 }
 
+/* Live perk: emerald enamel with a light that orbits the border and a slow glow breath. */
+@property --pkd-orbit {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
 .billion-shell--arena .draft-sheet.is-docked .pkd__card.is-on {
+  border: 2px solid transparent;
+  padding: 12px 8px 10px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 40%),
-    linear-gradient(180deg, #12935f 0%, #0b7149 50%, #075c3c 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 40%) padding-box,
+    linear-gradient(180deg, #12935f 0%, #0b7149 50%, #075c3c 100%) padding-box,
+    conic-gradient(
+        from var(--pkd-orbit),
+        rgba(var(--v7-green-rgb), 0.35) 0deg,
+        rgba(var(--v7-green-rgb), 0.35) 230deg,
+        var(--v7-green) 290deg,
+        #ffffff 320deg,
+        var(--v7-green) 340deg,
+        rgba(var(--v7-green-rgb), 0.35) 360deg
+      )
+      border-box;
   box-shadow:
-    inset 0 1px 0 rgba(200, 255, 225, 0.8),
-    inset 0 0 0 1.5px var(--v7-green),
+    inset 0 1px 0 rgba(200, 255, 225, 0.7),
     0 4px 0 #022a1b,
-    0 0 20px rgba(var(--v7-green-rgb), 0.4);
+    0 0 18px rgba(var(--v7-green-rgb), 0.35);
+  animation:
+    pkd-orbit 2.2s linear infinite,
+    pkd-live 1.8s ease-in-out infinite;
 }
 
 .billion-shell--arena .draft-sheet.is-docked .pkd__card.is-on .pkd__card-price {
   background: var(--v7-green);
-  box-shadow: none;
+  box-shadow: 0 0 12px rgba(var(--v7-green-rgb), 0.7);
   color: #04271a;
+  animation: pkd-price-blink 1.8s ease-in-out infinite;
 }
 
+/* Switching a perk on: a white flash fills the card, a bright sweep crosses it and a green
+   ring bursts off the edge — then it settles into the live state above. */
 .billion-shell--arena .draft-sheet.is-docked .pkd.is-open .pkd__card.is-fresh {
-  animation: pkd-card-on 0.5s cubic-bezier(0.2, 1.3, 0.3, 1) both;
+  animation:
+    pkd-card-on 0.55s cubic-bezier(0.2, 1.3, 0.3, 1) both,
+    pkd-orbit 2.2s linear infinite,
+    pkd-live 1.8s ease-in-out 0.55s infinite;
 }
 
-/* Activation: one green ring off the card's edge. */
+.billion-shell--arena .draft-sheet.is-docked .pkd__card.is-fresh::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  background:
+    linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.95) 48%, rgba(220, 255, 238, 0.6) 54%, transparent 70%),
+    radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(var(--v7-green-rgb), 0.55) 60%, rgba(var(--v7-green-rgb), 0));
+  background-size: 260% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  mix-blend-mode: screen;
+  animation: pkd-flash 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  pointer-events: none;
+}
+
 .billion-shell--arena .draft-sheet.is-docked .pkd__card.is-fresh::after {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 3;
   border-radius: inherit;
-  box-shadow: 0 0 0 2px rgba(var(--v7-green-rgb), 0.9), 0 0 24px rgba(var(--v7-green-rgb), 0.6);
-  animation: pkd-ring 0.6s ease-out both;
+  box-shadow: 0 0 0 2px rgba(var(--v7-green-rgb), 0.95), 0 0 28px rgba(var(--v7-green-rgb), 0.7);
+  animation: pkd-ring 0.7s ease-out 0.08s both;
   pointer-events: none;
+}
+
+.billion-shell--arena .draft-sheet.is-docked .pkd__card.is-fresh .pkd__card-art {
+  animation: pkd-art-charge 0.6s cubic-bezier(0.2, 1.4, 0.3, 1) both;
+}
+
+/* With a perk live, the PERKS bar keeps a gentle charge: badge pulse + a recurring sheen. */
+.billion-shell--arena .draft-sheet.is-docked .pkd.has-on .pkd__toggle-badge {
+  animation: pkd-badge-live 1.8s ease-in-out infinite;
+}
+
+.billion-shell--arena .draft-sheet.is-docked .pkd.has-on:not(.is-open) .pkd__toggle::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34%;
+  border-radius: inherit;
+  background: linear-gradient(100deg, transparent, rgba(160, 255, 210, 0.32), transparent);
+  transform: translate3d(-120%, 0, 0) skewX(-14deg);
+  animation: pkd-bar-sheen 3.2s var(--v7-ease) 0.2s infinite;
+  pointer-events: none;
+}
+
+@keyframes pkd-orbit {
+  to {
+    --pkd-orbit: 360deg;
+  }
+}
+
+@keyframes pkd-live {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 1px 0 rgba(200, 255, 225, 0.7),
+      0 4px 0 #022a1b,
+      0 0 14px rgba(var(--v7-green-rgb), 0.3);
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 0 rgba(200, 255, 225, 0.7),
+      0 4px 0 #022a1b,
+      0 0 26px rgba(var(--v7-green-rgb), 0.65);
+  }
+}
+
+@keyframes pkd-price-blink {
+  0%,
+  100% {
+    box-shadow: 0 0 6px rgba(var(--v7-green-rgb), 0.45);
+    filter: brightness(1);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(var(--v7-green-rgb), 0.95);
+    filter: brightness(1.18);
+  }
+}
+
+@keyframes pkd-flash {
+  0% {
+    opacity: 0;
+    background-position: 120% 0, 0 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    background-position: -40% 0, 0 0;
+  }
+}
+
+@keyframes pkd-art-charge {
+  0% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  35% {
+    transform: scale(1.16);
+    filter: brightness(1.6) drop-shadow(0 0 12px rgba(var(--v7-green-rgb), 0.9));
+  }
+  100% {
+    transform: none;
+    filter: brightness(1);
+  }
+}
+
+@keyframes pkd-badge-live {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(var(--v7-green-rgb), 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(var(--v7-green-rgb), 0);
+  }
+}
+
+@keyframes pkd-bar-sheen {
+  0% {
+    transform: translate3d(-120%, 0, 0) skewX(-14deg);
+  }
+  45%,
+  100% {
+    transform: translate3d(420%, 0, 0) skewX(-14deg);
+  }
 }
 
 @keyframes pkd-sheen {
@@ -1676,7 +1849,7 @@
 @keyframes pkd-art-pop {
   0% {
     opacity: 0;
-    transform: scale(0.45) rotate(-14deg);
+    transform: scale(0.82);
   }
   60% {
     opacity: 1;
@@ -1740,9 +1913,26 @@
   html:not([data-full-motion]) .billion-shell--arena .draft-sheet.is-docked .pkd__card,
   html:not([data-full-motion]) .billion-shell--arena .draft-sheet.is-docked .pkd__card::after,
   html:not([data-full-motion]) .billion-shell--arena .draft-sheet.is-docked .pkd__tray-sheen::before,
-  html:not([data-full-motion]) .billion-shell--arena .draft-sheet.is-docked .pkd__toggle::after {
+  html:not([data-full-motion]) .billion-shell--arena .draft-sheet.is-docked .pkd__toggle::after,
+  html:not([data-full-motion]) .billion-shell--arena .draft-sheet.is-docked .pkd__toggle::before,
+  html:not([data-full-motion]) .billion-shell--arena .draft-sheet.is-docked .pkd__card::before,
+  html:not([data-full-motion]) .billion-shell--arena .draft-sheet.is-docked .pkd__card-price,
+  html:not([data-full-motion]) .billion-shell--arena .draft-sheet.is-docked .pkd__toggle-badge {
     animation: none !important;
   }
+
+  html:not([data-full-motion]) .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat {
+    transition: none !important;
+  }
+}
+
+.billion-shell--arena .draft-sheet.is-docked .pkd.has-on .pkd__toggle {
+  box-shadow:
+    inset 0 1px 0 rgba(200, 220, 255, 0.85),
+    inset 0 0 0 1.5px rgba(var(--v7-green-rgb), 0.7),
+    0 4px 0 #000a52,
+    0 0 18px rgba(var(--v7-green-rgb), 0.28),
+    0 10px 22px rgba(0, 4, 30, 0.45);
 }
 
 @keyframes v7-perk-on {

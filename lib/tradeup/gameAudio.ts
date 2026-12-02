@@ -1619,6 +1619,84 @@ export function playTriviaClaimSound(): void {
   playTriviaTone({ freqs: [660, 990], duration: 0.22, level: 0.11 });
 }
 
+/** Perks tray opening / folding: a short filtered glide up or down. */
+export function playPerksTraySound(open: boolean): void {
+  playTriviaTone({
+    freqs: open ? [392, 784] : [784, 392],
+    duration: 0.16,
+    type: 'triangle',
+    level: 0.07,
+    sweepTo: open ? 880 : 330,
+  });
+}
+
+/** Perk switched on: a filtered power-up sweep with a sub hit, then a bright sparkle chord. */
+export function playPerkActivateSound(): void {
+  if (typeof window === 'undefined' || getAudioSettings().sfxMuted) return;
+  unlockGameAudio();
+  const audio = getCtx();
+  if (!audio || audio.state !== 'running') return;
+  const now = audio.currentTime;
+  const out = audio.createGain();
+  out.gain.value = 0.2 * masterScale();
+  out.connect(audio.destination);
+
+  const sweep = audio.createOscillator();
+  const sweepFilter = audio.createBiquadFilter();
+  const sweepGain = audio.createGain();
+  sweep.type = 'sawtooth';
+  sweep.frequency.setValueAtTime(140, now);
+  sweep.frequency.exponentialRampToValueAtTime(980, now + 0.24);
+  sweepFilter.type = 'lowpass';
+  sweepFilter.Q.value = 7;
+  sweepFilter.frequency.setValueAtTime(400, now);
+  sweepFilter.frequency.exponentialRampToValueAtTime(5200, now + 0.24);
+  sweepGain.gain.setValueAtTime(0.0001, now);
+  sweepGain.gain.exponentialRampToValueAtTime(0.42, now + 0.05);
+  sweepGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+  sweep.connect(sweepFilter).connect(sweepGain).connect(out);
+  sweep.start(now);
+  sweep.stop(now + 0.32);
+
+  const hit = now + 0.22;
+  const sub = audio.createOscillator();
+  const subGain = audio.createGain();
+  sub.type = 'sine';
+  sub.frequency.setValueAtTime(120, hit);
+  sub.frequency.exponentialRampToValueAtTime(48, hit + 0.2);
+  subGain.gain.setValueAtTime(0.0001, hit);
+  subGain.gain.exponentialRampToValueAtTime(0.9, hit + 0.008);
+  subGain.gain.exponentialRampToValueAtTime(0.0001, hit + 0.24);
+  sub.connect(subGain).connect(out);
+  sub.start(hit);
+  sub.stop(hit + 0.26);
+
+  [1046.5, 1318.5, 1568, 2093].forEach((hz, i) => {
+    const t = hit + i * 0.035;
+    [-6, 6].forEach((cents) => {
+      const osc = audio.createOscillator();
+      const g = audio.createGain();
+      osc.type = i === 3 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(hz, t);
+      osc.detune.setValueAtTime(cents, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(i === 3 ? 0.12 : 0.22, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.62);
+      osc.connect(g).connect(out);
+      osc.start(t);
+      osc.stop(t + 0.66);
+    });
+  });
+
+  window.setTimeout(() => {
+    try {
+      out.disconnect();
+    } catch {
+      /* ignore */
+    }
+  }, 1100);
+}
+
 export function playVoteRaiseSound(): void {
   playTriviaTone({ freqs: [392, 588], duration: 0.3, level: 0.11, sweepTo: 784 });
 }
