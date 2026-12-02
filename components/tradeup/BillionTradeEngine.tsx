@@ -1150,7 +1150,10 @@ export function BillionTradeEngine({
       again();
     };
     // Classic: gate Trivia on settled total AND a verified server run (Bank + trivia_issue).
-    const runRef = isClassicRun ? runPayoutRef() : runRefRef.current;
+    // Prefer the secure session UUID so trivia_issue(p_session_id) resolves immediately.
+    const runRef = isClassicRun
+      ? getActiveClassicRunId() ?? runPayoutRef()
+      : runRefRef.current;
     const decision = decideTriviaGate({
       isClassicRun,
       evaluationSettled: evaluationSettledRef.current,

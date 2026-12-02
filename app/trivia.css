@@ -19,11 +19,9 @@
 .trivia-page__bg {
   position: absolute;
   inset: 0;
-  /* Same Classic evaluation plate + arena navy as .cr */
+  /* Home cobalt field — no hardwood / evaluation wood plate */
   background:
-    linear-gradient(180deg, rgba(2, 6, 18, 0.55) 0%, rgba(2, 6, 18, 0.22) 22%, transparent 40%, rgba(2, 6, 18, 0.55) 100%),
-    #03060d url("/images/classic/results-bg-v4.jpg") no-repeat center bottom;
-  background-size: cover, cover;
+    radial-gradient(85% 55% at 50% 38%, #2a5fff 0%, #003beb 22%, #002dc8 48%, #011b96 76%, #000f5c 100%);
   transition: background 0.35s ease, filter 0.35s ease;
 }
 
@@ -32,8 +30,8 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 78% 42% at 50% 42%, rgba(255, 214, 150, 0.14), transparent 66%),
-    radial-gradient(ellipse 90% 50% at 50% 0%, rgba(255, 138, 43, 0.18), transparent 55%);
+    radial-gradient(ellipse 78% 42% at 50% 42%, rgba(150, 188, 255, 0.16), transparent 66%),
+    radial-gradient(ellipse 90% 50% at 50% 0%, rgba(61, 107, 255, 0.22), transparent 55%);
   pointer-events: none;
 }
 
@@ -294,6 +292,12 @@
   font-weight: 600;
   line-height: 1.45;
   color: rgba(230, 240, 255, 0.88);
+}
+
+.trivia-page__copy--hint {
+  margin-top: 0.55rem;
+  color: rgba(255, 211, 106, 0.92);
+  font-size: 0.9rem;
 }
 
 .trivia-page.is-lose .trivia-page__copy {

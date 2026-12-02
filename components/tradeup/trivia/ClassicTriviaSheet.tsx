@@ -67,6 +67,8 @@ export function ClassicTriviaSheet({
   const [answerPending, setAnswerPending] = useState(false);
   /** Difficulty → trivia_issue in flight. */
   const [issuing, setIssuing] = useState(false);
+  /** Soft sync hint on pick — modes stay clickable. */
+  const [syncHint, setSyncHint] = useState<string | null>(null);
   const timerRef = useRef<number | null>(null);
   const usedIds = useRef<string[]>([]);
   /** Sheet dismissed (Skip / Continue) — onDone once. */
@@ -103,6 +105,7 @@ export function ClassicTriviaSheet({
       setFxOn(false);
       setAnswerPending(false);
       setIssuing(false);
+      setSyncHint(null);
       doneRef.current = false;
       settledRef.current = false;
       clearTimer();
@@ -110,6 +113,7 @@ export function ClassicTriviaSheet({
     }
     doneRef.current = false;
     settledRef.current = false;
+    setSyncHint(null);
   }, [open]);
 
   const closeSafe = () => {
@@ -158,11 +162,12 @@ export function ClassicTriviaSheet({
     setDifficulty(d);
     setPicked(null);
     challengeIdRef.current = null;
+    setSyncHint(null);
     setIssuing(true);
     void (async () => {
       try {
-        // Submit → trivia_issue link can lag after Classic verify.
-        for (let attempt = 0; attempt < 8; attempt += 1) {
+        // Submit → trivia_issue link can lag briefly after Classic verify.
+        for (let attempt = 0; attempt < 10; attempt += 1) {
           const issued = await issueTriviaChallenge(runRef, d);
           if (issued?.challengeId && issued.prompt && issued.choices?.length === 4) {
             challengeIdRef.current = issued.challengeId;
@@ -175,17 +180,25 @@ export function ClassicTriviaSheet({
               // Not authoritative — permanent pay uses trivia_answer.
               correctIndex: 0,
             };
+            setSyncHint(null);
             setQuestion(q);
             setPhase('ready');
             return;
           }
           if (!permanent) break;
-          await new Promise((r) => window.setTimeout(r, 500 * (attempt + 1)));
+          if (attempt === 0) {
+            setSyncHint('Linking your Classic finish…');
+          }
+          await new Promise((r) => window.setTimeout(r, 180 + attempt * 220));
         }
         if (permanent) {
           // Never invent local Bank cash for signed-in players.
+          // Stay on pick so Easy / Medium / Hard remain tappable immediately.
           setQuestion(null);
-          setPhase('error');
+          setPhase('pick');
+          setSyncHint(
+            'Your Classic finish didn’t sync yet. Tap a mode again in a moment — rollover still applies once saved.',
+          );
           return;
         }
         const q = pickTriviaQuestion(d, usedIds.current);
@@ -321,6 +334,7 @@ export function ClassicTriviaSheet({
             <p className="trivia-page__copy">
               Correct = extra Bank Money. Wrong keeps your rollover.
             </p>
+            {syncHint ? <p className="trivia-page__copy trivia-page__copy--hint">{syncHint}</p> : null}
             <div className="trivia-page__diffs">
               {(
                 [
@@ -357,18 +371,30 @@ export function ClassicTriviaSheet({
               Your Classic finish didn’t sync yet, so Trivia can’t pay Bank Money. Your
               rollover still applies once the run is saved.
             </p>
-            <button
-              type="button"
-              className="trivia-page__continue"
-              onClick={() => {
-                hapticTap();
-                setPhase('pick');
-                setDifficulty(null);
-              }}
-            >
-              TRY AGAIN
-            </button>
-            <button type="button" className="trivia-page__skip" onClick={closeSafe}>
+            <div className="trivia-page__diffs">
+              {(
+                [
+                  ['easy', 'Easy', triviaBonusFor('easy')],
+                  ['medium', 'Medium', triviaBonusFor('medium')],
+                  ['hard', 'Hard', triviaBonusFor('hard')],
+                ] as const
+              ).map(([id, label, amount]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`trivia-diff trivia-diff--${id}`}
+                  disabled={issuing}
+                  onClick={() => {
+                    setPhase('pick');
+                    chooseDifficulty(id);
+                  }}
+                >
+                  <strong>{issuing && difficulty === id ? 'Linking…' : label}</strong>
+                  <em>+{formatCash(amount)}</em>
+                </button>
+              ))}
+            </div>
+            <button type="button" className="trivia-page__skip" onClick={closeSafe} disabled={issuing}>
               Skip Bonus Round
             </button>
           </div>

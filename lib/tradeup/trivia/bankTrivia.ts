@@ -21,6 +21,8 @@ import { TRIVIA_BONUS_BY_DIFFICULTY, type TriviaDifficulty } from './index';
 export const TRIVIA_PAID_STORAGE_KEY = 'oneb_trivia_paid_v1';
 
 const MISSING_RPC = new Set(['PGRST202', '42883']);
+const SESSION_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function paidRef(runRef: string, difficulty: TriviaDifficulty): string {
   return `trivia:${runRef}:${difficulty}`;
@@ -69,16 +71,38 @@ export async function issueTriviaChallenge(
   difficulty: TriviaDifficulty,
 ): Promise<TriviaChallengePayload | null> {
   try {
+    const ref = (runRef || '').trim();
+    if (!ref) return null;
+
     const supabase = getSupabaseBrowserClient();
     const { data: sessionData } = await supabase.auth.getSession();
     const user = sessionData.session?.user ?? null;
     if (!user || !isPermanentAuthUser(user)) return null;
 
-    // Text overload accepts the canonical session UUID string.
-    const { data, error } = await supabase.rpc('trivia_issue', {
-      p_client_run_id: runRef,
-      p_difficulty: difficulty,
-    });
+    // Primary signature is trivia_issue(p_session_id uuid, …). The text overload is
+    // optional compatibility — production may only expose the UUID form.
+    const asUuid = SESSION_UUID_RE.test(ref);
+    let data: unknown = null;
+    let error: { code?: string; message?: string } | null = null;
+
+    if (asUuid) {
+      ({ data, error } = await supabase.rpc('trivia_issue', {
+        p_session_id: ref,
+        p_difficulty: difficulty,
+      }));
+      if (error && error.code && MISSING_RPC.has(error.code)) {
+        ({ data, error } = await supabase.rpc('trivia_issue', {
+          p_client_run_id: ref,
+          p_difficulty: difficulty,
+        }));
+      }
+    } else {
+      ({ data, error } = await supabase.rpc('trivia_issue', {
+        p_client_run_id: ref,
+        p_difficulty: difficulty,
+      }));
+    }
+
     if (error) {
       if (error.code && MISSING_RPC.has(error.code)) return null;
       console.warn('[bank-trivia] issue', error.message);
@@ -87,8 +111,10 @@ export async function issueTriviaChallenge(
     const row = (data ?? {}) as Record<string, unknown>;
     const choices = row.choices;
     if (!Array.isArray(choices) || choices.length !== 4) return null;
+    const challengeId = String(row.challenge_id ?? '');
+    if (!challengeId) return null;
     return {
-      challengeId: String(row.challenge_id ?? ''),
+      challengeId,
       questionId: String(row.question_id ?? ''),
       difficulty,
       prompt: String(row.prompt ?? ''),

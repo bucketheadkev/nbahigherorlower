@@ -323,7 +323,7 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
   const { t } = useLocale();
   const reduceMotion = getPrefersReducedMotion();
   const { state: accountState, setState: setAccountState } = useAccountAuth();
-  const [boardMetric, setBoardMetric] = useState<BoardMetric>('wins');
+  const [boardMetric, setBoardMetric] = useState<BoardMetric>('bank');
   const [period, setPeriod] = useState<WinsBoardPeriod>('daily');
   const [snapshots, setSnapshots] = useState<Record<string, BoardSnapshot>>({});
   const loadSeq = useRef(0);
@@ -457,8 +457,8 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
 
   const boardOptions: { id: BoardMetric; text: string }[] = useMemo(
     () => [
-      { id: 'wins', text: t('leaderboard.metricWins') },
       { id: 'bank', text: t('leaderboard.metricBank') },
+      { id: 'wins', text: t('leaderboard.metricWins') },
     ],
     [t],
   );
@@ -481,7 +481,7 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
 
         <FilterSelect<BoardMetric>
           wide
-          label={`${t('leaderboard.metricWins')} / ${t('leaderboard.metricBank')}`}
+          label={`${t('leaderboard.metricBank')} / ${t('leaderboard.metricWins')}`}
           value={boardMetric}
           options={boardOptions}
           onChange={(next) => setBoardMetric(next)}
