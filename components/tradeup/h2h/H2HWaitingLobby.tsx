@@ -244,6 +244,19 @@ export function H2HWaitingLobby({
         <h1 className="h2h-lobby__code" aria-live="polite">
           {room?.room_code ?? '————'}
         </h1>
+        {room?.turn_seconds ? (
+          <p className={`h2h-lobby__stakes${room.entry_fee ? ' is-coins' : ''}`}>
+            {room.entry_fee ? (
+              <>
+                <i className="h2h-coin" aria-hidden />
+                {room.entry_fee.toLocaleString('en-US')} entry · winner takes{' '}
+                {(room.entry_fee * 2).toLocaleString('en-US')}
+              </>
+            ) : (
+              'Free match · turn-based draft'
+            )}
+          </p>
+        ) : null}
       </header>
 
       <div className="h2h-lobby__share-row">

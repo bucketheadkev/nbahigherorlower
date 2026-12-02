@@ -15,21 +15,36 @@ import { isValidH2HRoomCode, sanitizeH2HRoomCode } from '@/lib/multiplayer/roomC
 import { joinRoom, fetchRoomLobby, leaveRoom } from '@/lib/multiplayer/rooms';
 import { ensureInviteDisplayName, setH2HUsername } from '@/lib/tradeup/h2hUsername';
 import type { H2HGameMode } from '@/lib/multiplayer/gameModes';
+import { isEntryFee, reclaimStaleEscrow, type H2HEntryFee } from '@/lib/multiplayer/h2hV2';
 import { isNativeApp } from '@/lib/platform/isNativeApp';
+import { useAccountAuth } from '@/hooks/useAccountAuth';
+import { useXpProfile } from '@/hooks/useXpProfile';
+import { syncCloudCoinsIntoLocal } from '@/lib/tradeup/xp/cloudCoins';
 import { H2HCreateLobby } from './h2h/H2HCreateLobby';
-import { H2HEntryScreen } from './h2h/H2HEntryScreen';
 import { H2HJoinLobby } from './h2h/H2HJoinLobby';
 import { H2HLoadingScreen, H2HLobbyShell } from './h2h/H2HLobbyChrome';
-import { H2HMatchScreen } from './h2h/H2HMatchScreen';
 import { H2HModeSelectScreen } from './h2h/H2HModeSelectScreen';
 import { H2HWaitingLobby } from './h2h/H2HWaitingLobby';
+import { H2HAIMatch } from './h2h/v2/H2HAIMatch';
+import { H2HHub } from './h2h/v2/H2HHub';
+import { H2HMatchmaking } from './h2h/v2/H2HMatchmaking';
+import { H2HMatchRouter } from './h2h/v2/H2HMatchRouter';
 
-type LobbyScreen = 'entry' | 'modes' | 'create' | 'join' | 'waiting' | 'match';
+type LobbyScreen = 'hub' | 'modes' | 'create' | 'join' | 'waiting' | 'match' | 'matchmaking' | 'ai';
 
-/** Native: Choose Game hub. Web: skip hub (Standard only). */
+const FEE_KEY = 'h2h:entry-fee';
+
+function readSavedFee(): H2HEntryFee {
+  try {
+    const n = Number(window.localStorage.getItem(FEE_KEY));
+    return isEntryFee(n) ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
 function initialLobbyScreen(hasInvite: boolean): LobbyScreen {
-  if (hasInvite) return 'join';
-  return isNativeApp() ? 'modes' : 'entry';
+  return hasInvite ? 'join' : 'hub';
 }
 
 interface HeadToHeadFlowProps {
@@ -75,6 +90,38 @@ export function HeadToHeadFlow({
   const inviteJoinAttempted = useRef(false);
   const onJoinCodeConsumedRef = useRef(onJoinCodeConsumed);
   onJoinCodeConsumedRef.current = onJoinCodeConsumed;
+
+  const { state: account } = useAccountAuth();
+  const { coins } = useXpProfile();
+  const canUseCoins = account.status === 'permanent';
+  const [fee, setFee] = useState<H2HEntryFee>(() => readSavedFee());
+  /** Undefined = legacy create (Bounty); a number = turn-based friend room at that entry. */
+  const [createFee, setCreateFee] = useState<H2HEntryFee | undefined>(undefined);
+  const [playerName, setPlayerName] = useState(() => ensureInviteDisplayName());
+  const [hubNotice, setHubNotice] = useState<string | null>(null);
+  const [aiRound, setAiRound] = useState(0);
+  const effectiveFee: H2HEntryFee = fee > 0 && (!canUseCoins || coins < fee) ? 0 : fee;
+
+  const changeFee = useCallback((next: H2HEntryFee) => {
+    setFee(next);
+    try {
+      window.localStorage.setItem(FEE_KEY, String(next));
+    } catch {
+      /* private mode */
+    }
+  }, []);
+
+  const changeName = useCallback((next: string) => {
+    setPlayerName(setH2HUsername(next) ?? next);
+  }, []);
+
+  // Refund escrow from any match that died mid-flight, then pull the true balance.
+  useEffect(() => {
+    if (auth.status !== 'ready') return;
+    void reclaimStaleEscrow().finally(() => {
+      if (canUseCoins) void syncCloudCoinsIntoLocal().catch(() => undefined);
+    });
+  }, [auth.status, canUseCoins]);
 
   const resetInviteState = useCallback(() => {
     clearPendingH2HJoinCode();
@@ -146,7 +193,7 @@ export function HeadToHeadFlow({
         const member = snap.players.some((p) => p.user_id === auth.user.id);
         const expired = new Date(snap.room.expires_at).getTime() <= Date.now();
         const status = snap.room.status;
-        const usable = member && !expired && status === 'waiting';
+        const usable = member && !expired && (status === 'waiting' || status === 'playing');
 
         if (!usable) {
           // Drop any dead/stale membership so create/join is never blocked.
@@ -166,7 +213,7 @@ export function HeadToHeadFlow({
         writeActiveRoom(snap.room.id, snap.room.room_code);
         setRoomId(snap.room.id);
         setSelectedMode(snap.room.game_mode ?? 'classic');
-        setScreen('waiting');
+        setScreen(status === 'playing' ? 'match' : 'waiting');
       } catch {
         if (!cancelled) {
           clearActiveRoom();
@@ -209,13 +256,40 @@ export function HeadToHeadFlow({
     })();
   }, [auth.status, enterRoom, inviteJoinCode, restoring]);
 
-  const handleHostMode = useCallback((mode: H2HGameMode) => {
+  const handleHostMode = useCallback(
+    (mode: H2HGameMode) => {
+      clearPendingH2HJoinCode();
+      setInviteJoinCode(null);
+      setInviteJoinError(null);
+      setSelectedMode(mode);
+      setCreateFee(mode === 'classic' ? effectiveFee : undefined);
+      setScreen('create');
+    },
+    [effectiveFee],
+  );
+
+  const enterMatch = useCallback((nextRoomId: string, nextCode: string) => {
     clearPendingH2HJoinCode();
-    setInviteJoinCode(null);
-    setInviteJoinError(null);
-    setSelectedMode(mode);
-    setScreen('create');
+    writeActiveRoom(nextRoomId, nextCode);
+    setRoomId(nextRoomId);
+    setSelectedMode('classic');
+    setScreen('match');
   }, []);
+
+  const startAI = useCallback(() => {
+    setAiRound((n) => n + 1);
+    setScreen('ai');
+  }, []);
+
+  const findAnother = useCallback(
+    (entryFee: number) => {
+      clearActiveRoom();
+      setRoomId(null);
+      if (isEntryFee(entryFee)) changeFee(entryFee);
+      setScreen('matchmaking');
+    },
+    [changeFee],
+  );
 
   const handleCreated = useCallback(
     (nextRoomId: string, nextCode: string, mode: H2HGameMode) => {
@@ -233,8 +307,8 @@ export function HeadToHeadFlow({
   );
 
   const goHomeOrModes = useCallback(() => {
-    setScreen(nativeApp ? 'modes' : 'entry');
-  }, [nativeApp]);
+    setScreen('hub');
+  }, []);
 
   const handleLeftLobby = useCallback(() => {
     clearActiveRoom();
@@ -267,6 +341,36 @@ export function HeadToHeadFlow({
     goHomeOrModes();
   }, [goHomeOrModes, inviteJoinError, resetInviteState]);
 
+  const hub = (
+    <H2HHub
+      fee={effectiveFee}
+      onFeeChange={changeFee}
+      playerName={playerName}
+      onNameChange={changeName}
+      coins={coins}
+      canUseCoins={canUseCoins}
+      notice={hubNotice ?? (auth.status === 'error' ? auth.message : null)}
+      onFindMatch={() => {
+        resetInviteState();
+        setHubNotice(null);
+        setScreen(auth.status === 'ready' ? 'matchmaking' : 'ai');
+      }}
+      onChallengeFriend={() => {
+        resetInviteState();
+        setHubNotice(null);
+        setSelectedMode('classic');
+        setCreateFee(effectiveFee);
+        setScreen('create');
+      }}
+      onJoinCode={() => {
+        resetInviteState();
+        setScreen('join');
+      }}
+      onMoreModes={nativeApp ? () => setScreen('modes') : undefined}
+      onBack={exitToHome}
+    />
+  );
+
   if (inviteJoinCode && auth.status === 'error') {
     return (
       <InviteJoinNotice message={auth.message} onBack={exitToHome} onDismiss={dismissInviteError} />
@@ -278,40 +382,8 @@ export function HeadToHeadFlow({
       /abandon/i.test(inviteJoinError) ||
       /no longer available/i.test(inviteJoinError) ||
       inviteJoinError.toUpperCase().includes('ROOM_ABANDONED');
-    if (deadLobby) {
-      // Effect clears state; keep hub usable while that runs.
-      if (nativeApp) {
-        return (
-          <H2HModeSelectScreen
-            onHostMode={handleHostMode}
-            onJoin={() => {
-              resetInviteState();
-              setScreen('join');
-            }}
-            onBack={exitToHome}
-            authLoading={false}
-            authError={null}
-          />
-        );
-      }
-      return (
-        <H2HEntryScreen
-          onCreate={() => {
-            clearPendingH2HJoinCode();
-            resetInviteState();
-            setSelectedMode('classic');
-            setScreen('create');
-          }}
-          onJoin={() => {
-            resetInviteState();
-            setScreen('join');
-          }}
-          onBack={exitToHome}
-          authLoading={false}
-          authError={null}
-        />
-      );
-    }
+    // Effect clears state; keep the hub usable while that runs.
+    if (deadLobby) return hub;
     return (
       <InviteJoinNotice
         message={inviteJoinError}
@@ -340,10 +412,11 @@ export function HeadToHeadFlow({
     return (
       <H2HCreateLobby
         gameMode={selectedMode}
+        entryFee={createFee}
         onCreated={handleCreated}
         onBack={() => {
           resetInviteState();
-          setScreen(nativeApp ? 'modes' : 'entry');
+          setScreen(createFee == null && nativeApp ? 'modes' : 'hub');
         }}
       />
     );
@@ -358,7 +431,7 @@ export function HeadToHeadFlow({
         onJoined={handleJoined}
         onBack={() => {
           resetInviteState();
-          setScreen(nativeApp ? 'modes' : 'entry');
+          setScreen('hub');
         }}
       />
     );
@@ -372,19 +445,43 @@ export function HeadToHeadFlow({
           resetInviteState();
           setScreen('join');
         }}
-        onBack={exitToHome}
+        onBack={() => setScreen('hub')}
         authLoading={false}
         authError={auth.status === 'error' ? auth.message : null}
       />
     );
   }
 
+  if (screen === 'matchmaking' && auth.status === 'ready') {
+    return (
+      <H2HMatchmaking
+        fee={effectiveFee}
+        playerName={playerName}
+        onMatched={enterMatch}
+        onPlayAI={startAI}
+        onCancel={() => setScreen('hub')}
+      />
+    );
+  }
+
+  if (screen === 'ai') {
+    return (
+      <H2HAIMatch
+        key={aiRound}
+        myName={playerName}
+        onExit={() => setScreen('hub')}
+        onFindRealMatch={() => setScreen(auth.status === 'ready' ? 'matchmaking' : 'hub')}
+      />
+    );
+  }
+
   if (screen === 'match' && roomId && auth.status === 'ready') {
     return (
-      <H2HMatchScreen
+      <H2HMatchRouter
         roomId={roomId}
         userId={auth.user.id}
         onLeft={handleLeftLobby}
+        onFindAnother={findAnother}
       />
     );
   }
@@ -410,24 +507,7 @@ export function HeadToHeadFlow({
     );
   }
 
-  // Web-only entry: Standard create/join with no Choose Game step.
-  return (
-    <H2HEntryScreen
-      onCreate={() => {
-        clearPendingH2HJoinCode();
-        resetInviteState();
-        setSelectedMode('classic');
-        setScreen('create');
-      }}
-      onJoin={() => {
-        resetInviteState();
-        setScreen('join');
-      }}
-      onBack={exitToHome}
-      authLoading={false}
-      authError={auth.status === 'error' ? auth.message : null}
-    />
-  );
+  return hub;
 }
 
 function InviteJoinNotice({

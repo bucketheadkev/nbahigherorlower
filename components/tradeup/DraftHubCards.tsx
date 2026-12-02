@@ -2,6 +2,7 @@
 
 import {
   type CSSProperties,
+  type ReactNode,
   useEffect,
   useId,
   useLayoutEffect,
@@ -49,6 +50,8 @@ type DraftHubCardsProps = {
   /** `arena`: Classic's full-screen arena. The floor comes from the arena art; seats and jerseys
    * sit on it at the reference positions (app/classic-arena.css). */
   variant?: 'court' | 'arena';
+  /** Extra layer inside the court stage (1V1 opponent jerseys on the far half). */
+  overlay?: ReactNode;
 };
 
 /** A press that travels farther than this is a scroll or swipe, never a jersey tap. */
@@ -175,6 +178,7 @@ export function DraftHubCards({
   onSlotPress,
   onAnalyzeComplete,
   variant = 'court',
+  overlay = null,
 }: DraftHubCardsProps) {
   const arena = variant === 'arena';
   const [detailSlot, setDetailSlot] = useState<Position | null>(null);
@@ -526,6 +530,7 @@ export function DraftHubCards({
           );
         })}
 
+        {overlay}
         <span className="draft-hub-court__beam" aria-hidden="true" />
       </div>
 

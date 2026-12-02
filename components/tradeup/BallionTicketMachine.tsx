@@ -77,6 +77,8 @@ interface BallionTicketMachineProps {
   opponentName?: string | null;
   /** Arena scoreboard ribbon: the placement instruction while the player sheet is up. */
   hint?: string | null;
+  /** Timed 1V1 turns: each new value spins for the player when their clock runs out. */
+  autoRollToken?: number;
 }
 
 function PanelChevrons() {
@@ -223,6 +225,7 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
   opponentPicks = null,
   opponentName = null,
   hint = null,
+  autoRollToken = 0,
 }: BallionTicketMachineProps) {
   const { t } = useLocale();
   const customGoal = Boolean(goalCopy && goalCopy.trim());
@@ -367,6 +370,13 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
       }
     });
   }, [allPairs, beginSpin, mode, onPrint, resolveRoll, rollLocked, variant]);
+
+  const autoRollSeenRef = useRef(autoRollToken);
+  useEffect(() => {
+    if (autoRollToken === autoRollSeenRef.current) return;
+    autoRollSeenRef.current = autoRollToken;
+    if (mode === 'idle' && !autoReroll) handleRoll();
+  }, [autoReroll, autoRollToken, handleRoll, mode]);
 
   // One-sided auto-reroll from pick screen. Re-arms once consumed so a later reroll of the
   // other reel runs on this same (already landed) board.

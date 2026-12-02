@@ -1,0 +1,238 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useH2HMatch } from '@/hooks/useH2HMatch';
+import { useH2HV2State } from '@/hooks/useH2HV2State';
+import { clearActiveRoom } from '@/lib/multiplayer/activeRoom';
+import { clearPendingH2HJoinCode } from '@/lib/multiplayer/h2hInvite';
+import { leaveRoom } from '@/lib/multiplayer/rooms';
+import { claimTurnTimeout, entryFeeLabel, reportSpin } from '@/lib/multiplayer/h2hV2';
+import { syncCloudCoinsIntoLocal } from '@/lib/tradeup/xp/cloudCoins';
+import type { SpinPair } from '@/lib/tradeup/billionDollar';
+import type { H2HPosition } from '@/lib/multiplayer/h2hPenalty';
+import type { H2HPickSelection } from '@/lib/multiplayer/h2hState';
+import { MultiplayerApiError } from '@/lib/multiplayer/types';
+import { hapticLight } from '@/lib/tradeup/haptics';
+import { H2HLoadingScreen } from '../H2HLobbyChrome';
+import { H2HTurnMatchView, type H2HTurnState } from './H2HTurnMatchView';
+import { H2HV2Results } from './H2HV2Results';
+
+interface H2HV2MatchProps {
+  roomId: string;
+  userId: string;
+  onLeft: () => void;
+  /** Matchmade games: leave and queue again at the same entry. */
+  onFindAnother?: (entryFee: number) => void;
+}
+
+function errText(err: unknown, fallback: string): string {
+  if (err instanceof MultiplayerApiError) return err.message;
+  if (err instanceof Error) return err.message;
+  return fallback;
+}
+
+/** Online timed 1V1 (matchmade full court or friend half court). */
+export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2MatchProps) {
+  const match = useH2HMatch({ roomId, userId });
+  const { state: v2, refetch: refetchV2 } = useH2HV2State(roomId);
+  const [handoffSeq, setHandoffSeq] = useState<number | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const opponentNameRef = useRef('Opponent');
+  const coinsSynced = useRef('');
+
+  const me = v2?.my_player_number ?? 1;
+  const oppRow = v2?.players.find((p) => p.player_number !== me) ?? null;
+  if (oppRow?.display_name) opponentNameRef.current = oppRow.display_name;
+  const opponentName = oppRow?.display_name ?? opponentNameRef.current;
+  const myName = v2?.players.find((p) => p.player_number === me)?.display_name ?? match.myName;
+  const finished = v2?.phase === 'finished';
+  const serverMyTurn = Boolean(v2 && v2.phase === 'selecting' && v2.turn_player === me);
+
+  useEffect(() => {
+    if (handoffSeq != null && v2 && v2.turn_seq !== handoffSeq) setHandoffSeq(null);
+  }, [handoffSeq, v2]);
+
+  useEffect(() => {
+    if (!v2 || !finished || v2.entry_fee <= 0) return;
+    const key = `${roomId}:${v2.match_seq}:${v2.pot_status}`;
+    if (coinsSynced.current === key) return;
+    coinsSynced.current = key;
+    void syncCloudCoinsIntoLocal();
+  }, [finished, roomId, v2]);
+
+  const myTurn = serverMyTurn && handoffSeq !== v2?.turn_seq;
+  const phase = v2?.turn_phase === 'spin' || v2?.turn_phase === 'pick' ? v2.turn_phase : null;
+  const turn: H2HTurnState = useMemo(
+    () => ({
+      myTurn,
+      phase,
+      deadline: v2?.turn_deadline != null ? v2.turn_deadline + v2.clock_offset_ms : null,
+      key: `${v2?.match_seq ?? 0}:${v2?.turn_seq ?? 0}:${phase ?? '-'}:${handoffSeq ?? ''}`,
+      totalMs: ((phase === 'spin' ? v2?.spin_seconds : v2?.turn_seconds) ?? 20) * 1000,
+      opponentSpin: !myTurn ? (v2?.turn_spin ?? null) : null,
+      done: Boolean(finished),
+    }),
+    [finished, handoffSeq, myTurn, phase, v2],
+  );
+
+  const onLock = useCallback(
+    async (position: H2HPosition, selection: H2HPickSelection, rawValue: number) => {
+      const seq = v2?.turn_seq ?? null;
+      setHandoffSeq(seq);
+      try {
+        await match.lockPick(position, selection, rawValue);
+        setActionError(null);
+      } catch (err) {
+        setHandoffSeq(null);
+        setActionError(errText(err, 'Pick failed to sync.'));
+        throw err;
+      } finally {
+        void refetchV2();
+      }
+    },
+    [match, refetchV2, v2?.turn_seq],
+  );
+
+  const onMove = useCallback(
+    (from: H2HPosition, to: H2HPosition, selection: H2HPickSelection, rawValue: number) =>
+      match.movePick(from, to, selection, rawValue),
+    [match],
+  );
+
+  const onSpun = useCallback(
+    (pair: SpinPair) => {
+      if (!serverMyTurn) return;
+      void reportSpin(roomId, pair)
+        .then(() => refetchV2())
+        .catch((err) => setActionError(errText(err, 'Spin failed to sync.')));
+    },
+    [refetchV2, roomId, serverMyTurn],
+  );
+
+  const onOpponentOverdue = useCallback(() => {
+    void claimTurnTimeout(roomId)
+      .then(() => refetchV2())
+      .catch(() => undefined);
+  }, [refetchV2, roomId]);
+
+  const leave = useCallback(async () => {
+    if (leaving) return;
+    setLeaving(true);
+    try {
+      await leaveRoom(roomId);
+    } catch {
+      /* still exit */
+    } finally {
+      clearActiveRoom();
+      clearPendingH2HJoinCode();
+      onLeft();
+    }
+  }, [leaving, onLeft, roomId]);
+
+  if (!v2 || !match.state) {
+    return <H2HLoadingScreen status={match.error ?? 'Entering the arena…'} />;
+  }
+
+  const fullCourt = v2.match_kind === 'ranked';
+  const iStart = (v2.match_seq % 2 === 1) === (me === 1);
+  const myPicks = match.state.my_picks ?? [];
+
+  if (finished) {
+    const outcome = v2.winner_player === 0 ? 'tie' : v2.winner_player === me ? 'win' : 'loss';
+    const forfeit = v2.forfeit_player ? (v2.forfeit_player === me ? 'me' : 'opponent') : null;
+    const isHost = v2.host_user_id === userId;
+    // A forfeit (left or timed out) ends the series; only a played-out game offers a rematch.
+    const opponentHere = v2.players.length >= 2 && !forfeit;
+    return (
+      <H2HV2Results
+        key={`${roomId}:${v2.match_seq}`}
+        me={{
+          name: myName,
+          picks: myPicks.map((p) => ({ position: p.position, selection: p.selection, value: p.raw_value })),
+        }}
+        opponent={{
+          name: opponentName,
+          picks: v2.opponent_picks.map((p) => ({
+            position: p.position,
+            selection: p.selection,
+            value: p.raw_value,
+          })),
+        }}
+        outcome={outcome}
+        forfeit={forfeit}
+        entryFee={v2.entry_fee}
+        potSettled={v2.pot_status === 'paid' || v2.pot_status === 'refunded'}
+        footnote={
+          actionError ??
+          match.error ??
+          (v2.entry_fee > 0 ? 'Coins are virtual and have no cash value.' : null)
+        }
+        actions={
+          <>
+            {opponentHere && isHost ? (
+              <button
+                type="button"
+                className="h2h-cta h2h-cta--primary ui-tap"
+                disabled={match.rematchBusy}
+                onClick={() => {
+                  hapticLight();
+                  setActionError(null);
+                  void match.ackRematch().catch((err) => setActionError(errText(err, 'Rematch failed.')));
+                }}
+              >
+                {match.rematchBusy
+                  ? '…'
+                  : v2.entry_fee > 0
+                    ? `Run it back · ${entryFeeLabel(v2.entry_fee)}`
+                    : 'Run it back'}
+              </button>
+            ) : opponentHere ? (
+              <p className="h2h-results__wait" role="status">
+                Waiting for {opponentName} to run it back…
+              </p>
+            ) : null}
+            {fullCourt && onFindAnother ? (
+              <button
+                type="button"
+                className={`h2h-cta ${opponentHere && isHost ? 'h2h-cta--ghost' : 'h2h-cta--primary'} ui-tap`}
+                onClick={() => {
+                  hapticLight();
+                  void leaveRoom(roomId).catch(() => undefined);
+                  clearActiveRoom();
+                  onFindAnother(v2.entry_fee);
+                }}
+              >
+                Find new match
+              </button>
+            ) : null}
+            <button type="button" className="h2h-cta h2h-cta--quiet ui-tap" onClick={() => void leave()}>
+              {leaving ? 'Leaving…' : 'Leave'}
+            </button>
+          </>
+        }
+      />
+    );
+  }
+
+  return (
+    <H2HTurnMatchView
+      matchKey={`${roomId}:${v2.match_seq}`}
+      myName={myName}
+      opponentName={opponentName}
+      opponentIsAI={false}
+      fullCourt={fullCourt}
+      entryFee={v2.entry_fee}
+      iStart={iStart}
+      turn={turn}
+      myPicks={myPicks}
+      opponentPicks={v2.opponent_picks}
+      error={actionError ?? match.error}
+      onLock={onLock}
+      onMove={onMove}
+      onSpun={onSpun}
+      onOpponentOverdue={onOpponentOverdue}
+      onExit={() => void leave()}
+    />
+  );
+}

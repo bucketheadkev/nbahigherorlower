@@ -1803,6 +1803,152 @@ export function playVoteLowerSound(): void {
   playTriviaTone({ freqs: [523, 392], duration: 0.3, type: 'triangle', level: 0.1, sweepTo: 262 });
 }
 
+/* ---------- 1V1 arena cues (synthesized; respect sfx mute / volume) ---------- */
+
+function withRunningCtx(level: number, ms: number, build: (audio: AudioContext, out: GainNode, now: number) => void): void {
+  if (typeof window === 'undefined' || getAudioSettings().sfxMuted) return;
+  unlockGameAudio();
+  const audio = getCtx();
+  if (!audio) return;
+  const fire = () => {
+    const ctx = getCtx();
+    if (!ctx || ctx.state !== 'running') return;
+    const nativeBoost = isNativeCapacitorShell() ? 1.5 : 1;
+    const out = ctx.createGain();
+    out.gain.value = level * masterScale() * nativeBoost;
+    out.connect(ctx.destination);
+    build(ctx, out, ctx.currentTime);
+    window.setTimeout(() => {
+      try {
+        out.disconnect();
+      } catch {
+        /* ignore */
+      }
+    }, ms);
+  };
+  if (audio.state === 'suspended') {
+    void audio.resume().then(fire).catch(() => undefined);
+    return;
+  }
+  fire();
+}
+
+function noiseBuffer(audio: AudioContext, seconds: number, decay = true): AudioBuffer {
+  const buf = audio.createBuffer(1, Math.floor(audio.sampleRate * seconds), audio.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i += 1) {
+    data[i] = (Math.random() * 2 - 1) * (decay ? 1 - i / data.length : 1);
+  }
+  return buf;
+}
+
+function tone(
+  audio: AudioContext,
+  out: AudioNode,
+  hz: number,
+  at: number,
+  dur: number,
+  peak: number,
+  type: OscillatorType = 'sine',
+  glideTo?: number,
+): void {
+  const osc = audio.createOscillator();
+  const g = audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(hz, at);
+  if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo, at + dur);
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(peak, at + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  osc.connect(g).connect(out);
+  osc.start(at);
+  osc.stop(at + dur + 0.02);
+}
+
+/** Your turn: bright two-step horn. Opponent's turn: a soft low drop. */
+export function playH2HTurnSound(mine: boolean): void {
+  withRunningCtx(mine ? 0.16 : 0.1, 900, (audio, out, now) => {
+    if (mine) {
+      [587.33, 880].forEach((hz, i) => {
+        tone(audio, out, hz, now + i * 0.11, 0.34, 0.8, 'triangle');
+        tone(audio, out, hz * 2, now + i * 0.11, 0.22, 0.18);
+      });
+    } else {
+      tone(audio, out, 392, now, 0.3, 0.6, 'triangle', 294);
+    }
+  });
+}
+
+/** Clock tick in the last seconds of a turn. */
+export function playH2HTickSound(urgent: boolean): void {
+  withRunningCtx(urgent ? 0.13 : 0.07, 300, (audio, out, now) => {
+    tone(audio, out, urgent ? 1568 : 1175, now, 0.06, 1, 'square');
+  });
+}
+
+/** Matchmaking: opponent locked in — ascending stab. */
+export function playH2HMatchFoundSound(): void {
+  withRunningCtx(0.17, 1200, (audio, out, now) => {
+    [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => {
+      tone(audio, out, hz, now + i * 0.07, 0.5, 0.7, i === 3 ? 'triangle' : 'sine');
+    });
+  });
+}
+
+/** Versus slam: noise impact, sub drop and a metallic ring. */
+export function playH2HVersusSound(): void {
+  withRunningCtx(0.22, 1600, (audio, out, now) => {
+    const slap = audio.createBufferSource();
+    slap.buffer = noiseBuffer(audio, 0.4);
+    const band = audio.createBiquadFilter();
+    band.type = 'lowpass';
+    band.frequency.setValueAtTime(5200, now);
+    band.frequency.exponentialRampToValueAtTime(300, now + 0.4);
+    const sg = audio.createGain();
+    sg.gain.setValueAtTime(0.0001, now);
+    sg.gain.exponentialRampToValueAtTime(0.9, now + 0.008);
+    sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+    slap.connect(band).connect(sg).connect(out);
+    slap.start(now);
+    slap.stop(now + 0.42);
+    tone(audio, out, 110, now, 0.6, 1, 'sine', 38);
+    tone(audio, out, 1318.5, now + 0.02, 1.1, 0.16, 'triangle');
+    tone(audio, out, 1975.5, now + 0.02, 0.9, 0.08);
+  });
+}
+
+/** Opponent pick revealed: rising swish into a hit and a team-shine chord. */
+export function playH2HRevealSound(): void {
+  withRunningCtx(0.16, 1300, (audio, out, now) => {
+    const air = audio.createBufferSource();
+    air.buffer = noiseBuffer(audio, 0.36, false);
+    const band = audio.createBiquadFilter();
+    band.type = 'bandpass';
+    band.Q.value = 1.6;
+    band.frequency.setValueAtTime(500, now);
+    band.frequency.exponentialRampToValueAtTime(6000, now + 0.32);
+    const ag = audio.createGain();
+    ag.gain.setValueAtTime(0.0001, now);
+    ag.gain.exponentialRampToValueAtTime(0.55, now + 0.26);
+    ag.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+    air.connect(band).connect(ag).connect(out);
+    air.start(now);
+    air.stop(now + 0.38);
+    const hit = now + 0.3;
+    tone(audio, out, 140, hit, 0.3, 0.9, 'sine', 52);
+    [783.99, 987.77, 1174.66].forEach((hz, i) => tone(audio, out, hz, hit + i * 0.03, 0.7, 0.26));
+  });
+}
+
+/** Results: one lineup's total locks in. */
+export function playH2HTotalLockSound(win: boolean): void {
+  withRunningCtx(0.18, 1400, (audio, out, now) => {
+    tone(audio, out, win ? 98 : 82, now, 0.45, 1, 'sine', 45);
+    const chord = win ? [523.25, 659.25, 783.99, 1046.5] : [440, 523.25, 659.25];
+    chord.forEach((hz, i) => tone(audio, out, hz, now + 0.02 + i * 0.025, 0.9, 0.3, 'triangle'));
+  });
+}
+
 export function playGameSound(
   event: GameSoundEvent,
   _options?: { withCreditReward?: boolean },

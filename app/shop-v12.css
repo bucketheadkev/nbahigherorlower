@@ -29,8 +29,56 @@
   background-attachment: fixed, fixed !important;
 }
 
-.shop-screen .shop-bubbles {
+/* The pinned bubble layer becomes arena light: a bright key at the top, two soft shafts and a
+   slow sheen. Stays fixed while the shop scrolls. */
+.tradeup-shell.shop-screen .shop-bubbles {
+  background:
+    radial-gradient(70% 26% at 50% 0%, rgba(170, 205, 255, 0.42) 0%, rgba(120, 165, 255, 0.14) 48%, rgba(120, 165, 255, 0) 100%),
+    radial-gradient(60% 30% at 14% 4%, rgba(140, 185, 255, 0.2) 0%, rgba(140, 185, 255, 0) 100%),
+    radial-gradient(60% 30% at 86% 4%, rgba(140, 185, 255, 0.2) 0%, rgba(140, 185, 255, 0) 100%);
+}
+
+.tradeup-shell.shop-screen .shop-bubbles__b {
   display: none;
+}
+
+.tradeup-shell.shop-screen .shop-bubbles::before,
+.tradeup-shell.shop-screen .shop-bubbles::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+.tradeup-shell.shop-screen .shop-bubbles::before {
+  inset: -10% -20% 35%;
+  background:
+    linear-gradient(108deg, rgba(190, 215, 255, 0) 30%, rgba(200, 222, 255, 0.13) 38%, rgba(190, 215, 255, 0) 46%),
+    linear-gradient(72deg, rgba(190, 215, 255, 0) 54%, rgba(200, 222, 255, 0.11) 62%, rgba(190, 215, 255, 0) 70%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.5) 50%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.5) 50%, transparent 100%);
+  animation: v12-beams 7s ease-in-out infinite alternate;
+  will-change: opacity, transform;
+}
+
+.tradeup-shell.shop-screen .shop-bubbles::after {
+  top: 0;
+  bottom: 0;
+  left: -40%;
+  width: 34%;
+  background: linear-gradient(100deg, rgba(200, 222, 255, 0), rgba(210, 228, 255, 0.07), rgba(200, 222, 255, 0));
+  transform: translate3d(0, 0, 0) skewX(-16deg);
+  animation: v12-page-sheen 9s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  will-change: transform;
+}
+
+@keyframes v12-page-sheen {
+  0%,
+  55% {
+    transform: translate3d(0, 0, 0) skewX(-16deg);
+  }
+  100% {
+    transform: translate3d(480%, 0, 0) skewX(-16deg);
+  }
 }
 
 /* ---------- Segmented tabs ---------- */
@@ -571,7 +619,154 @@
   box-shadow: var(--v12-card-edge);
 }
 
+/* =========================================================
+   Compact storefront — Starter Bundle + six equal packs end ~70% down the screen,
+   leaving open court above the nav.
+   ========================================================= */
+
+.tradeup-shell.shop-screen .shop-ui {
+  gap: 0.6rem;
+}
+
+.tradeup-shell.shop-screen .shop-panel {
+  gap: 0.6rem;
+}
+
+.tradeup-shell.shop-screen .shop-starter {
+  min-height: 0;
+  height: clamp(10.6rem, 21.5dvh, 11.8rem);
+  row-gap: 0.4rem;
+  padding: 1.75rem 0.7rem 0.65rem;
+}
+
+.tradeup-shell.shop-screen .shop-starter__hero {
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
+  object-position: 0% 58%;
+}
+
+.tradeup-shell.shop-screen .shop-starter__tag {
+  top: 0.5rem;
+}
+
+.tradeup-shell.shop-screen .shop-starter__title {
+  font-size: clamp(1.35rem, 6.2vw, 1.65rem);
+}
+
+.tradeup-shell.shop-screen .shop-starter__loot {
+  padding: 0.36rem 0.1rem 0.32rem;
+  border-radius: 0.7rem;
+}
+
+.tradeup-shell.shop-screen .shop-starter__ico,
+.tradeup-shell.shop-screen .shop-starter__item .shop-perk-ico,
+.tradeup-shell.shop-screen .shop-starter__item .perk-tile {
+  width: 1.85rem !important;
+  height: 1.85rem !important;
+  margin-bottom: 0.12rem;
+}
+
+.tradeup-shell.shop-screen .shop-starter__ico--coin {
+  width: 2.2rem !important;
+}
+
+.tradeup-shell.shop-screen .shop-starter__item em {
+  font-size: clamp(0.66rem, 3vw, 0.8rem);
+}
+
+.tradeup-shell.shop-screen .shop-starter__item small {
+  font-size: 0.46rem;
+}
+
+.tradeup-shell.shop-screen .shop-starter .shop-buy--wide {
+  min-height: 2.3rem;
+  margin-top: 0;
+  font-size: 1.18rem;
+}
+
+.tradeup-shell.shop-screen .shop-starter__coin-glint {
+  top: 30%;
+  width: 26%;
+}
+
+.tradeup-shell.shop-screen .shop-dots {
+  margin: -0.2rem 0 -0.1rem;
+}
+
+.tradeup-shell.shop-screen .shop-coin-grid {
+  grid-auto-rows: 1fr;
+  gap: 0.5rem;
+}
+
+.tradeup-shell.shop-screen .shop-pack {
+  min-height: 0;
+  height: clamp(6.9rem, 13.4dvh, 7.5rem);
+  gap: 0.12rem;
+  padding: 0.38rem 0.38rem 0.4rem;
+}
+
+.tradeup-shell.shop-screen .shop-pack__art {
+  height: auto;
+  flex: 1 1 0;
+  min-height: 0;
+  margin-top: 0.05rem;
+}
+
+.tradeup-shell.shop-screen .shop-pack__qty {
+  font-size: 1.05rem;
+  margin-bottom: 0.12rem;
+}
+
+.tradeup-shell.shop-screen .shop-pack .shop-buy {
+  flex: 0 0 auto;
+  min-height: 1.85rem;
+  margin-top: 0;
+  padding-top: 0.24rem;
+  padding-bottom: 0.24rem;
+  font-size: 0.92rem;
+  border-radius: 0.55rem;
+}
+
+.tradeup-shell.shop-screen .shop-pack .shop-buy--watch {
+  font-size: clamp(0.6rem, 2.7vw, 0.74rem);
+}
+
+.tradeup-shell.shop-screen .shop-pack__badge {
+  top: -0.45rem;
+  padding: 0.16rem 0.48rem;
+  font-size: 0.5rem;
+}
+
+/* One shared height for every pile — the tall 1,200 stack no longer towers over its card. */
+.tradeup-shell.shop-screen .shop-pile {
+  --pile-h: 100%;
+}
+
+.tradeup-shell.shop-screen .shop-pile--50 { --pile-w: 70%; --pile-h: 80%; }
+.tradeup-shell.shop-screen .shop-pile--600 { --pile-w: 72%; --pile-h: 94%; }
+.tradeup-shell.shop-screen .shop-pile--1200 { --pile-w: 72%; --pile-h: 96%; }
+.tradeup-shell.shop-screen .shop-pile--2600 { --pile-w: 86%; }
+.tradeup-shell.shop-screen .shop-pile--6000 { --pile-w: 96%; }
+.tradeup-shell.shop-screen .shop-pile--17000 { --pile-w: 100%; --pile-h: 100%; }
+
+.tradeup-shell.shop-screen .shop-pile--17000 .shop-pile__art {
+  top: 54%;
+}
+
+.tradeup-shell.shop-screen .shop-pile__halo {
+  height: 70%;
+}
+
+/* Room below the last row: the page keeps a generous breath of court above the nav. */
+.tradeup-shell.shop-screen .shop-ui__foot {
+  margin-top: 0.3rem;
+  padding-bottom: 1.5rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html:not([data-full-motion]) .tradeup-shell.shop-screen .shop-bubbles::before,
+  html:not([data-full-motion]) .tradeup-shell.shop-screen .shop-bubbles::after,
   html:not([data-full-motion]) .shop-buy::after,
   html:not([data-full-motion]) .shop-starter__hero,
   html:not([data-full-motion]) .shop-starter__beams,
