@@ -46,6 +46,7 @@ import './classic-arena-v7.css';
 import './classic-results-v7.css';
 import './trivia-run.css';
 import './community-voting.css';
+import './shop-v12.css';
 
 export const metadata: Metadata = {
   title: '1B Run',
