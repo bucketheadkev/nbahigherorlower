@@ -112,12 +112,14 @@ const PLACE_CLICK_VOLUME = 0.5;
 
 /**
  * Wheel spin loudness.
- * Baseline (pre-quiet) was 0.42; 40% quieter = 0.42 * 0.6 = 0.252.
- * Played via AudioBuffer + GainNode so volume works on iOS WKWebView
- * (HTMLAudioElement.volume is ignored there; MediaElementSource was muting).
+ * Baseline (pre-quiet) was 0.42; web uses 0.42 * 0.55 ≈ 0.23 via GainNode.
+ * iOS must NEVER use HTMLAudioElement for this sample — WKWebView ignores
+ * element.volume, so the HTML fallback was blasting at full device level.
  */
 const WHEEL_SPIN_VOLUME_BASE = 0.42;
-const WHEEL_SPIN_VOLUME = WHEEL_SPIN_VOLUME_BASE * 0.6;
+const WHEEL_SPIN_VOLUME = WHEEL_SPIN_VOLUME_BASE * 0.55;
+/** Extra attenuation for Capacitor WKWebView (GainNode path only). */
+const WHEEL_SPIN_NATIVE_SCALE = 0.45;
 
 /*
  * Loudness targets (QC): one-shots sit in a ~0.34–0.60 band, with ui_tap (0.48) as the reference.
@@ -284,7 +286,8 @@ function masterScale(): number {
 }
 
 function wheelSpinGainValue(): number {
-  return Math.min(1, Math.max(0, WHEEL_SPIN_VOLUME * masterScale()));
+  const native = isNativeCapacitorShell() ? WHEEL_SPIN_NATIVE_SCALE : 1;
+  return Math.min(1, Math.max(0, WHEEL_SPIN_VOLUME * native * masterScale()));
 }
 
 function stopWheelSpinBufferSource(): void {
@@ -780,10 +783,12 @@ export function schedulePreloadGameAudio(): void {
 }
 
 export function preloadTicketPrintSound(): void {
-  for (const id of ['ticket_print', 'ticket_release', 'wheel_spin', 'wheel_stop', 'cash_register'] as const) {
+  for (const id of ['ticket_print', 'ticket_release', 'wheel_spin', 'wheel_stop', 'cash_register', 'spin_click'] as const) {
     const el = ensurePlayer(id);
     if (el && el.readyState === 0) el.load();
   }
+  void ensureWheelSpinBuffer();
+  void ensureClickBuffer('spin_click');
 }
 
 function clearWheelSpinStopTimer(): void {
@@ -943,10 +948,9 @@ export function startWheelSpinSound(
     return;
   }
 
-  // WKWebView often reports userActivation=false even inside a tap handler.
-  // Always allow the HTML fallback on Capacitor so the first Print is not silent
-  // while the decoded buffer is still warming.
-  if (gesture || nativeShell || !isPhoneBrowser()) {
+  // Capacitor: never start the HTML element — WKWebView ignores element.volume and
+  // the spin was blasting at full device level. Warm the buffer and start GainNode only.
+  if (!nativeShell && (gesture || !isPhoneBrowser())) {
     startElementWheelSpin(targetMs, token);
   }
 
@@ -966,8 +970,9 @@ export function startWheelSpinSound(
     if (token !== wheelSpinToken || ctxNow.state !== 'running') return;
     // Already on the buffer path.
     if (wheelSpinSource) return;
-    // HTML already carrying this spin — leave it (restart would click).
-    if (wheelSpinIsLive()) return;
+    // Web HTML already carrying this spin — leave it (restart would click).
+    // Native never uses HTML, so always take the GainNode path there.
+    if (!nativeShell && wheelSpinIsLive()) return;
     if (startWheelSpinBufferNow(buf, targetMs, token)) {
       stopSound('wheel_spin');
     }
@@ -990,19 +995,55 @@ export function playSpinLaunchSound(): void {
   if (typeof window === 'undefined') return;
   if (getAudioSettings().sfxMuted) return;
   unlockGameAudio();
+  void ensureClickBuffer('spin_click');
+  void ensureWheelSpinBuffer();
   const audio = getCtx();
-  if (audio?.state === 'suspended') {
+  if (!audio) {
+    playClick('spin_click');
+    return;
+  }
+  if (audio.state === 'suspended') {
     try {
       void audio.resume();
     } catch {
       /* ignore */
     }
   }
-  if (!audio || audio.state !== 'running') {
-    playClick('spin_click');
-    return;
-  }
 
+  // iOS often reports suspended for one tick after resume() from a tap. Prefer the
+  // synth once the context is running; fall back to the click only if it stays cold.
+  let played = false;
+  const trySynth = (): boolean => {
+    const ctx = getCtx();
+    if (!ctx || ctx.state !== 'running' || played) return false;
+    played = true;
+    playSpinLaunchSynth(ctx);
+    return true;
+  };
+  if (trySynth()) return;
+  void audio
+    .resume()
+    .then(() => {
+      if (!trySynth() && !played) {
+        played = true;
+        playClick('spin_click');
+      }
+    })
+    .catch(() => {
+      if (!played) {
+        played = true;
+        playClick('spin_click');
+      }
+    });
+  window.setTimeout(() => {
+    if (!played) {
+      played = true;
+      playClick('spin_click');
+    }
+  }, 90);
+}
+
+function playSpinLaunchSynth(audio: AudioContext): void {
   const scale = masterScale();
   const t0 = audio.currentTime + 0.005;
   const out = audio.createGain();
@@ -1300,7 +1341,57 @@ export function warmResultsRevealSounds(): void {
   warmFinalTotalSettleSound();
   void ensureClickBuffer('billion_celebration');
   void ensureClickBuffer('defeat');
+  void ensureClickBuffer('place_click');
   unlockGameAudio();
+}
+
+let audioKeepAlive: { osc: OscillatorNode; gain: GainNode } | null = null;
+
+/**
+ * Keep AudioContext running across timer-driven Classic reveal cues on iOS WKWebView
+ * (it otherwise suspends between the last pick tap and the first row chime).
+ */
+export function holdGameAudioAlive(): () => void {
+  if (typeof window === 'undefined') return () => undefined;
+  unlockGameAudio();
+  const audio = getCtx();
+  if (!audio) return () => undefined;
+  if (audio.state === 'suspended') {
+    try {
+      void audio.resume();
+    } catch {
+      /* ignore */
+    }
+  }
+  if (!audioKeepAlive && audio.state === 'running') {
+    try {
+      const gain = audio.createGain();
+      gain.gain.value = 0.00008;
+      const osc = audio.createOscillator();
+      osc.frequency.value = 20;
+      osc.connect(gain);
+      gain.connect(audio.destination);
+      osc.start();
+      audioKeepAlive = { osc, gain };
+    } catch {
+      audioKeepAlive = null;
+    }
+  }
+  return () => {
+    if (!audioKeepAlive) return;
+    try {
+      audioKeepAlive.osc.stop();
+    } catch {
+      /* ignore */
+    }
+    try {
+      audioKeepAlive.osc.disconnect();
+      audioKeepAlive.gain.disconnect();
+    } catch {
+      /* ignore */
+    }
+    audioKeepAlive = null;
+  };
 }
 
 /**
@@ -1399,22 +1490,29 @@ export function playResultsRowSound(index: number): void {
   if (typeof window === 'undefined' || getAudioSettings().sfxMuted) return;
   unlockGameAudio();
   const audio = getCtx();
-  if (!audio) return;
+  if (!audio) {
+    playClick('place_click', 0.7);
+    return;
+  }
   const fire = () => {
     const ctx = getCtx();
-    if (!ctx || ctx.state !== 'running') return;
+    if (!ctx || ctx.state !== 'running') {
+      playClick('place_click', 0.7);
+      return;
+    }
     playResultsRowSoundNow(ctx, index);
   };
   if (audio.state === 'suspended') {
-    void audio.resume().then(fire).catch(() => undefined);
+    void audio.resume().then(fire).catch(() => playClick('place_click', 0.7));
     return;
   }
   fire();
 }
 
 function playResultsRowSoundNow(audio: AudioContext, index: number): void {
-  /* Gen-2: quieter row chimes — prefs / mute still gate via masterScale + sfxMuted. */
-  const level = 0.11 * masterScale() * (index >= 4 ? 1.2 : 1);
+  /* Gen-2 row chimes — a touch hotter on native so WKWebView still hears them. */
+  const nativeBoost = isNativeCapacitorShell() ? 1.75 : 1;
+  const level = 0.12 * masterScale() * nativeBoost * (index >= 4 ? 1.2 : 1);
   const now = audio.currentTime;
 
   const out = audio.createGain();

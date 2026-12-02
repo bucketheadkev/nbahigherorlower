@@ -347,7 +347,6 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
     busyRef.current = true;
     // Reels commit first in this gesture — parent session / RPC must never gate motion.
     const localPair = pickFairResult(allPairs);
-    const spunAt = performance.now();
     beginSpin(localPair, { team: true, era: true }, { playSound: false });
     hapticLight();
     // Unlock + arm spin audio in this tap (WKWebView userActivation is unreliable).
@@ -361,16 +360,13 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
       if (!pair) return;
       const same = pair.team.id === localPair.team.id && pair.era === localPair.era;
       if (same) return;
-      // Early server answer: restart onto the ledger result so land matches.
-      if (performance.now() - spunAt < teamMs * 0.45 && busyRef.current) {
+      // Always resync the reels to the server pair. A late pendingRef-only swap used to
+      // leave the jumbotron on the local team while offers loaded for the server team.
+      if (!reportedRef.current) {
         beginSpin(pair, { team: true, era: true }, { playSound: false });
-        return;
       }
-      // Late: keep the visual strip, commit server pair for game state.
-      pendingRef.current = pair;
-      setResult(pair);
     });
-  }, [allPairs, beginSpin, mode, onPrint, resolveRoll, rollLocked, teamMs, variant]);
+  }, [allPairs, beginSpin, mode, onPrint, resolveRoll, rollLocked, variant]);
 
   // One-sided auto-reroll from pick screen. Re-arms once consumed so a later reroll of the
   // other reel runs on this same (already landed) board.
@@ -379,20 +375,29 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
       autoDoneRef.current = false;
       return;
     }
-    if (autoDoneRef.current) return;
     const baseline = rerollFrom;
     if (!baseline) {
       onAutoRerollConsumed?.();
       return;
     }
-    autoDoneRef.current = true;
     const next =
       rerollTarget &&
       (rerollTarget.team.id !== baseline.team.id || rerollTarget.era !== baseline.era)
         ? rerollTarget
         : pickRerollPair(allPairs, baseline, autoReroll);
-    onAutoRerollConsumed?.();
-    hapticLight();
+    // First start, or resync when the server target differs from the local spin.
+    const pending = pendingRef.current;
+    const sameAsPending =
+      pending != null &&
+      pending.team.id === next.team.id &&
+      pending.era === next.era;
+    if (autoDoneRef.current && sameAsPending) return;
+    const first = !autoDoneRef.current;
+    autoDoneRef.current = true;
+    if (first) {
+      onAutoRerollConsumed?.();
+      hapticLight();
+    }
     // Sound already started in the reroll tap (iOS gesture).
     // Spin the rerolled reel, plus the other one only if its value changed too.
     beginSpin(
