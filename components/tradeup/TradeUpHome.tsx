@@ -112,21 +112,46 @@ export const TradeUpHome = memo(function TradeUpHome({
   }, []);
 
   useEffect(() => {
-    const bar = document.querySelector<HTMLElement>('.oneb-tabbar');
-    if (!bar) return;
     const root = document.documentElement;
-    const apply = () =>
-      root.style.setProperty(
-        '--home-tabbar-h',
-        `${Math.max(0, Math.round(window.innerHeight - bar.getBoundingClientRect().top))}px`,
-      );
-    apply();
-    const observer = new ResizeObserver(apply);
-    observer.observe(bar);
-    window.addEventListener('resize', apply);
+    let observer: ResizeObserver | null = null;
+    let observed: HTMLElement | null = null;
+    let tries = 0;
+    let retryId = 0;
+
+    const apply = (bar: HTMLElement) => {
+      // CSS --rh7-tab-clear floors against safe-area; keep the measured dock height honest.
+      const measured = Math.max(0, Math.round(window.innerHeight - bar.getBoundingClientRect().top));
+      root.style.setProperty('--home-tabbar-h', `${measured}px`);
+    };
+
+    const attach = () => {
+      const bar = document.querySelector<HTMLElement>('.oneb-tabbar');
+      if (!bar) {
+        if (tries < 40) {
+          tries += 1;
+          retryId = window.setTimeout(attach, 50);
+        }
+        return;
+      }
+      if (observed !== bar) {
+        observer?.disconnect();
+        observed = bar;
+        observer = new ResizeObserver(() => apply(bar));
+        observer.observe(bar);
+      }
+      apply(bar);
+    };
+
+    attach();
+    window.addEventListener('resize', attach);
+    window.visualViewport?.addEventListener('resize', attach);
+    window.visualViewport?.addEventListener('scroll', attach);
     return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', apply);
+      window.clearTimeout(retryId);
+      observer?.disconnect();
+      window.removeEventListener('resize', attach);
+      window.visualViewport?.removeEventListener('resize', attach);
+      window.visualViewport?.removeEventListener('scroll', attach);
     };
   }, []);
 

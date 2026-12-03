@@ -2,7 +2,6 @@
 
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { useGameReducedMotion } from '@/hooks/useGameReducedMotion';
 import { useH2HInviteLink } from '@/hooks/useH2HInviteLink';
 import { readInvalidInviteReason, readJoinCodeFromLocation, clearPendingH2HJoinCode } from '@/lib/multiplayer/h2hInvite';
 import { clearActiveRoom, readActiveRoom } from '@/lib/multiplayer/activeRoom';
@@ -17,17 +16,9 @@ import { LocaleProvider } from '@/hooks/useLocale';
 import {
   hasSeenHowItWorks,
   markHowItWorksSeen,
-  REPLAY_INTRO_EVENT,
   resetHowItWorksSeen,
 } from '@/lib/account/howItWorksStorage';
-import {
-  BallionSplash,
-  clearBootVeil,
-  hasIntroFinishedThisLoad,
-  INTRO_HOLD_MAX_MS,
-  INTRO_TOTAL_MS,
-  resetIntroFinishedThisLoad,
-} from './BallionSplash';
+import { clearBootVeil } from './BallionSplash';
 import { Onboarding } from './onboarding/Onboarding';
 import { EarningsSummaryHost } from './EarningsSummary';
 import { RankScreen } from './rank/RankScreen';
@@ -78,44 +69,20 @@ const HOME_ART = [
   '/images/home-v2/trophy-gold.png',
 ];
 
-/** Survives Strict Mode remounts — intro plays once per page load. */
-let splashDoneThisLoad = false;
-
-/** Parent failsafe must survive Strict Mode effect cleanup (same as BallionSplash). */
-let parentSplashFailsafeId: number | null = null;
-
 function markSplashDone() {
-  splashDoneThisLoad = true;
   clearBootVeil();
-}
-
-function clearParentSplashFailsafe() {
-  if (parentSplashFailsafeId != null) {
-    window.clearTimeout(parentSplashFailsafeId);
-    parentSplashFailsafeId = null;
-  }
-}
-
-function shouldPlaySplash(): boolean {
-  return !splashDoneThisLoad && !hasIntroFinishedThisLoad();
 }
 
 /** App shell — Classic + Head-to-Head with hub tabs. */
 export function TradeUpApp() {
-  const reduceMotion = useGameReducedMotion();
   const [screen, setScreen] = useState<Screen>('hub');
   const [hubTab, setHubTab] = useState<HubTab>('home');
   const [engineKey, setEngineKey] = useState(0);
   const [circuitRun, setCircuitRun] = useState<CircuitRunConfig | null>(null);
   const [h2hKey, setH2hKey] = useState(0);
-  /**
-   * Start false so SSR never paints the z-200 veil. Enable in useLayoutEffect
-   * on the client — never gate on a second `splashMounted` flag (that desync
-   * left showSplash true with no intro and dead pointer-events).
-   */
-  const [showSplash, setShowSplash] = useState(false);
+  /** Launch splash retired — keep false so Home paints immediately. */
+  const showSplash = false;
   const [showGuide, setShowGuide] = useState(false);
-  const [appReady, setAppReady] = useState(false);
   const [pendingH2HJoinCode, setPendingH2HJoinCode] = useState<string | null>(null);
   const [invalidInvite, setInvalidInvite] = useState<string | null>(null);
 
@@ -124,8 +91,6 @@ export function TradeUpApp() {
     setH2hKey((k) => k + 1);
     setScreen('h2h');
     markSplashDone();
-    clearParentSplashFailsafe();
-    setShowSplash(false);
   });
 
   useEffect(() => {
@@ -133,14 +98,10 @@ export function TradeUpApp() {
     if (invalid) {
       setInvalidInvite(invalid);
       markSplashDone();
-      clearParentSplashFailsafe();
-      setShowSplash(false);
       return;
     }
     if (readJoinCodeFromLocation()) {
       markSplashDone();
-      clearParentSplashFailsafe();
-      setShowSplash(false);
       setScreen('h2h');
     }
   }, []);
@@ -148,16 +109,12 @@ export function TradeUpApp() {
   useEffect(() => {
     initAdaptiveQuality();
     retireLocalGambling();
-    // Decode the home artwork once so returning to Play never waits on images; the intro's
-    // load bar finishes only once it has (or after a short cap on slow networks).
-    const artDecoded = Promise.all(
-      HOME_ART.map((src) => {
-        const img = new Image();
-        img.src = src;
-        return img.decode?.().catch(() => undefined) ?? Promise.resolve();
-      }),
-    );
-    const artReady = Promise.race([artDecoded, new Promise((resolve) => window.setTimeout(resolve, 2500))]);
+    // Prefetch Home art so returning to Play never waits on images.
+    for (const src of HOME_ART) {
+      const img = new Image();
+      img.src = src;
+      void img.decode?.().catch(() => undefined);
+    }
 
     const idle =
       typeof requestIdleCallback === 'function'
@@ -175,20 +132,11 @@ export function TradeUpApp() {
       removeAudioUnlock = mod.installPhoneAudioUnlock();
     });
 
-    const readyId = window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        void artReady.then(() => {
-          if (!bootCancelled) setAppReady(true);
-        });
-      });
-    });
-
     return () => {
       bootCancelled = true;
       removeTapGuard();
       removeWebHaptics();
       removeAudioUnlock();
-      window.cancelAnimationFrame(readyId);
       if (typeof cancelIdleCallback === 'function' && typeof idle === 'number') {
         try {
           cancelIdleCallback(idle as number);
@@ -237,10 +185,15 @@ export function TradeUpApp() {
     setScreen('hub');
   }, [releaseStickyH2HRoom]);
 
-  const handleSplashDone = useCallback(() => {
+  // Skip the retired splash: clear the boot veil and open How It Works once for new players.
+  useLayoutEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('resetHowItWorks') === '1') resetHowItWorksSeen();
+    } catch {
+      // ignore
+    }
     markSplashDone();
-    clearParentSplashFailsafe();
-    setShowSplash(false);
     if (!hasSeenHowItWorks()) setShowGuide(true);
     void import('@/lib/tradeup/gameAudio').then((mod) => {
       mod.syncAudioSettings();
@@ -249,68 +202,12 @@ export function TradeUpApp() {
     });
   }, []);
 
-  // Client-only splash enable — before paint, no secondary mount flag.
-  useLayoutEffect(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('replaySplash') === '1' || params.get('splash') === '1') {
-        splashDoneThisLoad = false;
-        resetIntroFinishedThisLoad();
-      }
-    } catch {
-      // ignore
-    }
-    try {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('resetHowItWorks') === '1') resetHowItWorksSeen();
-    } catch {
-      // ignore
-    }
-    if (!shouldPlaySplash()) {
-      markSplashDone();
-      setShowSplash(false);
-      if (!hasSeenHowItWorks()) setShowGuide(true);
-      return;
-    }
-    setShowSplash(true);
-  }, []);
-
-  useEffect(() => {
-    if (!showSplash) return;
-    if (!shouldPlaySplash()) {
-      markSplashDone();
-      setShowSplash(false);
-      if (!hasSeenHowItWorks()) setShowGuide(true);
-      return;
-    }
-    // Parent nuclear failsafe — Strict Mode must not clear this timer.
-    if (parentSplashFailsafeId != null) return;
-    const ms = (reduceMotion ? 720 : INTRO_TOTAL_MS) + INTRO_HOLD_MAX_MS + 1200;
-      parentSplashFailsafeId = window.setTimeout(() => {
-      parentSplashFailsafeId = null;
-      markSplashDone();
-      setShowSplash(false);
-      if (!hasSeenHowItWorks()) setShowGuide(true);
-    }, ms);
-  }, [showSplash, reduceMotion]);
-
   /* Fetch + parse the Classic engine chunk after Home's reveal, so PLAY isn't a cold load. */
   useEffect(() => {
-    if (showSplash) return;
     const id = window.setTimeout(() => {
       void import('./BillionTradeEngine');
     }, HOME_REVEAL_SETTLE_MS);
     return () => window.clearTimeout(id);
-  }, [showSplash]);
-
-  useEffect(() => {
-    const replay = () => {
-      setScreen('hub');
-      setHubTab('home');
-      setShowGuide(true);
-    };
-    window.addEventListener(REPLAY_INTRO_EVENT, replay);
-    return () => window.removeEventListener(REPLAY_INTRO_EVENT, replay);
   }, []);
 
   const handleHubChange = useCallback((tab: HubTab) => {
@@ -436,19 +333,8 @@ export function TradeUpApp() {
         />
       ) : null}
 
-      {showSplash ? (
-        <BallionSplash
-          onDone={handleSplashDone}
-          reduceMotion={reduceMotion}
-          appReady={appReady}
-        />
-      ) : null}
-
       {showTabs ? (
-        <div
-          className={showSplash ? 'oneb-tabbar-host is-under-splash' : 'oneb-tabbar-host'}
-          aria-hidden={showSplash || undefined}
-        >
+        <div className="oneb-tabbar-host">
           <MobileBottomNav active={hubTab} onChange={handleHubChange} />
         </div>
       ) : null}

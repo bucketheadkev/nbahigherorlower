@@ -69,12 +69,14 @@ function readLocalLedger(): LocalLedgerEntry[] {
   }
 }
 
-/** Appends once per (kind, ref). Returns false when already recorded. */
+/** Appends once per (kind, ref). Bank Money is credit-only — never record a debit. */
 export function appendLocalLedger(entry: Omit<LocalLedgerEntry, 'at'>): boolean {
   if (typeof window === 'undefined') return false;
+  const amount = Math.round(entry.amount);
+  if (!(amount > 0)) return false;
   const entries = readLocalLedger();
   if (entries.some((e) => e.ref === entry.ref && e.kind === entry.kind)) return false;
-  entries.push({ ...entry, at: Date.now() });
+  entries.push({ ...entry, amount, at: Date.now() });
   try {
     localStorage.setItem(LOCAL_LEDGER_STORAGE_KEY, JSON.stringify(entries.slice(-200)));
   } catch {
@@ -88,7 +90,8 @@ export function getLocalLedgerRefs(kind: LocalLedgerEntry['kind']): Set<string> 
 }
 
 export function getLocalLedgerTotal(): number {
-  return readLocalLedger().reduce((sum, e) => sum + e.amount, 0);
+  // Bank Money never decreases — ignore any legacy debit rows if they exist.
+  return readLocalLedger().reduce((sum, e) => sum + Math.max(0, Math.round(e.amount)), 0);
 }
 
 /** Sum of one local-ledger kind (e.g. trivia_bonus while server post is in flight). */

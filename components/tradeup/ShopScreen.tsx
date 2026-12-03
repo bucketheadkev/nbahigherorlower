@@ -109,11 +109,6 @@ const ShopCoinsPanel = memo(function ShopCoinsPanel({
         </button>
       </article>
 
-      <div className="shop-dots" aria-hidden>
-        <span className="shop-dots__dot is-on" />
-        <span className="shop-dots__dot" />
-      </div>
-
       <div className="shop-coin-grid">
         <article className="shop-pack shop-pack--ad">
           <div className="shop-pack__art">

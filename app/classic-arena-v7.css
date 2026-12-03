@@ -113,6 +113,11 @@
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
 }
 
+/* Native: lift BACK slightly so it clears the jumbotron crown without crowding the notch. */
+html[data-platform="native"] .billion-shell.billion-shell--arena .billion-top {
+  top: calc(var(--stage-y) - var(--u) * 10) !important;
+}
+
 /* =========================================================
    Jumbotron — a gunmetal cube hung over the bowl. TEAM / PICKS / ERA live on its LED face,
    the goal (or the placement hint) on the lower ring. Front face x 32–544, y 36–170;

@@ -7,7 +7,6 @@ import { useLocale } from '@/hooks/useLocale';
 import { useSound } from '@/hooks/useSound';
 import { signOutAccount } from '@/lib/account/accountAuth';
 import { deleteUserData } from '@/lib/account/deleteUserData';
-import { requestIntroReplay } from '@/lib/account/howItWorksStorage';
 import { ONEB_SOCIALS } from '@/lib/brand/socials';
 import { openExternal } from '@/lib/brand/openExternal';
 import { GUIDE_NAV, type GuideId } from '@/lib/i18n/guides';
@@ -589,24 +588,6 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
             {t('settings.h2hName')}
             {username ? ` · ${username}` : ''}
           </span>
-          <Chevron />
-        </button>
-        <button
-          type="button"
-          className="sm-row"
-          onClick={press(() => {
-            resume();
-            hapticTap();
-            close();
-            requestIntroReplay();
-          })}
-        >
-          <span className="sm-row__icon" aria-hidden>
-            <svg viewBox="0 0 24 24">
-              <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.8h3.8" />
-            </svg>
-          </span>
-          <span className="sm-row__label">{guideNav.replayIntro}</span>
           <Chevron />
         </button>
         <button type="button" className="sm-row" onClick={press(() => openLegalPage('privacy'))}>
