@@ -119,7 +119,7 @@ export const TradeUpHome = memo(function TradeUpHome({
     let retryId = 0;
 
     const apply = (bar: HTMLElement) => {
-      // CSS --rh7-tab-clear floors against safe-area; keep the measured dock height honest.
+      // Remasure when iOS safe-area / visualViewport settles — this is the real under-nav fix.
       const measured = Math.max(0, Math.round(window.innerHeight - bar.getBoundingClientRect().top));
       root.style.setProperty('--home-tabbar-h', `${measured}px`);
     };
