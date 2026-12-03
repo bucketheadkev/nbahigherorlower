@@ -137,8 +137,8 @@ export async function awardClassicRunCoins(clientRunId: string): Promise<number 
 }
 
 /**
- * Debit a paid Team/Era reroll (fixed 100) and count toward the server 3-boost
- * budget when `clientRunId` is provided.
+ * Debit a paid Team/Era reroll (fixed 100) and count toward the server reroll
+ * budget when `clientRunId` is provided (max 6: 2 free + 4 paid).
  */
 export async function spendRerollCoins(
   sourceRef: string,

@@ -46,10 +46,12 @@ import {
   calculateClassicRunRewards,
   COINS_REROLL_COST,
   getXpProfile,
-  MAX_BOOSTS_PER_RUN,
+  MAX_PAID_REROLLS_PER_RUN,
+  MAX_REROLLS_PER_RUN,
   progressFromTotalXp,
   spendXpCoins,
 } from '@/lib/tradeup/xp';
+import { watchRewardedRerollAd } from '@/lib/tradeup/rewardedRerollAd';
 import {
   beginClassicRunSession,
   commitClassicPick,
@@ -339,13 +341,16 @@ export function BillionTradeEngine({
     slot: Position;
     valued: ValuedPlayer & { era?: DecadeEra };
   } | null>(null);
-  /** Team/Era rerolls allowed (Classic). Shared pool with perks: MAX_BOOSTS_PER_RUN. */
+  /** Team/Era rerolls: 1 free each + 4 shared paid/ad. Perks are separate. */
   const rerollsAllowed = !isFranchise && (!circuit || circuit.rerollsAllowed);
+  /** Perks on Classic and both 1v1 formats (not Franchise). */
+  const perksAllowed = !isFranchise && (isClassicRun || isOnline);
   const [rerollsUsedCount, setRerollsUsedCount] = useState(0);
+  const [paidRerollsUsed, setPaidRerollsUsed] = useState(0);
   const [freeTeamLeft, setFreeTeamLeft] = useState(rerollsAllowed);
   const [freeEraLeft, setFreeEraLeft] = useState(rerollsAllowed);
-  /** Perk activations this run — shares MAX_BOOSTS_PER_RUN with Team/Era rerolls. */
-  const [perkUses, setPerkUses] = useState(0);
+  /** One use of each perk per player per run — independent of rerolls. */
+  const [usedPerks, setUsedPerks] = useState<Partial<Record<PerkId, boolean>>>({});
   const [xrayActive, setXrayActive] = useState(false);
   const [doubleDraftLeft, setDoubleDraftLeft] = useState(0);
   const [swapMode, setSwapMode] = useState(false);
@@ -420,13 +425,17 @@ export function BillionTradeEngine({
   const teamRerollUsedRef = useRef(false);
   const eraRerollUsedRef = useRef(false);
   const rerollsUsedCountRef = useRef(0);
-  const perkUsesRef = useRef(0);
+  const paidRerollsUsedRef = useRef(0);
+  const usedPerksRef = useRef<Partial<Record<PerkId, boolean>>>({});
   const freeTeamLeftRef = useRef(rerollsAllowed);
   const freeEraLeftRef = useRef(rerollsAllowed);
+  /** 'coins' | 'ad' for the in-flight paid reroll payment. */
+  const rerollPayRef = useRef<'coins' | 'ad'>('coins');
   freeTeamLeftRef.current = freeTeamLeft;
   freeEraLeftRef.current = freeEraLeft;
   rerollsUsedCountRef.current = rerollsUsedCount;
-  perkUsesRef.current = perkUses;
+  paidRerollsUsedRef.current = paidRerollsUsed;
+  usedPerksRef.current = usedPerks;
   /** Blocks select/reroll/slot commits until placement finishes or table resets. */
   const interactionLockRef = useRef(false);
   /** Sync lock for Team/Era reroll taps — set before free/coin consume. */
@@ -645,15 +654,23 @@ export function BillionTradeEngine({
   }, [account.status, circuit, isClassicRun]);
 
   const { coins: liveCoins } = useXpProfile();
-  /** Shared Classic budget: every Team/Era reroll + every perk draws from the same 3. */
-  const boostsUsedCount = rerollsUsedCount + perkUses;
-  const boostsRemaining = Math.max(0, MAX_BOOSTS_PER_RUN - boostsUsedCount);
+  const paidRerollsRemaining = Math.max(0, MAX_PAID_REROLLS_PER_RUN - paidRerollsUsed);
   // Use hydrated liveCoins only — never read localStorage during render (SSR mismatch).
   const canPayReroll = liveCoins >= COINS_REROLL_COST;
-  const canRerollTeam =
-    rerollsAllowed && boostsRemaining > 0 && (freeTeamLeft || canPayReroll);
-  const canRerollEra =
-    rerollsAllowed && boostsRemaining > 0 && (freeEraLeft || canPayReroll);
+  // Paid slots stay tappable without coins so Watch ad remains reachable.
+  const canRerollTeam = rerollsAllowed && (freeTeamLeft || paidRerollsRemaining > 0);
+  const canRerollEra = rerollsAllowed && (freeEraLeft || paidRerollsRemaining > 0);
+
+  const rerollAxisLabel = useCallback(
+    (freeLeft: boolean) => {
+      if (freeLeft) return `free · ${paidRerollsRemaining} paid left`;
+      if (paidRerollsRemaining > 0) {
+        return `${paidRerollsRemaining} paid left · ${COINS_REROLL_COST}`;
+      }
+      return '0 left';
+    },
+    [paidRerollsRemaining],
+  );
 
   const executeTicketReroll = useCallback((kind: TicketRerollKind) => {
     if (phase !== 'draft' || ticketPrinting || evalStartedRef.current) return;
@@ -664,13 +681,20 @@ export function BillionTradeEngine({
       setStatus('Roll a team and era before rerolling.');
       return;
     }
-    if (rerollsUsedCountRef.current + perkUsesRef.current >= MAX_BOOSTS_PER_RUN) {
-      setStatus(`No boosts left (${MAX_BOOSTS_PER_RUN} max this run).`);
+    const freeAvail = kind === 'team' ? freeTeamLeftRef.current : freeEraLeftRef.current;
+    if (!freeAvail && paidRerollsUsedRef.current >= MAX_PAID_REROLLS_PER_RUN) {
+      setStatus(`No paid rerolls left (${MAX_PAID_REROLLS_PER_RUN} max this run).`);
+      return;
+    }
+    if (rerollsUsedCountRef.current >= MAX_REROLLS_PER_RUN) {
+      setStatus(`No rerolls left (${MAX_REROLLS_PER_RUN} max this run).`);
       return;
     }
 
     rerollInFlightRef.current = true;
     const baseline: SpinPair = { team: spunTeam, era: spunEra };
+    const payWith = rerollPayRef.current;
+    rerollPayRef.current = 'coins';
 
     // Instant tap feedback — never wait on the boost RPC for sound/haptic.
     resume();
@@ -690,7 +714,7 @@ export function BillionTradeEngine({
 
     const applyReroll = (next: SpinPair, serverPaid: boolean) => {
       const free = kind === 'team' ? freeTeamLeftRef.current : freeEraLeftRef.current;
-      // Always consume a free reroll when used; only skip coin spend when the server paid.
+      // Always consume a free reroll when used; only skip coin spend when the server paid or ad paid.
       if (free) {
         if (kind === 'team') {
           setFreeTeamLeft(false);
@@ -699,11 +723,18 @@ export function BillionTradeEngine({
           setFreeEraLeft(false);
           freeEraLeftRef.current = false;
         }
-      } else if (!serverPaid) {
-        if (!spendXpCoins(COINS_REROLL_COST, `reroll:${kind}`)) {
-          setStatus(`Need ${COINS_REROLL_COST} coins to reroll.`);
-          releaseRerollLock();
-          return;
+      } else {
+        const nextPaid = paidRerollsUsedRef.current + 1;
+        paidRerollsUsedRef.current = nextPaid;
+        setPaidRerollsUsed(nextPaid);
+        if (!serverPaid && payWith !== 'ad') {
+          if (!spendXpCoins(COINS_REROLL_COST, `reroll:${kind}`)) {
+            setStatus(`Need ${COINS_REROLL_COST} coins to reroll.`);
+            paidRerollsUsedRef.current = nextPaid - 1;
+            setPaidRerollsUsed(nextPaid - 1);
+            releaseRerollLock();
+            return;
+          }
         }
       }
       if (kind === 'team') teamRerollUsedRef.current = true;
@@ -725,11 +756,11 @@ export function BillionTradeEngine({
       } else {
         setHeaderReroll(kind);
       }
-      const left = Math.max(0, MAX_BOOSTS_PER_RUN - nextUsed - perkUsesRef.current);
+      const paidLeft = Math.max(0, MAX_PAID_REROLLS_PER_RUN - paidRerollsUsedRef.current);
       setStatus(
         kind === 'team'
-          ? `Rerolling team… (${left} boost${left === 1 ? '' : 's'} left)`
-          : `Rerolling era… (${left} boost${left === 1 ? '' : 's'} left)`,
+          ? `Rerolling team… (${paidLeft} paid left)`
+          : `Rerolling era… (${paidLeft} paid left)`,
       );
     };
 
@@ -760,9 +791,9 @@ export function BillionTradeEngine({
           else setRerollTarget(server.spin);
           return;
         }
-        // RPC missing / failed — charge locally if this wasn't a free reroll.
+        // RPC missing / failed — charge locally if this wasn't a free/ad reroll.
         if (localNext) {
-          if (!wasFree) {
+          if (!wasFree && payWith !== 'ad') {
             if (!spendXpCoins(COINS_REROLL_COST, `reroll:${kind}`)) {
               setStatus(`Need ${COINS_REROLL_COST} coins to reroll.`);
             }
@@ -796,6 +827,7 @@ export function BillionTradeEngine({
     (kind: TicketRerollKind) => {
       const free = kind === 'team' ? freeTeamLeftRef.current : freeEraLeftRef.current;
       if (free) {
+        rerollPayRef.current = 'coins';
         executeTicketReroll(kind);
         return;
       }
@@ -803,10 +835,10 @@ export function BillionTradeEngine({
         kind: 'reroll',
         rerollKind: kind,
         title: kind === 'team' ? 'Reroll team?' : 'Reroll era?',
-        copy: `Spend ${COINS_REROLL_COST} coins to reroll this ${kind}?`,
+        copy: `Spend ${COINS_REROLL_COST} coins or watch one rewarded ad. ${paidRerollsRemaining} paid reroll${paidRerollsRemaining === 1 ? '' : 's'} left this run.`,
       });
     },
-    [executeTicketReroll],
+    [executeTicketReroll, paidRerollsRemaining],
   );
 
   // Load era board AFTER spin completes — never during reel frames.
@@ -1072,22 +1104,22 @@ export function BillionTradeEngine({
 
   const applyPerk = useCallback(
     (id: PerkId) => {
-      if (!isClassicRun || evalStartedRef.current || phase !== 'draft') return;
-      if (rerollsUsedCountRef.current + perkUsesRef.current >= MAX_BOOSTS_PER_RUN) {
-        setStatus(`No boosts left (${MAX_BOOSTS_PER_RUN} max this run).`);
+      if (!perksAllowed || evalStartedRef.current || phase !== 'draft') return;
+      if (usedPerksRef.current[id]) {
+        setStatus('That perk was already used this run.');
         return;
       }
       if (id === 'xray' && xrayActive) return;
       if (id === 'double_draft' && doubleDraftLeft > 0) return;
       if (id === 'player_swap' && swapMode) return;
-      if (!purchasePerkActivation(id, runPayoutRef())) {
+      if (!purchasePerkActivation(id, isClassicRun ? runPayoutRef() : null)) {
         setStatus('Need 100 coins for that perk.');
         return;
       }
       hapticMedium();
-      const nextPerk = perkUsesRef.current + 1;
-      perkUsesRef.current = nextPerk;
-      setPerkUses(nextPerk);
+      const nextUsed = { ...usedPerksRef.current, [id]: true };
+      usedPerksRef.current = nextUsed;
+      setUsedPerks(nextUsed);
       if (id === 'xray') {
         setXrayActive(true);
         setStatus('X-Ray Vision on — player values revealed for this run.');
@@ -1099,14 +1131,14 @@ export function BillionTradeEngine({
         setStatus('Player Swap — select a roster player, then an eligible offer to replace them.');
       }
     },
-    [doubleDraftLeft, isClassicRun, phase, runPayoutRef, swapMode, xrayActive],
+    [doubleDraftLeft, isClassicRun, perksAllowed, phase, runPayoutRef, swapMode, xrayActive],
   );
 
   const handleActivatePerk = useCallback(
     (id: PerkId) => {
-      if (!isClassicRun || evalStartedRef.current || phase !== 'draft') return;
-      if (rerollsUsedCountRef.current + perkUsesRef.current >= MAX_BOOSTS_PER_RUN) {
-        setStatus(`No boosts left (${MAX_BOOSTS_PER_RUN} max this run).`);
+      if (!perksAllowed || evalStartedRef.current || phase !== 'draft') return;
+      if (usedPerksRef.current[id]) {
+        setStatus('That perk was already used this run.');
         return;
       }
       if (id === 'xray' && xrayActive) return;
@@ -1118,7 +1150,7 @@ export function BillionTradeEngine({
       }
       applyPerk(id);
     },
-    [applyPerk, doubleDraftLeft, isClassicRun, phase, swapMode, xrayActive],
+    [applyPerk, doubleDraftLeft, perksAllowed, phase, swapMode, xrayActive],
   );
 
   const markTriviaEvaluationSettled = useCallback((teamValue: number) => {
@@ -2095,9 +2127,9 @@ export function BillionTradeEngine({
               </div>
             ) : spunTeam && spunEra ? (
               <div className="billion-pick-stage">
-                {isClassicRun ? (
+                {perksAllowed ? (
                   <ClassicPerksBar
-                    activationsUsed={boostsUsedCount}
+                    used={usedPerks}
                     active={{
                       xray: xrayActive,
                       double_draft: doubleDraftLeft > 0,
@@ -2115,16 +2147,8 @@ export function BillionTradeEngine({
                   selectedId={selectedOfferId}
                   canRerollTeam={canRerollTeam && !evalStartedRef.current}
                   canRerollEra={canRerollEra && !evalStartedRef.current}
-                  teamRerollLabel={
-                    freeTeamLeft
-                      ? `${boostsRemaining} left · free`
-                      : `${boostsRemaining} left · ${COINS_REROLL_COST}`
-                  }
-                  eraRerollLabel={
-                    freeEraLeft
-                      ? `${boostsRemaining} left · free`
-                      : `${boostsRemaining} left · ${COINS_REROLL_COST}`
-                  }
+                  teamRerollLabel={rerollAxisLabel(freeTeamLeft)}
+                  eraRerollLabel={rerollAxisLabel(freeEraLeft)}
                   showValues={xrayActive}
                   rerollsOff={!rerollsAllowed}
                   interactionLocked={pickInteractionLocked || Boolean(slamPayload)}
@@ -2401,24 +2425,16 @@ export function BillionTradeEngine({
                     selectedId={selectedOfferId}
                     canRerollTeam={canRerollTeam && !evalStartedRef.current}
                     canRerollEra={canRerollEra && !evalStartedRef.current}
-                    teamRerollLabel={
-                      freeTeamLeft
-                        ? `${boostsRemaining} left · free`
-                        : `${boostsRemaining} left · ${COINS_REROLL_COST}`
-                    }
-                    eraRerollLabel={
-                      freeEraLeft
-                        ? `${boostsRemaining} left · free`
-                        : `${boostsRemaining} left · ${COINS_REROLL_COST}`
-                    }
+                    teamRerollLabel={rerollAxisLabel(freeTeamLeft)}
+                    eraRerollLabel={rerollAxisLabel(freeEraLeft)}
                     showValues={xrayActive}
                     rerollsOff={!rerollsAllowed}
                     interactionLocked={pickInteractionLocked || Boolean(slamPayload)}
                     hint={pickHint}
                     footer={
-                      isClassicRun ? (
+                      perksAllowed ? (
                         <ClassicPerksBar
-                          activationsUsed={boostsUsedCount}
+                          used={usedPerks}
                           active={{
                             xray: xrayActive,
                             double_draft: doubleDraftLeft > 0,
@@ -2443,16 +2459,8 @@ export function BillionTradeEngine({
                     selectedId={selectedOfferId}
                     canRerollTeam={canRerollTeam && !evalStartedRef.current}
                     canRerollEra={canRerollEra && !evalStartedRef.current}
-                    teamRerollLabel={
-                      freeTeamLeft
-                        ? `${boostsRemaining} left · free`
-                        : `${boostsRemaining} left · ${COINS_REROLL_COST}`
-                    }
-                    eraRerollLabel={
-                      freeEraLeft
-                        ? `${boostsRemaining} left · free`
-                        : `${boostsRemaining} left · ${COINS_REROLL_COST}`
-                    }
+                    teamRerollLabel={rerollAxisLabel(freeTeamLeft)}
+                    eraRerollLabel={rerollAxisLabel(freeEraLeft)}
                     showValues={xrayActive}
                     rerollsOff={!rerollsAllowed}
                     interactionLocked={pickInteractionLocked || Boolean(slamPayload)}
@@ -2485,14 +2493,43 @@ export function BillionTradeEngine({
         open={spendConfirm != null}
         title={spendConfirm?.title ?? ''}
         copy={spendConfirm?.copy ?? ''}
-        confirmLabel={spendConfirm?.kind === 'perk' ? 'Use' : 'Spend'}
+        confirmLabel={spendConfirm?.kind === 'perk' ? 'Use' : `Spend ${COINS_REROLL_COST}`}
+        altLabel={spendConfirm?.kind === 'reroll' ? 'Watch ad' : undefined}
         onCancel={() => setSpendConfirm(null)}
+        onAlt={
+          spendConfirm?.kind === 'reroll' && spendConfirm.rerollKind
+            ? () => {
+                const kind = spendConfirm.rerollKind!;
+                void (async () => {
+                  const result = await watchRewardedRerollAd();
+                  if (result !== 'rewarded') {
+                    setStatus(
+                      result === 'dismissed'
+                        ? 'Ad dismissed — reroll not charged.'
+                        : 'Rewarded ads aren’t available yet. Spend coins instead.',
+                    );
+                    return;
+                  }
+                  setSpendConfirm(null);
+                  rerollPayRef.current = 'ad';
+                  executeTicketReroll(kind);
+                })();
+              }
+            : undefined
+        }
         onConfirm={() => {
           const pending = spendConfirm;
-          setSpendConfirm(null);
           if (!pending) return;
+          if (pending.kind === 'reroll' && !canPayReroll) {
+            setStatus(`Need ${COINS_REROLL_COST} coins, or watch a rewarded ad.`);
+            return;
+          }
+          setSpendConfirm(null);
           if (pending.kind === 'perk' && pending.perkId) applyPerk(pending.perkId);
-          if (pending.kind === 'reroll' && pending.rerollKind) executeTicketReroll(pending.rerollKind);
+          if (pending.kind === 'reroll' && pending.rerollKind) {
+            rerollPayRef.current = 'coins';
+            executeTicketReroll(pending.rerollKind);
+          }
         }}
       />
     </div>

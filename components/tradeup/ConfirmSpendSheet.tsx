@@ -5,7 +5,10 @@ interface ConfirmSpendSheetProps {
   title: string;
   copy: string;
   confirmLabel?: string;
+  /** Optional secondary payment (e.g. Watch ad for paid rerolls). */
+  altLabel?: string;
   onConfirm: () => void;
+  onAlt?: () => void;
   onCancel: () => void;
 }
 
@@ -15,7 +18,9 @@ export function ConfirmSpendSheet({
   title,
   copy,
   confirmLabel = 'Confirm',
+  altLabel,
   onConfirm,
+  onAlt,
   onCancel,
 }: ConfirmSpendSheetProps) {
   if (!open) return null;
@@ -25,6 +30,15 @@ export function ConfirmSpendSheet({
       <div className="spend-confirm__card">
         <h3 className="spend-confirm__title">{title}</h3>
         <p className="spend-confirm__copy">{copy}</p>
+        {altLabel && onAlt ? (
+          <button
+            type="button"
+            className="spend-confirm__btn spend-confirm__btn--ad ui-tap"
+            onClick={onAlt}
+          >
+            {altLabel}
+          </button>
+        ) : null}
         <div className="spend-confirm__actions">
           <button type="button" className="spend-confirm__btn spend-confirm__btn--ghost ui-tap" onClick={onCancel}>
             Cancel
