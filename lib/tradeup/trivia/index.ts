@@ -8,11 +8,11 @@ export type { TriviaDifficulty, TriviaQuestion };
 export { TRIVIA_QUESTIONS } from './questions';
 
 /** Cash bonus for a correct easy answer (in-game Cash, not real money). */
-export const TRIVIA_BONUS_EASY = 10_000_000;
+export const TRIVIA_BONUS_EASY = 1_000_000;
 /** Cash bonus for a correct medium answer. */
-export const TRIVIA_BONUS_MEDIUM = 25_000_000;
+export const TRIVIA_BONUS_MEDIUM = 5_000_000;
 /** Cash bonus for a correct hard answer. */
-export const TRIVIA_BONUS_HARD = 45_000_000;
+export const TRIVIA_BONUS_HARD = 25_000_000;
 
 export const TRIVIA_BONUS_BY_DIFFICULTY: Record<TriviaDifficulty, number> = {
   easy: TRIVIA_BONUS_EASY,

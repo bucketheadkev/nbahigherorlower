@@ -77,13 +77,13 @@ export const REMOVE_ADS_PRODUCT: ShopCatalogProduct = {
 
 /**
  * Premium: permanent. Entitlement flags premium (multiplayer access may already exist
- * elsewhere — this only records the purchase flag). Includes 500 coins on verified buy.
+ * elsewhere — this only records the purchase flag). Includes 1,000 coins on verified buy.
  */
 export const PREMIUM_PRODUCT: ShopCatalogProduct = {
   productId: 'com.1brun.premium',
   kind: 'premium',
   displayPrice: '$9.99',
-  coins: 500,
+  coins: 1000,
   title: 'Premium',
   billing: 'non_consumable',
 };

@@ -85,7 +85,7 @@ const ShopCoinsPanel = memo(function ShopCoinsPanel({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/images/shop/tier-2600.webp" alt="" draggable={false} />
             </span>
-            <em>{(PREMIUM_PRODUCT.coins ?? 500).toLocaleString('en-US')}</em>
+            <em>{(PREMIUM_PRODUCT.coins ?? 1000).toLocaleString('en-US')}</em>
             <small>Coins</small>
           </div>
           <div className="shop-starter__item">
