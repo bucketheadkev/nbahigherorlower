@@ -2,6 +2,12 @@
 
 import { type FormEvent, useState } from 'react';
 import { createRoom } from '@/lib/multiplayer/rooms';
+import {
+  H2HV2UnavailableError,
+  createFriendRoom,
+  entryFeeLabel,
+  type H2HEntryFee,
+} from '@/lib/multiplayer/h2hV2';
 import { MultiplayerApiError } from '@/lib/multiplayer/types';
 import type { H2HGameMode } from '@/lib/multiplayer/gameModes';
 import {
@@ -17,9 +23,11 @@ interface H2HCreateLobbyProps {
   gameMode: H2HGameMode;
   onCreated: (roomId: string, roomCode: string, gameMode: H2HGameMode) => void;
   onBack: () => void;
+  /** Set for turn-based friend rooms; omitted for legacy modes (Bounty). */
+  entryFee?: H2HEntryFee;
 }
 
-export function H2HCreateLobby({ gameMode, onCreated, onBack }: H2HCreateLobbyProps) {
+export function H2HCreateLobby({ gameMode, onCreated, onBack, entryFee }: H2HCreateLobbyProps) {
   const [displayName, setDisplayName] = useState(() => getH2HUsername() ?? '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -44,6 +52,16 @@ export function H2HCreateLobby({ gameMode, onCreated, onBack }: H2HCreateLobbyPr
     setError(null);
     try {
       setH2HUsername(name);
+      if (entryFee != null) {
+        try {
+          const room = await createFriendRoom(name, entryFee);
+          hapticMedium();
+          onCreated(room.room_id, room.room_code, gameMode);
+          return;
+        } catch (err) {
+          if (!(err instanceof H2HV2UnavailableError) || entryFee > 0) throw err;
+        }
+      }
       const result = await createRoom(name, gameMode);
       hapticMedium();
       onCreated(result.room_id, result.room_code, result.game_mode ?? gameMode);
@@ -69,9 +87,13 @@ export function H2HCreateLobby({ gameMode, onCreated, onBack }: H2HCreateLobbyPr
       backDisabled={busy}
     >
       <header className="h2h-lobby__titles">
-        <p className="h2h-lobby__kicker">CREATE LOBBY</p>
+        <p className="h2h-lobby__kicker">{entryFee != null ? 'CHALLENGE A FRIEND' : 'CREATE LOBBY'}</p>
         <h1 className="h2h-lobby__title">Your name</h1>
-        <p className="h2h-lobby__tagline">What your opponent will see.</p>
+        <p className="h2h-lobby__tagline">
+          {entryFee != null && entryFee > 0
+            ? `${entryFeeLabel(entryFee)} coin entry · winner takes ${entryFeeLabel(entryFee * 2)}`
+            : 'What your opponent will see.'}
+        </p>
       </header>
 
       <form className="h2h-lobby__form" onSubmit={onSubmit}>
@@ -103,7 +125,7 @@ export function H2HCreateLobby({ gameMode, onCreated, onBack }: H2HCreateLobbyPr
           className="h2h-lobby__primary ui-tap"
           disabled={busy || !nameOk}
         >
-          {busy ? 'Creating…' : 'Create lobby'}
+          {busy ? 'Creating…' : entryFee != null ? 'Create room' : 'Create lobby'}
         </button>
       </form>
     </H2HLobbyShell>

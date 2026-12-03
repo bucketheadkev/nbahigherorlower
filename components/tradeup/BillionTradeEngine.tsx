@@ -114,6 +114,7 @@ import type { H2HOpponent } from '@/lib/tradeup/h2hOpponents';
 import { serializeMatchLineup } from '@/lib/multiplayer/match';
 import type { H2HPosition } from '@/lib/multiplayer/h2hPenalty';
 import type { H2HPickSelection } from '@/lib/multiplayer/h2hState';
+import type { H2HTurnControl } from '@/lib/multiplayer/h2hTurnControl';
 import {
   playerToH2HPick,
   syncedPicksToSlots,
@@ -170,6 +171,8 @@ interface BillionTradeEngineProps {
   /** Online 1V1: stay on draft dock after 5/5; parent runs reveal when both ready. */
   deferOnlineReveal?: boolean;
   onlineDraftError?: string | null;
+  /** Online / AI 1V1 with alternating timed turns. */
+  turnControl?: H2HTurnControl | null;
   /** The Circuit: this Classic run is the player's official league entry. */
   circuit?: CircuitRunConfig | null;
 }
@@ -247,6 +250,13 @@ function pricedLineup(slots: RosterSlots): ValuedPlayer[] {
   }).filter((p): p is ValuedPlayer => Boolean(p));
 }
 
+function isTurnMode(
+  challengeMode: BillionTradeEngineProps['challengeMode'],
+  turnControl: H2HTurnControl | null,
+): boolean {
+  return challengeMode === 'online' && turnControl != null;
+}
+
 /** Same human across eras/franchises (LeBron LAL == LeBron MIA). */
 function normalizePlayerName(name: string): string {
   return name
@@ -273,9 +283,13 @@ export function BillionTradeEngine({
   onPickMove,
   deferOnlineReveal = false,
   onlineDraftError = null,
+  turnControl = null,
   circuit = null,
   franchise = null,
 }: BillionTradeEngineProps) {
+  const turnRef = useRef(turnControl);
+  turnRef.current = turnControl;
+  const turnMode = isTurnMode(challengeMode, turnControl);
   const isH2H = challengeMode === 'h2h' && Boolean(h2hOpponent);
   const isOnline = challengeMode === 'online';
   const isFranchise = challengeMode === 'franchise' && Boolean(franchise);
@@ -598,6 +612,7 @@ export function BillionTradeEngine({
     setStatus(
       `${pair.team.fullName} · ${pair.era} — pick a player, then tap an open circle.`,
     );
+    turnRef.current?.onSpun(pair);
   }, [releaseRerollLock, unlockInteractions]);
 
   const handleHeaderRerollSettled = useCallback((pair: SpinPair) => {
@@ -607,6 +622,7 @@ export function BillionTradeEngine({
     setRerollFrom(null);
     unlockInteractions();
     releaseRerollLock();
+    turnRef.current?.onSpun(pair);
     setStatus(
       `${pair.team.fullName} · ${pair.era} — pick a player, then tap an open circle.`,
     );
@@ -1761,6 +1777,39 @@ export function BillionTradeEngine({
     ],
   );
 
+  // Timed turns: when the pick clock runs out, seat the held player or a random eligible one.
+  const autoPickSeenRef = useRef(turnControl?.autoPickToken ?? 0);
+  const autoPickToken = turnControl?.autoPickToken ?? 0;
+  useEffect(() => {
+    if (!turnMode || autoPickToken === autoPickSeenRef.current) return;
+    autoPickSeenRef.current = autoPickToken;
+    if (phase !== 'draft' || evalStartedRef.current || !readyToDraft) return;
+    if (interactionLockRef.current || pendingAssignRef.current || slamPayload) return;
+    const fits = (p: EraOfferPlayer) => openPositions.some((pos) => playerFitsSlot(p, pos));
+    const pool = availableOffers.filter(fits);
+    const choice =
+      selectedOffer && fits(selectedOffer)
+        ? selectedOffer
+        : pool[Math.floor(Math.random() * pool.length)];
+    if (!choice) {
+      if (freeTeamLeft && canRerollTeam) executeTicketReroll('team');
+      return;
+    }
+    const slot =
+      openPositions.find((pos) => pos === choice.primaryPosition && playerFitsSlot(choice, pos)) ??
+      openPositions.find((pos) => playerFitsSlot(choice, pos))!;
+    setMovingFrom(null);
+    setSheetOpen(false);
+    hapticSlam();
+    playPlaceClickSound();
+    void finishPickPlacement(slot, {
+      ...choice,
+      dollarValue: getDollarValueForSlot(choice, slot),
+      ...(spunEra ? { era: spunEra } : {}),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPickToken]);
+
   const handleSlamImpact = useCallback(() => {
     const pending = pendingAssignRef.current;
     if (!pending) return;
@@ -1795,7 +1844,7 @@ export function BillionTradeEngine({
   /** Classic draft in the full-screen arena (Jumbotron, court, SPIN). 1v1 keeps its own board. */
   const arenaDraft = arenaLayout && showDraft;
   const showReveal = phase === 'reveal';
-  const lineupLocked = isSynced && deferOnlineReveal && filledCount >= 5;
+  const lineupLocked = isSynced && deferOnlineReveal && filledCount >= 5 && !turnMode;
   /** Once five are seated, Franchise shows its own roster preview in place of the court. */
   const showHubCourt = useClassicDraftChrome ? !lineupLocked : !readyToDraft && !lineupLocked;
   /** Who is being placed right now: a moving seated player wins over the list pick. */
@@ -1842,7 +1891,9 @@ export function BillionTradeEngine({
         isH2H || isOnline ? ' billion-shell--h2h' : ''
       }${arenaDraft ? ' billion-shell--arena' : ''}${arenaDraft && arenaBlackout ? ' is-camera-out' : ''}${
         showReveal && isClassicRun ? ' billion-shell--results' : ''
-      }`}
+      }${turnMode ? ' billion-shell--turns' : ''}${
+        turnMode && turnControl?.fullCourt ? ' billion-shell--fullcourt' : ''
+      }${turnMode && turnControl?.myTurn ? ' is-my-turn' : ''}`}
     >
       <GameBackground />
       {arenaDraft ? <div className="cj-arena" aria-hidden /> : null}
@@ -1887,6 +1938,8 @@ export function BillionTradeEngine({
           </span>
         )}
       </header>
+
+      {turnMode && showDraft ? turnControl?.hud : null}
 
       {showReveal && isH2H && h2hOpponent ? (
         <HeadToHeadShowdown
@@ -2019,7 +2072,13 @@ export function BillionTradeEngine({
                         ? franchise!.goal
                         : null
                   }
-                  rollLocked={filledCount >= 5 || courtAnalyze || readyToDraft}
+                  rollLocked={
+                    filledCount >= 5 ||
+                    courtAnalyze ||
+                    readyToDraft ||
+                    (turnMode && !turnControl?.myTurn)
+                  }
+                  autoRollToken={turnControl?.autoSpinToken ?? 0}
                   resolveRoll={franchise?.resolveRoll ?? (isClassicRun ? resolveClassicRoll : undefined)}
                   onAutoRerollConsumed={clearBoothReroll}
                   onPrint={handleTicketPrint}
@@ -2112,6 +2171,7 @@ export function BillionTradeEngine({
                 targetColor={placingPlayer ? teamGlowColor(placingPlayer.teamId) : null}
                 targetPrimary={placingPlayer ? getTeamColors(placingPlayer.teamId).primary : null}
                 variant={arenaDraft ? 'arena' : 'court'}
+                overlay={turnMode ? turnControl?.courtOverlay : undefined}
               />
             ) : (
               <aside className="classic-lineup-board" aria-label="Your five">

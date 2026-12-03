@@ -17,6 +17,7 @@ import {
   type ValuedPlayer,
 } from '@/lib/tradeup/billionDollar';
 import {
+  holdGameAudioAlive,
   playResultsDefeatSound,
   playResultsRowSound,
   playResultsSuspenseSound,
@@ -257,12 +258,13 @@ export function ClassicRunResults({
   useEffect(() => {
     warmResultsRevealSounds();
     warmFailHaptics();
+    const releaseAudio = holdGameAudioAlive();
     if (reduceMotion) {
       setTotalIn(true);
       setShown(rows.length);
       settle();
       setDone(true);
-      return;
+      return () => releaseAudio();
     }
     later(() => setTotalIn(true), T_TOTAL_IN);
     let running = 0;
@@ -301,6 +303,7 @@ export function ClassicRunResults({
       cancelFrame(raf.current);
       stopRiser.current?.();
       stopFinalTotalSettleSound();
+      releaseAudio();
     };
     // The reveal runs once per mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -806,18 +806,18 @@
 }
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--sg {
-  left: calc(var(--u) * 66) !important;
-  top: calc(var(--u) * 466) !important;
+  left: calc(var(--u) * 46) !important;
+  top: calc(var(--u) * 524) !important;
 }
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--sf {
-  left: calc(var(--u) * 420) !important;
-  top: calc(var(--u) * 466) !important;
+  left: calc(var(--u) * 440) !important;
+  top: calc(var(--u) * 524) !important;
 }
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat--pg {
   left: calc(var(--u) * 243) !important;
-  top: calc(var(--u) * 495) !important;
+  top: calc(var(--u) * 556) !important;
 }
 
 /* Player list up: the guards gather in toward the paint so every jersey clears the sheet. */
@@ -1228,6 +1228,16 @@
   padding: 10px 14px;
   border-top: 1px solid rgba(150, 182, 255, 0.14);
   background: rgba(1, 5, 26, 0.6);
+}
+
+/* iPhone: lift the PERKS bar clear of the home indicator; the footer band runs to the edge. */
+html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .ap__footer {
+  padding-top: 12px;
+  padding-bottom: calc(12px + max(16px, env(safe-area-inset-bottom, 0px) * 0.9));
+}
+
+html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .pkd__tray {
+  bottom: calc(var(--pkd-toggle-h) + 32px + max(16px, env(safe-area-inset-bottom, 0px) * 0.9));
 }
 
 .billion-shell--arena .draft-sheet.is-docked .pkd__toggle {

@@ -82,6 +82,8 @@ export function parseRoom(row: Record<string, unknown>): RoomRow {
     expires_at: String(row.expires_at),
     started_at: asOptionalTimestamp(row.started_at),
     game_mode: isH2HGameMode(row.game_mode) ? row.game_mode : 'classic',
+    entry_fee: Number(row.entry_fee ?? 0) || 0,
+    turn_seconds: Number(row.turn_seconds ?? 0) || 0,
   };
 }
 

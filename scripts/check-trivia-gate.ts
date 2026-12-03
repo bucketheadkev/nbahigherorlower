@@ -132,7 +132,7 @@ const pending = {
   assert.equal(whileOpen.action, 'ignore');
 }
 
-// --- Permanent: wait for submit; open once ok (settled eligibility), even if verify lags ---
+// --- Permanent: open immediately on settled eligibility (do not wait on submit) ---
 {
   const total = ROLLOVER_GOAL + 25_000_000;
   const base = {
@@ -144,8 +144,8 @@ const pending = {
     triviaOpened: false,
     triviaOpen: false,
   };
-  assert.equal(decideTriviaGate({ ...base, submitStatus: 'pending' }).action, 'wait');
-  assert.equal(decideTriviaGate({ ...base, submitStatus: 'failed' }).action, 'skip');
+  assert.equal(decideTriviaGate({ ...base, submitStatus: 'pending' }).action, 'open');
+  assert.equal(decideTriviaGate({ ...base, submitStatus: 'failed' }).action, 'open');
   // Catalog lag: verified under $1B must not skip Trivia when settled is eligible.
   const lagged = decideTriviaGate({
     ...base,

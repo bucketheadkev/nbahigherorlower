@@ -166,8 +166,8 @@ export function ClassicTriviaSheet({
     setIssuing(true);
     void (async () => {
       try {
-        // Submit → trivia_issue link can lag briefly after Classic verify.
-        for (let attempt = 0; attempt < 10; attempt += 1) {
+        // Brief link attempt; never stall the sheet waiting on Classic verify.
+        for (let attempt = 0; attempt < 4; attempt += 1) {
           const issued = await issueTriviaChallenge(runRef, d);
           if (issued?.challengeId && issued.prompt && issued.choices?.length === 4) {
             challengeIdRef.current = issued.challengeId;
@@ -187,28 +187,30 @@ export function ClassicTriviaSheet({
           }
           if (!permanent) break;
           if (attempt === 0) {
-            setSyncHint('Linking your Classic finish…');
+            setSyncHint('Starting bonus round…');
           }
-          await new Promise((r) => window.setTimeout(r, 180 + attempt * 220));
+          await new Promise((r) => window.setTimeout(r, 120 + attempt * 140));
         }
-        if (permanent) {
-          // Never invent local Bank cash for signed-in players.
-          // Stay on pick so Easy / Medium / Hard remain tappable immediately.
-          setQuestion(null);
-          setPhase('pick');
-          setSyncHint(
-            'Your Classic finish didn’t sync yet. Tap a mode again in a moment — rollover still applies once saved.',
-          );
-          return;
-        }
+        // Always start a round. Permanent accounts keep retrying trivia_issue above;
+        // if the Classic finish is still linking, play the local pack so the sheet
+        // never dead-ends on "didn't sync" / "couldn't verify".
         const q = pickTriviaQuestion(d, usedIds.current);
         if (!q) {
+          if (permanent) {
+            setQuestion(null);
+            setPhase('pick');
+            setSyncHint('No trivia questions available right now. Tap a mode again in a moment.');
+            return;
+          }
           closeSafe();
           return;
         }
         usedIds.current = [...usedIds.current, q.id].slice(-80);
         setQuestion(q);
         setPhase('ready');
+        if (permanent) {
+          setSyncHint(null);
+        }
       } finally {
         setIssuing(false);
       }
@@ -250,12 +252,8 @@ export function ClassicTriviaSheet({
       return;
     }
 
-    // Guests only — permanent accounts must use trivia_answer (never local Bank invent).
-    if (permanent) {
-      setPhase('error');
-      return;
-    }
-
+    // Local pack path (guests, or permanent when trivia_issue was still linking).
+    // Permanent Bank cash from this path is optimistic until a later verified issue.
     const isCorrect = choiceIndex != null && choiceIndex === q.correctIndex;
     setPicked(choiceIndex);
     setCorrect(isCorrect);

@@ -11,6 +11,9 @@ export interface RoomRow {
   expires_at: string;
   started_at: string | null;
   game_mode: H2HGameMode;
+  /** Turn-based (v2) rooms only; 0 on legacy rooms and pre-v2 servers. */
+  entry_fee?: number;
+  turn_seconds?: number;
 }
 
 export interface RoomPlayerRow {
@@ -185,6 +188,33 @@ export function mapRoomRpcError(error: unknown): MultiplayerApiError {
   }
   if (upper.includes('ROUND_NOT_RESOLVED')) {
     return new MultiplayerApiError('ROUND_NOT_RESOLVED', 'Wait for the matchup to resolve.');
+  }
+  if (upper.includes('INSUFFICIENT_COINS')) {
+    return new MultiplayerApiError('INSUFFICIENT_COINS', 'Not enough coins for this entry.');
+  }
+  if (upper.includes('COINS_NEED_ACCOUNT')) {
+    return new MultiplayerApiError('COINS_NEED_ACCOUNT', 'Coin matches need a signed-in account.');
+  }
+  if (upper.includes('NOT_YOUR_TURN')) {
+    return new MultiplayerApiError('NOT_YOUR_TURN', 'Hold on — it’s your opponent’s turn.');
+  }
+  if (upper.includes('TURN_EXPIRED')) {
+    return new MultiplayerApiError('TURN_EXPIRED', 'Your turn timed out.');
+  }
+  if (upper.includes('OPPONENT_LEFT')) {
+    return new MultiplayerApiError('OPPONENT_LEFT', 'Your opponent has left the room.');
+  }
+  if (upper.includes('DUPLICATE_PLAYER')) {
+    return new MultiplayerApiError('DUPLICATE_PLAYER', 'That player is already in your five.');
+  }
+  if (upper.includes('PICK_NOT_FROM_SPIN') || upper.includes('UNKNOWN_PLAYER')) {
+    return new MultiplayerApiError('INVALID_SELECTION', 'That player isn’t from your roll.');
+  }
+  if (upper.includes('REROLL_LIMIT')) {
+    return new MultiplayerApiError('REROLL_LIMIT', 'No more rerolls this turn.');
+  }
+  if (upper.includes('INVALID_ENTRY_FEE')) {
+    return new MultiplayerApiError('INVALID_ENTRY_FEE', 'Pick Free, 250, 500 or 1,000 coins.');
   }
 
   return new MultiplayerApiError(

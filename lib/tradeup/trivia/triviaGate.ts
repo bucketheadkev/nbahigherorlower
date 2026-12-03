@@ -79,15 +79,11 @@ export function decideTriviaGate(input: {
   }
   if (input.eligibility !== 'eligible') return { action: 'skip' };
   if (!input.runRef) return { action: 'skip' };
-  // Permanent accounts: Trivia requires a verified ≥ $1B run on the server.
-  // Wait while submit is in flight; open once verifiedValue clears the threshold.
-  // Guests (submitStatus omitted / 'ok') keep the settled client total path.
-  const submit = input.submitStatus ?? 'ok';
-  if (submit === 'pending') return { action: 'wait' };
-  // Failed / skipped: do not open Trivia (no verified Bank run). Continue to rewards.
-  if (submit === 'failed' || submit === 'skipped') return { action: 'skip' };
-  // Open from the locked settled total once submit is ok. Do not block on a lower
-  // verified_value (seat catalog lag) — that previously skipped Trivia + Bank UX.
+  // Open Trivia immediately once the settled total unlocks it. Do not wait on Classic
+  // submit / Bank verify — issueTriviaChallenge retries in the sheet, and local
+  // questions keep the round playable if the server is still catching up.
+  // Prefer a verified ≥ $1B total when it already landed; otherwise use settled.
+  void input.submitStatus;
   return {
     action: 'open',
     runRef: input.runRef,

@@ -23,7 +23,7 @@ import {
   syncPendingPurchases,
   type ShopCatalogProduct,
 } from '@/lib/purchases';
-import { playUiTapSound, warmUiTapSound } from '@/lib/tradeup/gameAudio';
+import { playPerksTraySound, playUiTapSound, warmUiTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
 import { ConfirmSpendSheet } from './ConfirmSpendSheet';
 import { PERK_DEFS, type PerkId } from '@/lib/tradeup/perks';
@@ -60,30 +60,43 @@ const ShopCoinsPanel = memo(function ShopCoinsPanel({
   return (
     <section className="shop-panel shop-panel--coins" aria-label="Coin packs">
       <article className="shop-starter">
+        <span className="shop-starter__scene" aria-hidden>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="shop-starter__hero" src="/images/shop/starter-hero.webp" alt="" draggable={false} />
+          <span className="shop-starter__beams" />
+          <span className="shop-starter__coin-glint" />
+        </span>
         <span className="shop-starter__tag shop-starter__tag--left">Welcome Offer</span>
         <span className="shop-starter__tag shop-starter__tag--right">Best Deal</span>
-        <h2 className="shop-starter__title">Starter Bundle</h2>
+        <h2 className="shop-starter__title">
+          Starter <span>Bundle</span>
+        </h2>
         <div className="shop-starter__loot">
           <div className="shop-starter__item">
             <span className="shop-starter__ico shop-starter__ico--ads" aria-hidden>
               <span className="shop-starter__ads-mark">ADS</span>
               <span className="shop-starter__ads-ban" />
             </span>
-            <em>Off</em>
+            <em>No Ads</em>
+            <small>Ad-Free</small>
           </div>
           <div className="shop-starter__item">
             <span className="shop-starter__ico shop-starter__ico--coin" aria-hidden>
-              <RunCoinIcon size={44} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/images/shop/tier-2600.webp" alt="" draggable={false} />
             </span>
             <em>{(PREMIUM_PRODUCT.coins ?? 500).toLocaleString('en-US')}</em>
+            <small>Coins</small>
           </div>
           <div className="shop-starter__item">
             <ShopPerkIcon id="double_draft" size="sm" />
             <em>x{PERK_PACK_QTY}</em>
+            <small>Double</small>
           </div>
           <div className="shop-starter__item">
             <ShopPerkIcon id="player_swap" size="sm" />
             <em>x{PERK_PACK_QTY}</em>
+            <small>Swap</small>
           </div>
         </div>
         <button
@@ -113,7 +126,12 @@ const ShopCoinsPanel = memo(function ShopCoinsPanel({
             disabled={busyId != null}
             onClick={onWatch}
           >
-            Watch Ad
+            <span className="shop-buy__label">
+              <svg className="shop-buy__play" viewBox="0 0 12 12" aria-hidden>
+                <path d="M3 1.6v8.8L10.4 6z" fill="currentColor" />
+              </svg>
+              Watch Ad
+            </span>
           </button>
         </article>
         {PACKS.map((p) => {
@@ -256,6 +274,7 @@ export const ShopScreen = memo(function ShopScreen() {
     tabRef.current = next;
     // Sound + haptic before paint so Perks→Coins never feels mute/laggy.
     playUiTapSound();
+    playPerksTraySound(next === 'perks');
     hapticLight();
     setTab(next);
   }, []);

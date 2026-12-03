@@ -112,12 +112,14 @@ const PLACE_CLICK_VOLUME = 0.5;
 
 /**
  * Wheel spin loudness.
- * Baseline (pre-quiet) was 0.42; 40% quieter = 0.42 * 0.6 = 0.252.
- * Played via AudioBuffer + GainNode so volume works on iOS WKWebView
- * (HTMLAudioElement.volume is ignored there; MediaElementSource was muting).
+ * Baseline (pre-quiet) was 0.42; web uses 0.42 * 0.55 ≈ 0.23 via GainNode.
+ * iOS must NEVER use HTMLAudioElement for this sample — WKWebView ignores
+ * element.volume, so the HTML fallback was blasting at full device level.
  */
 const WHEEL_SPIN_VOLUME_BASE = 0.42;
-const WHEEL_SPIN_VOLUME = WHEEL_SPIN_VOLUME_BASE * 0.6;
+const WHEEL_SPIN_VOLUME = WHEEL_SPIN_VOLUME_BASE * 0.55;
+/** Extra attenuation for Capacitor WKWebView (GainNode path only). */
+const WHEEL_SPIN_NATIVE_SCALE = 0.45;
 
 /*
  * Loudness targets (QC): one-shots sit in a ~0.34–0.60 band, with ui_tap (0.48) as the reference.
@@ -284,7 +286,8 @@ function masterScale(): number {
 }
 
 function wheelSpinGainValue(): number {
-  return Math.min(1, Math.max(0, WHEEL_SPIN_VOLUME * masterScale()));
+  const native = isNativeCapacitorShell() ? WHEEL_SPIN_NATIVE_SCALE : 1;
+  return Math.min(1, Math.max(0, WHEEL_SPIN_VOLUME * native * masterScale()));
 }
 
 function stopWheelSpinBufferSource(): void {
@@ -780,10 +783,12 @@ export function schedulePreloadGameAudio(): void {
 }
 
 export function preloadTicketPrintSound(): void {
-  for (const id of ['ticket_print', 'ticket_release', 'wheel_spin', 'wheel_stop', 'cash_register'] as const) {
+  for (const id of ['ticket_print', 'ticket_release', 'wheel_spin', 'wheel_stop', 'cash_register', 'spin_click'] as const) {
     const el = ensurePlayer(id);
     if (el && el.readyState === 0) el.load();
   }
+  void ensureWheelSpinBuffer();
+  void ensureClickBuffer('spin_click');
 }
 
 function clearWheelSpinStopTimer(): void {
@@ -943,10 +948,9 @@ export function startWheelSpinSound(
     return;
   }
 
-  // WKWebView often reports userActivation=false even inside a tap handler.
-  // Always allow the HTML fallback on Capacitor so the first Print is not silent
-  // while the decoded buffer is still warming.
-  if (gesture || nativeShell || !isPhoneBrowser()) {
+  // Capacitor: never start the HTML element — WKWebView ignores element.volume and
+  // the spin was blasting at full device level. Warm the buffer and start GainNode only.
+  if (!nativeShell && (gesture || !isPhoneBrowser())) {
     startElementWheelSpin(targetMs, token);
   }
 
@@ -966,8 +970,9 @@ export function startWheelSpinSound(
     if (token !== wheelSpinToken || ctxNow.state !== 'running') return;
     // Already on the buffer path.
     if (wheelSpinSource) return;
-    // HTML already carrying this spin — leave it (restart would click).
-    if (wheelSpinIsLive()) return;
+    // Web HTML already carrying this spin — leave it (restart would click).
+    // Native never uses HTML, so always take the GainNode path there.
+    if (!nativeShell && wheelSpinIsLive()) return;
     if (startWheelSpinBufferNow(buf, targetMs, token)) {
       stopSound('wheel_spin');
     }
@@ -994,6 +999,8 @@ export function playSpinLaunchSound(): void {
   if (typeof window === 'undefined') return;
   if (getAudioSettings().sfxMuted) return;
   unlockGameAudio();
+  void ensureClickBuffer('spin_click');
+  void ensureWheelSpinBuffer();
   const audio = getCtx();
 
   const fire = () => {
@@ -1320,6 +1327,55 @@ export function warmResultsRevealSounds(): void {
   unlockGameAudio();
 }
 
+let audioKeepAlive: { osc: OscillatorNode; gain: GainNode } | null = null;
+
+/**
+ * Keep AudioContext running across timer-driven Classic reveal cues on iOS WKWebView
+ * (it otherwise suspends between the last pick tap and the first row chime).
+ */
+export function holdGameAudioAlive(): () => void {
+  if (typeof window === 'undefined') return () => undefined;
+  unlockGameAudio();
+  const audio = getCtx();
+  if (!audio) return () => undefined;
+  if (audio.state === 'suspended') {
+    try {
+      void audio.resume();
+    } catch {
+      /* ignore */
+    }
+  }
+  if (!audioKeepAlive && audio.state === 'running') {
+    try {
+      const gain = audio.createGain();
+      gain.gain.value = 0.00008;
+      const osc = audio.createOscillator();
+      osc.frequency.value = 20;
+      osc.connect(gain);
+      gain.connect(audio.destination);
+      osc.start();
+      audioKeepAlive = { osc, gain };
+    } catch {
+      audioKeepAlive = null;
+    }
+  }
+  return () => {
+    if (!audioKeepAlive) return;
+    try {
+      audioKeepAlive.osc.stop();
+    } catch {
+      /* ignore */
+    }
+    try {
+      audioKeepAlive.osc.disconnect();
+      audioKeepAlive.gain.disconnect();
+    } catch {
+      /* ignore */
+    }
+    audioKeepAlive = null;
+  };
+}
+
 /**
  * Keep Web Audio alive across Classic’s camera-pan delay before evaluation.
  * Call from the fifth-seat tap (user gesture). iOS WKWebView otherwise suspends the
@@ -1481,8 +1537,9 @@ export function playResultsRowSound(index: number): void {
 }
 
 function playResultsRowSoundNow(audio: AudioContext, index: number): void {
-  /* Gen-2: quieter row chimes — prefs / mute still gate via masterScale + sfxMuted. */
-  const level = 0.11 * masterScale() * (index >= 4 ? 1.2 : 1);
+  /* Gen-2 row chimes — a touch hotter on native so WKWebView still hears them. */
+  const nativeBoost = isNativeCapacitorShell() ? 1.75 : 1;
+  const level = 0.12 * masterScale() * nativeBoost * (index >= 4 ? 1.2 : 1);
   const now = audio.currentTime;
 
   const out = audio.createGain();
@@ -1771,6 +1828,152 @@ export function playVoteRaiseSound(): void {
 
 export function playVoteLowerSound(): void {
   playTriviaTone({ freqs: [523, 392], duration: 0.3, type: 'triangle', level: 0.1, sweepTo: 262 });
+}
+
+/* ---------- 1V1 arena cues (synthesized; respect sfx mute / volume) ---------- */
+
+function withRunningCtx(level: number, ms: number, build: (audio: AudioContext, out: GainNode, now: number) => void): void {
+  if (typeof window === 'undefined' || getAudioSettings().sfxMuted) return;
+  unlockGameAudio();
+  const audio = getCtx();
+  if (!audio) return;
+  const fire = () => {
+    const ctx = getCtx();
+    if (!ctx || ctx.state !== 'running') return;
+    const nativeBoost = isNativeCapacitorShell() ? 1.5 : 1;
+    const out = ctx.createGain();
+    out.gain.value = level * masterScale() * nativeBoost;
+    out.connect(ctx.destination);
+    build(ctx, out, ctx.currentTime);
+    window.setTimeout(() => {
+      try {
+        out.disconnect();
+      } catch {
+        /* ignore */
+      }
+    }, ms);
+  };
+  if (audio.state === 'suspended') {
+    void audio.resume().then(fire).catch(() => undefined);
+    return;
+  }
+  fire();
+}
+
+function noiseBuffer(audio: AudioContext, seconds: number, decay = true): AudioBuffer {
+  const buf = audio.createBuffer(1, Math.floor(audio.sampleRate * seconds), audio.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i += 1) {
+    data[i] = (Math.random() * 2 - 1) * (decay ? 1 - i / data.length : 1);
+  }
+  return buf;
+}
+
+function tone(
+  audio: AudioContext,
+  out: AudioNode,
+  hz: number,
+  at: number,
+  dur: number,
+  peak: number,
+  type: OscillatorType = 'sine',
+  glideTo?: number,
+): void {
+  const osc = audio.createOscillator();
+  const g = audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(hz, at);
+  if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo, at + dur);
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(peak, at + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  osc.connect(g).connect(out);
+  osc.start(at);
+  osc.stop(at + dur + 0.02);
+}
+
+/** Your turn: bright two-step horn. Opponent's turn: a soft low drop. */
+export function playH2HTurnSound(mine: boolean): void {
+  withRunningCtx(mine ? 0.16 : 0.1, 900, (audio, out, now) => {
+    if (mine) {
+      [587.33, 880].forEach((hz, i) => {
+        tone(audio, out, hz, now + i * 0.11, 0.34, 0.8, 'triangle');
+        tone(audio, out, hz * 2, now + i * 0.11, 0.22, 0.18);
+      });
+    } else {
+      tone(audio, out, 392, now, 0.3, 0.6, 'triangle', 294);
+    }
+  });
+}
+
+/** Clock tick in the last seconds of a turn. */
+export function playH2HTickSound(urgent: boolean): void {
+  withRunningCtx(urgent ? 0.13 : 0.07, 300, (audio, out, now) => {
+    tone(audio, out, urgent ? 1568 : 1175, now, 0.06, 1, 'square');
+  });
+}
+
+/** Matchmaking: opponent locked in — ascending stab. */
+export function playH2HMatchFoundSound(): void {
+  withRunningCtx(0.17, 1200, (audio, out, now) => {
+    [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => {
+      tone(audio, out, hz, now + i * 0.07, 0.5, 0.7, i === 3 ? 'triangle' : 'sine');
+    });
+  });
+}
+
+/** Versus slam: noise impact, sub drop and a metallic ring. */
+export function playH2HVersusSound(): void {
+  withRunningCtx(0.22, 1600, (audio, out, now) => {
+    const slap = audio.createBufferSource();
+    slap.buffer = noiseBuffer(audio, 0.4);
+    const band = audio.createBiquadFilter();
+    band.type = 'lowpass';
+    band.frequency.setValueAtTime(5200, now);
+    band.frequency.exponentialRampToValueAtTime(300, now + 0.4);
+    const sg = audio.createGain();
+    sg.gain.setValueAtTime(0.0001, now);
+    sg.gain.exponentialRampToValueAtTime(0.9, now + 0.008);
+    sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+    slap.connect(band).connect(sg).connect(out);
+    slap.start(now);
+    slap.stop(now + 0.42);
+    tone(audio, out, 110, now, 0.6, 1, 'sine', 38);
+    tone(audio, out, 1318.5, now + 0.02, 1.1, 0.16, 'triangle');
+    tone(audio, out, 1975.5, now + 0.02, 0.9, 0.08);
+  });
+}
+
+/** Opponent pick revealed: rising swish into a hit and a team-shine chord. */
+export function playH2HRevealSound(): void {
+  withRunningCtx(0.16, 1300, (audio, out, now) => {
+    const air = audio.createBufferSource();
+    air.buffer = noiseBuffer(audio, 0.36, false);
+    const band = audio.createBiquadFilter();
+    band.type = 'bandpass';
+    band.Q.value = 1.6;
+    band.frequency.setValueAtTime(500, now);
+    band.frequency.exponentialRampToValueAtTime(6000, now + 0.32);
+    const ag = audio.createGain();
+    ag.gain.setValueAtTime(0.0001, now);
+    ag.gain.exponentialRampToValueAtTime(0.55, now + 0.26);
+    ag.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+    air.connect(band).connect(ag).connect(out);
+    air.start(now);
+    air.stop(now + 0.38);
+    const hit = now + 0.3;
+    tone(audio, out, 140, hit, 0.3, 0.9, 'sine', 52);
+    [783.99, 987.77, 1174.66].forEach((hz, i) => tone(audio, out, hz, hit + i * 0.03, 0.7, 0.26));
+  });
+}
+
+/** Results: one lineup's total locks in. */
+export function playH2HTotalLockSound(win: boolean): void {
+  withRunningCtx(0.18, 1400, (audio, out, now) => {
+    tone(audio, out, win ? 98 : 82, now, 0.45, 1, 'sine', 45);
+    const chord = win ? [523.25, 659.25, 783.99, 1046.5] : [440, 523.25, 659.25];
+    chord.forEach((hz, i) => tone(audio, out, hz, now + 0.02 + i * 0.025, 0.9, 0.3, 'triangle'));
+  });
 }
 
 export function playGameSound(
