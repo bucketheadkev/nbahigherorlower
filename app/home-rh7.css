@@ -30,14 +30,9 @@
   --rh7-green-lo: #13a865;
   --rh7-display: "Avenir Next Condensed", "AvenirNextCondensed-Heavy", "Avenir Next", "Helvetica Neue", sans-serif;
   --rh7-ui: "Avenir Next", "Avenir", "SF Pro Text", "Helvetica Neue", sans-serif;
-  /* Extra clearance so PLAY / MODES sit fully above the measured tab bar on iOS + web.
-     Floor covers the cold-start case where safe-area / tab height is still settling. */
-  --rh7-tab-clear: calc(
-    max(
-      var(--home-tabbar-h, 0px),
-      calc(3.5rem + env(safe-area-inset-bottom, 0px))
-    ) + 1.55rem
-  );
+  /* Clearance from the measured tab bar. JS remasures on iOS safe-area settle — do not
+     permanently pad above the true dock height (that just lifts PLAY/MODES on every device). */
+  --rh7-tab-clear: calc(var(--home-tabbar-h, calc(5.4rem + env(safe-area-inset-bottom, 0px))) + 1.35rem);
 
   position: relative;
   display: flex;
