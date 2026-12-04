@@ -142,10 +142,6 @@ export function useRoomLobby({
           void refetch();
         },
       )
-      .on('broadcast', { event: 'lobby_changed' }, () => {
-        h2hDebug('lobby.broadcast', { roomId });
-        void refetch();
-      })
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
           h2hDebug('lobby.subscribed', { roomId });

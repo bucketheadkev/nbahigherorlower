@@ -168,38 +168,6 @@ export async function createRoom(
   return { ...result, game_mode: gameMode };
 }
 
-/** Nudge anyone already subscribed to `mp_room:<id>` to refetch seats immediately. */
-async function broadcastLobbyChanged(roomId: string, reason: string): Promise<void> {
-  if (typeof window === 'undefined') return;
-  try {
-    const supabase = getSupabaseBrowserClient();
-    const channel = supabase.channel(`mp_room:${roomId}`);
-    await new Promise<void>((resolve) => {
-      let settled = false;
-      const finish = () => {
-        if (settled) return;
-        settled = true;
-        resolve();
-      };
-      const timer = window.setTimeout(finish, 1200);
-      channel.subscribe((status) => {
-        if (status === 'SUBSCRIBED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          window.clearTimeout(timer);
-          finish();
-        }
-      });
-    });
-    await channel.send({
-      type: 'broadcast',
-      event: 'lobby_changed',
-      payload: { reason },
-    });
-    void supabase.removeChannel(channel);
-  } catch {
-    /* host still has Realtime + poll */
-  }
-}
-
 export async function joinRoom(
   roomCode: string,
   displayName: string,
@@ -211,10 +179,7 @@ export async function joinRoom(
     display_name: displayName,
   });
   if (error) throw mapRoomRpcError(error);
-  const result = parseActionResult(data);
-  // Fire-and-forget: wake the host lobby even when postgres_changes is delayed.
-  void broadcastLobbyChanged(result.room_id, result.rejoined ? 'rejoin' : 'join');
-  return result;
+  return parseActionResult(data);
 }
 
 export async function leaveRoom(roomId: string): Promise<void> {
