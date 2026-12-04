@@ -61,7 +61,13 @@ export function useRoomLobby({
 
     const run = (async () => {
       try {
-        const next = await fetchRoomLobby(roomId);
+        // Hard timeout so a hung RPC can never freeze the 500ms reconcile loop.
+        const next = await Promise.race([
+          fetchRoomLobby(roomId),
+          new Promise<never>((_, reject) => {
+            window.setTimeout(() => reject(new Error('LOBBY_FETCH_TIMEOUT')), 4000);
+          }),
+        ]);
         if (roomIdRef.current !== roomId) return;
         const prevStatus = statusRef.current;
         statusRef.current = next.room.status;
@@ -83,7 +89,10 @@ export function useRoomLobby({
             : err instanceof Error
               ? err.message
               : 'Could not load lobby.';
-        setError(message);
+        // Timeouts are soft — keep last good snapshot and try again next poll.
+        if (!String(message).includes('LOBBY_FETCH_TIMEOUT')) {
+          setError(message);
+        }
       } finally {
         if (roomIdRef.current === roomId) setLoading(false);
         inflightRef.current = null;
@@ -133,6 +142,10 @@ export function useRoomLobby({
           void refetch();
         },
       )
+      .on('broadcast', { event: 'lobby_changed' }, () => {
+        h2hDebug('lobby.broadcast', { roomId });
+        void refetch();
+      })
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
           h2hDebug('lobby.subscribed', { roomId });

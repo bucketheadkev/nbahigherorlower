@@ -5,8 +5,6 @@ import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { useGameReducedMotion } from '@/hooks/useGameReducedMotion';
 import { useH2HInviteLink } from '@/hooks/useH2HInviteLink';
 import { readInvalidInviteReason, readJoinCodeFromLocation, clearPendingH2HJoinCode } from '@/lib/multiplayer/h2hInvite';
-import { clearActiveRoom, readActiveRoom } from '@/lib/multiplayer/activeRoom';
-import { leaveRoom } from '@/lib/multiplayer/rooms';
 import { warmSpinPairIndex } from '@/lib/tradeup/billionDollar';
 import { COMMUNITY_VOTING_ENABLED } from '@/lib/tradeup/communityVoting/config';
 import { initAdaptiveQuality } from '@/lib/tradeup/perf/adaptiveQuality';
@@ -202,20 +200,16 @@ export function TradeUpApp() {
     setScreen('engine');
   }, []);
 
-  const releaseStickyH2HRoom = useCallback(() => {
-    const saved = readActiveRoom();
-    clearActiveRoom();
-    clearPendingH2HJoinCode();
-    if (saved?.roomId) {
-      void leaveRoom(saved.roomId).catch(() => undefined);
-    }
-  }, []);
-
+  /**
+   * Re-entering 1v1 must NOT abandon an active waiting/playing lobby.
+   * HeadToHeadFlow restores usable rooms and only leaveRoom's dead ones.
+   * Leaving here raced friends joining by code and left hosts stuck waiting.
+   */
   const handleHeadToHead = useCallback(() => {
-    releaseStickyH2HRoom();
+    clearPendingH2HJoinCode();
     setH2hKey((k) => k + 1);
     setScreen('h2h');
-  }, [releaseStickyH2HRoom]);
+  }, []);
 
   const handleTrivia = useCallback(() => {
     setScreen('trivia');

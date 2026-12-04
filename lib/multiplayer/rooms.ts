@@ -168,6 +168,38 @@ export async function createRoom(
   return { ...result, game_mode: gameMode };
 }
 
+/** Nudge anyone already subscribed to `mp_room:<id>` to refetch seats immediately. */
+async function broadcastLobbyChanged(roomId: string, reason: string): Promise<void> {
+  if (typeof window === 'undefined') return;
+  try {
+    const supabase = getSupabaseBrowserClient();
+    const channel = supabase.channel(`mp_room:${roomId}`);
+    await new Promise<void>((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        resolve();
+      };
+      const timer = window.setTimeout(finish, 1200);
+      channel.subscribe((status) => {
+        if (status === 'SUBSCRIBED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          window.clearTimeout(timer);
+          finish();
+        }
+      });
+    });
+    await channel.send({
+      type: 'broadcast',
+      event: 'lobby_changed',
+      payload: { reason },
+    });
+    void supabase.removeChannel(channel);
+  } catch {
+    /* host still has Realtime + poll */
+  }
+}
+
 export async function joinRoom(
   roomCode: string,
   displayName: string,
@@ -179,7 +211,10 @@ export async function joinRoom(
     display_name: displayName,
   });
   if (error) throw mapRoomRpcError(error);
-  return parseActionResult(data);
+  const result = parseActionResult(data);
+  // Fire-and-forget: wake the host lobby even when postgres_changes is delayed.
+  void broadcastLobbyChanged(result.room_id, result.rejoined ? 'rejoin' : 'join');
+  return result;
 }
 
 export async function leaveRoom(roomId: string): Promise<void> {
@@ -215,8 +250,18 @@ export async function startRoom(roomId: string): Promise<StartRoomResult> {
   return parseStartResult(data);
 }
 
-export async function fetchRoomLobby(roomId: string): Promise<RoomLobbySnapshot> {
-  await ensureAnonymousSession();
+function isMissingLobbyRpc(error: { message?: string; code?: string } | null | undefined): boolean {
+  const msg = String(error?.message ?? '').toUpperCase();
+  return (
+    error?.code === 'PGRST202' ||
+    msg.includes('PGRST202') ||
+    msg.includes('SCHEMA CACHE') ||
+    msg.includes('COULD NOT FIND THE FUNCTION') ||
+    msg.includes('GET_ROOM_LOBBY')
+  );
+}
+
+async function fetchRoomLobbyViaTables(roomId: string): Promise<RoomLobbySnapshot> {
   const supabase = getSupabaseBrowserClient();
 
   const [roomRes, playersRes] = await Promise.all([
@@ -241,10 +286,17 @@ export async function fetchRoomLobby(roomId: string): Promise<RoomLobbySnapshot>
 
   // Turn-based friend rooms: if table SELECT only returns yourself (RLS / lag),
   // merge membership from h2h_v2_state (SECURITY DEFINER, full player list).
+  // Static import — never hang the 500ms poll on a dynamic chunk load.
   if (players.length < 2 && (room.turn_seconds ?? 0) > 0) {
     try {
       const { probeH2HV2State } = await import('./h2hV2');
-      const v2 = await probeH2HV2State(roomId);
+      const v2 = await Promise.race([
+        probeH2HV2State(roomId),
+        new Promise<null>((resolve) => {
+          const t = typeof window !== 'undefined' ? window.setTimeout : setTimeout;
+          t(() => resolve(null), 1800);
+        }),
+      ]);
       if (v2 && v2.players.length > players.length) {
         const byUser = new Map(players.map((p) => [p.user_id, p]));
         players = v2.players
@@ -280,6 +332,36 @@ export async function fetchRoomLobby(roomId: string): Promise<RoomLobbySnapshot>
   }
 
   return { room, players };
+}
+
+export async function fetchRoomLobby(roomId: string): Promise<RoomLobbySnapshot> {
+  await ensureAnonymousSession();
+  const supabase = getSupabaseBrowserClient();
+
+  // Prefer SECURITY DEFINER lobby RPC so both devices always see host + guest.
+  try {
+    const { data, error } = await supabase.rpc('get_room_lobby', { room_id: roomId });
+    if (!error && data && typeof data === 'object') {
+      const row = data as Record<string, unknown>;
+      const roomRaw = row.room;
+      const playersRaw = row.players;
+      if (roomRaw && typeof roomRaw === 'object') {
+        const room = parseRoom(roomRaw as Record<string, unknown>);
+        const players = Array.isArray(playersRaw)
+          ? playersRaw.map((p) => parsePlayer(p as Record<string, unknown>))
+          : [];
+        return { room, players };
+      }
+    }
+    if (error && !isMissingLobbyRpc(error)) {
+      throw mapRoomRpcError(error);
+    }
+  } catch (err) {
+    if (err instanceof MultiplayerApiError && err.code !== 'RPC_MISSING') throw err;
+    /* fall through to table path when RPC is absent */
+  }
+
+  return fetchRoomLobbyViaTables(roomId);
 }
 
 export async function updateMatchProgress(

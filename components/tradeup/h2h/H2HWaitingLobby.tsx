@@ -84,7 +84,9 @@ export function H2HWaitingLobby({
   const p2 = slotFor(players, 2);
   const me = players.find((p) => p.user_id === userId) ?? null;
   const distinctPlayers = new Set(players.map((p) => p.user_id).filter(Boolean)).size;
-  const opponentHere = distinctPlayers >= 2;
+  // Two seats filled means the opponent is present even if local auth id drifted.
+  const opponentHere =
+    distinctPlayers >= 2 || Boolean(p1 && p2 && p1.user_id && p2.user_id && p1.user_id !== p2.user_id);
   const bothReady = Boolean(
     opponentHere && p1 && p2 && p1.user_id !== p2.user_id && p1.is_ready && p2.is_ready,
   );
