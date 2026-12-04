@@ -83,7 +83,11 @@ export function H2HWaitingLobby({
   const p1 = slotFor(players, 1);
   const p2 = slotFor(players, 2);
   const me = players.find((p) => p.user_id === userId) ?? null;
-  const bothReady = Boolean(p1?.is_ready && p2?.is_ready && p1 && p2);
+  const distinctPlayers = new Set(players.map((p) => p.user_id).filter(Boolean)).size;
+  const opponentHere = distinctPlayers >= 2;
+  const bothReady = Boolean(
+    opponentHere && p1 && p2 && p1.user_id !== p2.user_id && p1.is_ready && p2.is_ready,
+  );
 
   useEffect(() => {
     if (players.some((p) => p.user_id !== userId)) {
@@ -124,6 +128,8 @@ export function H2HWaitingLobby({
       autoStartAttempted.current = false;
       return;
     }
+    // Prefer host start_room; if set_player_ready already flipped status to playing,
+    // the status effect above enters the match. Guests skip start_room (NOT_HOST).
     if (room.host_user_id !== userId || autoStartAttempted.current || startBusy) return;
     autoStartAttempted.current = true;
     h2hDebug('lobby.hostAutoStart', { roomId: room.id });
@@ -236,7 +242,7 @@ export function H2HWaitingLobby({
 
   const showError = actionError || error;
   const shareDisabled = !room?.room_code || leaving || inviteBusy;
-  const readyDisabled = readyBusy || startBusy || leaving || !p2;
+  const readyDisabled = readyBusy || startBusy || leaving || !opponentHere;
 
   return (
     <H2HLobbyShell className="h2h-lobby--waiting" ariaLabel="Waiting lobby">
@@ -309,6 +315,14 @@ export function H2HWaitingLobby({
       {bothReady && room?.status === 'waiting' ? (
         <p className="h2h-lobby__hint" aria-live="polite">
           Starting…
+        </p>
+      ) : opponentHere && room?.status === 'waiting' ? (
+        <p className="h2h-lobby__hint" aria-live="polite">
+          Opponent joined — Ready up to start
+        </p>
+      ) : room?.status === 'waiting' ? (
+        <p className="h2h-lobby__hint" aria-live="polite">
+          Waiting for opponent to join…
         </p>
       ) : null}
 

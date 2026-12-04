@@ -27,8 +27,11 @@ interface UseRoomLobbyResult {
   startBusy: boolean;
 }
 
-/** Reconciliation only — Realtime + Ready RPC drive normal progression. */
-const LOBBY_RECONCILE_MS = 1200;
+/**
+ * Reconciliation poll. Keep this snappy so a successful join paints on the host
+ * even when Realtime delivery is delayed; Ready RPC + postgres_changes are primary.
+ */
+const LOBBY_RECONCILE_MS = 500;
 
 /**
  * Loads lobby state and subscribes to rooms + room_players for one room.
@@ -246,5 +249,14 @@ export function slotFor(
   players: RoomPlayerRow[],
   number: 1 | 2,
 ): RoomPlayerRow | null {
-  return players.find((p) => p.player_number === number) ?? null;
+  const hit = players.find((p) => Number(p.player_number) === number) ?? null;
+  if (hit) return hit;
+  // Two members but seat numbers collapsed (string "2" → 1): fall back to join order.
+  if (players.length >= 2) {
+    const sorted = [...players].sort((a, b) =>
+      String(a.joined_at).localeCompare(String(b.joined_at)),
+    );
+    return sorted[number - 1] ?? null;
+  }
+  return null;
 }

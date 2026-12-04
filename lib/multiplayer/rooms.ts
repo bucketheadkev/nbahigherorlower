@@ -29,7 +29,8 @@ function asRoomStatus(value: unknown): RoomStatus {
 }
 
 function asPlayerNumber(value: unknown): 1 | 2 {
-  return value === 2 ? 2 : 1;
+  // PostgREST usually returns numbers; coerce so string "2" never collapses both seats to P1.
+  return Number(value) === 2 ? 2 : 1;
 }
 
 function asOptionalTimestamp(value: unknown): string | null {
@@ -233,12 +234,52 @@ export async function fetchRoomLobby(roomId: string): Promise<RoomLobbySnapshot>
     throw mapRoomRpcError(new Error('ROOM_INVALID'));
   }
 
-  return {
-    room: parseRoom(roomRes.data as Record<string, unknown>),
-    players: (playersRes.data ?? []).map((row) =>
-      parsePlayer(row as Record<string, unknown>),
-    ),
-  };
+  const room = parseRoom(roomRes.data as Record<string, unknown>);
+  let players = (playersRes.data ?? []).map((row) =>
+    parsePlayer(row as Record<string, unknown>),
+  );
+
+  // Turn-based friend rooms: if table SELECT only returns yourself (RLS / lag),
+  // merge membership from h2h_v2_state (SECURITY DEFINER, full player list).
+  if (players.length < 2 && (room.turn_seconds ?? 0) > 0) {
+    try {
+      const { probeH2HV2State } = await import('./h2hV2');
+      const v2 = await probeH2HV2State(roomId);
+      if (v2 && v2.players.length > players.length) {
+        const byUser = new Map(players.map((p) => [p.user_id, p]));
+        players = v2.players
+          .map((p) => {
+            const existing = byUser.get(p.user_id);
+            if (existing) {
+              return {
+                ...existing,
+                player_number: asPlayerNumber(p.player_number || existing.player_number),
+                display_name: p.display_name || existing.display_name,
+              };
+            }
+            return {
+              id: `${roomId}:${p.user_id}`,
+              room_id: roomId,
+              user_id: p.user_id,
+              display_name: p.display_name,
+              player_number: asPlayerNumber(p.player_number),
+              is_ready: false,
+              joined_at: room.created_at,
+              match_progress: 0,
+            };
+          })
+          .sort((a, b) => a.player_number - b.player_number);
+
+        if (players.length >= 2 && !players.some((p) => p.player_number === 2)) {
+          players = players.map((p, i) => ({ ...p, player_number: i === 0 ? 1 : 2 }));
+        }
+      }
+    } catch {
+      /* table snapshot remains best effort */
+    }
+  }
+
+  return { room, players };
 }
 
 export async function updateMatchProgress(
