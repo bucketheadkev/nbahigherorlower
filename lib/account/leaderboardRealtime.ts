@@ -48,8 +48,10 @@ export function subscribeLeaderboardRealtime(onChange: () => void): () => void {
   let channel: ReturnType<ReturnType<typeof getSupabaseBrowserClient>['channel']> | null = null;
   try {
     const supabase = getSupabaseBrowserClient();
+    // Unique topic every mount — reusing `oneb-leaderboard-live` after subscribe()
+    // throws and white-screens the app.
     channel = supabase
-      .channel('oneb-leaderboard-live')
+      .channel(`oneb-leaderboard-live:${Date.now().toString(36)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'user_leaderboard_runs' },

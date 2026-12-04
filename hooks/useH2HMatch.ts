@@ -15,6 +15,10 @@ import type { H2HPosition } from '@/lib/multiplayer/h2hPenalty';
 import type { RoomLobbySnapshot } from '@/lib/multiplayer/types';
 import { MultiplayerApiError } from '@/lib/multiplayer/types';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import {
+  removeSafeRealtimeChannel,
+  subscribeSafeRealtimeChannel,
+} from '@/lib/supabase/safeRealtimeChannel';
 import { h2hDebug } from '@/lib/multiplayer/h2hDebug';
 
 interface UseH2HMatchOptions {
@@ -121,76 +125,86 @@ export function useH2HMatch({ roomId, userId }: UseH2HMatchOptions) {
     return run;
   }, [applyState, roomId]);
 
+  const refetchRef = useRef(refetch);
+  refetchRef.current = refetch;
+
   useEffect(() => {
     setLoading(true);
-    void refetch();
+    void refetchRef.current();
 
     const supabase = getSupabaseBrowserClient();
-    const channel = supabase
-      .channel(`h2h_pos:${roomId}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'h2h_matches', filter: `room_id=eq.${roomId}` },
-        () => {
-          h2hDebug('match.realtime', { table: 'h2h_matches', roomId });
-          void refetch();
+    const channel = subscribeSafeRealtimeChannel(
+      supabase,
+      `h2h_pos:${roomId}`,
+      [
+        {
+          event: '*',
+          schema: 'public',
+          table: 'h2h_matches',
+          filter: `room_id=eq.${roomId}`,
+          handler: () => {
+            h2hDebug('match.realtime', { table: 'h2h_matches', roomId });
+            void refetchRef.current();
+          },
         },
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'h2h_rounds', filter: `room_id=eq.${roomId}` },
-        () => {
-          h2hDebug('match.realtime', { table: 'h2h_rounds', roomId });
-          void refetch();
+        {
+          event: '*',
+          schema: 'public',
+          table: 'h2h_rounds',
+          filter: `room_id=eq.${roomId}`,
+          handler: () => {
+            h2hDebug('match.realtime', { table: 'h2h_rounds', roomId });
+            void refetchRef.current();
+          },
         },
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'h2h_picks', filter: `room_id=eq.${roomId}` },
-        () => {
-          h2hDebug('match.realtime', { table: 'h2h_picks', roomId });
-          void refetch();
+        {
+          event: '*',
+          schema: 'public',
+          table: 'h2h_picks',
+          filter: `room_id=eq.${roomId}`,
+          handler: () => {
+            h2hDebug('match.realtime', { table: 'h2h_picks', roomId });
+            void refetchRef.current();
+          },
         },
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'rooms', filter: `id=eq.${roomId}` },
-        () => {
-          h2hDebug('match.realtime', { table: 'rooms', roomId });
-          void refetch();
+        {
+          event: '*',
+          schema: 'public',
+          table: 'rooms',
+          filter: `id=eq.${roomId}`,
+          handler: () => {
+            h2hDebug('match.realtime', { table: 'rooms', roomId });
+            void refetchRef.current();
+          },
         },
-      )
-      .on(
-        'postgres_changes',
         {
           event: '*',
           schema: 'public',
           table: 'room_players',
           filter: `room_id=eq.${roomId}`,
+          handler: () => {
+            h2hDebug('match.realtime', { table: 'room_players', roomId });
+            void refetchRef.current();
+          },
         },
-        () => {
-          h2hDebug('match.realtime', { table: 'room_players', roomId });
-          void refetch();
-        },
-      )
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          h2hDebug('match.subscribed', { roomId });
-          void refetch();
-        }
-      });
+      ],
+      () => {
+        h2hDebug('match.subscribed', { roomId });
+        void refetchRef.current();
+      },
+    );
 
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
         h2hDebug('match.reconcile', { reason: 'visible', roomId });
-        void refetch();
+        void refetchRef.current();
       }
     };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('online', onVisible);
     window.addEventListener('focus', onVisible);
     const poll = window.setInterval(() => {
-      void refetch();
+      void refetchRef.current();
     }, MATCH_RECONCILE_MS);
 
     return () => {
@@ -198,9 +212,9 @@ export function useH2HMatch({ roomId, userId }: UseH2HMatchOptions) {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', onVisible);
       window.removeEventListener('focus', onVisible);
-      void supabase.removeChannel(channel);
+      removeSafeRealtimeChannel(supabase, channel);
     };
-  }, [refetch, roomId]);
+  }, [roomId]);
 
   const lockPick = useCallback(
     async (position: H2HPosition, selection: H2HPickSelection, rawValue: number) => {

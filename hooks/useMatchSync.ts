@@ -11,6 +11,10 @@ import {
 import type { RoomLobbySnapshot } from '@/lib/multiplayer/types';
 import { MultiplayerApiError } from '@/lib/multiplayer/types';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import {
+  removeSafeRealtimeChannel,
+  subscribeSafeRealtimeChannel,
+} from '@/lib/supabase/safeRealtimeChannel';
 
 interface UseMatchSyncOptions {
   roomId: string;
@@ -77,57 +81,47 @@ export function useMatchSync({
     }
   }, [enabled, roomId, userId]);
 
+  const refetchRef = useRef(refetch);
+  refetchRef.current = refetch;
+
   useEffect(() => {
     if (!enabled || !roomId) return;
 
     setLoading(true);
-    void refetch();
+    void refetchRef.current();
 
     const supabase = getSupabaseBrowserClient();
-    const channel = supabase
-      .channel(`mp_match:${roomId}`)
-      .on(
-        'postgres_changes',
+    const channel = subscribeSafeRealtimeChannel(
+      supabase,
+      `mp_match:${roomId}`,
+      [
         {
           event: '*',
           schema: 'public',
           table: 'room_players',
           filter: `room_id=eq.${roomId}`,
+          handler: () => void refetchRef.current(),
         },
-        () => {
-          void refetch();
-        },
-      )
-      .on(
-        'postgres_changes',
         {
           event: '*',
           schema: 'public',
           table: 'match_results',
           filter: `room_id=eq.${roomId}`,
+          handler: () => void refetchRef.current(),
         },
-        () => {
-          void refetch();
-        },
-      )
-      .on(
-        'postgres_changes',
         {
           event: '*',
           schema: 'public',
           table: 'rooms',
           filter: `id=eq.${roomId}`,
+          handler: () => void refetchRef.current(),
         },
-        () => {
-          void refetch();
-        },
-      )
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') void refetch();
-      });
+      ],
+      () => void refetchRef.current(),
+    );
 
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void refetch();
+      if (document.visibilityState === 'visible') void refetchRef.current();
     };
 
     document.addEventListener('visibilitychange', onVisible);
@@ -138,9 +132,9 @@ export function useMatchSync({
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', onVisible);
       window.removeEventListener('focus', onVisible);
-      void supabase.removeChannel(channel);
+      removeSafeRealtimeChannel(supabase, channel);
     };
-  }, [enabled, roomId, refetch]);
+  }, [enabled, roomId]);
 
   const pushProgress = useCallback(
     async (count: number) => {

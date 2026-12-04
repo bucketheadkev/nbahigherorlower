@@ -9,6 +9,10 @@ import {
 import type { RoomLobbySnapshot, RoomPlayerRow } from '@/lib/multiplayer/types';
 import { MultiplayerApiError } from '@/lib/multiplayer/types';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import {
+  removeSafeRealtimeChannel,
+  subscribeSafeRealtimeChannel,
+} from '@/lib/supabase/safeRealtimeChannel';
 import { h2hDebug } from '@/lib/multiplayer/h2hDebug';
 
 interface UseRoomLobbyOptions {
@@ -107,64 +111,63 @@ export function useRoomLobby({
     return run;
   }, [enabled, roomId]);
 
+  const refetchRef = useRef(refetch);
+  refetchRef.current = refetch;
+
   useEffect(() => {
     if (!enabled || !roomId) return;
 
     setLoading(true);
-    void refetch();
+    void refetchRef.current();
 
     const supabase = getSupabaseBrowserClient();
-    const channel = supabase
-      .channel(`mp_room:${roomId}`)
-      .on(
-        'postgres_changes',
+    const channel = subscribeSafeRealtimeChannel(
+      supabase,
+      `mp_room:${roomId}`,
+      [
         {
           event: '*',
           schema: 'public',
           table: 'room_players',
           filter: `room_id=eq.${roomId}`,
+          handler: () => {
+            h2hDebug('lobby.realtime', { table: 'room_players', roomId });
+            void refetchRef.current();
+          },
         },
-        () => {
-          h2hDebug('lobby.realtime', { table: 'room_players', roomId });
-          void refetch();
-        },
-      )
-      .on(
-        'postgres_changes',
         {
           event: '*',
           schema: 'public',
           table: 'rooms',
           filter: `id=eq.${roomId}`,
+          handler: () => {
+            h2hDebug('lobby.realtime', { table: 'rooms', roomId });
+            void refetchRef.current();
+          },
         },
-        () => {
-          h2hDebug('lobby.realtime', { table: 'rooms', roomId });
-          void refetch();
-        },
-      )
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          h2hDebug('lobby.subscribed', { roomId });
-          void refetch();
-        }
-      });
+      ],
+      () => {
+        h2hDebug('lobby.subscribed', { roomId });
+        void refetchRef.current();
+      },
+    );
 
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
         h2hDebug('lobby.reconcile', { reason: 'visible', roomId });
-        void refetch();
+        void refetchRef.current();
       }
     };
     const onOnline = () => {
       h2hDebug('lobby.reconcile', { reason: 'online', roomId });
-      void refetch();
+      void refetchRef.current();
     };
 
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('online', onOnline);
     window.addEventListener('focus', onVisible);
     const poll = window.setInterval(() => {
-      void refetch();
+      void refetchRef.current();
     }, LOBBY_RECONCILE_MS);
 
     return () => {
@@ -172,9 +175,9 @@ export function useRoomLobby({
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('focus', onVisible);
-      void supabase.removeChannel(channel);
+      removeSafeRealtimeChannel(supabase, channel);
     };
-  }, [enabled, roomId, refetch]);
+  }, [enabled, roomId]);
 
   const setReady = useCallback(
     async (ready: boolean) => {
