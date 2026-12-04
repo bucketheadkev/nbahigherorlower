@@ -3,7 +3,7 @@
  * Credits XP immediately. Coins: guests local; permanent accounts server-only.
  */
 
-import { calculateClassicRunRewards, COINS_LEVEL_UP } from './config';
+import { calculateClassicRunRewards, COINS_LEVEL_UP, XP_COMPLETED_RUN } from './config';
 import {
   applyXpAward,
   getActiveXpOwner,
@@ -12,6 +12,48 @@ import {
   type PendingXpReveal,
   type XpProfile,
 } from './storage';
+
+/** Loser XP matches a completed Classic run flat award; winner gets 3×. Ties get the loser amount. */
+export function h2hMatchXpForOutcome(outcome: 'win' | 'loss' | 'tie'): number {
+  if (outcome === 'win') return XP_COMPLETED_RUN * 3;
+  return XP_COMPLETED_RUN;
+}
+
+export interface H2HXpAwardResult {
+  awarded: boolean;
+  reason?: 'duplicate' | 'invalid' | 'empty';
+  xp: number;
+  profile?: XpProfile;
+  fromLevel?: number;
+  toLevel?: number;
+}
+
+/**
+ * Credit 1V1 match XP once per matchRef. No coins — private matches are free.
+ * Idempotent on `matchRef` (include room + match_seq so rematches pay again).
+ */
+export function awardH2HMatchXp(
+  matchRef: string,
+  outcome: 'win' | 'loss' | 'tie',
+): H2HXpAwardResult {
+  const ref = typeof matchRef === 'string' ? matchRef.trim() : '';
+  if (!ref) return { awarded: false, reason: 'invalid', xp: 0 };
+  if (hasAwardedXpRun(ref)) return { awarded: false, reason: 'duplicate', xp: h2hMatchXpForOutcome(outcome) };
+
+  const xp = h2hMatchXpForOutcome(outcome);
+  if (xp <= 0) return { awarded: false, reason: 'empty', xp: 0 };
+
+  const applied = applyXpAward({ runRef: ref, xp, coins: 0 });
+  if (!applied) return { awarded: false, reason: 'duplicate', xp };
+
+  return {
+    awarded: true,
+    xp,
+    profile: applied.profile,
+    fromLevel: applied.fromLevel,
+    toLevel: applied.toLevel,
+  };
+}
 
 export interface ClassicXpAwardResult {
   awarded: boolean;

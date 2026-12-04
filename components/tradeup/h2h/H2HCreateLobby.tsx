@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState } from 'react';
 import { createRoom } from '@/lib/multiplayer/rooms';
+import { H2H_COIN_WAGERS_ENABLED } from '@/lib/multiplayer/h2hRelease';
 import {
   H2HV2UnavailableError,
   createFriendRoom,
@@ -53,13 +54,14 @@ export function H2HCreateLobby({ gameMode, onCreated, onBack, entryFee }: H2HCre
     try {
       setH2HUsername(name);
       if (entryFee != null) {
+        const fee = H2H_COIN_WAGERS_ENABLED ? entryFee : 0;
         try {
-          const room = await createFriendRoom(name, entryFee);
+          const room = await createFriendRoom(name, fee);
           hapticMedium();
           onCreated(room.room_id, room.room_code, gameMode);
           return;
         } catch (err) {
-          if (!(err instanceof H2HV2UnavailableError) || entryFee > 0) throw err;
+          if (!(err instanceof H2HV2UnavailableError) || fee > 0) throw err;
         }
       }
       const result = await createRoom(name, gameMode);
@@ -90,9 +92,11 @@ export function H2HCreateLobby({ gameMode, onCreated, onBack, entryFee }: H2HCre
         <p className="h2h-lobby__kicker">{entryFee != null ? 'CHALLENGE A FRIEND' : 'CREATE LOBBY'}</p>
         <h1 className="h2h-lobby__title">Your name</h1>
         <p className="h2h-lobby__tagline">
-          {entryFee != null && entryFee > 0
+          {entryFee != null && H2H_COIN_WAGERS_ENABLED && entryFee > 0
             ? `${entryFeeLabel(entryFee)} coin entry · winner takes ${entryFeeLabel(entryFee * 2)}`
-            : 'What your opponent will see.'}
+            : entryFee != null
+              ? 'Private match · share the invite link or lobby code.'
+              : 'What your opponent will see.'}
         </p>
       </header>
 

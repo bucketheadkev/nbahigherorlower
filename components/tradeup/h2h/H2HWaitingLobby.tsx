@@ -20,6 +20,7 @@ import { unlockH2HReactionAudio } from '@/lib/tradeup/h2hEmojiSound';
 import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
 import type { H2HGameMode } from '@/lib/multiplayer/gameModes';
 import { h2hDebug } from '@/lib/multiplayer/h2hDebug';
+import { H2H_COIN_WAGERS_ENABLED } from '@/lib/multiplayer/h2hRelease';
 import { H2HLobbyShell, H2HLoadingScreen, H2HDisconnectNotice } from './H2HLobbyChrome';
 
 interface H2HWaitingLobbyProps {
@@ -245,15 +246,19 @@ export function H2HWaitingLobby({
           {room?.room_code ?? '————'}
         </h1>
         {room?.turn_seconds ? (
-          <p className={`h2h-lobby__stakes${room.entry_fee ? ' is-coins' : ''}`}>
-            {room.entry_fee ? (
+          <p
+            className={`h2h-lobby__stakes${
+              H2H_COIN_WAGERS_ENABLED && room.entry_fee && room.entry_fee > 0 ? ' is-coins' : ''
+            }`}
+          >
+            {H2H_COIN_WAGERS_ENABLED && room.entry_fee && room.entry_fee > 0 ? (
               <>
                 <i className="h2h-coin" aria-hidden />
                 {room.entry_fee.toLocaleString('en-US')} entry · winner takes{' '}
                 {(room.entry_fee * 2).toLocaleString('en-US')}
               </>
             ) : (
-              'Free match · turn-based draft'
+              'Private match · turn-based draft · XP on finish'
             )}
           </p>
         ) : null}

@@ -14,6 +14,7 @@ import { hapticLight, hapticMedium, hapticSlam } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import type { H2HPosition } from '@/lib/multiplayer/h2hPenalty';
 import type { H2HPickSelection } from '@/lib/multiplayer/h2hState';
+import { H2H_COIN_WAGERS_ENABLED } from '@/lib/multiplayer/h2hRelease';
 import { entryFeeLabel } from '@/lib/multiplayer/h2hV2';
 import { MoneyRain } from '../../MoneyRain';
 import { GameBackground } from '../../game/GameBackground';
@@ -36,6 +37,8 @@ interface H2HV2ResultsProps {
   entryFee: number;
   /** Coins actually moved by the server (paid / refunded). */
   potSettled: boolean;
+  /** XP credited for this finish (0 if duplicate / none). */
+  xpAwarded?: number;
   actions: ReactNode;
   footnote?: ReactNode;
 }
@@ -71,6 +74,7 @@ export function H2HV2Results({
   forfeit,
   entryFee,
   potSettled,
+  xpAwarded = 0,
   actions,
   footnote,
 }: H2HV2ResultsProps) {
@@ -112,7 +116,9 @@ export function H2HV2Results({
     const t = window.setTimeout(() => {
       if (outcome === 'win') {
         playResultsVictorySound();
-        if (entryFee > 0 && potSettled) playFinalTotalSettleSound();
+        if (H2H_COIN_WAGERS_ENABLED && entryFee > 0 && potSettled) {
+          playFinalTotalSettleSound();
+        }
         hapticMedium();
       } else if (outcome === 'loss') {
         playResultsDefeatSound();
@@ -143,13 +149,14 @@ export function H2HV2Results({
           ? 'Identical lineup values'
           : `by ${formatDollars(Math.abs(myTotal - oppTotal))}`;
   const coinLine =
-    entryFee > 0
+    H2H_COIN_WAGERS_ENABLED && entryFee > 0
       ? outcome === 'win'
         ? `+${entryFeeLabel(entryFee * 2)} coins`
         : outcome === 'tie'
           ? `${entryFeeLabel(entryFee)} coins refunded`
           : `−${entryFeeLabel(entryFee)} coins`
       : null;
+  const xpLine = !coinLine && xpAwarded > 0 ? `+${xpAwarded.toLocaleString('en-US')} XP` : null;
 
   return (
     <div
@@ -218,6 +225,11 @@ export function H2HV2Results({
           <p className={`h2h-results__coins is-${outcome}`}>
             <i className="h2h-coin" aria-hidden />
             {coinLine}
+          </p>
+        ) : null}
+        {xpLine ? (
+          <p className={`h2h-results__coins is-${outcome}`}>
+            {xpLine}
           </p>
         ) : null}
       </section>

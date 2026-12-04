@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { playH2HVersusSound } from '@/lib/tradeup/gameAudio';
 import { hapticSlam } from '@/lib/tradeup/haptics';
+import { H2H_COIN_WAGERS_ENABLED } from '@/lib/multiplayer/h2hRelease';
 import { entryFeeLabel } from '@/lib/multiplayer/h2hV2';
 
 export const VERSUS_INTRO_MS = 3200;
@@ -66,14 +67,18 @@ export function H2HVersusIntro({
         <strong>{opponentName}</strong>
       </div>
       <div className="h2h-vs__stakes">
-        <span className={`h2h-vs__pot${entryFee > 0 ? ' is-coins' : ''}`}>
-          {entryFee > 0 ? (
+        <span
+          className={`h2h-vs__pot${
+            H2H_COIN_WAGERS_ENABLED && entryFee > 0 ? ' is-coins' : ''
+          }`}
+        >
+          {H2H_COIN_WAGERS_ENABLED && entryFee > 0 ? (
             <>
               <i className="h2h-coin" aria-hidden />
               Winner takes {entryFeeLabel(entryFee * 2)}
             </>
           ) : (
-            'Free match'
+            'Private match · XP on the line'
           )}
         </span>
         <span className="h2h-vs__meta">

@@ -61,7 +61,13 @@ export {
   type PendingLevelUp,
 } from './storage';
 
-export { awardClassicRunXp, type ClassicXpAwardResult } from './award';
+export {
+  awardClassicRunXp,
+  awardH2HMatchXp,
+  h2hMatchXpForOutcome,
+  type ClassicXpAwardResult,
+  type H2HXpAwardResult,
+} from './award';
 
 export {
   syncCloudCoinsIntoLocal,

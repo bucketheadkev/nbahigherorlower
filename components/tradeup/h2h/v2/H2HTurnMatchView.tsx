@@ -10,6 +10,7 @@ import type { SyncedH2HPick } from '@/lib/tradeup/h2hDraftBridge';
 import { playH2HTurnSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
+import { H2H_COIN_WAGERS_ENABLED } from '@/lib/multiplayer/h2hRelease';
 import { entryFeeLabel } from '@/lib/multiplayer/h2hV2';
 import { H2HTurnHud } from './H2HTurnHud';
 import { H2HOpponentCourt } from './H2HOpponentCourt';
@@ -180,7 +181,7 @@ export function H2HTurnMatchView({
               Forfeit this game?
             </h2>
             <p className="h2h-confirm__body">
-              {entryFee > 0
+              {H2H_COIN_WAGERS_ENABLED && entryFee > 0
                 ? `Leaving now counts as a loss and your ${entryFeeLabel(entryFee)}-coin entry goes to ${opponentName}.`
                 : opponentIsAI
                   ? 'Your draft against the AI will end.'
