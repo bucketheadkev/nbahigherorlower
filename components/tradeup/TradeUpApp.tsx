@@ -221,10 +221,10 @@ export function TradeUpApp() {
 
   const handleExit = useCallback(() => {
     setCircuitRun(null);
-    releaseStickyH2HRoom();
+    clearPendingH2HJoinCode();
     setHubTab('home');
     setScreen('hub');
-  }, [releaseStickyH2HRoom]);
+  }, []);
 
   const handleSplashDone = useCallback(() => {
     markSplashDone();
