@@ -1829,6 +1829,18 @@ export function BillionTradeEngine({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoPickToken]);
 
+  const turnBusy =
+    turnMode &&
+    (ticketPrinting ||
+      boothRerolling ||
+      boothReroll != null ||
+      headerReroll != null ||
+      slamPayload != null);
+  useEffect(() => {
+    if (!turnMode) return;
+    turnRef.current?.onLocalBusy?.(turnBusy);
+  }, [turnBusy, turnMode]);
+
   const handleSlamImpact = useCallback(() => {
     const pending = pendingAssignRef.current;
     if (!pending) return;

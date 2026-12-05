@@ -20,4 +20,6 @@ export interface H2HTurnControl {
   courtOverlay?: ReactNode;
   /** Turn banner + countdown, drawn above the court. */
   hud?: ReactNode;
+  /** Local reels, rerolls or a seat slam are animating; the turn clock holds while true. */
+  onLocalBusy?: (busy: boolean) => void;
 }

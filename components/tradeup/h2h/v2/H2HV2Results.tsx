@@ -2,9 +2,10 @@
 
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { formatDollars } from '@/lib/tradeup/billionDollar';
-import { contrastOnPrimary, getTeamColors } from '@/lib/tradeup/teamColors';
+import { contrastOnPrimary, getTeamColors, teamPrimaryShades } from '@/lib/tradeup/teamColors';
 import {
   playFinalTotalSettleSound,
+  playH2HCountTick,
   playH2HTotalLockSound,
   playResultsDefeatSound,
   playResultsRowSound,
@@ -20,8 +21,9 @@ import { MoneyRain } from '../../MoneyRain';
 import { GameBackground } from '../../game/GameBackground';
 
 const ORDER: H2HPosition[] = ['PG', 'SG', 'SF', 'PF', 'C'];
-const ROW_MS = 720;
-const COUNT_MS = 1300;
+const ROW_MS = 640;
+const COUNT_MS = 1600;
+const TICK_MS = 95;
 
 export interface H2HResultSide {
   name: string;
@@ -66,7 +68,7 @@ function useCountUp(target: number, run: boolean, ms: number): number {
 
 type Stage = 'rows' | 'count' | 'verdict';
 
-/** Cinematic end screen: both fives position by position, totals race, then the verdict. */
+/** Final whistle: both fives card by card, the totals race up in money green, then the verdict. */
 export function H2HV2Results({
   me,
   opponent,
@@ -91,21 +93,29 @@ export function H2HV2Results({
   useEffect(() => {
     if (stage !== 'rows') return;
     if (shown >= ORDER.length) {
-      const t = window.setTimeout(() => setStage('count'), 380);
+      const t = window.setTimeout(() => setStage('count'), 420);
       return () => window.clearTimeout(t);
     }
     const t = window.setTimeout(() => {
       playResultsRowSound(shown);
       hapticLight();
       setShown((n) => n + 1);
-    }, shown === 0 ? 650 : ROW_MS);
+    }, shown === 0 ? 700 : ROW_MS);
     return () => window.clearTimeout(t);
   }, [shown, stage]);
 
   useEffect(() => {
     if (stage !== 'count') return;
-    const t = window.setTimeout(() => setStage('verdict'), COUNT_MS + 120);
-    return () => window.clearTimeout(t);
+    let step = 0;
+    const tick = window.setInterval(() => {
+      playH2HCountTick(step);
+      step += 1;
+    }, TICK_MS);
+    const t = window.setTimeout(() => setStage('verdict'), COUNT_MS + 160);
+    return () => {
+      window.clearInterval(tick);
+      window.clearTimeout(t);
+    };
   }, [stage]);
 
   useEffect(() => {
@@ -157,6 +167,8 @@ export function H2HV2Results({
           : `−${entryFeeLabel(entryFee)} coins`
       : null;
   const xpLine = !coinLine && xpAwarded > 0 ? `+${xpAwarded.toLocaleString('en-US')} XP` : null;
+  const myWinner = verdict && outcome === 'win';
+  const oppWinner = verdict && outcome === 'loss';
 
   return (
     <div
@@ -166,21 +178,24 @@ export function H2HV2Results({
     >
       <GameBackground />
       <span className="h2h-results__spot" aria-hidden />
-      {verdict && outcome === 'win' ? (
+      {myWinner && !reduceMotion ? (
         <div className="h2h-results__rain" aria-hidden>
-          <MoneyRain intense mega durationMs={4200} />
+          <MoneyRain intense />
         </div>
       ) : null}
 
       <header className="h2h-results__head">
         <p className="h2h-results__kicker">FINAL</p>
         <div className="h2h-results__names">
-          <span className={`h2h-results__who is-me${verdict && outcome === 'win' ? ' is-winner' : ''}`}>
+          <span className={`h2h-results__who is-me${myWinner ? ' is-winner' : ''}`}>
+            <em>YOU</em>
             {me.name}
           </span>
-          <em>VS</em>
-          <span className={`h2h-results__who is-opp${verdict && outcome === 'loss' ? ' is-winner' : ''}`}>
-            {opponent.isAI ? <i className="h2h-ai-badge">AI</i> : null}
+          <span className="h2h-results__vs" aria-hidden>
+            VS
+          </span>
+          <span className={`h2h-results__who is-opp${oppWinner ? ' is-winner' : ''}`}>
+            <em>{opponent.isAI ? <i className="h2h-ai-badge">AI</i> : 'OPP'}</em>
             {opponent.name}
           </span>
         </div>
@@ -199,26 +214,27 @@ export function H2HV2Results({
               className={`h2h-results__row${on ? ' is-on' : ''}`}
               style={{ '--row-i': i } as CSSProperties}
             >
-              <ResultCell pick={a} align="me" edge={on && aWins} />
+              <ResultCard pick={a} align="me" edge={on && aWins} />
               <span className="h2h-results__pos">{pos}</span>
-              <ResultCell pick={b} align="opp" edge={on && bWins} />
+              <ResultCard pick={b} align="opp" edge={on && bWins} />
             </li>
           );
         })}
       </ol>
 
-      <div className={`h2h-results__totals${showTotals ? ' is-on' : ''}`}>
-        <div className={`h2h-results__total is-me${verdict && outcome === 'win' ? ' is-winner' : ''}`}>
+      <div className={`h2h-results__totals${showTotals ? ' is-on' : ''}${counting ? ' is-counting' : ''}`}>
+        <div className={`h2h-results__total is-me${myWinner ? ' is-winner' : ''}`}>
           <span>Your five</span>
           <strong>{formatDollars(myShown)}</strong>
         </div>
-        <div className={`h2h-results__total is-opp${verdict && outcome === 'loss' ? ' is-winner' : ''}`}>
+        <div className={`h2h-results__total is-opp${oppWinner ? ' is-winner' : ''}`}>
           <span>{opponent.isAI ? 'AI five' : 'Their five'}</span>
           <strong>{formatDollars(oppShown)}</strong>
         </div>
       </div>
 
       <section className={`h2h-results__verdict${verdict ? ' is-on' : ''}`} aria-live="polite">
+        <span className="h2h-results__burst" aria-hidden />
         <h1 className="h2h-results__title">{title}</h1>
         <p className="h2h-results__sub">{sub}</p>
         {coinLine ? (
@@ -227,17 +243,10 @@ export function H2HV2Results({
             {coinLine}
           </p>
         ) : null}
-        {xpLine ? (
-          <p className={`h2h-results__coins is-${outcome}`}>
-            {xpLine}
-          </p>
-        ) : null}
+        {xpLine ? <p className={`h2h-results__coins h2h-results__xp is-${outcome}`}>{xpLine}</p> : null}
       </section>
 
-      <div
-        className={`h2h-results__actions${verdict ? ' is-on' : ''}`}
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className={`h2h-results__actions${verdict ? ' is-on' : ''}`} onClick={(e) => e.stopPropagation()}>
         {actions}
         {footnote ? <p className="h2h-results__foot">{footnote}</p> : null}
       </div>
@@ -245,7 +254,8 @@ export function H2HV2Results({
   );
 }
 
-function ResultCell({
+/** One drafted player: the whole card in their team's primary, value in money green. */
+function ResultCard({
   pick,
   align,
   edge,
@@ -255,15 +265,25 @@ function ResultCell({
   edge: boolean;
 }) {
   if (!pick) {
-    return <span className={`h2h-results__cell is-${align} is-empty`}>—</span>;
+    return <span className={`h2h-results__card is-${align} is-empty`}>Open</span>;
   }
   const colors = getTeamColors(pick.selection.teamId);
+  const { hi, lo } = teamPrimaryShades(colors.primary);
   const ink = contrastOnPrimary(colors.primary);
   return (
     <span
-      className={`h2h-results__cell is-${align}${edge ? ' is-edge' : ''}`}
-      style={{ '--cell-team': colors.primary, '--cell-ink': ink } as CSSProperties}
+      className={`h2h-results__card is-${align}${edge ? ' is-edge' : ''}`}
+      style={
+        {
+          '--card-team': colors.primary,
+          '--card-hi': hi,
+          '--card-lo': lo,
+          '--card-accent': colors.accent,
+          '--card-ink': ink,
+        } as CSSProperties
+      }
     >
+      <span className="h2h-results__shine" aria-hidden />
       <b>{pick.selection.name}</b>
       <small>
         {pick.selection.teamName} · {pick.selection.era}

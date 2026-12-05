@@ -93,7 +93,8 @@ function JerseySurname({ text }: { text: string }) {
 
 /** First and last initials (LeBron James → LJ). */
 export function jerseyInitials(fullName: string): string {
-  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  const all = fullName.trim().split(/\s+/).filter(Boolean);
+  const parts = all.length > 2 ? all.filter((p) => !/^(jr|sr|ii|iii|iv|v)\.?$/i.test(p)) : all;
   if (parts.length === 0) return '?';
   if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
   return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase();

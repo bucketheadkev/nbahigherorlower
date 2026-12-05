@@ -5,6 +5,8 @@ const forCapacitor = process.env.CAPACITOR_BUILD === '1';
 const nextConfig: NextConfig = {
   // Static export only when building for the native Capacitor shell.
   ...(forCapacitor ? { output: 'export' as const } : {}),
+  // Lets a second local server (e.g. staging-backed QA) build without clobbering `.next`.
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   // Allow phone/other devices on the same Wi-Fi to load dev assets (/_next/*).
   // Also allow 127.0.0.1 — Next treats it as cross-origin vs localhost.
   allowedDevOrigins: [

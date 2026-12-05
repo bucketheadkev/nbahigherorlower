@@ -48,6 +48,7 @@ import './trivia-run.css';
 import './community-voting.css';
 import './shop-v12.css';
 import './h2h-v2.css';
+import './h2h-premium.css';
 
 export const metadata: Metadata = {
   title: '1B Run',

@@ -207,12 +207,13 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
                 {match.rematchBusy
                   ? '…'
                   : displayEntryFee > 0
-                    ? `Run it back · ${entryFeeLabel(displayEntryFee)}`
-                    : 'Run it back'}
+                    ? `Rematch · ${entryFeeLabel(displayEntryFee)}`
+                    : 'Rematch'}
               </button>
             ) : opponentHere ? (
               <p className="h2h-results__wait" role="status">
-                Waiting for {opponentName} to run it back…
+                <i className="h2h-lobby__spinner" aria-hidden />
+                {opponentName} can start the rematch
               </p>
             ) : null}
             {H2H_PUBLIC_MATCHMAKING_ENABLED && fullCourt && onFindAnother ? (
@@ -229,8 +230,12 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
                 Find new match
               </button>
             ) : null}
-            <button type="button" className="h2h-cta h2h-cta--quiet ui-tap" onClick={() => void leave()}>
-              {leaving ? 'Leaving…' : 'Leave'}
+            <button
+              type="button"
+              className={`h2h-cta ${opponentHere ? 'h2h-cta--quiet' : 'h2h-cta--ghost'} ui-tap`}
+              onClick={() => void leave()}
+            >
+              {leaving ? 'Leaving…' : 'Back to home'}
             </button>
           </>
         }

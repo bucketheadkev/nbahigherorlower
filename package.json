@@ -63,6 +63,7 @@
     "@types/node": "^22.15.21",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
+    "playwright": "^1.49.1",
     "tailwindcss": "^4.1.8",
     "typescript": "^5.8.3"
   },

@@ -90,19 +90,31 @@ export function H2HCreateLobby({ gameMode, onCreated, onBack, entryFee }: H2HCre
     >
       <header className="h2h-lobby__titles">
         <p className="h2h-lobby__kicker">{entryFee != null ? 'CHALLENGE A FRIEND' : 'CREATE LOBBY'}</p>
-        <h1 className="h2h-lobby__title">Your name</h1>
+        <h1 className="h2h-lobby__title">Open a room</h1>
         <p className="h2h-lobby__tagline">
           {entryFee != null && H2H_COIN_WAGERS_ENABLED && entryFee > 0
             ? `${entryFeeLabel(entryFee)} coin entry · winner takes ${entryFeeLabel(entryFee * 2)}`
             : entryFee != null
-              ? 'Private match · share the invite link or lobby code.'
+              ? 'Private match. Only friends with your link or code can join.'
               : 'What your opponent will see.'}
         </p>
       </header>
 
+      <ol className="h2h-lobby__steps" aria-label="How it works">
+        <li className="is-on">
+          <b>1</b>Name
+        </li>
+        <li>
+          <b>2</b>Invite
+        </li>
+        <li>
+          <b>3</b>Ready up
+        </li>
+      </ol>
+
       <form className="h2h-lobby__form" onSubmit={onSubmit}>
         <label className="h2h-lobby__field">
-          <span>Display name</span>
+          <span>Your name in the match</span>
           <input
             className="h2h-lobby__input"
             type="text"
@@ -126,7 +138,7 @@ export function H2HCreateLobby({ gameMode, onCreated, onBack, entryFee }: H2HCre
 
         <button
           type="submit"
-          className="h2h-lobby__primary ui-tap"
+          className="h2h-cta h2h-cta--primary h2h-lobby__cta ui-tap"
           disabled={busy || !nameOk}
         >
           {busy ? 'Creating…' : entryFee != null ? 'Create room' : 'Create lobby'}

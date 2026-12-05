@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   useCallback,
   useEffect,
@@ -15,7 +16,7 @@ import {
   shareH2HInvite,
 } from '@/lib/multiplayer/h2hInvite';
 import { leaveRoom } from '@/lib/multiplayer/rooms';
-import { unlockGameAudio } from '@/lib/tradeup/gameAudio';
+import { playH2HJoinSound, playH2HReadySound, unlockGameAudio } from '@/lib/tradeup/gameAudio';
 import { unlockH2HReactionAudio } from '@/lib/tradeup/h2hEmojiSound';
 import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
 import type { H2HGameMode } from '@/lib/multiplayer/gameModes';
@@ -96,6 +97,23 @@ export function H2HWaitingLobby({
       hadOpponentRef.current = true;
     }
   }, [players, userId]);
+
+  // Arrival and ready cues for the other seat (my own ready plays on the tap).
+  const opponentRow = players.find((p) => p.user_id && p.user_id !== userId) ?? null;
+  const opponentReady = Boolean(opponentRow?.is_ready);
+  const cueRef = useRef<{ here: boolean; ready: boolean } | null>(null);
+  useEffect(() => {
+    const prev = cueRef.current;
+    cueRef.current = { here: opponentHere, ready: opponentReady };
+    if (!prev) return;
+    if (opponentHere && !prev.here) {
+      playH2HJoinSound();
+      hapticMedium();
+    } else if (opponentReady && !prev.ready) {
+      playH2HReadySound(false);
+      hapticLight();
+    }
+  }, [opponentHere, opponentReady]);
 
   // Either player leaving should notify whoever remains (host leave abandons;
   // guest leave removes their row — both paths surface the disconnect notice).
@@ -201,6 +219,7 @@ export function H2HWaitingLobby({
       // Sync unlock on this Ready gesture — both game wheel + reaction soundboard.
       unlockGameAudio();
       unlockH2HReactionAudio();
+      if (!me.is_ready) playH2HReadySound(true);
       const result = await setReady(!me.is_ready);
       hapticMedium();
       h2hDebug('lobby.readyTap', { ready: !me.is_ready, started: result.started });
@@ -246,13 +265,40 @@ export function H2HWaitingLobby({
   const shareDisabled = !room?.room_code || leaving || inviteBusy;
   const readyDisabled = readyBusy || startBusy || leaving || !opponentHere;
 
+  const code = room?.room_code ?? '';
+  const meSlot = p2 && p2.user_id === userId ? p2 : p1;
+  const themSlot = meSlot === p1 ? p2 : p1;
+  const hint =
+    room?.status !== 'waiting'
+      ? null
+      : bothReady
+        ? 'Both ready. Tipping off…'
+        : !opponentHere
+          ? 'Send the link or code. The room stays open while you wait.'
+          : me?.is_ready
+            ? `Waiting for ${themSlot?.display_name ?? 'your friend'} to ready up…`
+            : themSlot?.is_ready
+              ? `${themSlot.display_name ?? 'Your friend'} is ready. Your move.`
+              : 'Your friend is here. Ready up to start.';
+
   return (
     <H2HLobbyShell className="h2h-lobby--waiting" ariaLabel="Waiting lobby">
       <header className="h2h-lobby__titles h2h-lobby__titles--code">
-        <p className="h2h-lobby__kicker">ROOM CODE</p>
-        <h1 className="h2h-lobby__code" aria-live="polite">
-          {room?.room_code ?? '————'}
-        </h1>
+        <p className="h2h-lobby__kicker">PRIVATE ROOM</p>
+        <button
+          type="button"
+          className={`h2h-lobby__tiles ui-tap${copyFlash ? ' is-copied' : ''}`}
+          aria-label={code ? `Room code ${code.split('').join(' ')}. Tap to copy the invite link.` : 'Room code'}
+          aria-disabled={shareDisabled}
+          onClick={press(() => void handleCopy(), shareDisabled)}
+        >
+          {(code || '····').split('').map((ch, i) => (
+            <span key={i} className="h2h-lobby__tile" style={{ '--i': i } as CSSProperties}>
+              {ch}
+            </span>
+          ))}
+        </button>
+        <h1 className="h2h-lobby__code h2h-lobby__code-sr">{code}</h1>
         {room?.turn_seconds ? (
           <p
             className={`h2h-lobby__stakes${
@@ -266,7 +312,7 @@ export function H2HWaitingLobby({
                 {(room.entry_fee * 2).toLocaleString('en-US')}
               </>
             ) : (
-              'Private match · turn-based draft · XP on finish'
+              `5 picks each · ${room.turn_seconds}s turns · XP on finish`
             )}
           </p>
         ) : null}
@@ -275,67 +321,77 @@ export function H2HWaitingLobby({
       <div className="h2h-lobby__share-row">
         <button
           type="button"
-          className="h2h-lobby__text-btn ui-tap"
-          aria-disabled={shareDisabled}
-          onClick={press(() => void handleCopy(), shareDisabled)}
-        >
-          {copyFlash ? 'Copied' : 'Copy link'}
-        </button>
-        <span className="h2h-lobby__share-dot" aria-hidden>
-          ·
-        </span>
-        <button
-          type="button"
-          className="h2h-lobby__text-btn ui-tap"
+          className="h2h-cta h2h-cta--ghost h2h-lobby__share ui-tap"
           aria-disabled={shareDisabled}
           onClick={press(() => void handleInvite(), shareDisabled)}
         >
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12.5v6.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-6.5" />
+          </svg>
           {inviteBusy ? '…' : inviteFlash ?? 'Invite'}
+        </button>
+        <button
+          type="button"
+          className="h2h-cta h2h-cta--ghost h2h-lobby__share ui-tap"
+          aria-disabled={shareDisabled}
+          onClick={press(() => void handleCopy(), shareDisabled)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d="M9 15 15 9M10.5 6.5l1.8-1.8a4 4 0 0 1 5.7 5.7l-1.8 1.8M13.5 17.5l-1.8 1.8a4 4 0 0 1-5.7-5.7l1.8-1.8" />
+          </svg>
+          {copyFlash ? 'Copied' : 'Copy link'}
         </button>
       </div>
 
-      <section className="h2h-lobby__players" aria-live="polite">
-        <p className="h2h-lobby__section-label">Players</p>
-        <div className="h2h-lobby__slots">
-          <PlayerSlot
-            name={p1?.display_name ?? null}
-            ready={Boolean(p1?.is_ready)}
-            isHost={Boolean(p1 && room && p1.user_id === room.host_user_id)}
-            isYou={Boolean(p1 && p1.user_id === userId)}
-            emptyText="Open"
-          />
-          <PlayerSlot
-            name={p2?.display_name ?? null}
-            ready={Boolean(p2?.is_ready)}
-            isHost={Boolean(p2 && room && p2.user_id === room.host_user_id)}
-            isYou={Boolean(p2 && p2.user_id === userId)}
-            emptyText="Waiting…"
-          />
-        </div>
+      <section className="h2h-lobby__faceoff" aria-live="polite" aria-label="Players">
+        <PlayerSlot
+          side="me"
+          name={meSlot?.display_name ?? null}
+          ready={Boolean(meSlot?.is_ready)}
+          isHost={Boolean(meSlot && room && meSlot.user_id === room.host_user_id)}
+          isYou
+          emptyText="You"
+        />
+        <span className={`h2h-lobby__vs${opponentHere ? ' is-on' : ''}`} aria-hidden>
+          VS
+        </span>
+        <PlayerSlot
+          side="opp"
+          name={opponentHere ? themSlot?.display_name ?? 'Friend' : null}
+          ready={Boolean(opponentHere && themSlot?.is_ready)}
+          isHost={Boolean(themSlot && room && themSlot.user_id === room.host_user_id)}
+          isYou={false}
+          emptyText="Waiting for friend"
+        />
       </section>
 
-      {bothReady && room?.status === 'waiting' ? (
-        <p className="h2h-lobby__hint" aria-live="polite">
-          Starting…
-        </p>
-      ) : opponentHere && room?.status === 'waiting' ? (
-        <p className="h2h-lobby__hint" aria-live="polite">
-          Opponent joined — Ready up to start
-        </p>
-      ) : room?.status === 'waiting' ? (
-        <p className="h2h-lobby__hint" aria-live="polite">
-          Waiting for opponent to join…
+      {hint ? (
+        <p className={`h2h-lobby__hint${bothReady ? ' is-go' : ''}`} aria-live="polite">
+          {hint}
         </p>
       ) : null}
 
       {me && room?.status === 'waiting' ? (
         <button
           type="button"
-          className={`h2h-lobby__primary ui-tap${me.is_ready ? ' is-armed' : ''}`}
+          className={`h2h-cta h2h-lobby__cta h2h-lobby__ready ui-tap${
+            me.is_ready ? ' is-armed' : ' h2h-cta--primary'
+          }${opponentHere && !me.is_ready ? ' is-calling' : ''}`}
           disabled={readyDisabled}
           onClick={press(() => void handleReadyToggle(), readyDisabled)}
         >
-          {readyBusy ? '…' : me.is_ready ? 'Cancel ready' : 'Ready up'}
+          {readyBusy ? '…' : me.is_ready ? (
+            <>
+              <svg viewBox="0 0 24 24" aria-hidden>
+                <path d="M5.5 12.5l4.2 4.2 8.8-9.4" />
+              </svg>
+              Ready · tap to cancel
+            </>
+          ) : opponentHere ? (
+            'Ready up'
+          ) : (
+            'Waiting for friend'
+          )}
         </button>
       ) : null}
 
@@ -358,12 +414,14 @@ export function H2HWaitingLobby({
 }
 
 function PlayerSlot({
+  side,
   name,
   ready,
   isHost,
   isYou,
   emptyText,
 }: {
+  side: 'me' | 'opp';
   name: string | null;
   ready: boolean;
   isHost: boolean;
@@ -371,22 +429,25 @@ function PlayerSlot({
   emptyText: string;
 }) {
   const filled = Boolean(name);
+  const initial = (name ?? '').trim().charAt(0).toUpperCase() || '?';
   return (
     <div
-      className={`h2h-lobby__seat${filled ? ' is-filled' : ''}${
+      className={`h2h-lobby__seat h2h-lobby__seat--${side}${filled ? ' is-filled' : ' is-open'}${
         ready ? ' is-ready' : filled ? ' is-waiting' : ''
       }`}
     >
+      <span className="h2h-lobby__seat-badge" aria-hidden>
+        {filled ? initial : <i className="h2h-lobby__seat-pulse" />}
+      </span>
       <div className="h2h-lobby__seat-meta">
         {isYou ? <span className="h2h-lobby__seat-tag">You</span> : null}
         {isHost ? <span className="h2h-lobby__seat-tag">Host</span> : null}
+        {!isYou && !isHost && filled ? <span className="h2h-lobby__seat-tag">Guest</span> : null}
       </div>
       <p className="h2h-lobby__seat-name">{name ?? emptyText}</p>
-      {filled ? (
-        <span className={`h2h-lobby__seat-state${ready ? ' is-on' : ''}`}>
-          {ready ? 'Ready' : 'Not ready'}
-        </span>
-      ) : null}
+      <span className={`h2h-lobby__seat-state${ready ? ' is-on' : ''}`}>
+        {ready ? 'Ready' : filled ? 'Not ready' : 'Open seat'}
+      </span>
     </div>
   );
 }

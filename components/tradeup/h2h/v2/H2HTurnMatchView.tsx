@@ -14,7 +14,7 @@ import { H2H_COIN_WAGERS_ENABLED } from '@/lib/multiplayer/h2hRelease';
 import { entryFeeLabel } from '@/lib/multiplayer/h2hV2';
 import { H2HTurnHud } from './H2HTurnHud';
 import { H2HOpponentCourt } from './H2HOpponentCourt';
-import { H2HRevealCard } from './H2HRevealCard';
+import { H2HOpponentLive } from './H2HOpponentLive';
 import { H2HVersusIntro } from './H2HVersusIntro';
 
 export interface H2HTurnState {
@@ -72,6 +72,7 @@ export function H2HTurnMatchView({
   const [autoSpinToken, setAutoSpinToken] = useState(0);
   const [autoPickToken, setAutoPickToken] = useState(0);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [localBusy, setLocalBusy] = useState(false);
   const turnAnnounced = useRef('');
 
   useEffect(() => {
@@ -97,19 +98,32 @@ export function H2HTurnMatchView({
   const myTurnLive = turn.myTurn && introDone && !turn.done;
 
   const hud = (
-    <H2HTurnHud
-      myTurn={turn.myTurn}
-      phase={introDone ? turn.phase : null}
-      deadline={turn.deadline}
-      turnKey={turn.key}
-      totalMs={turn.totalMs}
-      opponentName={opponentName}
-      opponentIsAI={opponentIsAI}
-      opponentSpin={turn.opponentSpin}
-      done={turn.done}
-      onExpire={handleExpire}
-      onOpponentOverdue={onOpponentOverdue}
-    />
+    <>
+      <H2HTurnHud
+        myTurn={turn.myTurn}
+        phase={introDone ? turn.phase : null}
+        deadline={turn.deadline}
+        turnKey={turn.key}
+        totalMs={turn.totalMs}
+        opponentName={opponentName}
+        opponentIsAI={opponentIsAI}
+        done={turn.done}
+        paused={localBusy}
+        onExpire={handleExpire}
+        onOpponentOverdue={onOpponentOverdue}
+      />
+      <H2HOpponentLive
+        opponentName={opponentName}
+        opponentIsAI={opponentIsAI}
+        picks={opponentPicks}
+        myTurn={turn.myTurn}
+        phase={introDone ? turn.phase : null}
+        opponentSpin={turn.opponentSpin}
+        deadline={turn.deadline}
+        done={turn.done}
+        reduceMotion={reduceMotion}
+      />
+    </>
   );
 
   const courtOverlay = fullCourt ? (
@@ -125,10 +139,11 @@ export function H2HTurnMatchView({
       fullCourt,
       courtOverlay,
       hud,
+      onLocalBusy: setLocalBusy,
     }),
     // hud / overlay are fresh elements each render; that is intended.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [autoPickToken, autoSpinToken, fullCourt, myTurnLive, onSpun, opponentPicks, turn, introDone],
+    [autoPickToken, autoSpinToken, fullCourt, myTurnLive, onSpun, opponentPicks, turn, introDone, localBusy],
   );
 
   const requestExit = useCallback(() => {
@@ -155,12 +170,6 @@ export function H2HTurnMatchView({
         onExit={requestExit}
         turnControl={turnControl}
       />
-      <H2HRevealCard
-        picks={opponentPicks}
-        opponentName={opponentName}
-        opponentIsAI={opponentIsAI}
-        reduceMotion={reduceMotion}
-      />
       {!introDone ? (
         <H2HVersusIntro
           myName={myName}
@@ -170,7 +179,11 @@ export function H2HTurnMatchView({
           fullCourt={fullCourt}
           iStart={iStart}
           reduceMotion={reduceMotion}
-          onDone={() => setIntroDone(true)}
+          onDone={() => {
+            // The intro already called who spins first.
+            turnAnnounced.current = turnOwnerKey;
+            setIntroDone(true);
+          }}
         />
       ) : null}
       {confirmLeave ? (

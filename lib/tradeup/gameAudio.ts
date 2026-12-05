@@ -1949,6 +1949,45 @@ export function playH2HTotalLockSound(win: boolean): void {
   });
 }
 
+/** Opponent's mini reels: a soft rattle that slows into a click as they land. */
+export function playH2HOppSpinSound(ms = 1100): void {
+  withRunningCtx(0.07, ms + 500, (audio, out, now) => {
+    const span = ms / 1000;
+    let t = 0;
+    let gap = 0.045;
+    while (t < span) {
+      tone(audio, out, 2093, now + t, 0.025, 0.5, 'square');
+      t += gap;
+      gap *= 1.11;
+    }
+    tone(audio, out, 1318.5, now + span, 0.18, 0.9, 'triangle');
+  });
+}
+
+/** Lobby: the other player arrived. */
+export function playH2HJoinSound(): void {
+  withRunningCtx(0.15, 900, (audio, out, now) => {
+    [659.25, 987.77].forEach((hz, i) => {
+      tone(audio, out, hz, now + i * 0.09, 0.42, 0.75, 'triangle');
+    });
+  });
+}
+
+/** Lobby: a player readied up. */
+export function playH2HReadySound(mine: boolean): void {
+  withRunningCtx(mine ? 0.14 : 0.1, 700, (audio, out, now) => {
+    tone(audio, out, mine ? 784 : 659.25, now, 0.16, 0.8, 'triangle');
+    tone(audio, out, mine ? 1174.66 : 987.77, now + 0.07, 0.28, 0.6, 'sine');
+  });
+}
+
+/** Results: a lineup total ticking up (one call per tick). */
+export function playH2HCountTick(step: number): void {
+  withRunningCtx(0.05, 200, (audio, out, now) => {
+    tone(audio, out, 880 + Math.min(step, 24) * 22, now, 0.04, 0.7, 'square');
+  });
+}
+
 export function playGameSound(
   event: GameSoundEvent,
   _options?: { withCreditReward?: boolean },
