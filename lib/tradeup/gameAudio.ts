@@ -1981,6 +1981,41 @@ export function playH2HReadySound(mine: boolean): void {
   });
 }
 
+/** Results: a positional matchup meets in the middle — swish into a hardwood thump. */
+export function playH2HClashSound(): void {
+  withRunningCtx(0.15, 900, (audio, out, now) => {
+    const air = audio.createBufferSource();
+    air.buffer = noiseBuffer(audio, 0.22, false);
+    const band = audio.createBiquadFilter();
+    band.type = 'bandpass';
+    band.Q.value = 1.2;
+    band.frequency.setValueAtTime(900, now);
+    band.frequency.exponentialRampToValueAtTime(4200, now + 0.18);
+    const ag = audio.createGain();
+    ag.gain.setValueAtTime(0.0001, now);
+    ag.gain.exponentialRampToValueAtTime(0.4, now + 0.15);
+    ag.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+    air.connect(band).connect(ag).connect(out);
+    air.start(now);
+    air.stop(now + 0.24);
+    const hit = now + 0.17;
+    tone(audio, out, 150, hit, 0.22, 1, 'sine', 58);
+    tone(audio, out, 2637, hit, 0.05, 0.12, 'square');
+  });
+}
+
+/** Results: who took the matchup — a bright lift for you, a muted drop for them. */
+export function playH2HRowWinSound(mine: boolean): void {
+  withRunningCtx(mine ? 0.12 : 0.07, 700, (audio, out, now) => {
+    if (mine) {
+      tone(audio, out, 987.77, now, 0.2, 0.7, 'triangle');
+      tone(audio, out, 1318.5, now + 0.07, 0.32, 0.55, 'triangle');
+    } else {
+      tone(audio, out, 523.25, now, 0.26, 0.6, 'triangle', 440);
+    }
+  });
+}
+
 /** Results: a lineup total ticking up (one call per tick). */
 export function playH2HCountTick(step: number): void {
   withRunningCtx(0.05, 200, (audio, out, now) => {

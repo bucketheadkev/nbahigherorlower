@@ -60,8 +60,52 @@ const guestCtx = await browser.newContext(ctxOpts);
 const host = await hostCtx.newPage();
 const guest = await guestCtx.newPage();
 const errors = [];
+/** Every spin each account reported to the server (its own Team / Era). */
+const spins = new Map([
+  [host, []],
+  [guest, []],
+]);
+const leaks = [];
 for (const [label, p] of [['host', host], ['guest', guest]]) {
   p.on('pageerror', (e) => errors.push(`${label}: ${e.message}`));
+  p.on('request', (req) => {
+    if (!req.url().includes('h2h_v2_spun')) return;
+    try {
+      const body = JSON.parse(req.postData() || '{}');
+      if (body.spin) spins.get(p).push(body.spin);
+    } catch {
+      /* ignore */
+    }
+  });
+}
+
+const nick = (teamName) => teamName.trim().split(/\s+/).pop().toUpperCase();
+
+/** The opponent panel on `page` must only ever show the other account's teams. */
+async function watchPanel(page, other, ms, tag) {
+  const t = Date.now();
+  const seen = new Set();
+  while (Date.now() - t < ms) {
+    const label = await page
+      .evaluate(() => {
+        const reel = document.querySelector('.h2h-live__reel--team');
+        if (!reel) return '';
+        const hold = reel.querySelector('.h2h-live__cell.is-hold');
+        const cells = reel.querySelectorAll('.h2h-live__cell');
+        return (hold ?? cells[cells.length - 1])?.textContent?.trim() ?? '';
+      })
+      .catch(() => '');
+    if (label) seen.add(label);
+    await sleep(90);
+  }
+  const mine = spins.get(page).map((s) => nick(s.teamName));
+  const theirs = new Set(spins.get(other).map((s) => nick(s.teamName)));
+  for (const label of seen) {
+    if (label === 'TEAM') continue;
+    const tail = label.split(/\s+/).pop();
+    if (mine.includes(tail) && !theirs.has(tail)) leaks.push(`${tag}: panel showed own team ${label}`);
+  }
+  console.log(`${tag} panel saw`, [...seen].join(', ') || '(none)');
 }
 
 try {
@@ -110,7 +154,7 @@ try {
   const hostTurn = /You spin first|YOUR TURN/i.test(await bodyText(host));
   const actor = hostTurn ? host : guest;
   const watcher = hostTurn ? guest : host;
-  const takeTurn = async (who, other, tag, full) => {
+  const takeTurn = async (who, other, tag, full, reroll) => {
     const spin = who.locator('button.cj__spin:not([disabled])');
     await spin.first().waitFor({ timeout: 20000 });
     await sleep(400);
@@ -127,29 +171,42 @@ try {
       await shot(other, `${tag}-c-watch-reels-landed`);
       await shot(who, `${tag}-c-actor-sheet`);
     }
+    if (reroll) {
+      const btn = who.getByRole('button', { name: /Reroll Team/i });
+      if (await btn.count()) {
+        await btn.first().click({ timeout: 5000 }).catch(() => undefined);
+        await watchPanel(other, who, 2600, `${tag}-reroll-watch`);
+        if (full) await shot(other, `${tag}-c2-watch-after-reroll`);
+      } else {
+        console.log(`${tag}: no reroll button`);
+      }
+    }
     const row = who.locator('.ap-row:not(.is-disabled)').first();
     await row.click({ timeout: 8000 });
     await sleep(500);
     const seat = who.locator('.draft-hub-court__slot.is-target').first();
     await seat.click({ timeout: 8000 });
-    await sleep(900);
+    // Hand-off window: the actor's own panel must never flash the actor's spin.
+    await watchPanel(who, other, 900, `${tag}-handoff`);
     if (full) {
       await shot(other, `${tag}-d-watch-reveal`);
       await shot(who, `${tag}-d-actor-after-pick`);
     }
-    await sleep(2400);
+    await watchPanel(who, other, 2400, `${tag}-after`);
     if (full) await shot(other, `${tag}-e-watch-after-reveal`);
   };
   for (let i = 0; i < 10; i++) {
     const [who, other] = i % 2 === 0 ? [actor, watcher] : [watcher, actor];
-    await takeTurn(who, other, String(9 + i).padStart(2, '0'), i < 2 || i === 9);
+    await takeTurn(who, other, String(9 + i).padStart(2, '0'), i < 2 || i === 9, i === 0 || i === 1);
   }
 
   await host.waitForSelector('.h2h-results', { timeout: 20000 });
-  await sleep(1400);
-  await shot(host, '20-results-host-reveal');
-  await shot(guest, '20-results-guest-reveal');
-  await sleep(4200);
+  await sleep(2600);
+  await shot(host, '20-results-host-rows');
+  await shot(guest, '20-results-guest-rows');
+  await sleep(4600);
+  await shot(host, '20b-results-host-count');
+  await sleep(2600);
   await shot(host, '21-results-host-final');
   await shot(guest, '21-results-guest-final');
 
@@ -169,5 +226,13 @@ try {
   process.exitCode = 1;
 } finally {
   if (errors.length) console.log('pageerrors', errors.slice(0, 6));
+  console.log('spins host', spins.get(host).map((s) => `${nick(s.teamName)} ${s.era}`).join(' | '));
+  console.log('spins guest', spins.get(guest).map((s) => `${nick(s.teamName)} ${s.era}`).join(' | '));
+  if (leaks.length) {
+    console.log('SPIN LEAKS', leaks);
+    process.exitCode = 1;
+  } else {
+    console.log('no spin leaks');
+  }
   await browser.close();
 }

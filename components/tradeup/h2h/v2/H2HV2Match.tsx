@@ -82,6 +82,9 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
 
   const myTurn = serverMyTurn && handoffSeq !== v2?.turn_seq;
   const phase = v2?.turn_phase === 'spin' || v2?.turn_phase === 'pick' ? v2.turn_phase : null;
+  const opponentOnClock = Boolean(
+    v2 && v2.phase === 'selecting' && v2.turn_player != null && v2.turn_player !== me,
+  );
   const turn: H2HTurnState = useMemo(
     () => ({
       myTurn,
@@ -89,10 +92,12 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
       deadline: v2?.turn_deadline != null ? v2.turn_deadline + v2.clock_offset_ms : null,
       key: `${v2?.match_seq ?? 0}:${v2?.turn_seq ?? 0}:${phase ?? '-'}:${handoffSeq ?? ''}`,
       totalMs: ((phase === 'spin' ? v2?.spin_seconds : v2?.turn_seconds) ?? 20) * 1000,
-      opponentSpin: !myTurn ? (v2?.turn_spin ?? null) : null,
+      opponentOnClock,
+      // turn_spin belongs to whoever holds the turn, so only trust it once the server hands it over.
+      opponentSpin: opponentOnClock && phase === 'pick' ? (v2?.turn_spin ?? null) : null,
       done: Boolean(finished),
     }),
-    [finished, handoffSeq, myTurn, phase, v2],
+    [finished, handoffSeq, myTurn, opponentOnClock, phase, v2],
   );
 
   const onLock = useCallback(
@@ -196,7 +201,7 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
             {opponentHere && isHost ? (
               <button
                 type="button"
-                className="h2h-cta h2h-cta--primary ui-tap"
+                className="h2h-sd-cta h2h-sd-cta--play ui-tap"
                 disabled={match.rematchBusy}
                 onClick={() => {
                   hapticLight();
@@ -204,11 +209,17 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
                   void match.ackRematch().catch((err) => setActionError(errText(err, 'Rematch failed.')));
                 }}
               >
-                {match.rematchBusy
-                  ? '…'
-                  : displayEntryFee > 0
-                    ? `Rematch · ${entryFeeLabel(displayEntryFee)}`
-                    : 'Rematch'}
+                <span className="h2h-sd-cta__body" aria-hidden />
+                <span className="h2h-sd-cta__label">
+                  {match.rematchBusy ? (
+                    <i className="h2h-lobby__spinner" aria-hidden />
+                  ) : (
+                    <svg viewBox="0 0 24 24" aria-hidden>
+                      <path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.6M20 4v4.6h-4.6M20 12a8 8 0 0 1-13.7 5.6L4 15.4M4 20v-4.6h4.6" />
+                    </svg>
+                  )}
+                  {displayEntryFee > 0 ? `Rematch · ${entryFeeLabel(displayEntryFee)}` : 'Rematch'}
+                </span>
               </button>
             ) : opponentHere ? (
               <p className="h2h-results__wait" role="status">
@@ -232,10 +243,16 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
             ) : null}
             <button
               type="button"
-              className={`h2h-cta ${opponentHere ? 'h2h-cta--quiet' : 'h2h-cta--ghost'} ui-tap`}
+              className="h2h-sd-cta h2h-sd-cta--home ui-tap"
               onClick={() => void leave()}
             >
-              {leaving ? 'Leaving…' : 'Back to home'}
+              <span className="h2h-sd-cta__body" aria-hidden />
+              <span className="h2h-sd-cta__label">
+                <svg viewBox="0 0 24 24" aria-hidden>
+                  <path d="M4 11.2L12 4.5l8 6.7M6.4 9.4V19.5h4.1v-5.2h3v5.2h4.1V9.4" />
+                </svg>
+                {leaving ? 'Leaving…' : 'Back to home'}
+              </span>
             </button>
           </>
         }

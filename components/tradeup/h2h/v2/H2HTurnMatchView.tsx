@@ -25,6 +25,9 @@ export interface H2HTurnState {
   /** Unique per turn + phase. */
   key: string;
   totalMs: number;
+  /** Server says the opponent holds the turn (false during my local pick hand-off). */
+  opponentOnClock: boolean;
+  /** The opponent's own landed spin for their current turn; never mine. */
   opponentSpin: { teamId: string; teamName: string; era: string } | null;
   done: boolean;
 }
@@ -117,6 +120,7 @@ export function H2HTurnMatchView({
         opponentIsAI={opponentIsAI}
         picks={opponentPicks}
         myTurn={turn.myTurn}
+        onClock={turn.opponentOnClock}
         phase={introDone ? turn.phase : null}
         opponentSpin={turn.opponentSpin}
         deadline={turn.deadline}

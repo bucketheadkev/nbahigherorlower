@@ -108,6 +108,8 @@ interface H2HOpponentLiveProps {
   opponentIsAI: boolean;
   picks: Array<{ position: H2HPosition; selection: H2HPickSelection }>;
   myTurn: boolean;
+  /** Server-confirmed: the opponent holds the turn. */
+  onClock: boolean;
   phase: 'spin' | 'pick' | null;
   /** Their landed team / era while they hold the clock. */
   opponentSpin: { teamId: string; teamName: string; era: string } | null;
@@ -132,6 +134,7 @@ export function H2HOpponentLive({
   opponentIsAI,
   picks,
   myTurn,
+  onClock,
   phase,
   opponentSpin,
   deadline,
@@ -142,6 +145,8 @@ export function H2HOpponentLive({
   const queue = useRef<Reveal[]>([]);
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const [lastPick, setLastPick] = useState<H2HPickSelection | null>(null);
+  /** Their last landed spin, kept on the reels after their turn ends until the pick reveal lands. */
+  const [heldSpin, setHeldSpin] = useState<{ teamId: string; teamName: string; era: string } | null>(null);
   const [stalled, setStalled] = useState(false);
 
   useEffect(() => {
@@ -157,13 +162,14 @@ export function H2HOpponentLive({
   useEffect(() => {
     if (!reveal) return;
     setLastPick(reveal.selection);
+    setHeldSpin(null);
     playH2HRevealSound();
     hapticLight();
     const t = window.setTimeout(() => setReveal(null), reduceMotion ? 1800 : REVEAL_MS);
     return () => window.clearTimeout(t);
   }, [reveal, reduceMotion]);
 
-  const theirClock = !myTurn && !done && phase != null;
+  const theirClock = onClock && !myTurn && !done && phase != null;
   useEffect(() => {
     if (!theirClock || deadline == null) {
       setStalled(false);
@@ -175,10 +181,15 @@ export function H2HOpponentLive({
     return () => window.clearInterval(id);
   }, [deadline, theirClock]);
 
-  // Reels: their live spin while they hold the clock, otherwise their latest pick's board.
+  // Reels show only the opponent's own results: their live spin, then that spin held until
+  // the pick reveal lands, then their latest pick. Never the local player's board.
   const liveSpin = theirClock && phase === 'pick' ? opponentSpin : null;
-  const teamSource = liveSpin
-    ? { teamId: liveSpin.teamId, name: liveSpin.teamName, era: liveSpin.era }
+  useEffect(() => {
+    if (liveSpin) setHeldSpin(liveSpin);
+  }, [liveSpin]);
+  const shownSpin = liveSpin ?? heldSpin;
+  const teamSource = shownSpin
+    ? { teamId: shownSpin.teamId, name: shownSpin.teamName, era: shownSpin.era }
     : lastPick
       ? { teamId: lastPick.teamId, name: lastPick.teamName, era: lastPick.era }
       : null;
@@ -217,7 +228,9 @@ export function H2HOpponentLive({
       ? 'RECONNECTING'
       : myTurn
         ? 'WATCHING'
-        : phase === 'spin'
+        : !onClock
+          ? 'UP NEXT'
+          : phase === 'spin'
           ? 'ON THE CLOCK'
           : phase === 'pick'
             ? 'PICKING'

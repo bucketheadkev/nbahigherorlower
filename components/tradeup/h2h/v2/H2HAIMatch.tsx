@@ -249,8 +249,9 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
     deadline: turn.deadline,
     key: `${round}:${turn.seq}:${turn.phase}`,
     totalMs: turn.phase === 'spin' ? SPIN_MS : PICK_MS,
+    opponentOnClock: turn.who === 'ai',
     opponentSpin:
-      turn.who === 'ai' && aiSpin
+      turn.who === 'ai' && turn.phase === 'pick' && aiSpin
         ? { teamId: aiSpin.team.id, teamName: aiSpin.team.fullName, era: aiSpin.era }
         : null,
     done: false,
