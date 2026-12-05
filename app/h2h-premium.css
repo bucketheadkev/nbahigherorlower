@@ -6,6 +6,21 @@
    Loaded after h2h-v2.css.
    ========================================================= */
 
+/* ---------- Jumbotron: no VS between Team / Era in turn mode ---------- */
+
+.billion-shell--turns .cj--v7 .cjs__count {
+  display: none !important;
+}
+
+/* Same panel size; tighter centre gap so both stay evenly centred. */
+.billion-shell--turns .cj--v7 .cj__panel--team {
+  left: calc(var(--u) * 70) !important;
+}
+
+.billion-shell--turns .cj--v7 .cj__panel--era {
+  left: calc(var(--u) * 306) !important;
+}
+
 /* ---------- Live opponent panel (stage y 200–286, under the jumbotron ring) ---------- */
 
 .billion-shell--turns .h2h-live {

@@ -49,6 +49,7 @@ import './community-voting.css';
 import './shop-v12.css';
 import './h2h-v2.css';
 import './h2h-premium.css';
+import './progression.css';
 
 export const metadata: Metadata = {
   title: '1B Run',

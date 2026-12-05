@@ -26,7 +26,10 @@ export const COINS_COMPLETED_RUN = 20;
 /** Extra coins when the roster clears $1B. */
 export const COINS_BILLION_BONUS = 30;
 
-/** Coins granted once per level gained from a Classic award. */
+/**
+ * @deprecated Level-ups no longer pay a flat amount — see LEVEL_REWARDS in
+ * lib/tradeup/progression/config.ts. Kept so older imports compile.
+ */
 export const COINS_LEVEL_UP = 50;
 
 /** One-time new-player welcome gift. */

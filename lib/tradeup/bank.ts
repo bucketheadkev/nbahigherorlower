@@ -50,7 +50,9 @@ export interface LocalLedgerEntry {
     | 'cash_table_payout'
     | 'cash_table_refund'
     /** Guest/local trivia run bonuses. Cloud sync needs a later SQL migration. */
-    | 'trivia_bonus';
+    | 'trivia_bonus'
+    /** Guest level-reward Bank money (signed-in players are paid by the server). */
+    | 'level_reward';
   at: number;
 }
 

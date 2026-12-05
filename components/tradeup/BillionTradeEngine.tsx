@@ -315,7 +315,10 @@ export function BillionTradeEngine({
   const [phase, setPhase] = useState<Phase>('draft');
   const [spunTeam, setSpunTeam] = useState<TeamInfo | null>(() => franchise?.pendingSpin?.team ?? null);
   const [spunEra, setSpunEra] = useState<DecadeEra | null>(() => franchise?.pendingSpin?.era ?? null);
+  /** True while the turn spin is waiting on the server ack — blocks picks/rerolls. */
+  const [spinSyncing, setSpinSyncing] = useState(false);
   const [ticketPrinting, setTicketPrinting] = useState(false);
+  const restoredTurnKeyRef = useRef('');
   const [offers, setOffers] = useState<EraOfferPlayer[]>([]);
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
   const [movingFrom, setMovingFrom] = useState<Position | null>(null);
@@ -529,7 +532,33 @@ export function BillionTradeEngine({
     onOnlineProgress(filledCount);
   }, [filledCount, isOnline, onOnlineProgress]);
 
-  const readyToDraft = Boolean(spunTeam && spunEra) && !ticketPrinting && !boothRerolling;
+  const readyToDraft =
+    Boolean(spunTeam && spunEra) && !ticketPrinting && !boothRerolling && !spinSyncing;
+
+  // Reconnect / refresh during my pick phase: restore the server spin without re-reporting it.
+  useEffect(() => {
+    if (!turnMode) return;
+    const spin = turnControl?.restoreSpin;
+    const key = turnControl?.turnKey ?? '';
+    if (!spin?.teamId || !spin.era || !key) return;
+    if (restoredTurnKeyRef.current === key) return;
+    if (spunTeam && spunEra) {
+      restoredTurnKeyRef.current = key;
+      return;
+    }
+    const pair =
+      listValidSpinPairs().find((p) => p.team.id === spin.teamId && p.era === spin.era) ??
+      listValidSpinPairs().find((p) => p.team.id === spin.teamId) ??
+      null;
+    if (!pair) return;
+    restoredTurnKeyRef.current = key;
+    setSpinSyncing(false);
+    setTicketPrinting(false);
+    setSpunTeam(pair.team);
+    setSpunEra(pair.era);
+    setOffers(buildEraRoster(pair.team, pair.era));
+    setStatus(`${pair.team.fullName} · ${pair.era} — pick a player, then tap an open circle.`);
+  }, [spunEra, spunTeam, turnControl?.restoreSpin, turnControl?.turnKey, turnMode]);
 
   // Every landed spin opens the player list.
   useEffect(() => {
@@ -599,6 +628,17 @@ export function BillionTradeEngine({
     startSpinUi();
   }, [circuit, isClassicRun, phase, resume, runStarted]);
 
+  const commitTurnSpin = useCallback(async (pair: SpinPair) => {
+    const onSpun = turnRef.current?.onSpun;
+    if (!onSpun) return;
+    setSpinSyncing(true);
+    try {
+      await onSpun(pair);
+    } finally {
+      setSpinSyncing(false);
+    }
+  }, []);
+
   const handleTicketResult = useCallback((pair: SpinPair) => {
     unlockInteractions();
     releaseRerollLock();
@@ -608,12 +648,17 @@ export function BillionTradeEngine({
     setBoothRerolling(false);
     setRerollFrom(null);
     setHeaderReroll(null);
-    // Spin already committed server-side via resolveRoll / boost_reroll.
+    // Spin already committed server-side via resolveRoll / boost_reroll (Classic).
+    // Timed 1V1 still needs the server ack before picks unlock.
     setStatus(
       `${pair.team.fullName} · ${pair.era} — pick a player, then tap an open circle.`,
     );
+    if (turnMode) {
+      void commitTurnSpin(pair).catch(() => undefined);
+      return;
+    }
     turnRef.current?.onSpun(pair);
-  }, [releaseRerollLock, unlockInteractions]);
+  }, [commitTurnSpin, releaseRerollLock, turnMode, unlockInteractions]);
 
   const handleHeaderRerollSettled = useCallback((pair: SpinPair) => {
     setSpunTeam(pair.team);
@@ -622,11 +667,15 @@ export function BillionTradeEngine({
     setRerollFrom(null);
     unlockInteractions();
     releaseRerollLock();
-    turnRef.current?.onSpun(pair);
     setStatus(
       `${pair.team.fullName} · ${pair.era} — pick a player, then tap an open circle.`,
     );
-  }, [releaseRerollLock, unlockInteractions]);
+    if (turnMode) {
+      void commitTurnSpin(pair).catch(() => undefined);
+      return;
+    }
+    turnRef.current?.onSpun(pair);
+  }, [commitTurnSpin, releaseRerollLock, turnMode, unlockInteractions]);
 
   const resolveClassicRoll = useCallback(async (): Promise<SpinPair | null> => {
     if (!isClassicRun || circuit) return null;
@@ -676,9 +725,19 @@ export function BillionTradeEngine({
     if (phase !== 'draft' || ticketPrinting || evalStartedRef.current) return;
     if (interactionLockRef.current || slamPayload || pendingAssignRef.current) return;
     if (rerollInFlightRef.current) return;
+    if (spinSyncing) return;
     if (!rerollsAllowed) return;
+    if (turnMode && !turnRef.current?.myTurn) {
+      setStatus('Wait for your turn to reroll.');
+      return;
+    }
     if (!spunTeam || !spunEra) {
       setStatus('Roll a team and era before rerolling.');
+      return;
+    }
+    // Server mid-turn cap is 4; stop before the RPC rejects and burns a free/paid credit.
+    if (turnMode && (turnControl?.turnRerollsUsed ?? 0) >= 4) {
+      setStatus('No mid-turn rerolls left (4 max this turn).');
       return;
     }
     const freeAvail = kind === 'team' ? freeTeamLeftRef.current : freeEraLeftRef.current;
@@ -821,6 +880,9 @@ export function BillionTradeEngine({
     releaseRerollLock,
     useClassicDraftChrome,
     rerollsAllowed,
+    spinSyncing,
+    turnMode,
+    turnControl?.turnRerollsUsed,
   ]);
 
   const handleTicketReroll = useCallback(
@@ -1555,6 +1617,13 @@ export function BillionTradeEngine({
     (slot: Position) => {
       if (phase !== 'draft' || evalStartedRef.current || slamPayload) return;
       if (interactionLockRef.current || pendingAssignRef.current) return;
+      // Timed 1V1: never reseat while the opponent holds the clock.
+      if (turnMode && !turnRef.current?.myTurn) {
+        if (movingFrom) setMovingFrom(null);
+        playReject();
+        setStatus('Wait for your turn to move players.');
+        return;
+      }
       resume();
       hapticTap();
 
@@ -1793,8 +1862,32 @@ export function BillionTradeEngine({
       useClassicDraftChrome,
       isH2H,
       isSynced,
+      turnMode,
     ],
   );
+
+  // Timed turns: if a spin report is rejected, clear the local board so SPIN unlocks again.
+  const spinRejectSeenRef = useRef(turnControl?.spinRejectToken ?? 0);
+  const spinRejectToken = turnControl?.spinRejectToken ?? 0;
+  useEffect(() => {
+    if (!turnMode || spinRejectToken === spinRejectSeenRef.current) return;
+    spinRejectSeenRef.current = spinRejectToken;
+    if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+    setBoothReroll(null);
+    setBoothRerolling(false);
+    setHeaderReroll(null);
+    setRerollFrom(null);
+    setTicketPrinting(false);
+    setSpinSyncing(false);
+    setSpunTeam(null);
+    setSpunEra(null);
+    setOffers([]);
+    setSelectedOfferId(null);
+    setSheetOpen(false);
+    setSheetDismissed(false);
+    setStatus('Spin failed to sync — tap SPIN again.');
+    unlockInteractions();
+  }, [spinRejectToken, turnMode, unlockInteractions]);
 
   // Timed turns: when the pick clock runs out, seat the held player or a random eligible one.
   const autoPickSeenRef = useRef(turnControl?.autoPickToken ?? 0);

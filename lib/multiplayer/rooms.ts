@@ -462,13 +462,15 @@ export async function moveH2HPick(
   if (!error) return;
 
   const upper = String(error.message ?? '').toUpperCase();
-  const hardStop =
-    upper.includes('WRONG_PHASE') ||
-    upper.includes('ROOM_NOT_PLAYING') ||
-    upper.includes('NOT_IN_ROOM') ||
-    upper.includes('NOT_AUTHENTICATED');
+  const missingRpc =
+    error.code === 'PGRST202' ||
+    upper.includes('PGRST202') ||
+    upper.includes('SCHEMA CACHE') ||
+    upper.includes('COULD NOT FIND THE FUNCTION');
 
-  if (hardStop) throw mapRoomRpcError(error);
+  // Only the legacy "RPC missing" path may clear+relock. Any other failure must not
+  // delete a valid pick when the relock cannot complete.
+  if (!missingRpc) throw mapRoomRpcError(error);
 
   const { error: clearError } = await supabase.rpc('clear_h2h_pick', {
     room_id: roomId,

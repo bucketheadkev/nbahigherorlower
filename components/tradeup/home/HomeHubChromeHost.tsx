@@ -3,10 +3,12 @@
 import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  useCallback,
   useEffect,
   useRef,
   useState,
 } from 'react';
+import { ProgressionPanel } from '../progression/ProgressionPanel';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useLocale } from '@/hooks/useLocale';
 import { playUiTapSound, warmUiTapSound } from '@/lib/tradeup/gameAudio';
@@ -26,6 +28,7 @@ export function HomeHubChromeHost({ onOpenShop }: HomeHubChromeHostProps) {
   const permanent = accountState.status === 'permanent';
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetView, setSheetView] = useState<AccountSheetView>('menu');
+  const [cardOpen, setCardOpen] = useState(false);
   const lockRef = useRef(false);
   const handledAt = useRef(0);
 
@@ -71,6 +74,9 @@ export function HomeHubChromeHost({ onOpenShop }: HomeHubChromeHostProps) {
     setSheetOpen(true);
   };
 
+  const toggleCard = () => setCardOpen((v) => !v);
+  const closeCard = useCallback(() => setCardOpen(false), []);
+
   const menuLinks: SettingsLink[] = [
     {
       id: 'account',
@@ -89,10 +95,18 @@ export function HomeHubChromeHost({ onOpenShop }: HomeHubChromeHostProps) {
         coinPlusLabel={t('home.coinPlus')}
         menuLinks={menuLinks}
         menuLinksLabel={t('home.menuPlayer')}
-        onProfile={go(() => openSheet(permanent ? 'menu' : 'signup'))}
-        onProfilePointerDown={goPointer(() => openSheet(permanent ? 'menu' : 'signup'))}
+        onProfile={go(toggleCard)}
+        onProfilePointerDown={goPointer(toggleCard)}
         onCoinPlus={onOpenShop ? go(onOpenShop) : undefined}
         onCoinPlusPointerDown={onOpenShop ? goPointer(onOpenShop) : undefined}
+        profileOpen={cardOpen}
+      />
+      <ProgressionPanel
+        open={cardOpen}
+        username={username}
+        permanent={permanent}
+        onClose={closeCard}
+        onAccount={() => openSheet(permanent ? 'menu' : 'signup')}
       />
       <AccountAuthSheet
         open={sheetOpen}

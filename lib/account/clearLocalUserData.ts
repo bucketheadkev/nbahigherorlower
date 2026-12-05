@@ -28,6 +28,7 @@ const APP_LOCAL_STORAGE_KEYS = [
   'oneb_xp_profiles_by_user_v1',
   'oneb_xp_pending_levelups_v1',
   'oneb_xp_pending_reveals_v1',
+  'oneb_progression_v1',
   'oneb_coin_cloud_synced_v1',
   'oneb_coin_pending_v1',
   'oneb_coin_catchup_v1',

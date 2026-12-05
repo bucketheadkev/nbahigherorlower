@@ -283,6 +283,19 @@ export function setXpCoins(balance: number): void {
   saveXpProfile({ ...profile, coins: next });
 }
 
+/**
+ * Signed-in accounts: lift local lifetime XP to the server ledger total (other devices,
+ * backfilled history). Never lowers it, so an optimistic award still shows until the server
+ * records the same run.
+ */
+export function raiseXpTotal(total: number): boolean {
+  const next = Math.max(0, Math.floor(total));
+  const profile = getXpProfile();
+  if (!(next > profile.totalXp)) return false;
+  saveXpProfile({ ...profile, totalXp: next });
+  return true;
+}
+
 export function getXpProgress(): LevelProgress {
   return progressFromTotalXp(getXpProfile().totalXp);
 }

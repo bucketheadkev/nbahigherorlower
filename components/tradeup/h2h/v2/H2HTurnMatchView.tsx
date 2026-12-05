@@ -29,6 +29,12 @@ export interface H2HTurnState {
   opponentOnClock: boolean;
   /** The opponent's own landed spin for their current turn; never mine. */
   opponentSpin: { teamId: string; teamName: string; era: string } | null;
+  /** Bumps when a spin report is rejected so the draft can clear and re-spin. */
+  spinRejectToken?: number;
+  /** My authoritative spin while I am in the pick phase (reconnect hydrate). */
+  mySpin?: { teamId: string; teamName: string; era: string } | null;
+  /** Mid-turn rerolls already accepted this turn (server cap 4). */
+  turnRerollsUsed?: number;
   done: boolean;
 }
 
@@ -140,10 +146,14 @@ export function H2HTurnMatchView({
       autoSpinToken,
       autoPickToken,
       onSpun,
+      turnKey: turn.key,
+      restoreSpin: myTurnLive && turn.phase === 'pick' ? (turn.mySpin ?? null) : null,
+      turnRerollsUsed: turn.turnRerollsUsed ?? 0,
       fullCourt,
       courtOverlay,
       hud,
       onLocalBusy: setLocalBusy,
+      spinRejectToken: turn.spinRejectToken ?? 0,
     }),
     // hud / overlay are fresh elements each render; that is intended.
     // eslint-disable-next-line react-hooks/exhaustive-deps

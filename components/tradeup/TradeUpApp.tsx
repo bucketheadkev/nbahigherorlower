@@ -22,6 +22,7 @@ import {
   resetIntroFinishedThisLoad,
 } from './BallionSplash';
 import { EarningsSummaryHost } from './EarningsSummary';
+import { ProgressionHost } from './progression/ProgressionHost';
 import { RankScreen } from './rank/RankScreen';
 import { RankRewardHost } from './rank/RankRewardHost';
 import { XpRewardHost } from './xp/XpRewardHost';
@@ -419,6 +420,7 @@ export function TradeUpApp() {
       ) : null}
 
       <EarningsSummaryHost enabled={screen === 'hub' && !showSplash && !showGuide && !invalidInvite} />
+      <ProgressionHost enabled={screen === 'hub' && !showSplash && !showGuide && !invalidInvite} />
       {/* Rank progression removed from the product — keep host mounted off. */}
       <RankRewardHost enabled={false} />
       {/* XP/reward animation: hub only — awards still queue during Classic; never over results. */}

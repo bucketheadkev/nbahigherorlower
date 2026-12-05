@@ -11,6 +11,7 @@ import { RunEarnings } from '../run/RunEarnings';
 import { DynastySignOffer } from '../dynasty/DynastySignOffer';
 import { ChestProgressNote } from '../dynasty/ChestProgressNote';
 import { ClassicRunResults } from '../run/ClassicRunResults';
+import { ClassicRunRewards } from '../run/ClassicRunRewards';
 
 /**
  * Dev-only `?runResultsPreview=1`: the real end-of-run screen for a lineup over $1B with its
@@ -19,15 +20,34 @@ import { ClassicRunResults } from '../run/ClassicRunResults';
  * is submitted or credited.
  */
 export function RunResultsPreview() {
-  const [show, setShow] = useState<'1' | 'dynasty' | 'classic' | 'fail' | null>(null);
+  const [show, setShow] = useState<'1' | 'dynasty' | 'classic' | 'fail' | 'rewards' | null>(null);
   useEffect(() => {
     if (process.env.NODE_ENV === 'production') return;
     const mode = new URLSearchParams(window.location.search).get('runResultsPreview');
     setShow(
-      mode === '1' || mode === 'dynasty' || mode === 'classic' || mode === 'fail' ? mode : null,
+      mode === '1' || mode === 'dynasty' || mode === 'classic' || mode === 'fail' || mode === 'rewards' ? mode : null,
     );
   }, []);
   if (!show) return null;
+
+  // `rewards`: the post-run Rewards screen (presentation only; nothing is credited).
+  if (show === 'rewards') {
+    return (
+      <ClassicRunRewards
+        model={{
+          coins: 50,
+          xpGained: 250,
+          fromTotalXp: 120,
+          toTotalXp: 370,
+          fromLevel: 2,
+          toLevel: 3,
+          bankRollover: 42_000_000,
+          triviaBonus: 0,
+        }}
+        onBuildAnother={() => setShow(null)}
+      />
+    );
+  }
 
   // `dynasty`: a $1B+ five with Dynasty Road players (2010s Warriors/Heat/Mavericks, '90s Bulls).
   const seats: Array<[TradePlayer, Position]> =

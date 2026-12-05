@@ -43,6 +43,7 @@ export {
   spendXpCoins,
   grantXpCoins,
   setXpCoins,
+  raiseXpTotal,
   getPendingXpReveals,
   getPendingLevelUps,
   enqueuePendingXpReveal,

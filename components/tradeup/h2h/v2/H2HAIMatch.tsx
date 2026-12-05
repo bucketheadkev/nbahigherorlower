@@ -254,6 +254,8 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
       turn.who === 'ai' && turn.phase === 'pick' && aiSpin
         ? { teamId: aiSpin.team.id, teamName: aiSpin.team.fullName, era: aiSpin.era }
         : null,
+    mySpin: null,
+    turnRerollsUsed: 0,
     done: false,
   };
 

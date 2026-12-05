@@ -21,7 +21,7 @@ import {
 import { OPEN_EARNINGS_EVENT } from '@/lib/tradeup/earningsSummary';
 import { playFinalTotalSettleSound } from '@/lib/tradeup/gameAudio';
 import { hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
-import { INTERRUPTIONS_CHANGED_EVENT, interruptionsHeld } from '@/lib/tradeup/interruptions';
+import { holdInterruptions, INTERRUPTIONS_CHANGED_EVENT, interruptionsHeld } from '@/lib/tradeup/interruptions';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { TEAMS } from '@/lib/tradeup/teams';
 import { getTeamColors } from '@/lib/tradeup/teamColors';
@@ -331,6 +331,8 @@ function EarningsSheet({
   const collectable = rows.filter((r) => r.collectable).reduce((s, r) => s + r.amount, 0);
   const [shown, setShown] = useState(skip ? total : 0);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => holdInterruptions(), []);
 
   useEffect(() => {
     hapticSuccess();

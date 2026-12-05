@@ -24,6 +24,7 @@ import {
 } from '@/lib/tradeup/h2hUsername';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
 import { HomeProfileMark } from './home/HomeProfileMark';
+import { useProgression } from '@/hooks/useProgression';
 import { SettingsGuidePage } from './SettingsGuidePage';
 import { SettingsLegalPage, type LegalPageId } from './SettingsLegalPage';
 
@@ -115,6 +116,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
   const { muted, hapticsEnabled, toggleMute, toggleHaptics, resume } = useSound();
   const { locale, setLocale, t } = useLocale();
   const { state: account, setState: setAccountState } = useAccountAuth();
+  const progression = useProgression();
   const guideNav = GUIDE_NAV[locale] ?? GUIDE_NAV.en;
   const [open, setOpen] = useState(false);
   const [screen, setScreen] = useState<MenuScreen>('menu');
@@ -357,7 +359,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
       <section className="sm-card sm-card--profile" aria-label={t('settings.menu')}>
         <div className="sm-profile">
           <span className="sm-avatar-mark" aria-hidden>
-            <HomeProfileMark label="" />
+            <HomeProfileMark label="" icon={progression.icon} />
           </span>
           <div className="sm-profile__meta">
             <p className="sm-profile__name">

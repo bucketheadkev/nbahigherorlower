@@ -13,7 +13,6 @@ import {
   XP_PERFORMANCE_BONUS_MAX,
   COINS_COMPLETED_RUN,
   COINS_BILLION_BONUS,
-  COINS_LEVEL_UP,
 } from '../lib/tradeup/xp/config';
 
 // Baseline completed run (near-zero value)
@@ -98,9 +97,9 @@ assert.ok(xpToAdvance(10) > xpToAdvance(5));
   assert.equal(first.awarded, true);
   assert.equal(first.breakdown?.total, 250);
   const expectedCoins = COINS_COMPLETED_RUN + COINS_BILLION_BONUS;
-  // Level-up bonus if this award crossed a level
-  const levels = Math.max(0, (first.toLevel ?? 1) - (first.fromLevel ?? 1));
-  const withLevel = expectedCoins + levels * COINS_LEVEL_UP;
+  // Level-ups pay through milestone rewards (claimed separately), never inside the run award.
+  assert.ok((first.toLevel ?? 1) > (first.fromLevel ?? 1), 'first $1B run crosses a level');
+  const withLevel = expectedCoins;
   assert.equal(first.breakdown?.coins, withLevel);
   assert.equal(getXpProfile().coins, withLevel);
   // Rewards surface on the evaluation screen — no deferred hub XP reveal queue.

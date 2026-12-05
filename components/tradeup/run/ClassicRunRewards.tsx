@@ -7,6 +7,10 @@ import { hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
 import { holdInterruptions } from '@/lib/tradeup/interruptions';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { progressFromTotalXp } from '@/lib/tradeup/xp/config';
+import { useProgression } from '@/hooks/useProgression';
+import { PROGRESSION_PRESENT_EVENT } from '@/lib/tradeup/progression/state';
+import { RewardGlyph } from '../progression/RewardGlyph';
+import { rewardSummary } from '../progression/rewardCopy';
 import { XpProgressBar } from '../xp/XpProgressBar';
 import { RunCoinIcon } from '../xp/RunCoinIcon';
 
@@ -41,6 +45,7 @@ export function ClassicRunRewards({
   const reduceMotion = reduceMotionProp ?? getPrefersReducedMotion();
   const [skipped, setSkipped] = useState(reduceMotion);
   const [ready, setReady] = useState(reduceMotion);
+  const progression = useProgression();
 
   useEffect(() => holdInterruptions(), []);
 
@@ -60,6 +65,16 @@ export function ClassicRunRewards({
       hapticSuccess();
     }
   }, [ready, skipped, model.fromLevel, model.toLevel]);
+
+  // After the XP fill lands, hand the level-up / reward claims to the progression host.
+  useEffect(() => {
+    if (!ready) return;
+    const id = window.setTimeout(
+      () => window.dispatchEvent(new Event(PROGRESSION_PRESENT_EVENT)),
+      skipped ? 350 : 1500,
+    );
+    return () => window.clearTimeout(id);
+  }, [ready, skipped]);
 
   const endProgress = useMemo(() => progressFromTotalXp(model.toTotalXp), [model.toTotalXp]);
   const leveled = model.toLevel > model.fromLevel;
@@ -127,6 +142,15 @@ export function ClassicRunRewards({
             ) : (
               <p className="cr-rewards-screen__level">Level {endProgress.level}</p>
             )}
+            {progression.nextLevelReward ? (
+              <p className="cr-next-reward">
+                <RewardGlyph def={progression.nextLevelReward} size={22} />
+                <span className="cr-next-reward__text">
+                  <span className="cr-next-reward__kicker">Next reward · LV {progression.nextLevelReward.index}</span>
+                  <span className="cr-next-reward__what">{rewardSummary(progression.nextLevelReward)}</span>
+                </span>
+              </p>
+            ) : null}
           </div>
 
           {model.coins > 0 ? (

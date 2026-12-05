@@ -16,6 +16,7 @@ import {
   detachXpProfileToGuest,
   syncCloudCoinsIntoLocal,
 } from '@/lib/tradeup/xp';
+import { refreshProgression } from '@/lib/tradeup/progression/state';
 
 /**
  * Permanent accounts: reconcile Classic PB/runs, bind per-account XP, sync server coins.
@@ -47,6 +48,7 @@ export function useAchievementCloudSync(accountState: AccountAuthState): void {
           // Challenges/achievements are retired — never upsert progress that could mint Bank cash.
           detachAchievementCloudCache();
           await syncCloudCoinsIntoLocal();
+          await refreshProgression();
         })();
       }
       return;

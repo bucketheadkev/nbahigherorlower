@@ -1717,6 +1717,51 @@ export function playTriviaClaimSound(): void {
   playTriviaTone({ freqs: [660, 990], duration: 0.22, level: 0.11 });
 }
 
+/** Level-up sequence: the XP bar charging toward the next level. */
+export function playLevelChargeSound(): void {
+  playPackSound('pack_riser');
+}
+
+/** Level-up impact. Milestone levels land with the GOAT stinger. */
+export function playLevelUpSound(major: boolean): void {
+  playPackSound('pack_whoosh');
+  if (major) {
+    playPackSound('pack_goat');
+  } else {
+    playClick('success_peak');
+  }
+  playTriviaTone({ freqs: [784, 1175, 1568], duration: 0.9, level: 0.07 });
+}
+
+/** A reward card rises in. */
+export function playRewardAppearSound(): void {
+  playPackSound('pack_appear');
+}
+
+/** Claim tap: coins ring up, Bank money rings the register, icons get the shine. */
+export function playRewardClaimSound(kind: 'coins' | 'bank' | 'icon'): void {
+  if (kind === 'bank') {
+    playClick('cash_register', 0.85);
+  } else if (kind === 'icon') {
+    playClick('billion_celebration');
+  } else {
+    playClick('success_soft', 0.9);
+  }
+  playTriviaTone({ freqs: [1046, 1568, 2093], duration: 0.42, level: 0.06 });
+}
+
+/** One coin tick during a count-up. */
+export function playRewardTickSound(step: number): void {
+  const hz = 880 + Math.min(12, Math.max(0, step)) * 40;
+  playTriviaTone({ freqs: [hz], duration: 0.05, level: 0.035 });
+}
+
+export function warmProgressionSounds(): void {
+  for (const id of ['pack_riser', 'pack_whoosh', 'pack_goat', 'pack_appear', 'success_peak', 'success_soft', 'cash_register', 'billion_celebration'] as const) {
+    void ensureClickBuffer(id);
+  }
+}
+
 /** Perks tray opening / folding: a short filtered glide up or down. */
 export function playPerksTraySound(open: boolean): void {
   playTriviaTone({

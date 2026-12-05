@@ -41,12 +41,15 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
   const match = useH2HMatch({ roomId, userId });
   const { state: v2, refetch: refetchV2 } = useH2HV2State(roomId);
   const [handoffSeq, setHandoffSeq] = useState<number | null>(null);
+  const [spinRejectToken, setSpinRejectToken] = useState(0);
+  const [turnRerollsUsed, setTurnRerollsUsed] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const opponentNameRef = useRef('Opponent');
   const coinsSynced = useRef('');
   const xpAwardedRef = useRef('');
   const [xpAwarded, setXpAwarded] = useState(0);
+  const rerollTurnRef = useRef<number | null>(null);
 
   const me = v2?.my_player_number ?? 1;
   const oppRow = v2?.players.find((p) => p.player_number !== me) ?? null;
@@ -57,9 +60,18 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
   const serverMyTurn = Boolean(v2 && v2.phase === 'selecting' && v2.turn_player === me);
   const displayEntryFee = H2H_COIN_WAGERS_ENABLED ? v2?.entry_fee ?? 0 : 0;
 
+  // Drop a stale hand-off when the server advances the turn, or on rematch (new match_seq).
+  const matchSeq = v2?.match_seq ?? null;
+  const turnSeq = v2?.turn_seq ?? null;
+  const handoffMatch = useRef(matchSeq);
   useEffect(() => {
-    if (handoffSeq != null && v2 && v2.turn_seq !== handoffSeq) setHandoffSeq(null);
-  }, [handoffSeq, v2]);
+    if (matchSeq != null && handoffMatch.current !== matchSeq) {
+      handoffMatch.current = matchSeq;
+      setHandoffSeq(null);
+      return;
+    }
+    if (handoffSeq != null && turnSeq != null && turnSeq !== handoffSeq) setHandoffSeq(null);
+  }, [handoffSeq, matchSeq, turnSeq]);
 
   useEffect(() => {
     if (!H2H_COIN_WAGERS_ENABLED) return;
@@ -85,6 +97,14 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
   const opponentOnClock = Boolean(
     v2 && v2.phase === 'selecting' && v2.turn_player != null && v2.turn_player !== me,
   );
+  // Mid-turn reroll budget resets every new turn_seq (server cap is 4).
+  useEffect(() => {
+    if (!v2) return;
+    if (rerollTurnRef.current === v2.turn_seq) return;
+    rerollTurnRef.current = v2.turn_seq;
+    setTurnRerollsUsed(0);
+  }, [v2]);
+
   const turn: H2HTurnState = useMemo(
     () => ({
       myTurn,
@@ -95,9 +115,13 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
       opponentOnClock,
       // turn_spin belongs to whoever holds the turn, so only trust it once the server hands it over.
       opponentSpin: opponentOnClock && phase === 'pick' ? (v2?.turn_spin ?? null) : null,
+      // My own pick-phase spin for reconnect hydrate — never reported again.
+      mySpin: myTurn && phase === 'pick' ? (v2?.turn_spin ?? null) : null,
+      turnRerollsUsed,
+      spinRejectToken,
       done: Boolean(finished),
     }),
-    [finished, handoffSeq, myTurn, opponentOnClock, phase, v2],
+    [finished, handoffSeq, myTurn, opponentOnClock, phase, spinRejectToken, turnRerollsUsed, v2],
   );
 
   const onLock = useCallback(
@@ -125,13 +149,23 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
   );
 
   const onSpun = useCallback(
-    (pair: SpinPair) => {
-      if (!serverMyTurn) return;
-      void reportSpin(roomId, pair)
-        .then(() => refetchV2())
-        .catch((err) => setActionError(errText(err, 'Spin failed to sync.')));
+    async (pair: SpinPair) => {
+      if (!serverMyTurn) {
+        throw new Error('Not your turn to spin.');
+      }
+      const wasReroll = phase === 'pick';
+      try {
+        await reportSpin(roomId, pair);
+        if (wasReroll) setTurnRerollsUsed((n) => Math.min(4, n + 1));
+        setActionError(null);
+        await refetchV2();
+      } catch (err) {
+        setActionError(errText(err, 'Spin failed to sync — tap SPIN again.'));
+        setSpinRejectToken((n) => n + 1);
+        throw err;
+      }
     },
-    [refetchV2, roomId, serverMyTurn],
+    [phase, refetchV2, roomId, serverMyTurn],
   );
 
   const onOpponentOverdue = useCallback(() => {

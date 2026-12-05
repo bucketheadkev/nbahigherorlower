@@ -3,12 +3,11 @@
  * Credits XP immediately. Coins: guests local; permanent accounts server-only.
  */
 
-import { calculateClassicRunRewards, COINS_LEVEL_UP, XP_COMPLETED_RUN } from './config';
+import { calculateClassicRunRewards, XP_COMPLETED_RUN } from './config';
 import {
   applyXpAward,
   getActiveXpOwner,
   hasAwardedXpRun,
-  saveXpProfile,
   type PendingXpReveal,
   type XpProfile,
 } from './storage';
@@ -92,17 +91,9 @@ export function awardClassicRunXp(runRef: string, teamValue: number): ClassicXpA
   });
   if (!applied) return { awarded: false, reason: 'duplicate', breakdown };
 
-  const levelsGained = Math.max(0, applied.toLevel - applied.fromLevel);
-  const levelCoins = permanent ? 0 : levelsGained * COINS_LEVEL_UP;
-  let profile = applied.profile;
-  if (levelCoins > 0) {
-    profile = saveXpProfile({
-      ...applied.profile,
-      coins: applied.profile.coins + levelCoins,
-    });
-  }
-
-  const displayCoins = breakdown.coins + levelsGained * COINS_LEVEL_UP;
+  // Level-ups pay through the milestone table (lib/tradeup/progression), claimed separately.
+  const profile = applied.profile;
+  const displayCoins = breakdown.coins;
   const coinsFromRun = permanent ? 0 : displayCoins;
   if (permanent && breakdown.coins > 0) {
     void import('./cloudCoins')

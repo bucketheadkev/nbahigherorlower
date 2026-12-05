@@ -14,6 +14,7 @@
     "staging:sql": "node scripts/staging-sql.mjs",
     "staging:economy": "node scripts/staging-economy-tests.mjs",
     "staging:two-account": "node scripts/staging-two-account-economy.mjs",
+    "staging:progression": "node scripts/staging-progression-test.mjs",
     "production:backup": "node scripts/production-backup.mjs",
     "production:sql": "node scripts/production-sql.mjs",
     "production:audit": "node scripts/production-readonly-audit.mjs",

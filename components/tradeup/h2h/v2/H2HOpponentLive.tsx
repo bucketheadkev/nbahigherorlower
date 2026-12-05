@@ -148,6 +148,21 @@ export function H2HOpponentLive({
   /** Their last landed spin, kept on the reels after their turn ends until the pick reveal lands. */
   const [heldSpin, setHeldSpin] = useState<{ teamId: string; teamName: string; era: string } | null>(null);
   const [stalled, setStalled] = useState(false);
+  const [teamSpin, setTeamSpin] = useState<string | null>(null);
+  const [eraSpin, setEraSpin] = useState<string | null>(null);
+
+  // Rematch / fresh match: drop stale reveals and held reels if the board wiped.
+  const pickSig = picks.map((p) => `${p.position}:${p.selection.playerId}`).join('|');
+  useEffect(() => {
+    if (picks.length > 0) return;
+    seen.current = new Set();
+    queue.current = [];
+    setReveal(null);
+    setLastPick(null);
+    setHeldSpin(null);
+    setTeamSpin(null);
+    setEraSpin(null);
+  }, [picks.length, pickSig]);
 
   useEffect(() => {
     for (const p of picks) {
@@ -201,8 +216,6 @@ export function H2HOpponentLive({
   // Spin only when the live value actually changes (first land or a reroll), not on remounts.
   const spunTeam = useRef<string | null>(teamKey);
   const spunEra = useRef<string | null>(eraKey);
-  const [teamSpin, setTeamSpin] = useState<string | null>(null);
-  const [eraSpin, setEraSpin] = useState<string | null>(null);
   useEffect(() => {
     if (!teamKey || !eraKey) {
       // Turn over: the next turn's first land always spins, even onto the same values.
