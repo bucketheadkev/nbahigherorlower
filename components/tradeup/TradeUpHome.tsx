@@ -312,44 +312,9 @@ export const TradeUpHome = memo(function TradeUpHome({
           )
           .fromTo(
             q('.rh9-cta__sheen'),
-            { xPercent: -10 },
-            {
-              xPercent: 520,
-              duration: 1.15,
-              ease: 'power2.inOut',
-              repeat: -1,
-              repeatDelay: 3.6,
-              stagger: 0.55,
-            },
-            1.2,
-          )
-          .fromTo(
-            q('.rh9-cta__glint'),
-            { autoAlpha: 0.15, scale: 0.7 },
-            {
-              autoAlpha: 1,
-              scale: 1.15,
-              duration: 0.55,
-              ease: 'sine.inOut',
-              yoyo: true,
-              repeat: -1,
-              repeatDelay: 2.8,
-              stagger: 0.7,
-            },
-            1.6,
-          )
-          .fromTo(
-            q('.rh9-cta__glow'),
-            { autoAlpha: 0.45 },
-            {
-              autoAlpha: 0.95,
-              duration: 1.8,
-              ease: 'sine.inOut',
-              yoyo: true,
-              repeat: -1,
-              stagger: 0.35,
-            },
-            1.0,
+            { xPercent: 0 },
+            { xPercent: 520, duration: 1.1, ease: 'power2.inOut', repeat: -1, repeatDelay: 4.2 },
+            1.4,
           );
         idleRef.current = idle;
 
@@ -558,10 +523,8 @@ export const TradeUpHome = memo(function TradeUpHome({
                 launchClassic();
               }}
             >
-              <span className="rh9-cta__glow" aria-hidden />
               <span className="rh9-cta__body" aria-hidden>
                 <span className="rh9-cta__sheen" />
-                <span className="rh9-cta__glint" />
               </span>
               <span className="rh9-cta__label">{t('home.playButton')}</span>
             </button>
@@ -574,11 +537,7 @@ export const TradeUpHome = memo(function TradeUpHome({
               onPointerCancel={pressOut}
               onClick={go(() => setModesOpen(true))}
             >
-              <span className="rh9-cta__glow" aria-hidden />
-              <span className="rh9-cta__body" aria-hidden>
-                <span className="rh9-cta__sheen" />
-                <span className="rh9-cta__glint" />
-              </span>
+              <span className="rh9-cta__body" aria-hidden />
               <span className="rh9-cta__label">{t('home.modesButton')}</span>
             </button>
           </div>

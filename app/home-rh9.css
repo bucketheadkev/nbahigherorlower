@@ -527,16 +527,16 @@
   overflow: hidden;
 }
 
-/* ---------- CTAs — glossy slanted plates (larger + luminous) ---------- */
+/* ---------- CTAs — slanted plates ---------- */
 
 .rh9-actions {
   display: grid;
-  grid-template-columns: 1.55fr 1fr;
-  gap: 0.75rem;
-  width: min(calc(100% - 0.35rem), 23.5rem);
+  grid-template-columns: 1.6fr 1fr;
+  gap: 0.7rem;
+  width: min(calc(100% - 0.6rem), 22.5rem);
   /* Pin PLAY / MODES above the hub tab bar — never let the vault push them under it. */
   margin-top: auto;
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.15rem;
   flex: 0 0 auto;
   position: relative;
   z-index: 6;
@@ -547,81 +547,31 @@
   position: relative;
   display: grid;
   place-items: center;
-  height: 4.85rem;
+  height: 4rem;
   isolation: isolate;
-  filter: drop-shadow(0 10px 18px rgba(0, 6, 55, 0.42));
-}
-
-.rh9-cta__glow {
-  position: absolute;
-  left: 6%;
-  right: 6%;
-  bottom: -0.35rem;
-  height: 55%;
-  z-index: -2;
-  border-radius: 50%;
-  pointer-events: none;
-  will-change: opacity;
-}
-
-.rh9-cta--play .rh9-cta__glow {
-  background: radial-gradient(
-    closest-side,
-    rgba(255, 140, 55, 0.78) 0%,
-    rgba(229, 86, 34, 0.38) 48%,
-    rgba(229, 86, 34, 0) 100%
-  );
-  filter: blur(6px);
-}
-
-.rh9-cta--modes .rh9-cta__glow {
-  background: radial-gradient(
-    closest-side,
-    rgba(80, 150, 255, 0.8) 0%,
-    rgba(26, 125, 255, 0.36) 48%,
-    rgba(26, 125, 255, 0) 100%
-  );
-  filter: blur(6px);
 }
 
 .rh9-cta__body {
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: 1rem;
+  border-radius: 0.85rem;
   overflow: hidden;
-  transform: skewX(-9deg);
+  transform: skewX(-10deg);
 }
 
 .rh9-cta__body::before {
   content: "";
   position: absolute;
-  inset: 0 0 48% 0;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.52) 0%,
-    rgba(255, 255, 255, 0.16) 42%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  pointer-events: none;
-}
-
-.rh9-cta__body::after {
-  content: "";
-  position: absolute;
-  inset: auto 8% 10% 8%;
-  height: 28%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.18), transparent 70%);
-  pointer-events: none;
+  inset: 0 0 52% 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.03) 100%);
 }
 
 .rh9-cta__label {
   position: relative;
-  z-index: 1;
   font-family: var(--rh7-display);
   font-weight: 900;
-  font-style: italic;
+  font-style: normal;
   line-height: 1;
   text-transform: uppercase;
   white-space: nowrap;
@@ -629,127 +579,51 @@
 
 .rh9-cta--play .rh9-cta__body {
   background:
-    radial-gradient(110% 90% at 50% 120%, rgba(120, 28, 0, 0.5) 0%, transparent 58%),
-    linear-gradient(
-      180deg,
-      #ffd08a 0%,
-      #ff9a45 16%,
-      var(--rh7-orange-hi) 34%,
-      #f26a2c 55%,
-      var(--rh7-orange) 78%,
-      var(--rh7-orange-lo) 100%
-    );
+    radial-gradient(90% 120% at 50% 120%, rgba(120, 28, 0, 0.42) 0%, transparent 60%),
+    linear-gradient(180deg, var(--rh7-orange-hi) 0%, #f26a2c 30%, var(--rh7-orange) 60%, var(--rh7-orange-lo) 100%);
   box-shadow:
-    inset 0 2px 0 rgba(255, 245, 220, 0.95),
-    inset 0 -4px 0 rgba(110, 26, 0, 0.48),
-    inset 0 0 0 1.5px rgba(255, 200, 140, 0.35),
+    inset 0 1px 0 rgba(255, 226, 200, 0.85),
+    inset 0 -3px 0 rgba(110, 26, 0, 0.42),
     0 0 0 1px rgba(100, 26, 0, 0.55),
-    0 0 22px rgba(255, 120, 40, 0.45),
-    0 16px 28px rgba(0, 6, 55, 0.52);
+    0 14px 26px rgba(0, 6, 55, 0.5);
 }
 
 .rh9-cta--play .rh9-cta__label {
-  font-size: clamp(1.9rem, 8vw, 2.2rem);
-  letter-spacing: 0.15em;
-  padding-left: 0.12em;
+  font-size: clamp(1.7rem, 7.4vw, 1.95rem);
+  letter-spacing: 0.14em;
+  padding-left: 0.14em;
   color: #ffffff;
   text-shadow:
-    0 1px 0 rgba(255, 220, 180, 0.55),
-    0 2px 0 rgba(120, 32, 0, 0.6),
-    0 5px 14px rgba(90, 20, 0, 0.38);
+    0 2px 0 rgba(120, 32, 0, 0.55),
+    0 4px 12px rgba(90, 20, 0, 0.3);
 }
 
 .rh9-cta__sheen {
   position: absolute;
-  top: -30%;
-  bottom: -30%;
-  left: -35%;
-  width: 28%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.08) 30%,
-    rgba(255, 252, 245, 0.62) 50%,
-    rgba(255, 255, 255, 0.1) 70%,
-    transparent 100%
-  );
-  transform: skewX(-18deg);
+  top: -20%;
+  bottom: -20%;
+  left: -30%;
+  width: 24%;
+  background: linear-gradient(90deg, transparent, rgba(255, 244, 230, 0.45), transparent);
   will-change: transform;
-  pointer-events: none;
-}
-
-.rh9-cta__glint {
-  position: absolute;
-  width: 0.72rem;
-  height: 0.72rem;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    #ffffff 0%,
-    rgba(255, 255, 255, 0.85) 28%,
-    rgba(255, 255, 255, 0) 70%
-  );
-  box-shadow: 0 0 10px 2px rgba(255, 255, 255, 0.55);
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-
-.rh9-cta--play .rh9-cta__glint {
-  left: 0.55rem;
-  bottom: 0.45rem;
-}
-
-.rh9-cta--modes .rh9-cta__glint {
-  right: 0.55rem;
-  bottom: 0.45rem;
 }
 
 .rh9-cta--modes .rh9-cta__body {
-  background:
-    radial-gradient(110% 90% at 50% 120%, rgba(0, 20, 90, 0.45) 0%, transparent 58%),
-    linear-gradient(
-      180deg,
-      #7eb6ff 0%,
-      #3d8fff 18%,
-      #1a6ef0 40%,
-      var(--cb-royal) 68%,
-      var(--cb-mid) 100%
-    );
+  background: linear-gradient(180deg, #1440f0 0%, var(--cb-royal) 46%, var(--cb-mid) 100%);
   box-shadow:
-    inset 0 2px 0 rgba(230, 240, 255, 0.95),
-    inset 0 -4px 0 rgba(0, 6, 55, 0.4),
-    inset 0 0 0 1.5px rgba(170, 205, 255, 0.45),
+    inset 0 1px 0 rgba(200, 218, 255, 0.8),
+    inset 0 0 0 1.5px rgba(170, 198, 255, 0.5),
+    inset 0 -3px 0 rgba(0, 6, 55, 0.35),
     0 0 0 1px rgba(0, 6, 55, 0.5),
-    0 0 22px rgba(60, 140, 255, 0.48),
-    0 16px 28px rgba(0, 6, 55, 0.52);
+    0 14px 26px rgba(0, 6, 55, 0.5);
 }
 
 .rh9-cta--modes .rh9-cta__label {
-  font-size: clamp(1.28rem, 5.5vw, 1.48rem);
+  font-size: clamp(1.1rem, 4.8vw, 1.28rem);
   letter-spacing: 0.14em;
-  padding-left: 0.12em;
+  padding-left: 0.14em;
   color: #ffffff;
-  text-shadow:
-    0 1px 0 rgba(200, 220, 255, 0.5),
-    0 2px 0 rgba(0, 10, 80, 0.6),
-    0 5px 12px rgba(0, 10, 80, 0.35);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rh9-cta__glow,
-  .rh9-cta__sheen,
-  .rh9-cta__glint {
-    animation: none !important;
-    will-change: auto;
-  }
-
-  .rh9-cta__glow {
-    opacity: 0.7;
-  }
-
-  .rh9-cta__glint {
-    opacity: 0.55;
-  }
+  text-shadow: 0 2px 0 rgba(0, 10, 80, 0.55);
 }
 
 /* ---------- Flashes ---------- */
@@ -808,15 +682,7 @@
   }
 
   .rh9-cta {
-    height: 4.35rem;
-  }
-
-  .rh9-cta--play .rh9-cta__label {
-    font-size: clamp(1.7rem, 7.4vw, 1.95rem);
-  }
-
-  .rh9-cta--modes .rh9-cta__label {
-    font-size: clamp(1.15rem, 5vw, 1.32rem);
+    height: 3.55rem;
   }
 }
 
