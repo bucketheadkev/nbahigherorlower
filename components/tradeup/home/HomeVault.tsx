@@ -15,9 +15,9 @@ import { useProgression } from '@/hooks/useProgression';
 import { formatCash } from '@/lib/tradeup/bank';
 import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
-import { formatBankStepLabel } from '@/lib/tradeup/progression/config';
+import { BANK_STEP_COINS, formatBankStepLabel } from '@/lib/tradeup/progression/config';
 import { ROLLOVER_GOAL } from '@/lib/tradeup/rollover';
-import { rewardSummary } from '../progression/rewardCopy';
+import { RunCoinIcon } from '../xp/RunCoinIcon';
 
 gsap.registerPlugin(useGSAP);
 
@@ -26,11 +26,26 @@ const TIP_DISTANCE = 64;
 const TIP_SPEED = 0.55;
 const TAP_SLOP = 8;
 
-/**
- * Temporary: hide Wall of Fame + next-reward strip so enlarged PLAY / MODES have room.
- * Flip to false to restore both without other layout changes.
- */
-const TEMP_HIDE_WOF_AND_NEXT_REWARD = true;
+/** Rail ticks at each $250M Bank milestone inside the $1B cycle. */
+const RAIL_TICKS = [0.25, 0.5, 0.75] as const;
+const FINAL_STEP_COINS = BANK_STEP_COINS[BANK_STEP_COINS.length - 1];
+
+function GiftIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 16 16" width="12" height="12" aria-hidden>
+      <rect x="1.6" y="5.2" width="12.8" height="3.2" rx="0.8" fill="currentColor" />
+      <rect x="2.6" y="8.4" width="10.8" height="6.2" rx="0.9" fill="currentColor" opacity="0.82" />
+      <rect x="7.1" y="5.2" width="1.8" height="9.4" fill="#ffffff" opacity="0.9" />
+      <path
+        d="M8 5.1C6.9 3 4.6 2.2 4 3.3c-.6 1.1 1.4 1.9 4 1.8Zm0 0c1.1-2.1 3.4-2.9 4-1.8.6 1.1-1.4 1.9-4 1.8Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 interface HomeVaultProps {
   /** Splash is gone — counter + rail run once the hero has landed. */
@@ -55,7 +70,6 @@ export function HomeVault({
   revealed = true,
   locked = false,
   onOpenBoard,
-  onOpenWall,
   onTipOff,
   onDribble,
   onPressIn,
@@ -70,37 +84,11 @@ export function HomeVault({
   const hasFill = !pending && fill > 0.004;
   const shown = hasFill ? Math.max(fill, 0.02) : 0;
 
-  const nextReward = (() => {
-    const claimable = progression.claimable[0];
-    if (claimable) {
-      return {
-        label:
-          claimable.kind === 'bank'
-            ? formatBankStepLabel(claimable)
-            : `LV ${claimable.index}`,
-        detail: rewardSummary(claimable),
-        ready: true,
-      };
-    }
-    const bank = progression.nextBankMilestone;
-    const level = progression.nextLevelReward;
-    // Prefer the nearer bank step label when both exist; level road stays on profile.
-    if (bank) {
-      return {
-        label: formatBankStepLabel(bank),
-        detail: t('home.nextRewardCoins', { coins: bank.coins.toLocaleString('en-US') }),
-        ready: false,
-      };
-    }
-    if (level) {
-      return {
-        label: `LV ${level.index}`,
-        detail: rewardSummary(level),
-        ready: false,
-      };
-    }
-    return null;
-  })();
+  const readyBank = progression.claimable.find((r) => r.kind === 'bank');
+  const nextBank = readyBank ?? progression.nextBankMilestone;
+  const nextReward = nextBank
+    ? { label: formatBankStepLabel(nextBank), coins: nextBank.coins, ready: readyBank != null }
+    : null;
 
   const rootRef = useRef<HTMLDivElement>(null);
   const countRef = useRef({ v: 0 });
@@ -311,43 +299,47 @@ export function HomeVault({
         onPointerLeave={onPressOut}
         onPointerCancel={onPressOut}
       >
-        <span className="rh9-vault__label">
-          {t('home.bankMoneyBefore')}
-          <span className="rh9-vault__goal">{t('home.bankMoneyAmt')}</span>
-          {t('home.bankMoneyAfter')}
-        </span>
+        <span className="rh9-vault__label">{t('home.bankMoneyTitle')}</span>
         <span className="rh9-vault__value">{pending ? '—' : formatCash(0)}</span>
         <span className="rh9-vault__rail" aria-hidden>
-          <span className="rh9-vault__rail-fill" />
-        </span>
-        {!TEMP_HIDE_WOF_AND_NEXT_REWARD && nextReward ? (
-          <span className={`rh9-vault__next${nextReward.ready ? ' is-ready' : ''}`}>
-            <span className="rh9-vault__next-kicker">
-              {nextReward.ready ? 'Reward ready' : t('home.nextReward', { label: nextReward.label })}
-            </span>
-            <span className="rh9-vault__next-detail">{nextReward.detail}</span>
+          <span className="rh9-vault__rail-fill">
+            <span className="rh9-vault__rail-flow" />
           </span>
-        ) : null}
+          {RAIL_TICKS.map((at) => (
+            <span
+              key={at}
+              className={`rh9-vault__tick${!pending && fill >= at ? ' is-passed' : ''}`}
+              style={{ left: `${at * 100}%` }}
+            />
+          ))}
+        </span>
+        <span className="rh9-vault__rewards">
+          {nextReward ? (
+            <span className={`rh9-vault__reward rh9-vault__reward--next${nextReward.ready ? ' is-ready' : ''}`}>
+              <GiftIcon className="rh9-vault__gift" />
+              <span className="rh9-vault__reward-kicker">
+                {nextReward.ready ? t('home.railReady') : t('home.railNext')}
+              </span>
+              <span className="rh9-vault__reward-amt">{nextReward.label}</span>
+              <span className="rh9-vault__reward-coins">
+                +{nextReward.coins.toLocaleString('en-US')}
+                <RunCoinIcon className="rh9-vault__coin" size={11} glint={false} />
+              </span>
+            </span>
+          ) : (
+            <span />
+          )}
+          <span className="rh9-vault__reward rh9-vault__reward--final">
+            <GiftIcon className="rh9-vault__gift rh9-vault__gift--gold" />
+            <span className="rh9-vault__reward-amt">$1B</span>
+            <span className="rh9-vault__reward-kicker">{t('home.railFinal')}</span>
+            <span className="rh9-vault__reward-coins">
+              +{FINAL_STEP_COINS.toLocaleString('en-US')}
+              <RunCoinIcon className="rh9-vault__coin" size={11} glint={false} />
+            </span>
+          </span>
+        </span>
       </button>
-
-      {!TEMP_HIDE_WOF_AND_NEXT_REWARD ? (
-        <div className="rh9-vault__wof-wrap">
-          <button
-            type="button"
-            className="rh9-vault__wof rh9-press"
-            aria-label={`${t('home.wallOfFame')}. ${t('home.wallOfFameBlurb')}`}
-            onClick={onOpenWall}
-            onPointerDown={onPressIn}
-            onPointerUp={onPressOut}
-            onPointerLeave={onPressOut}
-            onPointerCancel={onPressOut}
-          >
-            <span className="rh9-vault__wof-face" aria-hidden />
-            <span className="rh9-vault__wof-label">{t('home.wallOfFame')}</span>
-          </button>
-          <span className="rh9-vault__wof-blurb">{t('home.wallOfFameBlurb')}</span>
-        </div>
-      ) : null}
     </div>
   );
 }

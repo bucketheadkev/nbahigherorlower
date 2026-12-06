@@ -254,7 +254,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  /* `safe` keeps overflow below the hero — the ball never climbs into CHASE $1 BILLION. */
+  justify-content: safe center;
   min-height: 0;
   width: 100%;
 }
@@ -262,9 +263,9 @@
 .rh9-vault__dial {
   position: relative;
   flex: none;
-  width: min(58vw, 30vh, 15.5rem);
+  width: min(62vw, 30vh, 16.5rem);
   aspect-ratio: 1;
-  margin-top: clamp(0.6rem, 2.4vh, 1.4rem);
+  margin-top: clamp(1rem, 3vh, 1.8rem);
 }
 
 .rh9-vault__pool {
@@ -328,137 +329,71 @@
   will-change: transform;
 }
 
+/* ---------- Bank readout ---------- */
+
 .rh9-vault__readout {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-top: clamp(1.7rem, 4vh, 2.3rem);
-  padding: 0.2rem 0.9rem;
+  width: min(100%, 22rem, max(19.75rem, 80vw));
+  margin-top: clamp(1.1rem, 3vh, 1.8rem);
+  padding: 0.2rem 0;
   pointer-events: auto;
   isolation: isolate;
 }
 
-/*
- * Shadow pool under the readout — deep enough that the centre-circle arc and half-court line
- * fall away beneath the type instead of slicing through it. Reads as the spotlight's falloff.
- */
+/* Spotlight falloff under the type so court lines don't slice through it. */
 .rh9-vault__readout::before {
   content: "";
   position: absolute;
-  inset: -1.5rem -3.6rem -1.3rem;
+  inset: -1.2rem -2.4rem -0.9rem;
   z-index: -1;
   background: radial-gradient(
     closest-side,
-    rgba(2, 12, 74, 0.94) 0%,
-    rgba(2, 12, 74, 0.9) 48%,
-    rgba(2, 12, 74, 0.55) 74%,
+    rgba(2, 12, 74, 0.9) 0%,
+    rgba(2, 12, 74, 0.82) 50%,
+    rgba(2, 12, 74, 0.45) 76%,
     rgba(2, 12, 74, 0) 100%
   );
   pointer-events: none;
 }
 
 .rh9-vault__label {
-  font-family: var(--rh7-ui);
-  font-size: clamp(0.62rem, 2.75vw, 0.72rem);
-  font-weight: 800;
+  font-family: var(--rh7-display);
+  font-size: clamp(0.98rem, 4.4vw, 1.14rem);
+  font-weight: 900;
+  font-style: italic;
   letter-spacing: 0.2em;
+  padding-left: 0.2em;
+  line-height: 1;
   text-transform: uppercase;
-  color: rgba(222, 233, 255, 0.88);
-  text-shadow: 0 1px 0 rgba(0, 6, 55, 0.6);
+  color: #ffffff;
+  text-shadow:
+    0 2px 0 rgba(0, 10, 80, 0.75),
+    0 3px 10px rgba(0, 6, 55, 0.45);
   white-space: nowrap;
 }
 
-.rh9-vault__label::after {
-  content: "›";
-  margin-left: 0.4em;
-  font-size: 1.2em;
-  line-height: 0;
-  color: rgba(222, 233, 255, 0.6);
-}
-
-.rh9-vault__goal {
-  color: var(--rh7-green);
-}
-
 .rh9-vault__value {
-  margin-top: 0.22rem;
+  margin-top: 0.3rem;
   font-family: var(--rh7-display);
-  font-size: clamp(2.1rem, 10vw, 2.7rem);
+  font-size: clamp(2.45rem, 11.6vw, 3.05rem);
   font-weight: 900;
-  font-style: normal;
+  font-style: italic;
   line-height: 1;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.005em;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   color: var(--rh7-green);
   text-shadow:
-    0 0.03em 0 #b6ffd9,
-    0 0.06em 0 #12a463,
-    0 0.09em 0 #0b7a48,
-    0 0.12em 0 #06522f,
-    0 0.2em 0.3em rgba(0, 6, 55, 0.5);
-}
-
-.rh9-vault__rail {
-  position: relative;
-  display: block;
-  width: min(13.5rem, 62vw);
-  height: 0.32rem;
-  margin-top: 0.55rem;
-  border-radius: 999px;
-  overflow: hidden;
-  background: rgba(0, 6, 55, 0.7);
-  box-shadow:
-    inset 0 1px 2px rgba(0, 4, 40, 0.8),
-    0 1px 0 rgba(170, 198, 255, 0.22);
-}
-
-.rh9-vault__next {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.12rem;
-  margin-top: 0.55rem;
-  padding: 0.38rem 0.7rem 0.42rem;
-  border-radius: 0.7rem;
-  border: 1px solid rgba(170, 196, 255, 0.32);
-  background: linear-gradient(180deg, rgba(0, 59, 235, 0.38) 0%, rgba(0, 27, 150, 0.55) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  max-width: min(16rem, 78vw);
-}
-
-.rh9-vault__next.is-ready {
-  border-color: rgba(255, 180, 90, 0.55);
-  background: linear-gradient(180deg, rgba(229, 86, 34, 0.42) 0%, rgba(120, 40, 8, 0.55) 100%);
-}
-
-.rh9-vault__next-kicker {
-  font-family: var(--rh7-display);
-  font-size: 0.68rem;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #ffffff;
-}
-
-.rh9-vault__next-detail {
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: rgba(210, 224, 255, 0.9);
-}
-
-.rh9-vault__next.is-ready .rh9-vault__next-detail {
-  color: rgba(255, 230, 200, 0.95);
-}
-
-.rh9-vault__rail-fill {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--rh7-green-lo) 0%, var(--rh7-green) 70%, var(--rh7-green-hi) 100%);
-  box-shadow: 0 0 8px rgba(41, 228, 144, 0.55);
-  will-change: transform;
+    0 0.025em 0 #c4ffe0,
+    0 0.05em 0 #14a866,
+    0 0.075em 0 #0d8550,
+    0 0.1em 0 #08613a,
+    0 0.125em 0 #054427,
+    0 0.2em 0.35em rgba(0, 6, 55, 0.55),
+    0 0 0.6em rgba(41, 228, 144, 0.28);
 }
 
 .rh9-vault.is-pending .rh9-vault__value {
@@ -466,77 +401,209 @@
   text-shadow: none;
 }
 
-.rh9-vault__wof-wrap {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: clamp(0.55rem, 1.6vh, 0.9rem);
-  pointer-events: auto;
-}
-
-.rh9-vault__wof {
+.rh9-vault__rail {
   position: relative;
-  display: grid;
-  place-items: center;
-  flex: none;
-  height: 2.15rem;
-  padding: 0 1.05rem;
-  isolation: isolate;
+  display: block;
+  width: 100%;
+  height: 0.92rem;
+  margin-top: 0.7rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(0, 6, 40, 0.92) 0%, rgba(1, 14, 72, 0.88) 100%);
+  box-shadow:
+    inset 0 2px 3px rgba(0, 3, 30, 0.85),
+    inset 0 0 0 1px rgba(90, 255, 170, 0.32),
+    0 0 0 1px rgba(0, 6, 55, 0.6),
+    0 0 12px rgba(41, 228, 144, 0.3);
 }
 
-.rh9-vault__wof-face {
+.rh9-vault__rail-fill {
   position: absolute;
   inset: 0;
-  z-index: -1;
-  border-radius: 0.5rem;
-  transform: skewX(-12deg);
+  border-radius: inherit;
+  overflow: hidden;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0) 48%),
-    linear-gradient(180deg, #ffffff 0%, #dbe2ef 40%, #a9b5cf 62%, #e3e9f4 100%);
-  box-shadow:
-    inset 0 1px 0 #ffffff,
-    inset 0 -2px 0 rgba(60, 76, 120, 0.35),
-    0 0 0 1px rgba(0, 6, 55, 0.5),
-    0 8px 16px rgba(0, 6, 55, 0.4);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.06) 46%, rgba(0, 70, 30, 0.22) 100%),
+    linear-gradient(90deg, #08b45e 0%, #16d374 45%, #3cf596 82%, #b6ffd6 100%);
+  box-shadow: inset -2px 0 4px rgba(220, 255, 236, 0.8);
+  will-change: transform;
 }
 
-.rh9-vault__wof-label {
-  font-family: var(--rh7-display);
-  font-size: 0.86rem;
-  font-weight: 900;
-  font-style: normal;
-  letter-spacing: 0.13em;
-  padding-left: 0.13em;
+/* Living fill: soft diagonal energy that keeps drifting toward $1B. */
+.rh9-vault__rail-flow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -2.4rem;
+  right: 0;
+  background: repeating-linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0) 0 0.7rem,
+    rgba(255, 255, 255, 0.15) 0.7rem 1.2rem
+  );
+  animation: rh9-rail-flow 1.6s linear infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.rh9-vault__rail-fill::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: rh9-rail-sheen 3.4s ease-in-out infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+
+@keyframes rh9-rail-flow {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    /* One repeat of the 115° stripe period along x. */
+    transform: translate3d(1.324rem, 0, 0);
+  }
+}
+
+@keyframes rh9-rail-sheen {
+  0%,
+  35% {
+    transform: translate3d(-120%, 0, 0);
+  }
+  100% {
+    transform: translate3d(400%, 0, 0);
+  }
+}
+
+.rh9-vault__tick {
+  position: absolute;
+  top: 22%;
+  bottom: 22%;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: rgba(150, 180, 255, 0.4);
+  pointer-events: none;
+}
+
+.rh9-vault__tick.is-passed {
+  background: rgba(0, 70, 36, 0.45);
+}
+
+/* ---------- Milestone rewards (under the rail) ---------- */
+
+.rh9-vault__rewards {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0.42rem;
+  padding: 0 0.1rem;
+  box-sizing: border-box;
+}
+
+.rh9-vault__reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+  min-width: 0;
+  font-family: var(--rh7-ui);
+  font-size: clamp(0.56rem, 2.45vw, 0.6rem);
+  font-weight: 800;
   line-height: 1;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
-  color: #0a1f7a;
+  color: rgba(222, 233, 255, 0.86);
+  text-shadow: 0 1px 0 rgba(0, 6, 55, 0.7);
 }
 
-.rh9-vault__wof-blurb {
-  max-width: 10.5rem;
-  font-family: var(--rh7-ui);
-  font-size: 0.7rem;
-  font-weight: 600;
-  line-height: 1.25;
-  color: rgba(222, 233, 255, 0.82);
-  text-shadow: 0 1px 0 rgba(0, 6, 55, 0.6);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.rh9-vault__gift {
+  flex: none;
+  width: 0.78rem;
+  height: 0.78rem;
+  color: var(--rh7-green);
+  filter: drop-shadow(0 1px 0 rgba(0, 6, 55, 0.6));
 }
 
-/* ---------- CTAs — slanted plates ---------- */
+.rh9-vault__gift--gold {
+  color: #ffc53d;
+}
+
+.rh9-vault__reward-kicker {
+  color: rgba(200, 214, 255, 0.78);
+}
+
+.rh9-vault__reward-amt {
+  font-family: var(--rh7-display);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+}
+
+.rh9-vault__reward--next .rh9-vault__reward-amt {
+  color: var(--rh7-green);
+}
+
+.rh9-vault__reward--final .rh9-vault__reward-amt {
+  color: #ffd166;
+}
+
+.rh9-vault__reward-coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.14rem;
+  color: #ffffff;
+}
+
+.rh9-vault__coin {
+  flex: none;
+}
+
+.rh9-vault__reward--next.is-ready .rh9-vault__reward-kicker {
+  color: #ffb27a;
+}
+
+.rh9-vault__reward--next.is-ready .rh9-vault__gift {
+  color: #ff8b4a;
+  animation: rh9-gift-ready 1.4s ease-in-out infinite;
+}
+
+@keyframes rh9-gift-ready {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.22) rotate(-8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-full-motion]) .rh9-vault__rail-flow,
+  html:not([data-full-motion]) .rh9-vault__rail-fill::after,
+  html:not([data-full-motion]) .rh9-vault__reward--next.is-ready .rh9-vault__gift {
+    animation: none;
+  }
+}
+
+/* ---------- CTAs — glossy arcade pills ---------- */
 
 .rh9-actions {
   display: grid;
-  grid-template-columns: 1.6fr 1fr;
+  grid-template-columns: 1.42fr 1fr;
   gap: 0.7rem;
-  width: min(calc(100% - 0.6rem), 22.5rem);
+  width: min(calc(100% - 0.4rem), 23rem);
   /* Pin PLAY / MODES above the hub tab bar — never let the vault push them under it. */
   margin-top: auto;
-  margin-bottom: 0.15rem;
+  margin-bottom: 0.3rem;
+  padding-top: 0.9rem;
   flex: 0 0 auto;
   position: relative;
   z-index: 6;
@@ -547,7 +614,7 @@
   position: relative;
   display: grid;
   place-items: center;
-  height: 4rem;
+  height: 4.3rem;
   isolation: isolate;
 }
 
@@ -555,16 +622,22 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: 0.85rem;
+  border-radius: 1.15rem;
   overflow: hidden;
-  transform: skewX(-10deg);
+  transform: skewX(-8deg);
 }
 
+/* Top gloss band — soft, inset from the rim like a moulded plastic face. */
 .rh9-cta__body::before {
   content: "";
   position: absolute;
-  inset: 0 0 52% 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.03) 100%);
+  top: 0.22rem;
+  left: 0.42rem;
+  right: 0.42rem;
+  height: 46%;
+  border-radius: 0.9rem 0.9rem 1.6rem 1.6rem / 0.9rem 0.9rem 0.7rem 0.7rem;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.1) 100%);
+  pointer-events: none;
 }
 
 .rh9-cta__label {
@@ -575,27 +648,28 @@
   line-height: 1;
   text-transform: uppercase;
   white-space: nowrap;
+  color: #ffffff;
 }
 
 .rh9-cta--play .rh9-cta__body {
-  background:
-    radial-gradient(90% 120% at 50% 120%, rgba(120, 28, 0, 0.42) 0%, transparent 60%),
-    linear-gradient(180deg, var(--rh7-orange-hi) 0%, #f26a2c 30%, var(--rh7-orange) 60%, var(--rh7-orange-lo) 100%);
+  background: linear-gradient(180deg, #ffb066 0%, #ff8a36 24%, #f8681c 52%, #e4520f 78%, #c9400a 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 226, 200, 0.85),
-    inset 0 -3px 0 rgba(110, 26, 0, 0.42),
-    0 0 0 1px rgba(100, 26, 0, 0.55),
-    0 14px 26px rgba(0, 6, 55, 0.5);
+    inset 0 0 0 2px rgba(255, 214, 168, 0.85),
+    inset 0 -5px 0 rgba(150, 40, 0, 0.42),
+    0 0 0 1.5px #7e2600,
+    0 10px 22px rgba(0, 6, 55, 0.55);
 }
 
 .rh9-cta--play .rh9-cta__label {
-  font-size: clamp(1.7rem, 7.4vw, 1.95rem);
-  letter-spacing: 0.14em;
-  padding-left: 0.14em;
-  color: #ffffff;
+  font-size: clamp(2.05rem, 9vw, 2.45rem);
+  letter-spacing: 0.04em;
   text-shadow:
-    0 2px 0 rgba(120, 32, 0, 0.55),
-    0 4px 12px rgba(90, 20, 0, 0.3);
+    1px 1px 0 #9a3404,
+    -1px 1px 0 #9a3404,
+    1px -1px 0 #9a3404,
+    -1px -1px 0 #9a3404,
+    0 3px 0 #8a2c02,
+    0 5px 10px rgba(80, 20, 0, 0.4);
 }
 
 .rh9-cta__sheen {
@@ -603,27 +677,30 @@
   top: -20%;
   bottom: -20%;
   left: -30%;
-  width: 24%;
-  background: linear-gradient(90deg, transparent, rgba(255, 244, 230, 0.45), transparent);
+  width: 22%;
+  background: linear-gradient(90deg, transparent, rgba(255, 244, 230, 0.4), transparent);
   will-change: transform;
 }
 
 .rh9-cta--modes .rh9-cta__body {
-  background: linear-gradient(180deg, #1440f0 0%, var(--cb-royal) 46%, var(--cb-mid) 100%);
+  background: linear-gradient(180deg, #6aa4ff 0%, #2f6dff 24%, #1550f4 52%, #0a37d6 80%, #0727a8 100%);
   box-shadow:
-    inset 0 1px 0 rgba(200, 218, 255, 0.8),
-    inset 0 0 0 1.5px rgba(170, 198, 255, 0.5),
-    inset 0 -3px 0 rgba(0, 6, 55, 0.35),
-    0 0 0 1px rgba(0, 6, 55, 0.5),
-    0 14px 26px rgba(0, 6, 55, 0.5);
+    inset 0 0 0 2px rgba(178, 210, 255, 0.9),
+    inset 0 -5px 0 rgba(0, 14, 90, 0.45),
+    0 0 0 1.5px #031a7a,
+    0 10px 22px rgba(0, 6, 55, 0.55);
 }
 
 .rh9-cta--modes .rh9-cta__label {
-  font-size: clamp(1.1rem, 4.8vw, 1.28rem);
-  letter-spacing: 0.14em;
-  padding-left: 0.14em;
-  color: #ffffff;
-  text-shadow: 0 2px 0 rgba(0, 10, 80, 0.55);
+  font-size: clamp(1.32rem, 5.8vw, 1.58rem);
+  letter-spacing: 0.04em;
+  text-shadow:
+    1px 1px 0 #0a2390,
+    -1px 1px 0 #0a2390,
+    1px -1px 0 #0a2390,
+    -1px -1px 0 #0a2390,
+    0 3px 0 #061a70,
+    0 5px 10px rgba(0, 10, 80, 0.4);
 }
 
 /* ---------- Flashes ---------- */
@@ -665,24 +742,41 @@
   }
 
   .rh9-vault__dial {
-    width: min(48vw, 25vh, 13rem);
-    margin-top: 0.4rem;
+    width: min(46vw, 23vh, 12.5rem);
+    margin-top: 0.8rem;
   }
 
   .rh9-vault__readout {
-    margin-top: 1.5rem;
+    margin-top: 0.9rem;
   }
 
-  .rh9-actions {
-    margin-top: 0.75rem;
+  .rh9-vault__label {
+    font-size: 0.9rem;
   }
 
   .rh9-vault__value {
-    font-size: clamp(1.8rem, 8.6vw, 2.2rem);
+    font-size: clamp(2rem, 9.6vw, 2.45rem);
+  }
+
+  .rh9-vault__rail {
+    height: 0.8rem;
+    margin-top: 0.55rem;
+  }
+
+  .rh9-actions {
+    padding-top: 0.6rem;
   }
 
   .rh9-cta {
-    height: 3.55rem;
+    height: 3.8rem;
+  }
+
+  .rh9-cta--play .rh9-cta__label {
+    font-size: clamp(1.8rem, 8vw, 2.1rem);
+  }
+
+  .rh9-cta--modes .rh9-cta__label {
+    font-size: clamp(1.18rem, 5.2vw, 1.38rem);
   }
 }
 

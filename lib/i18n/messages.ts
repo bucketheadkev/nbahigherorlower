@@ -77,6 +77,10 @@ export type MessageKey =
   | 'home.modes'
   | 'home.modesClose'
   | 'home.bankMoney'
+  | 'home.bankMoneyTitle'
+  | 'home.railNext'
+  | 'home.railReady'
+  | 'home.railFinal'
   | 'home.bankMoneyBefore'
   | 'home.bankMoneyAmt'
   | 'home.bankMoneyAfter'
@@ -341,6 +345,10 @@ const EN: Record<MessageKey, string> = {
   'home.modes': 'MODE',
   'home.modesClose': 'Close',
   'home.bankMoney': 'Road to $1 Billion · Bank Money',
+  'home.bankMoneyTitle': 'Bank Money',
+  'home.railNext': 'Next',
+  'home.railReady': 'Ready',
+  'home.railFinal': 'Wall of Fame',
   'home.bankMoneyBefore': 'Road to ',
   'home.bankMoneyAmt': '$1 Billion',
   'home.bankMoneyAfter': ' · Bank Money',
@@ -632,6 +640,10 @@ const ES: Record<MessageKey, string> = {
   'home.modes': 'MODO',
   'home.modesClose': 'Cerrar',
   'home.bankMoney': 'Camino a $1B · Banco',
+  'home.bankMoneyTitle': 'Dinero del Banco',
+  'home.railNext': 'Próx.',
+  'home.railReady': 'Lista',
+  'home.railFinal': 'Muro de la Fama',
   'home.bankMoneyBefore': 'Camino a ',
   'home.bankMoneyAmt': '$1B',
   'home.bankMoneyAfter': ' · Banco',

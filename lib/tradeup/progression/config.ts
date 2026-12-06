@@ -64,7 +64,7 @@ export const LEVEL_REWARDS: readonly LevelRewardDef[] = [
 /** Bank milestone step size; four steps make one $1B cycle. */
 export const BANK_MILESTONE_STEP = 250_000_000;
 export const BANK_CYCLE = BANK_MILESTONE_STEP * 4;
-export const BANK_STEP_COINS = [200, 400, 600, 1_000] as const;
+export const BANK_STEP_COINS = [200, 400, 600, 5_000] as const;
 
 export type RewardKey = `level:${number}` | `bank:${number}`;
 
