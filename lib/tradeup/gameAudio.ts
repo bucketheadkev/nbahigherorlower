@@ -1774,6 +1774,16 @@ export function playXpLevelPing(): void {
   playTriviaTone({ freqs: [1046, 1568], duration: 0.32, level: 0.06 });
 }
 
+/** Wall of Fame opens: a soft, airy fifth — quiet enough to sit under the tab tap. */
+export function playWallEnterSound(): void {
+  playTriviaTone({ freqs: [659, 988], duration: 0.5, level: 0.026 });
+}
+
+/** Tap a Wall of Fame plate: one clean high tick. */
+export function playWallTapSound(): void {
+  playTriviaTone({ freqs: [1319], duration: 0.07, level: 0.02 });
+}
+
 /** XP meter settles on its final value. */
 export function playXpSettle(): void {
   playTriviaTone({ freqs: [784, 1175], duration: 0.22, level: 0.04 });

@@ -411,7 +411,7 @@ export function TradeUpApp() {
                   className={`hub-pane${hubTab === 'wall' ? ' is-active' : ''}`}
                   aria-hidden={hubTab !== 'wall'}
                 >
-                  <WallOfFamePage />
+                  <WallOfFamePage active={hubTab === 'wall'} />
                 </div>
               ) : null}
               {hubTab === 'rank' ? <RankScreen /> : null}

@@ -68,17 +68,12 @@ const TABS: { id: HubTab; label: MessageKey; icon: ReactNode }[] = [
     label: 'nav.wall',
     icon: (
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden>
+        <rect x="4.2" y="3.8" width="15.6" height="16.4" rx="2.6" stroke="currentColor" strokeWidth="1.7" />
         <path
-          d="M12 3.6l1.55 3.15 3.47.5-2.51 2.45.59 3.46L12 11.53l-3.1 1.63.59-3.46-2.51-2.45 3.47-.5L12 3.6Z"
+          d="M12 6.9l1.2 2.45 2.7.39-1.95 1.9.46 2.69L12 13.06l-2.41 1.27.46-2.69-1.95-1.9 2.7-.39L12 6.9Z"
           fill="currentColor"
         />
-        <path
-          d="M5.2 10.8c-.4 4.3 2 7.9 6.8 9.6 4.8-1.7 7.2-5.3 6.8-9.6"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-        />
-        <path d="M5.6 14.4l-1.6.6M18.4 14.4l1.6.6M7.6 17.6l-1.2 1.2M16.4 17.6l1.2 1.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M8.2 17.2h7.6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
       </svg>
     ),
   },
