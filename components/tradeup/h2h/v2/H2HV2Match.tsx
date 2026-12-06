@@ -147,6 +147,24 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
     [match, refetchV2, v2?.turn_seq],
   );
 
+  const onReplace = useCallback(
+    async (position: H2HPosition, selection: H2HPickSelection, rawValue: number) => {
+      const seq = v2?.turn_seq ?? null;
+      setHandoffSeq(seq);
+      try {
+        await match.replacePick(position, selection, rawValue);
+        setActionError(null);
+      } catch (err) {
+        setHandoffSeq(null);
+        setActionError(errText(err, 'Swap failed to sync.'));
+        throw err;
+      } finally {
+        void refetchV2();
+      }
+    },
+    [match, refetchV2, v2?.turn_seq],
+  );
+
   const onMove = useCallback(
     (from: H2HPosition, to: H2HPosition, selection: H2HPickSelection, rawValue: number) =>
       match.movePick(from, to, selection, rawValue),
@@ -315,6 +333,7 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
       opponentPicks={v2.opponent_picks}
       error={actionError ?? match.error}
       onLock={onLock}
+      onReplace={onReplace}
       onMove={onMove}
       onSpun={onSpun}
       onOpponentOverdue={onOpponentOverdue}

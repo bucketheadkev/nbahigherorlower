@@ -364,7 +364,7 @@ export function HeadToHeadFlow({
       playerName={playerName}
       onNameChange={changeName}
       notice={hubNotice ?? (auth.status === 'error' ? auth.message : null)}
-      onSelectMode={(mode) => {
+      onCreateLobby={(mode) => {
         resetInviteState();
         setHubNotice(null);
         setSelectedMode(mode);

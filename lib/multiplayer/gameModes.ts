@@ -44,7 +44,7 @@ export const H2H_MODE_DEFS: readonly H2HModeDefinition[] = [
   {
     id: 'classic',
     title: 'CLASSIC RUN',
-    tagline: 'Draft your five. Higher total value wins.',
+    tagline: 'Draft five. Highest value wins.',
     free: true,
     accent: '#e55622',
     hubPrimary: true,
@@ -52,7 +52,7 @@ export const H2H_MODE_DEFS: readonly H2HModeDefinition[] = [
   {
     id: 'trivia',
     title: 'TRIVIA',
-    tagline: '10 questions. Same bank. Fastest correct wins ties.',
+    tagline: '10 questions. Same order.',
     free: true,
     accent: '#29e490',
     hubPrimary: true,

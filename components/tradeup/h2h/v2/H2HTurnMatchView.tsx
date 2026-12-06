@@ -51,6 +51,11 @@ interface H2HTurnMatchViewProps {
   opponentPicks: Array<{ position: H2HPosition; selection: H2HPickSelection }>;
   error: string | null;
   onLock: (position: H2HPosition, selection: H2HPickSelection, rawValue: number) => Promise<void>;
+  onReplace?: (
+    position: H2HPosition,
+    selection: H2HPickSelection,
+    rawValue: number,
+  ) => Promise<void>;
   onMove: (from: H2HPosition, to: H2HPosition, selection: H2HPickSelection, rawValue: number) => Promise<void>;
   onSpun: (pair: SpinPair) => void;
   onOpponentOverdue?: () => void;
@@ -71,6 +76,7 @@ export function H2HTurnMatchView({
   opponentPicks,
   error,
   onLock,
+  onReplace,
   onMove,
   onSpun,
   onOpponentOverdue,
@@ -180,6 +186,7 @@ export function H2HTurnMatchView({
         deferOnlineReveal
         onlineDraftError={error}
         onPickLock={onLock}
+        onPickReplace={onReplace ?? onLock}
         onPickMove={onMove}
         onExit={requestExit}
         turnControl={turnControl}

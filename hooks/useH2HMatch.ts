@@ -9,6 +9,7 @@ import {
   initH2HMatch,
   lockH2HPick,
   moveH2HPick,
+  replaceH2HPick,
 } from '@/lib/multiplayer/rooms';
 import type { H2HMatchState, H2HPickSelection } from '@/lib/multiplayer/h2hState';
 import type { H2HPosition } from '@/lib/multiplayer/h2hPenalty';
@@ -216,21 +217,54 @@ export function useH2HMatch({ roomId, userId }: UseH2HMatchOptions) {
     };
   }, [roomId]);
 
+  const applyOptimisticPick = useCallback(
+    (position: H2HPosition, selection: H2HPickSelection, rawValue: number) => {
+      setState((prev) => {
+        if (!prev) return prev;
+        const others = (prev.my_picks ?? []).filter((p) => p.position !== position);
+        return {
+          ...prev,
+          my_picks: [...others, { position, selection, raw_value: rawValue }],
+          my_locked: others.length + 1 >= 5,
+        };
+      });
+    },
+    [],
+  );
+
+  const applyLockResultCounts = useCallback(
+    (result: {
+      my_count?: number;
+      opp_count?: number;
+      finished?: boolean;
+      p1_total?: number;
+      p2_total?: number;
+    }) => {
+      setState((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          opponent_pick_count:
+            result.opp_count != null ? result.opp_count : prev.opponent_pick_count,
+          my_locked: result.my_count != null ? result.my_count >= 5 : prev.my_locked,
+          opponent_locked:
+            result.opp_count != null ? result.opp_count >= 5 : prev.opponent_locked,
+          phase: result.finished ? 'finished' : prev.phase,
+          p1_total: result.p1_total ?? prev.p1_total,
+          p2_total: result.p2_total ?? prev.p2_total,
+        };
+      });
+    },
+    [],
+  );
+
   const lockPick = useCallback(
     async (position: H2HPosition, selection: H2HPickSelection, rawValue: number) => {
       setError(null);
       setLockBusy(true);
       try {
         // Optimistic local pick so our own board never waits on the network.
-        setState((prev) => {
-          if (!prev) return prev;
-          const others = (prev.my_picks ?? []).filter((p) => p.position !== position);
-          return {
-            ...prev,
-            my_picks: [...others, { position, selection, raw_value: rawValue }],
-            my_locked: others.length + 1 >= 5,
-          };
-        });
+        applyOptimisticPick(position, selection, rawValue);
 
         const result = await lockH2HPick(roomId, position, selection, rawValue);
         h2hDebug('match.pickLocked', {
@@ -242,20 +276,7 @@ export function useH2HMatch({ roomId, userId }: UseH2HMatchOptions) {
         });
 
         // Apply RPC counts immediately so opponent progress does not wait on Realtime.
-        setState((prev) => {
-          if (!prev) return prev;
-          return {
-            ...prev,
-            opponent_pick_count:
-              result.opp_count != null ? result.opp_count : prev.opponent_pick_count,
-            my_locked: result.my_count != null ? result.my_count >= 5 : prev.my_locked,
-            opponent_locked:
-              result.opp_count != null ? result.opp_count >= 5 : prev.opponent_locked,
-            phase: result.finished ? 'finished' : prev.phase,
-            p1_total: result.p1_total ?? prev.p1_total,
-            p2_total: result.p2_total ?? prev.p2_total,
-          };
-        });
+        applyLockResultCounts(result);
       } catch (err) {
         const message =
           err instanceof MultiplayerApiError
@@ -274,7 +295,43 @@ export function useH2HMatch({ roomId, userId }: UseH2HMatchOptions) {
         }
       }
     },
-    [refetch, roomId],
+    [applyLockResultCounts, applyOptimisticPick, refetch, roomId],
+  );
+
+  const replacePick = useCallback(
+    async (position: H2HPosition, selection: H2HPickSelection, rawValue: number) => {
+      setError(null);
+      setLockBusy(true);
+      try {
+        applyOptimisticPick(position, selection, rawValue);
+        const result = await replaceH2HPick(roomId, position, selection, rawValue);
+        h2hDebug('match.pickReplaced', {
+          roomId,
+          position,
+          my_count: result.my_count,
+          opp_count: result.opp_count,
+          finished: result.finished,
+        });
+        applyLockResultCounts(result);
+      } catch (err) {
+        const message =
+          err instanceof MultiplayerApiError
+            ? err.message
+            : err instanceof Error
+              ? err.message
+              : 'Could not swap pick.';
+        setError(message);
+        throw err;
+      } finally {
+        setLockBusy(false);
+        try {
+          await refetch();
+        } catch (err) {
+          console.warn('[useH2HMatch] refetch after replace failed', err);
+        }
+      }
+    },
+    [applyLockResultCounts, applyOptimisticPick, refetch, roomId],
   );
 
   const movePick = useCallback(
@@ -381,6 +438,7 @@ export function useH2HMatch({ roomId, userId }: UseH2HMatchOptions) {
     opponentName: opponent?.display_name ?? 'Opponent',
     refetch,
     lockPick,
+    replacePick,
     movePick,
     ackContinue,
     ackRematch,

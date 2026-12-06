@@ -24,6 +24,8 @@ interface ClassicPerksBarProps {
   used: Partial<Record<PerkId, boolean>>;
   /** Perks currently in effect on the board. */
   active: Partial<Record<PerkId, boolean>>;
+  /** Soft-lock specific perks (e.g. Player Swap before a roll / roster). */
+  unavailable?: Partial<Record<PerkId, boolean>>;
   disabled?: boolean;
   onActivate: (id: PerkId) => void;
 }
@@ -43,6 +45,7 @@ function PerksMark() {
 export function ClassicPerksBar({
   used,
   active,
+  unavailable,
   disabled,
   onActivate,
 }: ClassicPerksBarProps) {
@@ -106,9 +109,10 @@ export function ClassicPerksBar({
           {perks.map((perk, i) => {
             const isOn = Boolean(active[perk.id]);
             const isUsed = Boolean(used[perk.id]);
+            const isUnavailable = Boolean(unavailable?.[perk.id]);
             const stock = inv[perk.id] ?? 0;
             const canAfford = stock > 0 || coins >= perk.cost;
-            const locked = disabled || isUsed || isOn || !canAfford;
+            const locked = disabled || isUsed || isOn || !canAfford || isUnavailable;
             return (
               <button
                 key={perk.id}
@@ -144,6 +148,8 @@ export function ClassicPerksBar({
                     'ACTIVE'
                   ) : isUsed ? (
                     'USED'
+                  ) : isUnavailable ? (
+                    perk.id === 'player_swap' ? 'AFTER ROLL' : 'LOCKED'
                   ) : stock > 0 ? (
                     `×${stock} owned`
                   ) : (

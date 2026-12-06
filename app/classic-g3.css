@@ -491,12 +491,12 @@
   --aj-trim: #4a4e55 !important;
 }
 
-/* Eligible seat for the selected player: the silver brightens inside a Home-blue ring. */
+/* Eligible seat for the selected player: the silver brightens inside a very-bright orange ring. */
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__slot.is-target .aj {
   --aj-body: #c9cdd3;
   --aj-trim: #4a4e55;
-  --aj-ring-outer: var(--g3-light);
-  --aj-ring-inner: #ffffff;
+  --aj-ring-outer: #ff9a28;
+  --aj-ring-inner: #fff3e0;
   filter: none;
 }
 

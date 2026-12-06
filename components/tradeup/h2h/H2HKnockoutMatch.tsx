@@ -23,6 +23,11 @@ export interface H2HKnockoutMatchProps {
   error: string | null;
   onSynced: () => Promise<void>;
   onLock: (position: H2HPosition, selection: H2HPickSelection, rawValue: number) => Promise<void>;
+  onReplace?: (
+    position: H2HPosition,
+    selection: H2HPickSelection,
+    rawValue: number,
+  ) => Promise<void>;
   onMove: (
     from: H2HPosition,
     to: H2HPosition,
@@ -44,6 +49,7 @@ export function H2HKnockoutMatch({
   error,
   onSynced,
   onLock,
+  onReplace,
   onMove,
   onRematch,
   onExit,
@@ -80,6 +86,7 @@ export function H2HKnockoutMatch({
         opponentPickCount={state.opponent_pick_count ?? 0}
         error={error}
         onLock={onLock}
+        onReplace={onReplace}
         onMove={onMove}
         onExit={onExit}
       />

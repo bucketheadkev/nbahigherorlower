@@ -279,6 +279,7 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
       opponentPicks={aiPicks}
       error={null}
       onLock={onLock}
+      onReplace={onLock}
       onMove={onMove}
       onSpun={onSpun}
       onExit={onExit}

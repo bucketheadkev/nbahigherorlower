@@ -23,6 +23,10 @@ export interface VoteState {
   access: 'everyone' | 'members';
   has_access: boolean;
   week_start: string;
+  /** Present after decade-rotation SQL is pasted. */
+  active_era?: string;
+  era_day?: number;
+  era_resets_at?: string;
   resets_at: string;
   server_now: string;
   votes: VoteResult[];

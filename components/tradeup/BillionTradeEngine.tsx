@@ -161,6 +161,12 @@ interface BillionTradeEngineProps {
     selection: H2HPickSelection,
     rawValue: number,
   ) => Promise<void>;
+  /** Online 1V1: replace an already-locked seat (Player Swap). */
+  onPickReplace?: (
+    position: H2HPosition,
+    selection: H2HPickSelection,
+    rawValue: number,
+  ) => Promise<void>;
   /** Online 1V1: stay on draft dock after 5/5; parent runs reveal when both ready. */
   deferOnlineReveal?: boolean;
   onlineDraftError?: string | null;
@@ -274,6 +280,7 @@ export function BillionTradeEngine({
   syncedPicks = [],
   onPickLock,
   onPickMove,
+  onPickReplace,
   deferOnlineReveal = false,
   onlineDraftError = null,
   turnControl = null,
@@ -357,6 +364,7 @@ export function BillionTradeEngine({
   const [xrayActive, setXrayActive] = useState(false);
   const [doubleDraftLeft, setDoubleDraftLeft] = useState(0);
   const [swapMode, setSwapMode] = useState(false);
+  const swapModeRef = useRef(false);
   const [triviaOpen, setTriviaOpen] = useState(false);
   /** Re-run trivia gate when Classic submit settles (Bank + trivia_issue need the run on server). */
   const [submitTick, setSubmitTick] = useState(0);
@@ -439,6 +447,7 @@ export function BillionTradeEngine({
   rerollsUsedCountRef.current = rerollsUsedCount;
   paidRerollsUsedRef.current = paidRerollsUsed;
   usedPerksRef.current = usedPerks;
+  swapModeRef.current = swapMode;
   /** Blocks select/reroll/slot commits until placement finishes or table resets. */
   const interactionLockRef = useRef(false);
   /** Sync lock for Team/Era reroll taps — set before free/coin consume. */
@@ -603,6 +612,10 @@ export function BillionTradeEngine({
       setTicketPrinting(true);
       setSelectedOfferId(null);
       setMovingFrom(null);
+      if (swapModeRef.current) {
+        swapModeRef.current = false;
+        setSwapMode(false);
+      }
       setOffers([]);
       setSpunTeam(null);
       setSpunEra(null);
@@ -805,6 +818,11 @@ export function BillionTradeEngine({
       lockInteractions();
       setSelectedOfferId(null);
       setMovingFrom(null);
+      const lostSwap = swapModeRef.current;
+      if (lostSwap) {
+        swapModeRef.current = false;
+        setSwapMode(false);
+      }
       // Drop the previous board immediately so a team/era reroll cannot flash the
       // old roster (Brunson on a 2010s Knicks ticket, Heat under Timberwolves, etc.).
       setOffers([]);
@@ -817,9 +835,13 @@ export function BillionTradeEngine({
       }
       const paidLeft = Math.max(0, MAX_PAID_REROLLS_PER_RUN - paidRerollsUsedRef.current);
       setStatus(
-        kind === 'team'
-          ? `Rerolling team… (${paidLeft} paid left)`
-          : `Rerolling era… (${paidLeft} paid left)`,
+        lostSwap
+          ? kind === 'team'
+            ? `Rerolling team… Player Swap lost. (${paidLeft} paid left)`
+            : `Rerolling era… Player Swap lost. (${paidLeft} paid left)`
+          : kind === 'team'
+            ? `Rerolling team… (${paidLeft} paid left)`
+            : `Rerolling era… (${paidLeft} paid left)`,
       );
     };
 
@@ -977,6 +999,10 @@ export function BillionTradeEngine({
     setSelectedOfferId(null);
     setMovingFrom(null);
     setHeaderReroll(null);
+    if (swapModeRef.current) {
+      swapModeRef.current = false;
+      setSwapMode(false);
+    }
     // Rerolls are once per run — do not refresh between tickets.
     setStatus('Tap SPIN for your next team and era.');
   }, [unlockInteractions]);
@@ -1173,7 +1199,14 @@ export function BillionTradeEngine({
       }
       if (id === 'xray' && xrayActive) return;
       if (id === 'double_draft' && doubleDraftLeft > 0) return;
-      if (id === 'player_swap' && swapMode) return;
+      if (id === 'player_swap' && swapModeRef.current) return;
+      if (id === 'player_swap') {
+        const rostered = rosterList(slots).length;
+        if (!spunTeam || !spunEra || ticketPrinting || rostered < 1) {
+          setStatus('Player Swap needs a landed roll and at least one drafted player.');
+          return;
+        }
+      }
       if (!purchasePerkActivation(id, isClassicRun ? runPayoutRef() : null)) {
         setStatus('Need 100 coins for that perk.');
         return;
@@ -1189,11 +1222,24 @@ export function BillionTradeEngine({
         setDoubleDraftLeft(2);
         setStatus('Double Draft — pick two players from the same team/era.');
       } else {
+        swapModeRef.current = true;
         setSwapMode(true);
-        setStatus('Player Swap — select a roster player, then an eligible offer to replace them.');
+        setMovingFrom(null);
+        setStatus('Player Swap — pick a rolled player, then tap a drafted jersey to replace.');
       }
     },
-    [doubleDraftLeft, isClassicRun, perksAllowed, phase, runPayoutRef, swapMode, xrayActive],
+    [
+      doubleDraftLeft,
+      isClassicRun,
+      perksAllowed,
+      phase,
+      runPayoutRef,
+      slots,
+      spunEra,
+      spunTeam,
+      ticketPrinting,
+      xrayActive,
+    ],
   );
 
   const handleActivatePerk = useCallback(
@@ -1205,14 +1251,31 @@ export function BillionTradeEngine({
       }
       if (id === 'xray' && xrayActive) return;
       if (id === 'double_draft' && doubleDraftLeft > 0) return;
-      if (id === 'player_swap' && swapMode) return;
+      if (id === 'player_swap' && swapModeRef.current) return;
+      if (id === 'player_swap') {
+        const rostered = rosterList(slots).length;
+        if (!spunTeam || !spunEra || ticketPrinting || rostered < 1) {
+          setStatus('Player Swap needs a landed roll and at least one drafted player.');
+          return;
+        }
+      }
       if (!canAffordPerk(id) && getPerkStock(id) <= 0) {
         setStatus('Need 100 coins for that perk.');
         return;
       }
       applyPerk(id);
     },
-    [applyPerk, doubleDraftLeft, perksAllowed, phase, swapMode, xrayActive],
+    [
+      applyPerk,
+      doubleDraftLeft,
+      perksAllowed,
+      phase,
+      slots,
+      spunEra,
+      spunTeam,
+      ticketPrinting,
+      xrayActive,
+    ],
   );
 
   const markTriviaEvaluationSettled = useCallback((teamValue: number) => {
@@ -1604,7 +1667,15 @@ export function BillionTradeEngine({
       const selecting = selectedOfferId !== player.id;
       setSelectedOfferId(selecting ? player.id : null);
       const alts = formatEligiblePositions(player);
-      setStatus(`Selected ${player.name} (${alts}) — tap an open matching jersey.`);
+      setStatus(
+        selecting
+          ? swapModeRef.current
+            ? `Selected ${player.name} (${alts}) — tap a drafted jersey to swap out.`
+            : `Selected ${player.name} (${alts}) — tap an open matching jersey.`
+          : swapModeRef.current
+            ? 'Player Swap — pick a rolled player, then tap a drafted jersey to replace.'
+            : 'Pick a player, then tap an open jersey.',
+      );
       if (selecting && useClassicDraftChrome && !arenaLayout) {
         // Reveal the court in the same frame; the check mark shows while the sheet slides down.
         if (sheetTimerRef.current) window.clearTimeout(sheetTimerRef.current);
@@ -1719,6 +1790,67 @@ export function BillionTradeEngine({
         return;
       }
 
+      // Player Swap: replace a drafted seat with the selected rolled player.
+      if (swapMode) {
+        if (!selectedOffer) {
+          playReject();
+          setStatus('Player Swap — pick a rolled player first, then tap a drafted jersey.');
+          return;
+        }
+        if (!occupant) {
+          playReject();
+          setStatus('Player Swap replaces a drafted player — tap a filled jersey.');
+          return;
+        }
+        if (!playerFitsSlot(selectedOffer, slot)) {
+          playReject();
+          setStatus(
+            `${selectedOffer.name} can play ${formatEligiblePositions(selectedOffer)} — not ${slot}.`,
+          );
+          return;
+        }
+        const previous = occupant;
+        const valued: ValuedPlayer & { era?: DecadeEra } = {
+          ...selectedOffer,
+          dollarValue: getDollarValueForSlot(selectedOffer, slot),
+          ...(spunEra ? { era: spunEra } : {}),
+        };
+        lockInteractions();
+        playPlaceClickSound();
+        hapticSlam();
+        swapModeRef.current = false;
+        setSwapMode(false);
+        setSlots((prev) => ({ ...prev, [slot]: valued }));
+        setSelectedOfferId(null);
+        setMovingFrom(null);
+        setOffers((prev) => prev.filter((p) => p.id !== selectedOffer.id));
+
+        const syncReplace = onPickReplace ?? (isSynced ? onPickLock : undefined);
+        if (syncReplace) {
+          pendingLockSlotsRef.current.add(slot);
+          syncedSlotSetRef.current.add(slot);
+          const era = (spunEra ?? '2020s') as DecadeEra;
+          const { selection, rawValue } = playerToH2HPick(valued, slot, era, spunTeam);
+          void syncReplace(slot as H2HPosition, selection, rawValue).catch(() => {
+            pendingLockSlotsRef.current.delete(slot);
+            setSlots((prev) => ({ ...prev, [slot]: previous }));
+            setStatus('Swap failed to sync — try again.');
+            unlockInteractions();
+          });
+        } else {
+          void commitClassicSwap(slot, selectedOffer.id);
+        }
+
+        setStatus(`${selectedOffer.name} swapped into ${POSITION_LABELS[slot]} for ${previous.name}.`);
+        if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+        if (useClassicDraftChrome) setSheetDismissed(true);
+        resetTimerRef.current = window.setTimeout(
+          () => resetTableForNextPick(),
+          useClassicDraftChrome ? (reduceMotion ? 0 : 90) : reduceMotion ? 40 : 160,
+        );
+        return;
+      }
+
       // Tap a placed player to move them (also works while an offer is selected,
       // so you can free their circle for the highlighted available player).
       if (occupant) {
@@ -1761,24 +1893,6 @@ export function BillionTradeEngine({
       }
 
       if (occupant) {
-        if (swapMode && playerFitsSlot(selectedOffer, slot)) {
-          const valued: ValuedPlayer & { era?: DecadeEra } = {
-            ...selectedOffer,
-            dollarValue: getDollarValueForSlot(selectedOffer, slot),
-            ...(spunEra ? { era: spunEra } : {}),
-          };
-          lockInteractions();
-          playPlaceClickSound();
-          hapticSlam();
-          setSwapMode(false);
-          setSlots((prev) => ({ ...prev, [slot]: valued }));
-          setSelectedOfferId(null);
-          setOffers((prev) => prev.filter((p) => p.id !== selectedOffer.id));
-          void commitClassicSwap(slot, selectedOffer.id);
-          unlockInteractions();
-          setStatus(`${selectedOffer.name} swapped into ${POSITION_LABELS[slot]}.`);
-          return;
-        }
         playReject();
         setStatus('That slot is locked — you cannot replace a placed player.');
         return;
@@ -1848,10 +1962,13 @@ export function BillionTradeEngine({
       lockInteractions,
       movingFrom,
       movingPlayer,
+      onPickLock,
       onPickMove,
+      onPickReplace,
       phase,
       playReject,
       reduceMotion,
+      resetTableForNextPick,
       resume,
       selectedOffer,
       slamPayload,
@@ -1884,6 +2001,10 @@ export function BillionTradeEngine({
     setSpunEra(null);
     setOffers([]);
     setSelectedOfferId(null);
+    if (swapModeRef.current) {
+      swapModeRef.current = false;
+      setSwapMode(false);
+    }
     setSheetOpen(false);
     setSheetDismissed(false);
     setStatus('Spin failed to sync — tap SPIN again.');
@@ -1988,11 +2109,23 @@ export function BillionTradeEngine({
                   : canMoveToSlot(movingPlayer, movingFrom, slot),
               ];
             }
+            if (swapMode && selectedOffer) {
+              return [slot, Boolean(occupant) && playerFitsSlot(selectedOffer, slot)];
+            }
             return [slot, !occupant && playerFitsSlot(selectedOffer!, slot)];
           }),
         ) as Partial<Record<Position, boolean>>)
       : undefined;
   const pickHint = (() => {
+    if (swapMode) {
+      if (selectedOffer) {
+        const swapEligible = getEligiblePositions(selectedOffer).filter((pos) => Boolean(slots[pos]));
+        if (swapEligible.length === 1) return `Tap the ${swapEligible[0]} jersey to swap out.`;
+        if (swapEligible.length > 1) return `Tap a drafted ${swapEligible.join('/')} jersey to swap out.`;
+        return `${selectedOffer.name} does not fit any drafted seat — pick someone else.`;
+      }
+      return 'Player Swap — pick a rolled player, then tap a drafted jersey.';
+    }
     if (selectedOffer) {
       const openEligible = getEligiblePositions(selectedOffer).filter(
         (pos) => !slots[pos] && openPositions.includes(pos),
@@ -2004,6 +2137,8 @@ export function BillionTradeEngine({
     if (movingPlayer) return `Moving ${movingPlayer.name} — tap an open eligible jersey.`;
     return 'Pick a player, then tap an open jersey.';
   })();
+  const playerSwapUnavailable =
+    !readyToDraft || filledCount < 1 || Boolean(usedPerks.player_swap) || swapMode;
   const playerTeamValue = teamValue;
 
   return (
@@ -2251,6 +2386,7 @@ export function BillionTradeEngine({
                       double_draft: doubleDraftLeft > 0,
                       player_swap: swapMode,
                     }}
+                    unavailable={{ player_swap: playerSwapUnavailable && !swapMode }}
                     disabled={pickInteractionLocked || Boolean(slamPayload)}
                     onActivate={handleActivatePerk}
                   />
@@ -2556,6 +2692,7 @@ export function BillionTradeEngine({
                             double_draft: doubleDraftLeft > 0,
                             player_swap: swapMode,
                           }}
+                          unavailable={{ player_swap: playerSwapUnavailable && !swapMode }}
                           disabled={pickInteractionLocked || Boolean(slamPayload)}
                           onActivate={handleActivatePerk}
                         />

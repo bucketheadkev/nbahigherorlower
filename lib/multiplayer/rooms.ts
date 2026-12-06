@@ -441,6 +441,46 @@ export async function lockH2HPick(
   };
 }
 
+/**
+ * Replace an already-locked seat with a new player (Player Swap perk).
+ * Uses clear + lock — there is no dedicated swap RPC yet.
+ */
+export async function replaceH2HPick(
+  roomId: string,
+  position: H2HPosition,
+  selection: H2HPickSelection,
+  rawValue: number,
+): Promise<LockH2HPickResult> {
+  await ensureAnonymousSession();
+  const supabase = getSupabaseBrowserClient();
+  const { error: clearError } = await supabase.rpc('clear_h2h_pick', {
+    room_id: roomId,
+    player_position: position,
+  });
+  if (clearError) throw mapRoomRpcError(clearError);
+
+  const { data, error: lockError } = await supabase.rpc('lock_h2h_pick', {
+    room_id: roomId,
+    player_position: position,
+    selection,
+    raw_value: Math.round(rawValue),
+  });
+  if (lockError) throw mapRoomRpcError(lockError);
+
+  const row = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+  return {
+    locked: Boolean(row.locked ?? true),
+    waiting: row.waiting != null ? Boolean(row.waiting) : undefined,
+    finished: row.finished != null ? Boolean(row.finished) : undefined,
+    resolved: row.resolved != null ? Boolean(row.resolved) : undefined,
+    position: row.position != null ? String(row.position) : undefined,
+    my_count: row.my_count != null ? Math.round(Number(row.my_count)) : undefined,
+    opp_count: row.opp_count != null ? Math.round(Number(row.opp_count)) : undefined,
+    p1_total: row.p1_total != null ? Math.round(Number(row.p1_total)) : undefined,
+    p2_total: row.p2_total != null ? Math.round(Number(row.p2_total)) : undefined,
+  };
+}
+
 export async function moveH2HPick(
   roomId: string,
   fromPosition: H2HPosition,

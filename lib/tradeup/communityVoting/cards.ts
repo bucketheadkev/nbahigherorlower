@@ -49,6 +49,7 @@ export interface VotingCard {
 }
 
 let cache: VotingCard[] | null = null;
+const eraCache = new Map<DecadeEra, VotingCard[]>();
 
 export function getVotingCards(): VotingCard[] {
   if (cache) return cache;
@@ -87,5 +88,14 @@ export function getVotingCards(): VotingCard[] {
       a.teamId.localeCompare(b.teamId),
   );
   cache = cards;
+  return cards;
+}
+
+/** Cards for one decade board (daily Community Vote rotation). */
+export function getVotingCardsForEra(era: DecadeEra): VotingCard[] {
+  const hit = eraCache.get(era);
+  if (hit) return hit;
+  const cards = getVotingCards().filter((c) => c.era === era);
+  eraCache.set(era, cards);
   return cards;
 }

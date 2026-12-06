@@ -1886,6 +1886,17 @@ html body .h2h-lobby.h2h-lobby--v2,
   background: linear-gradient(180deg, rgba(20, 64, 240, 0.55), rgba(1, 27, 150, 0.7));
 }
 
+.h2h-hub--lobby .h2h-hub__faceoff {
+  background: rgba(0, 16, 90, 0.38);
+  box-shadow: inset 0 0 0 1px rgba(170, 198, 255, 0.28);
+}
+
+.h2h-hub--lobby .h2h-hub__create {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 220, 190, 0.4),
+    0 6px 16px rgba(229, 86, 34, 0.28);
+}
+
 .billion-shell--turns .h2h-turn-pill {
   background: linear-gradient(180deg, rgba(1, 40, 190, 0.96) 0%, rgba(1, 27, 150, 0.96) 55%, rgba(0, 21, 123, 0.96) 100%);
 }
