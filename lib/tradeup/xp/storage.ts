@@ -141,6 +141,12 @@ export function bindXpProfileOwner(userId: string | null): void {
   writeJson(XP_PROFILE_KEY, nextProfile);
   clearPendingXpReveals();
   emitChanged();
+  // Bank ledgers are owner-scoped too — refresh Home / Road to $1B after a switch.
+  try {
+    window.dispatchEvent(new Event('oneb-achievement-unlocked'));
+  } catch {
+    /* ignore */
+  }
 }
 
 /** Before signup/login: park guest XP in the guest bucket; do not carry it into the new account. */
@@ -283,6 +289,19 @@ export function setXpCoins(balance: number): void {
   saveXpProfile({ ...profile, coins: next });
 }
 
+/**
+ * Signed-in accounts: lift local lifetime XP to the server ledger total (other devices,
+ * backfilled history). Never lowers it, so an optimistic award still shows until the server
+ * records the same run.
+ */
+export function raiseXpTotal(total: number): boolean {
+  const next = Math.max(0, Math.floor(total));
+  const profile = getXpProfile();
+  if (!(next > profile.totalXp)) return false;
+  saveXpProfile({ ...profile, totalXp: next });
+  return true;
+}
+
 export function getXpProgress(): LevelProgress {
   return progressFromTotalXp(getXpProfile().totalXp);
 }
@@ -294,6 +313,27 @@ export function getXpCoins(): number {
 export function hasAwardedXpRun(runRef: string): boolean {
   if (!runRef) return true;
   return getXpProfile().awardedRunRefs.includes(runRef);
+}
+
+/** Mark a run/match as paid without changing XP (server already credited, or alias of another ref). */
+export function rememberXpRunRef(runRef: string): void {
+  const ref = typeof runRef === 'string' ? runRef.trim() : '';
+  if (!ref) return;
+  const profile = getXpProfile();
+  if (profile.awardedRunRefs.includes(ref)) return;
+  saveXpProfile({
+    ...profile,
+    awardedRunRefs: [...profile.awardedRunRefs, ref].slice(-AWARDED_RUN_CAP),
+  });
+}
+
+/** True when this ref or a known server/client alias was already paid. */
+export function hasAwardedXpRunAlias(...refs: string[]): boolean {
+  for (const raw of refs) {
+    const ref = typeof raw === 'string' ? raw.trim() : '';
+    if (ref && hasAwardedXpRun(ref)) return true;
+  }
+  return false;
 }
 
 export function saveXpProfile(profile: XpProfile): XpProfile {

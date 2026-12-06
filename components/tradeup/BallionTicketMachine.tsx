@@ -503,18 +503,13 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
           {versus ? '1V1' : '1B RUN'}
         </span>
         <div className="cjs__count" aria-label={`${seated} of 5 drafted`}>
-          {versus ? (
-            <strong className="cjs__vs">VS</strong>
-          ) : (
-            <>
-              <b>PICKS</b>
-              <strong>
-                {seated}
-                <small>/5</small>
-              </strong>
-              {pips(seated, 'you')}
-            </>
-          )}
+          {/* 1V1 keeps Team / Era clear — no VS wedge between the reels. */}
+          <b>{versus ? 'YOU' : 'PICKS'}</b>
+          <strong>
+            {seated}
+            <small>/5</small>
+          </strong>
+          {pips(seated, 'you')}
         </div>
         {hint ? (
           <p className="cj__headline cj__headline--ribbon cj__headline--hint" aria-live="polite">

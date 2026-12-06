@@ -1,0 +1,1066 @@
+/* =========================================================
+   Wall of Fame — the $1B destination.
+   Home cobalt arena, orange for prestige accents, money green for Bank.
+   ========================================================= */
+
+.wfp,
+.hof-overlay,
+.hof-sign-host {
+  --hof-sig: var(--font-signature), "Snell Roundhand", "Savoye LET", "Brush Script MT", cursive;
+  --hof-orange: #ff8a2a;
+  --hof-orange-hi: #ffb066;
+  --hof-orange-lo: #c9400a;
+  --hof-green: #1bc86e;
+  --hof-green-hi: #4ae08c;
+  --hof-ink: #021142;
+  --hof-line: rgba(140, 185, 255, 0.24);
+  --hof-text-2: rgba(214, 228, 255, 0.82);
+  --hof-text-3: rgba(190, 208, 250, 0.6);
+  --hof-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.oneb-hub.wfp,
+html[data-platform='web'] .oneb-hub.wfp {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+  isolation: isolate;
+}
+
+.wfp .wb-backdrop {
+  opacity: 0.42;
+}
+
+.hof-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  background:
+    radial-gradient(90% 50% at 50% -10%, rgba(26, 125, 255, 0.28), transparent 60%),
+    linear-gradient(180deg, #03218f 0%, #021466 50%, #010b3e 100%);
+  color: #fff;
+}
+
+.hof {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: min(100%, 34rem);
+  margin: 0 auto;
+}
+
+.hof__top {
+  display: flex;
+  align-items: center;
+  min-height: 2.6rem;
+  padding: 0 var(--page-pad-x, 1rem);
+}
+
+.hof__back {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.45rem 0.1rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--hof-text-2);
+  cursor: pointer;
+}
+
+.hof__scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 var(--page-pad-x, 1rem);
+  scrollbar-width: none;
+}
+
+.hof__scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.hof__stage {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding-bottom: 1.2rem;
+}
+
+/* ---------- Header ---------- */
+
+.hof-head {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.6rem 0 0;
+  text-align: center;
+}
+
+/* A soft arena spotlight from above — light, not ornament. */
+.hof-head__spot {
+  position: absolute;
+  top: -0.5rem;
+  left: 50%;
+  z-index: -1;
+  width: 100%;
+  height: 16rem;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse 48% 46% at 50% 52%, rgba(77, 163, 255, 0.24), rgba(77, 163, 255, 0) 100%);
+  pointer-events: none;
+}
+
+.hof-head__kicker {
+  margin: 0;
+  font-family: var(--rh7-ui, "Avenir Next", "Helvetica Neue", sans-serif);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--hof-green-hi);
+  text-shadow: 0 1px 8px rgba(0, 30, 20, 0.5);
+}
+
+.hof-head__title {
+  margin: 0.3rem 0 0;
+  font-family: var(--rh7-display, "Avenir Next Condensed", "Avenir Next", sans-serif);
+  font-size: clamp(2.3rem, 11vw, 2.7rem);
+  white-space: nowrap;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 0.95;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow:
+    0 0.04em 0 #c9d9ff,
+    0 0.08em 0 #1d4fd6,
+    0 0.12em 0 #0a2a9c,
+    0 0.2em 0.4em rgba(0, 6, 55, 0.6);
+}
+
+.hof-head__lede {
+  max-width: 19.5rem;
+  margin: 0.7rem 0 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.42;
+  color: var(--hof-text-2);
+}
+
+.hof-head__meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 1rem;
+}
+
+.hof-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--hof-line);
+  background: linear-gradient(180deg, rgba(20, 70, 210, 0.45) 0%, rgba(0, 35, 140, 0.6) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 8px 18px rgba(0, 20, 80, 0.28);
+}
+
+.hof-stat__label {
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hof-text-3);
+}
+
+.hof-stat__value {
+  font-family: var(--rh7-display, "Avenir Next Condensed", sans-serif);
+  font-size: 1.3rem;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+.hof-stat--goal {
+  border-color: rgba(74, 224, 140, 0.36);
+  background: linear-gradient(180deg, rgba(10, 122, 65, 0.5) 0%, rgba(0, 46, 34, 0.66) 100%);
+}
+
+.hof-stat--goal .hof-stat__value {
+  color: var(--hof-green-hi);
+}
+
+.hof-note {
+  margin: 2rem 0;
+  font-size: 0.84rem;
+  font-weight: 650;
+  text-align: center;
+  color: var(--hof-text-3);
+}
+
+/* ---------- Empty state: the first plate ---------- */
+
+.hof-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.hof-first {
+  position: relative;
+  padding: 1px;
+  border-radius: 1.3rem;
+  overflow: hidden;
+  isolation: isolate;
+  background: rgba(140, 185, 255, 0.22);
+  box-shadow: 0 22px 44px rgba(0, 10, 60, 0.5);
+}
+
+/* Slow rim light orbiting the plate edge (blue into basketball orange). */
+.hof-first__rim {
+  position: absolute;
+  inset: -60%;
+  z-index: -1;
+  background: conic-gradient(
+    from 0deg,
+    rgba(77, 163, 255, 0) 0deg,
+    rgba(77, 163, 255, 0) 250deg,
+    rgba(77, 163, 255, 0.95) 300deg,
+    rgba(255, 138, 42, 0.95) 330deg,
+    rgba(255, 138, 42, 0) 360deg
+  );
+  animation: hof-orbit 7s linear infinite;
+  will-change: transform;
+}
+
+.hof-first__inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  padding: 1.5rem 1.2rem 1.35rem;
+  border-radius: calc(1.3rem - 1px);
+  text-align: center;
+  background:
+    radial-gradient(80% 60% at 50% 0%, rgba(77, 163, 255, 0.22) 0%, rgba(77, 163, 255, 0) 70%),
+    linear-gradient(180deg, #0a2fae 0%, #061f85 45%, #031459 100%);
+}
+
+/* Engraved numeral — outline only, with a slow light pass. */
+.hof-first__no {
+  font-family: var(--rh7-display, "Avenir Next Condensed", sans-serif);
+  font-size: clamp(4.6rem, 24vw, 6rem);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 0.9;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(170, 205, 255, 0.55);
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0.85) 50%,
+    rgba(255, 255, 255, 0) 70%
+  ) -200% 0 / 200% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: hof-engrave 5.5s var(--hof-ease) 1.2s infinite;
+}
+
+.hof-first__label {
+  margin: 0.55rem 0 0;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--hof-orange-hi);
+}
+
+.hof-first__title {
+  margin: 0.25rem 0 0;
+  font-family: var(--rh7-display, "Avenir Next Condensed", sans-serif);
+  font-size: 1.55rem;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.hof-first__copy {
+  max-width: 17.5rem;
+  margin: 0.55rem 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.42;
+  color: var(--hof-text-2);
+}
+
+.hof-first__cta {
+  margin-top: 0.95rem;
+  padding: 0.42rem 0.95rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fff;
+  background: linear-gradient(180deg, var(--hof-orange-hi) 0%, var(--hof-orange-lo) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 6px 16px rgba(201, 64, 10, 0.4);
+}
+
+.hof-ghosts {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hof-ghost {
+  display: grid;
+  grid-template-columns: 2.4rem 2.2rem 1fr;
+  align-items: center;
+  gap: 0.6rem;
+  height: 3.3rem;
+  padding: 0 0.85rem;
+  border-radius: 0.9rem;
+  border: 1px dashed rgba(140, 185, 255, 0.24);
+  background: rgba(0, 30, 120, 0.22);
+  opacity: calc(0.85 - var(--i, 2) * 0.17);
+}
+
+.hof-ghost__dot {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  border: 1px dashed rgba(140, 185, 255, 0.35);
+}
+
+.hof-ghost__line {
+  height: 0.5rem;
+  width: 60%;
+  border-radius: 999px;
+  background: rgba(140, 185, 255, 0.16);
+}
+
+/* ---------- The wall ---------- */
+
+.hof-wall {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.hof-sec__head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 calc(-1 * var(--page-pad-x, 1rem)) 0.5rem;
+  padding: 0.5rem var(--page-pad-x, 1rem);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--hof-text-3);
+  background: rgba(3, 22, 112, 0.97);
+  box-shadow: 0 6px 12px -6px rgba(0, 8, 50, 0.7);
+}
+
+.hof-sec__rule {
+  flex: 1 1 auto;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(140, 185, 255, 0.4), rgba(140, 185, 255, 0));
+}
+
+.hof-list {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hof-plate {
+  position: relative;
+  border-radius: 0.95rem;
+  border: 1px solid var(--hof-line);
+  background: linear-gradient(180deg, rgba(25, 75, 210, 0.44) 0%, rgba(0, 38, 145, 0.62) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 8px 18px rgba(0, 20, 70, 0.26);
+  overflow: hidden;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 3.7rem;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.hof-plate.is-founder {
+  border-color: rgba(255, 176, 102, 0.42);
+}
+
+.hof-plate.is-founder::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--hof-orange-hi), var(--hof-orange-lo));
+}
+
+.hof-plate.is-you {
+  border-color: rgba(74, 224, 140, 0.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 0 1px rgba(74, 224, 140, 0.25),
+    0 8px 22px rgba(0, 40, 30, 0.35);
+}
+
+.hof-plate.is-found {
+  animation: hof-found 1.6s ease-out 0.3s 2;
+}
+
+.hof-plate__btn {
+  appearance: none;
+  display: grid;
+  grid-template-columns: 2.4rem 2.3rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 3.65rem;
+  margin: 0;
+  padding: 0.5rem 0.85rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.18s var(--hof-ease), background-color 0.2s ease;
+}
+
+.hof-plate__btn:active {
+  transform: scale(0.985);
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.hof-plate__no {
+  font-family: var(--rh7-display, "Avenir Next Condensed", sans-serif);
+  font-size: 1.02rem;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(190, 210, 255, 0.72);
+}
+
+.hof-plate.is-founder .hof-plate__no {
+  color: var(--hof-orange-hi);
+}
+
+.hof-plate__icon {
+  width: 2.3rem;
+  height: 2.3rem;
+}
+
+.hof-plate__who {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.hof-plate__name {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #fff;
+}
+
+.hof-plate__sig {
+  overflow: hidden;
+  font-family: var(--hof-sig);
+  font-size: 1.05rem;
+  line-height: 1.05;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: rgba(214, 228, 255, 0.7);
+}
+
+.hof-plate__when {
+  font-size: 0.66rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--hof-text-3);
+}
+
+.hof-tag {
+  flex: none;
+  padding: 0.12rem 0.38rem;
+  border-radius: 999px;
+  font-size: 0.5rem;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #fff;
+  background: linear-gradient(180deg, var(--hof-orange-hi), var(--hof-orange-lo));
+}
+
+.hof-tag--you {
+  color: #00321a;
+  background: linear-gradient(180deg, #7dffc0, var(--hof-green));
+}
+
+.hof-plate__detail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0 0.85rem 0.8rem 3.85rem;
+  animation: hof-detail-in 0.32s var(--hof-ease) both;
+}
+
+.hof-plate__detail div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid rgba(140, 185, 255, 0.18);
+}
+
+.hof-plate__detail dt {
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hof-text-3);
+}
+
+.hof-plate__detail dd {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.hof-plate__detail dd.is-money {
+  color: var(--hof-green-hi);
+}
+
+.hof-more {
+  height: 1px;
+}
+
+/* ---------- Dock ---------- */
+
+.hof-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  margin: auto calc(-1 * var(--page-pad-x, 1rem)) 0;
+  padding: 0.8rem var(--page-pad-x, 1rem) 0.9rem;
+  border-top: 1px solid var(--hof-line);
+  background: linear-gradient(180deg, rgba(3, 22, 110, 0.97) 0%, rgba(2, 14, 76, 0.99) 100%);
+}
+
+.hof-overlay .hof-dock {
+  padding-bottom: max(0.9rem, env(safe-area-inset-bottom, 0px));
+}
+
+.hof-dock__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.hof-dock__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.hof-dock__copy strong {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.hof-dock__copy span {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--hof-text-2);
+}
+
+.hof-dock__sig {
+  overflow: hidden;
+  font-family: var(--hof-sig);
+  font-size: 1.15rem !important;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: rgba(214, 228, 255, 0.85) !important;
+}
+
+.hof-dock__note {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 650;
+  text-align: center;
+  color: var(--hof-text-3);
+}
+
+.hof-dock__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.hof-dock__progress-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.hof-dock__progress-row span {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hof-text-3);
+}
+
+.hof-dock__progress-row strong {
+  font-family: var(--rh7-display, "Avenir Next Condensed", sans-serif);
+  font-size: 1.15rem;
+  font-weight: 900;
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+  color: var(--hof-green-hi);
+}
+
+.hof-dock__progress-row--meta span {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--hof-text-2);
+}
+
+.hof-dock__progress-row--meta .hof-dock__pct {
+  font-weight: 800;
+  color: #fff;
+}
+
+/* Bank meter — same language as the Home rail. */
+.hof-meter {
+  position: relative;
+  height: 0.62rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(0, 5, 34, 0.94) 0%, rgba(1, 12, 64, 0.9) 100%);
+  box-shadow:
+    inset 0 2px 3px rgba(0, 3, 30, 0.85),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.hof-meter__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(0, 40, 18, 0.28) 100%),
+    linear-gradient(90deg, #0a7a40 0%, #14b85e 48%, #28d878 82%, #6aefaa 100%);
+  transform: translate3d(calc((max(var(--p), 0.015) - 1) * 100%), 0, 0);
+  animation: hof-meter-in 1.4s var(--hof-ease) 0.45s both;
+}
+
+/* ---------- Buttons ---------- */
+
+.hof-btn {
+  appearance: none;
+  flex: none;
+  min-height: 2.6rem;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.16s var(--hof-ease), filter 0.2s ease;
+}
+
+.hof-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.hof-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.hof-btn--primary {
+  background: linear-gradient(180deg, var(--hof-orange-hi) 0%, var(--hof-orange-lo) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 8px 18px rgba(201, 64, 10, 0.38);
+  text-shadow: 0 1px 0 rgba(120, 30, 0, 0.45);
+}
+
+.hof-btn--ghost {
+  border: 1px solid rgba(140, 185, 255, 0.4);
+  background: rgba(10, 50, 170, 0.45);
+}
+
+.hof-btn--wide {
+  width: 100%;
+  min-height: 3rem;
+}
+
+.hof-top {
+  appearance: none;
+  position: absolute;
+  right: var(--page-pad-x, 1rem);
+  bottom: 7.4rem;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 1px solid rgba(140, 185, 255, 0.4);
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(6, 30, 130, 0.92);
+  box-shadow: 0 8px 18px rgba(0, 10, 60, 0.45);
+  opacity: 0;
+  transform: translateY(8px) scale(0.9);
+  pointer-events: none;
+  cursor: pointer;
+  transition: opacity 0.25s ease, transform 0.3s var(--hof-ease);
+}
+
+.hof-top.is-on {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+/* ---------- Signing ---------- */
+
+.hof-sign-host {
+  position: relative;
+  z-index: 400;
+  color: #fff;
+}
+
+.hof-sign {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: max(1rem, env(safe-area-inset-top)) 1.1rem max(1rem, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: rgba(1, 8, 40, 0.92);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.hof-sign__spot {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 45% at 50% 22%, rgba(77, 163, 255, 0.22), transparent 70%);
+  pointer-events: none;
+}
+
+.hof-sign__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(100%, 22rem);
+  padding: 1.5rem 1.2rem 1.2rem;
+  border-radius: 1.3rem;
+  border: 1px solid rgba(140, 185, 255, 0.32);
+  background:
+    radial-gradient(80% 50% at 50% 0%, rgba(77, 163, 255, 0.2) 0%, transparent 70%),
+    linear-gradient(180deg, #0a2fae 0%, #061f85 50%, #031459 100%);
+  box-shadow: 0 24px 50px rgba(0, 6, 40, 0.6);
+  text-align: center;
+}
+
+.hof-sign__emblem {
+  width: 4.6rem !important;
+  height: 4.6rem !important;
+}
+
+.hof-sign__kicker {
+  margin: 0;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--hof-green-hi);
+}
+
+.hof-sign__title {
+  margin: 0;
+  font-family: var(--rh7-display, "Avenir Next Condensed", sans-serif);
+  font-size: 1.6rem;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.hof-sign__lead {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--hof-text-2);
+}
+
+.hof-sign__pad {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  padding: 1.1rem 0.8rem 1.6rem;
+  border-radius: 0.95rem;
+  border: 1px solid rgba(140, 185, 255, 0.3);
+  background: rgba(0, 12, 70, 0.6);
+  cursor: text;
+}
+
+.hof-sign__preview {
+  display: block;
+  min-height: 2.6rem;
+  overflow: hidden;
+  font-family: var(--hof-sig);
+  font-size: 2.2rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #fff;
+}
+
+.hof-sign__preview.is-empty {
+  color: rgba(190, 208, 250, 0.35);
+}
+
+.hof-sign__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px;
+}
+
+.hof-sign__line {
+  position: absolute;
+  left: 1rem;
+  right: 1rem;
+  bottom: 1.15rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 176, 102, 0.8), transparent);
+}
+
+.hof-sign__count {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.35rem;
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--hof-text-3);
+}
+
+.hof-sign__fine {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--hof-text-3);
+}
+
+.hof-sign__fine.is-error {
+  color: #ff9b7a;
+}
+
+.hof-sign__cancel {
+  appearance: none;
+  padding: 0.4rem 0.8rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--hof-text-2);
+  cursor: pointer;
+}
+
+.hof-sign__signed {
+  margin: 0;
+  font-family: var(--hof-sig);
+  font-size: 2.6rem;
+  line-height: 1.15;
+  color: #fff;
+}
+
+/* ---------- Motion ---------- */
+
+.hof__stage.is-entering .hof-head > *:not(.hof-head__spot),
+.hof__stage.is-entering .hof-first,
+.hof__stage.is-entering .hof-ghost,
+.hof__stage.is-entering .hof-sec__head,
+.hof__stage.is-entering .hof-plate {
+  animation: hof-rise 0.62s var(--hof-ease) both;
+}
+
+.hof__stage.is-entering .hof-head__kicker { animation-delay: 0.02s; }
+.hof__stage.is-entering .hof-head__title { animation-delay: 0.08s; }
+.hof__stage.is-entering .hof-head__lede { animation-delay: 0.16s; }
+.hof__stage.is-entering .hof-head__meta { animation-delay: 0.22s; }
+.hof__stage.is-entering .hof-first { animation-delay: 0.3s; }
+.hof__stage.is-entering .hof-ghost { animation-delay: calc(0.34s + var(--i, 0) * 0.06s); }
+.hof__stage.is-entering .hof-sec__head { animation-delay: 0.28s; }
+.hof__stage.is-entering .hof-plate { animation-delay: calc(0.32s + var(--i, 0) * 0.04s); }
+
+.hof__stage.is-entering .hof-head__spot {
+  animation: hof-spot 1.2s ease-out both;
+}
+
+.hof__stage.is-entering .hof-ghost {
+  animation-name: hof-rise-ghost;
+}
+
+.hof__stage.is-entering .hof-plate.is-found {
+  animation: hof-found 1.6s ease-out 0.3s 2;
+}
+
+@keyframes hof-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes hof-rise-ghost {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: calc(0.85 - var(--i, 2) * 0.17);
+    transform: none;
+  }
+}
+
+@keyframes hof-spot {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hof-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hof-engrave {
+  0% {
+    background-position: -200% 0;
+  }
+  45%,
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes hof-meter-in {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes hof-detail-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes hof-found {
+  0%,
+  100% {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 22px rgba(0, 40, 30, 0.35);
+  }
+  40% {
+    box-shadow: 0 0 0 2px rgba(74, 224, 140, 0.7), 0 0 26px rgba(74, 224, 140, 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-full-motion]) .hof-first__rim,
+  html:not([data-full-motion]) .hof-first__no,
+  html:not([data-full-motion]) .hof-meter__fill,
+  html:not([data-full-motion]) .hof-plate.is-found,
+  html:not([data-full-motion]) .hof-plate__detail,
+  html:not([data-full-motion]) .hof__stage .hof-head > *,
+  html:not([data-full-motion]) .hof__stage .hof-first,
+  html:not([data-full-motion]) .hof__stage .hof-ghost,
+  html:not([data-full-motion]) .hof__stage .hof-sec__head,
+  html:not([data-full-motion]) .hof__stage .hof-plate {
+    animation: none !important;
+  }
+}

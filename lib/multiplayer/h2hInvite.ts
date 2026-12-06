@@ -63,15 +63,23 @@ export function buildH2HInviteLink(code: string): string {
 }
 
 /** Short share body — URL is attached separately via the share API. */
-export function buildH2HInviteText(code: string): string {
+export function buildH2HInviteText(
+  code: string,
+  mode: 'classic' | 'trivia' | null = null,
+): string {
   const safe = sanitizeH2HRoomCode(code);
-  return `I challenged you to a 1B Run 1v1!\nRoom code: ${safe}`;
+  const label =
+    mode === 'trivia' ? '1B Run 1v1 Trivia' : mode === 'classic' ? '1B Run Classic 1v1' : '1B Run 1v1';
+  return `I challenged you to a ${label}!\nRoom code: ${safe}`;
 }
 
 /** Clipboard / fallback body includes the HTTPS URL once. */
-export function buildH2HInviteClipboardText(code: string): string {
+export function buildH2HInviteClipboardText(
+  code: string,
+  mode: 'classic' | 'trivia' | null = null,
+): string {
   const safe = sanitizeH2HRoomCode(code);
-  return `${buildH2HInviteText(safe)}\n${buildH2HInviteWebLink(safe)}`;
+  return `${buildH2HInviteText(safe, mode)}\n${buildH2HInviteWebLink(safe)}`;
 }
 
 export function persistPendingH2HJoinCode(code: string): void {
@@ -216,15 +224,18 @@ function isShareCancelled(err: unknown): boolean {
 }
 
 /** Share invite with native sheet on device; Web Share or clipboard in browser / Cursor preview. */
-export async function shareH2HInvite(code: string): Promise<ShareH2HInviteResult> {
+export async function shareH2HInvite(
+  code: string,
+  mode: 'classic' | 'trivia' | null = null,
+): Promise<ShareH2HInviteResult> {
   const safe = sanitizeH2HRoomCode(code);
   if (!isValidH2HRoomCode(safe)) {
     return { ok: false, cancelled: false, message: 'Invalid room code.' };
   }
 
   const webLink = buildH2HInviteWebLink(safe);
-  const text = buildH2HInviteText(safe);
-  const clipboardText = buildH2HInviteClipboardText(safe);
+  const text = buildH2HInviteText(safe, mode);
+  const clipboardText = buildH2HInviteClipboardText(safe, mode);
   const title = '1B Run';
 
   if (Capacitor.isNativePlatform()) {

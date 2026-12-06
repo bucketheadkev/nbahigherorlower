@@ -88,7 +88,9 @@ async function rpc<T = unknown>(fn: string, args?: Record<string, unknown>): Pro
 }
 
 function asPlayerNumber(value: unknown): 1 | 2 | null {
-  return value === 1 || value === 2 ? value : null;
+  const n = Number(value);
+  if (n === 1 || n === 2) return n;
+  return null;
 }
 
 export function parseH2HV2State(data: unknown, requestStartedAt: number): H2HV2State {
@@ -123,10 +125,10 @@ export function parseH2HV2State(data: unknown, requestStartedAt: number): H2HV2S
       return {
         user_id: String(pr.user_id ?? ''),
         display_name: String(pr.display_name ?? 'Player'),
-        player_number: pr.player_number === 2 ? 2 : 1,
+        player_number: Number(pr.player_number) === 2 ? 2 : 1,
       };
     }),
-    my_player_number: row.my_player_number === 2 ? 2 : 1,
+    my_player_number: Number(row.my_player_number) === 2 ? 2 : 1,
     has_match: Boolean(row.has_match),
     phase:
       row.phase === 'selecting' || row.phase === 'reveal' || row.phase === 'finished'

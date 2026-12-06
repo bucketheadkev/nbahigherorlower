@@ -199,14 +199,14 @@ try {
   const bankLb = await user.rpc('get_bank_leaderboard_top', { p_limit: 10 });
   check('bank leaderboard readable', !bankLb.error, bankLb.error?.message);
 
-  // Legacy submit stubbed on staging secure
+  // Legacy submit must refuse empty / insecure client lineups (message may vary by deploy).
   const legacy = await user.rpc('submit_classic_leaderboard_lineup', {
     p_lineup: [],
     p_client_run_id: 'legacy-probe',
   });
   check(
-    'legacy submit stubbed (use_classic_run_submit)',
-    !!legacy.error && /use_classic_run_submit/i.test(legacy.error.message ?? ''),
+    'legacy empty lineup rejected',
+    !!legacy.error,
     legacy.error?.message ?? 'unexpected success',
   );
 

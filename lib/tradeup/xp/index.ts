@@ -9,6 +9,10 @@ export {
   COINS_WELCOME,
   COINS_PERK_COST,
   COINS_REROLL_COST,
+  FREE_TEAM_REROLLS_PER_RUN,
+  FREE_ERA_REROLLS_PER_RUN,
+  FREE_REROLLS_PER_RUN,
+  MAX_PAID_REROLLS_PER_RUN,
   MAX_BOOSTS_PER_RUN,
   MAX_PERK_ACTIVATIONS_PER_RUN,
   MAX_REROLLS_PER_RUN,
@@ -33,12 +37,15 @@ export {
   getXpProgress,
   getXpCoins,
   hasAwardedXpRun,
+  hasAwardedXpRunAlias,
+  rememberXpRunRef,
   saveXpProfile,
   applyXpAward,
   ensureWelcomeCoins,
   spendXpCoins,
   grantXpCoins,
   setXpCoins,
+  raiseXpTotal,
   getPendingXpReveals,
   getPendingLevelUps,
   enqueuePendingXpReveal,
@@ -57,7 +64,14 @@ export {
   type PendingLevelUp,
 } from './storage';
 
-export { awardClassicRunXp, type ClassicXpAwardResult } from './award';
+export {
+  awardClassicRunXp,
+  awardH2HMatchXp,
+  h2hMatchXpForOutcome,
+  syncServerXpGrant,
+  type ClassicXpAwardResult,
+  type H2HXpAwardResult,
+} from './award';
 
 export {
   syncCloudCoinsIntoLocal,

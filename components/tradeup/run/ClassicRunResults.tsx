@@ -32,7 +32,9 @@ import { shareClassicLineup } from '@/lib/tradeup/shareClassicLineup';
 import { LINEUP_POSITIONS } from '@/lib/tradeup/startingLineup';
 import { contrastOnPrimary, getTeamColors, teamPrimaryShades } from '@/lib/tradeup/teamColors';
 import type { Position } from '@/lib/tradeup/types';
+import { calculateClassicRunRewards } from '@/lib/tradeup/xp/config';
 import { HomeRisingBubbles } from '../home/HomeRisingBubbles';
+import { XpGainMeter, type XpGain } from '../xp/XpGainMeter';
 import { WinCelebration } from './WinCelebration';
 
 type SeatedPlayer = ValuedPlayer & { seatedSlot?: Position };
@@ -70,6 +72,13 @@ interface Props {
   bonusTriviaUnlocked?: boolean;
   /** CONTINUE waiting on verified submit before trivia can open. */
   triviaWaiting?: boolean;
+  /** XP this run earned — the meter fills once the valuation lands. */
+  xpGain?: XpGain | null;
+  xpKey?: string | null;
+  /** Coins this run credited (shown with the XP). */
+  coins?: number | null;
+  /** Value over $1B that rolls into the Bank. */
+  bankRollover?: number;
 }
 
 interface Row {
@@ -151,6 +160,10 @@ export function ClassicRunResults({
   onExit,
   bonusTriviaUnlocked = false,
   triviaWaiting = false,
+  xpGain = null,
+  xpKey = null,
+  coins = null,
+  bankRollover = 0,
 }: Props) {
   const rows = useMemo<Row[]>(
     () =>
@@ -184,6 +197,19 @@ export function ClassicRunResults({
   const rowTimes = holdFifth ? T_ROWS_SUSPENSE : T_ROWS_EVEN;
   /** UI unlock copy for any $1B+ finish; actual trivia still gated by rollover > 0. */
   const showBonusTrivia = bonusTriviaUnlocked || isBillion;
+  /** Presentation only — shown when it matches what was actually credited. */
+  const xpParts = useMemo(() => {
+    if (!xpGain || xpGain.gained <= 0) return undefined;
+    const b = calculateClassicRunRewards(teamValue);
+    if (b.total !== xpGain.gained) return undefined;
+    return [
+      { label: 'Run', xp: b.completed },
+      ...(b.performance > 0 ? [{ label: 'Team value', xp: b.performance }] : []),
+      ...(b.billion > 0 ? [{ label: '$1B', xp: b.billion }] : []),
+    ];
+  }, [teamValue, xpGain]);
+  const bankAdd = Math.max(0, Math.round(bankRollover));
+  const coinAdd = coins != null && coins > 0 ? Math.round(coins) : 0;
 
   const [shown, setShown] = useState(0);
   const [display, setDisplay] = useState(0);
@@ -351,7 +377,7 @@ export function ClassicRunResults({
       ref={rootRef}
       className={`cr cr--v7${skipped || reduceMotion ? ' is-skipped' : ''}${suspense ? ' is-suspense' : ''}${final ? ' is-final' : ''}${
         final && isBillion ? ' is-billion' : ''
-      }${done ? ' is-done' : ''}${live ? ' is-live' : ''}${shaking ? ' is-shaking' : ''} is-run-rewards${
+      }${display >= BILLION_GOAL ? ' is-crossed' : ''}${done ? ' is-done' : ''}${live ? ' is-live' : ''}${shaking ? ' is-shaking' : ''} is-run-rewards${
         showBonusTrivia ? ' is-trivia-rewards' : ''
       }`}
       onPointerDown={done ? undefined : skip}
@@ -389,7 +415,11 @@ export function ClassicRunResults({
           <p className="cr__title">1B RUN</p>
           <p className={`cr__eyebrow${totalIn ? ' is-in' : ''}`}>Final five</p>
           <p className={`cr__total${totalIn ? ' is-in' : ''}`} aria-live="polite">
-            <span className="cr__total-num" data-text={formatDollarsExact(display)}>
+            <span
+              key={final ? 'final' : `n${shown}`}
+              className={`cr__total-num${!final && shown > 0 ? ' is-tick' : ''}`}
+              data-text={formatDollarsExact(display)}
+            >
               {formatDollarsExact(display)}
             </span>
           </p>
@@ -435,13 +465,32 @@ export function ClassicRunResults({
           </ol>
           <div className="cr__actions">
             <div className="cr-rewards">
-              {showBonusTrivia ? (
-                <div className="cr-rewards__bonus">
-                  <p className="cr-rewards__bonus-title">BONUS TRIVIA UNLOCKED</p>
-                  <p className="cr-rewards__bonus-copy">
-                    Earn up to an extra $45M for your bank.
-                  </p>
-                </div>
+              {xpGain && xpKey && xpGain.gained > 0 ? (
+                <XpGainMeter
+                  gain={xpGain}
+                  playKey={xpKey}
+                  active={done}
+                  delayMs={skipped ? 120 : 260}
+                  breakdown={xpParts}
+                  className="cr-xp"
+                />
+              ) : null}
+              {coinAdd > 0 || bankAdd > 0 || showBonusTrivia ? (
+                <ul className="cr-earn" aria-label="Run earnings">
+                  {coinAdd > 0 ? (
+                    <li className="cr-earn__item cr-earn__item--coins">
+                      <i aria-hidden />+{coinAdd.toLocaleString('en-US')} coins
+                    </li>
+                  ) : null}
+                  {bankAdd > 0 ? (
+                    <li className="cr-earn__item cr-earn__item--bank">
+                      +{bankAdd >= 1_000_000 ? millions(bankAdd) : formatDollarsExact(bankAdd)} to Bank
+                    </li>
+                  ) : null}
+                  {showBonusTrivia ? (
+                    <li className="cr-earn__item cr-earn__item--trivia">Bonus trivia · up to +$45M</li>
+                  ) : null}
+                </ul>
               ) : null}
 
               <button

@@ -3,16 +3,18 @@ import {
   type TriviaDifficulty,
   type TriviaQuestion,
 } from './questions';
+import { shuffleTriviaChoices } from './shuffle';
 
 export type { TriviaDifficulty, TriviaQuestion };
 export { TRIVIA_QUESTIONS } from './questions';
+export { shuffleTriviaChoices } from './shuffle';
 
 /** Cash bonus for a correct easy answer (in-game Cash, not real money). */
-export const TRIVIA_BONUS_EASY = 10_000_000;
+export const TRIVIA_BONUS_EASY = 1_000_000;
 /** Cash bonus for a correct medium answer. */
-export const TRIVIA_BONUS_MEDIUM = 25_000_000;
+export const TRIVIA_BONUS_MEDIUM = 5_000_000;
 /** Cash bonus for a correct hard answer. */
-export const TRIVIA_BONUS_HARD = 45_000_000;
+export const TRIVIA_BONUS_HARD = 25_000_000;
 
 export const TRIVIA_BONUS_BY_DIFFICULTY: Record<TriviaDifficulty, number> = {
   easy: TRIVIA_BONUS_EASY,
@@ -32,7 +34,10 @@ export function pickTriviaQuestion(
   const pool = TRIVIA_QUESTIONS.filter((q) => q.difficulty === difficulty && !excluded.has(q.id));
   if (pool.length === 0) return null;
   const index = Math.floor(Math.random() * pool.length);
-  return pool[index] ?? null;
+  const picked = pool[index];
+  if (!picked) return null;
+  // Shuffle locally so the correct index always matches the shown choices.
+  return shuffleTriviaChoices(picked);
 }
 
 export function triviaBonusFor(difficulty: TriviaDifficulty): number {

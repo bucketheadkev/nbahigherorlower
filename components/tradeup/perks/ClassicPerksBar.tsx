@@ -13,16 +13,19 @@ import {
 } from '@/lib/tradeup/perks';
 import { PerkIcon } from './PerkIcon';
 
-/** Draft-sheet perks only — Swap stays in the Shop. */
-const DRAFT_PERK_IDS: readonly PerkId[] = ['double_draft', 'xray'];
+/** All run perks — one use each per player per run, separate from Team/Era rerolls. */
+const DRAFT_PERK_IDS: readonly PerkId[] = ['double_draft', 'xray', 'player_swap'];
 
 /** Long enough to see the card turn green before the tray folds away. */
 const CLOSE_AFTER_ACTIVATE_MS = 1050;
 
 interface ClassicPerksBarProps {
-  /** Shared Classic boost count (rerolls + perk activations). Cap is MAX_PERK_USES. */
-  activationsUsed: number;
+  /** Perks already spent this run (persists after the effect ends). */
+  used: Partial<Record<PerkId, boolean>>;
+  /** Perks currently in effect on the board. */
   active: Partial<Record<PerkId, boolean>>;
+  /** Soft-lock specific perks (e.g. Player Swap before a roll / roster). */
+  unavailable?: Partial<Record<PerkId, boolean>>;
   disabled?: boolean;
   onActivate: (id: PerkId) => void;
 }
@@ -40,8 +43,9 @@ function PerksMark() {
  * perk cards over the list; choosing one lights it green and folds the tray back down.
  */
 export function ClassicPerksBar({
-  activationsUsed,
+  used,
   active,
+  unavailable,
   disabled,
   onActivate,
 }: ClassicPerksBarProps) {
@@ -51,9 +55,9 @@ export function ClassicPerksBar({
   const [open, setOpen] = useState(false);
   const [justOn, setJustOn] = useState<PerkId | null>(null);
   const closeTimer = useRef<number | null>(null);
-  const remaining = Math.max(0, MAX_PERK_USES - activationsUsed);
   const perks = PERK_DEFS.filter((p) => DRAFT_PERK_IDS.includes(p.id));
   const onPerks = perks.filter((p) => active[p.id]);
+  const remaining = perks.filter((p) => !used[p.id]).length;
 
   const clearCloseTimer = () => {
     if (closeTimer.current != null) {
@@ -86,8 +90,8 @@ export function ClassicPerksBar({
   const summary = onPerks.length
     ? `${onPerks.map((p) => p.title).join(' · ')} on`
     : remaining > 0
-      ? `${perks.length} available · ${remaining} boost${remaining === 1 ? '' : 's'} left`
-      : 'No boosts left this run';
+      ? `${remaining} of ${perks.length} left · 1 use each`
+      : 'All perks used this run';
 
   return (
     <div className={`pkd${open ? ' is-open' : ''}${onPerks.length ? ' has-on' : ''}`}>
@@ -98,15 +102,17 @@ export function ClassicPerksBar({
         <div className="pkd__tray-head">
           <strong>Perks</strong>
           <em>
-            {remaining} of {MAX_PERK_USES} boosts left
+            {remaining} of {perks.length} left · {MAX_PERK_USES} each / run
           </em>
         </div>
         <div className="pkd__grid">
           {perks.map((perk, i) => {
             const isOn = Boolean(active[perk.id]);
+            const isUsed = Boolean(used[perk.id]);
+            const isUnavailable = Boolean(unavailable?.[perk.id]);
             const stock = inv[perk.id] ?? 0;
             const canAfford = stock > 0 || coins >= perk.cost;
-            const locked = disabled || remaining <= 0 || isOn || !canAfford;
+            const locked = disabled || isUsed || isOn || !canAfford || isUnavailable;
             return (
               <button
                 key={perk.id}
@@ -140,6 +146,10 @@ export function ClassicPerksBar({
                 <span className="pkd__card-price">
                   {isOn ? (
                     'ACTIVE'
+                  ) : isUsed ? (
+                    'USED'
+                  ) : isUnavailable ? (
+                    perk.id === 'player_swap' ? 'AFTER ROLL' : 'LOCKED'
                   ) : stock > 0 ? (
                     `×${stock} owned`
                   ) : (

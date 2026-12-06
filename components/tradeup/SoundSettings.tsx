@@ -5,9 +5,10 @@ import { createPortal } from 'react-dom';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useLocale } from '@/hooks/useLocale';
 import { useSound } from '@/hooks/useSound';
-import { signOutAccount } from '@/lib/account/accountAuth';
+import { resolveAccountAuthState, signOutAccount } from '@/lib/account/accountAuth';
 import { deleteUserData } from '@/lib/account/deleteUserData';
-import { requestIntroReplay } from '@/lib/account/howItWorksStorage';
+import { updateOwnUsername } from '@/lib/account/profiles';
+import { isValidUsername, usernameValidationMessage } from '@/lib/account/username';
 import { ONEB_SOCIALS } from '@/lib/brand/socials';
 import { openExternal } from '@/lib/brand/openExternal';
 import { GUIDE_NAV, type GuideId } from '@/lib/i18n/guides';
@@ -18,13 +19,9 @@ import {
   playUiTapSound,
 } from '@/lib/tradeup/gameAudio';
 import { hapticTap } from '@/lib/tradeup/haptics';
-import {
-  getH2HUsername,
-  isValidH2HUsername,
-  setH2HUsername,
-} from '@/lib/tradeup/h2hUsername';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
 import { HomeProfileMark } from './home/HomeProfileMark';
+import { useProgression } from '@/hooks/useProgression';
 import { SettingsGuidePage } from './SettingsGuidePage';
 import { SettingsLegalPage, type LegalPageId } from './SettingsLegalPage';
 
@@ -116,6 +113,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
   const { muted, hapticsEnabled, toggleMute, toggleHaptics, resume } = useSound();
   const { locale, setLocale, t } = useLocale();
   const { state: account, setState: setAccountState } = useAccountAuth();
+  const progression = useProgression();
   const guideNav = GUIDE_NAV[locale] ?? GUIDE_NAV.en;
   const [open, setOpen] = useState(false);
   const [screen, setScreen] = useState<MenuScreen>('menu');
@@ -123,6 +121,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
+  const [nameBusy, setNameBusy] = useState(false);
   const [activeGuide, setActiveGuide] = useState<GuideId | null>(null);
   const [activeLegal, setActiveLegal] = useState<LegalPageId | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -137,7 +136,13 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
 
   useEffect(() => {
     if (!open) return;
-    setUsername(getH2HUsername() ?? '');
+    const accountName =
+      account.status === 'permanent'
+        ? account.profile.username
+        : account.status === 'loading'
+          ? '…'
+          : '';
+    setUsername(accountName);
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       if (activeLegal) {
@@ -149,6 +154,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
         return;
       }
       if (editingName) {
+        if (nameBusy) return;
         setEditingName(false);
         setNameError(null);
         return;
@@ -180,6 +186,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
   }, [
     open,
     editingName,
+    nameBusy,
     activeGuide,
     activeLegal,
     deleteConfirmOpen,
@@ -189,6 +196,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
     deleteSuccessOpen,
     accountSheetOpen,
     screen,
+    account,
   ]);
 
   const press =
@@ -211,6 +219,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
   const close = () => {
     setEditingName(false);
     setNameError(null);
+    setNameBusy(false);
     setActiveGuide(null);
     setActiveLegal(null);
     setDeleteConfirmOpen(false);
@@ -277,33 +286,53 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
   };
 
   const closeNameModal = () => {
+    if (nameBusy) return;
     setEditingName(false);
     setNameError(null);
   };
 
   const saveName = (e?: FormEvent) => {
     e?.preventDefault();
+    if (nameBusy) return;
     playUiConfirmSound();
-    if (!isValidH2HUsername(draftName)) {
-      setNameError(t('settings.nameErrorChars'));
+    if (account.status !== 'permanent') {
+      setNameError(t('settings.signInHint'));
       return;
     }
-    const saved = setH2HUsername(draftName);
-    if (!saved) {
-      setNameError(t('settings.nameErrorTaken'));
+    const validation = usernameValidationMessage(draftName);
+    if (validation || !isValidUsername(draftName)) {
+      setNameError(validation ?? t('settings.nameErrorChars'));
       return;
     }
-    setUsername(saved);
-    setEditingName(false);
-    setNameError(null);
-    hapticTap();
-    playAccountSuccessSound();
+    setNameBusy(true);
+    void (async () => {
+      const result = await updateOwnUsername(draftName);
+      if (result.ok === false) {
+        setNameBusy(false);
+        setNameError(
+          result.code === 'TAKEN' ? t('settings.nameErrorTaken') : result.message || t('settings.nameErrorChars'),
+        );
+        return;
+      }
+      const next = await resolveAccountAuthState();
+      if (next.status !== 'unavailable') setAccountState(next);
+      setUsername(result.profile.username);
+      setNameBusy(false);
+      setEditingName(false);
+      setNameError(null);
+      hapticTap();
+      playAccountSuccessSound();
+    })();
   };
 
   const openNameModal = () => {
+    if (account.status !== 'permanent') {
+      openAccount('signup');
+      return;
+    }
     resume();
     hapticTap();
-    setDraftName(username);
+    setDraftName(account.profile.username);
     setEditingName(true);
     setNameError(null);
   };
@@ -358,7 +387,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
       <section className="sm-card sm-card--profile" aria-label={t('settings.menu')}>
         <div className="sm-profile">
           <span className="sm-avatar-mark" aria-hidden>
-            <HomeProfileMark label="" />
+            <HomeProfileMark label="" icon={progression.icon} />
           </span>
           <div className="sm-profile__meta">
             <p className="sm-profile__name">
@@ -586,27 +615,9 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
             </svg>
           </span>
           <span className="sm-row__label">
-            {t('settings.h2hName')}
+            {t('settings.accountName')}
             {username ? ` · ${username}` : ''}
           </span>
-          <Chevron />
-        </button>
-        <button
-          type="button"
-          className="sm-row"
-          onClick={press(() => {
-            resume();
-            hapticTap();
-            close();
-            requestIntroReplay();
-          })}
-        >
-          <span className="sm-row__icon" aria-hidden>
-            <svg viewBox="0 0 24 24">
-              <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.8h3.8" />
-            </svg>
-          </span>
-          <span className="sm-row__label">{guideNav.replayIntro}</span>
           <Chevron />
         </button>
         <button type="button" className="sm-row" onClick={press(() => openLegalPage('privacy'))}>
@@ -664,18 +675,19 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
         onClick={press(closeNameModal, { tone: 'back' })}
       />
       <form className="settings-name-modal__card" onSubmit={saveName}>
-        <p className="settings-name-modal__kicker">1V1</p>
-        <h3 className="settings-name-modal__title">{t('settings.h2hNameTitle')}</h3>
-        <p className="settings-name-modal__copy">{t('settings.h2hNameCopy')}</p>
+        <p className="settings-name-modal__kicker">Account</p>
+        <h3 className="settings-name-modal__title">{t('settings.accountNameTitle')}</h3>
+        <p className="settings-name-modal__copy">{t('settings.accountNameCopy')}</p>
         <label className="settings-name-modal__field">
-          <span>{t('settings.h2hUsername')}</span>
+          <span>{t('settings.accountUsername')}</span>
           <input
             value={draftName}
-            maxLength={16}
+            maxLength={20}
             autoFocus
             autoCapitalize="off"
             autoCorrect="off"
             spellCheck={false}
+            disabled={nameBusy}
             placeholder=""
             onChange={(e) => {
               setDraftName(e.target.value);
@@ -688,12 +700,13 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
           <button
             type="button"
             className="settings-ctrl settings-name-modal__cancel"
-            onClick={press(closeNameModal, { tone: 'back' })}
+            disabled={nameBusy}
+            onClick={press(closeNameModal, { skipWhen: () => nameBusy, tone: 'back' })}
           >
             {t('settings.cancel')}
           </button>
-          <button type="submit" className="settings-ctrl settings-name-modal__save">
-            {t('settings.save')}
+          <button type="submit" className="settings-ctrl settings-name-modal__save" disabled={nameBusy}>
+            {nameBusy ? '…' : t('settings.save')}
           </button>
         </div>
       </form>

@@ -6,8 +6,14 @@ import { useH2HV2State } from '@/hooks/useH2HV2State';
 import { clearActiveRoom } from '@/lib/multiplayer/activeRoom';
 import { clearPendingH2HJoinCode } from '@/lib/multiplayer/h2hInvite';
 import { leaveRoom } from '@/lib/multiplayer/rooms';
+import {
+  H2H_COIN_WAGERS_ENABLED,
+  H2H_PUBLIC_MATCHMAKING_ENABLED,
+} from '@/lib/multiplayer/h2hRelease';
 import { claimTurnTimeout, entryFeeLabel, reportSpin } from '@/lib/multiplayer/h2hV2';
 import { syncCloudCoinsIntoLocal } from '@/lib/tradeup/xp/cloudCoins';
+import { awardH2HMatchXp } from '@/lib/tradeup/xp';
+import { h2hXpGain, type XpGain } from '@/lib/tradeup/xp/gain';
 import type { SpinPair } from '@/lib/tradeup/billionDollar';
 import type { H2HPosition } from '@/lib/multiplayer/h2hPenalty';
 import type { H2HPickSelection } from '@/lib/multiplayer/h2hState';
@@ -36,10 +42,17 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
   const match = useH2HMatch({ roomId, userId });
   const { state: v2, refetch: refetchV2 } = useH2HV2State(roomId);
   const [handoffSeq, setHandoffSeq] = useState<number | null>(null);
+  const [spinRejectToken, setSpinRejectToken] = useState(0);
+  const [turnRerollsUsed, setTurnRerollsUsed] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const opponentNameRef = useRef('Opponent');
   const coinsSynced = useRef('');
+  const xpAwardedRef = useRef('');
+  const [xpAwarded, setXpAwarded] = useState(0);
+  const [xpGain, setXpGain] = useState<XpGain | null>(null);
+  const [xpKey, setXpKey] = useState<string | null>(null);
+  const rerollTurnRef = useRef<number | null>(null);
 
   const me = v2?.my_player_number ?? 1;
   const oppRow = v2?.players.find((p) => p.player_number !== me) ?? null;
@@ -48,12 +61,23 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
   const myName = v2?.players.find((p) => p.player_number === me)?.display_name ?? match.myName;
   const finished = v2?.phase === 'finished';
   const serverMyTurn = Boolean(v2 && v2.phase === 'selecting' && v2.turn_player === me);
+  const displayEntryFee = H2H_COIN_WAGERS_ENABLED ? v2?.entry_fee ?? 0 : 0;
+
+  // Drop a stale hand-off when the server advances the turn, or on rematch (new match_seq).
+  const matchSeq = v2?.match_seq ?? null;
+  const turnSeq = v2?.turn_seq ?? null;
+  const handoffMatch = useRef(matchSeq);
+  useEffect(() => {
+    if (matchSeq != null && handoffMatch.current !== matchSeq) {
+      handoffMatch.current = matchSeq;
+      setHandoffSeq(null);
+      return;
+    }
+    if (handoffSeq != null && turnSeq != null && turnSeq !== handoffSeq) setHandoffSeq(null);
+  }, [handoffSeq, matchSeq, turnSeq]);
 
   useEffect(() => {
-    if (handoffSeq != null && v2 && v2.turn_seq !== handoffSeq) setHandoffSeq(null);
-  }, [handoffSeq, v2]);
-
-  useEffect(() => {
+    if (!H2H_COIN_WAGERS_ENABLED) return;
     if (!v2 || !finished || v2.entry_fee <= 0) return;
     const key = `${roomId}:${v2.match_seq}:${v2.pot_status}`;
     if (coinsSynced.current === key) return;
@@ -61,8 +85,31 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
     void syncCloudCoinsIntoLocal();
   }, [finished, roomId, v2]);
 
+  useEffect(() => {
+    if (!v2 || !finished) return;
+    const key = `h2h:${roomId}:m${v2.match_seq}`;
+    if (xpAwardedRef.current === key) return;
+    xpAwardedRef.current = key;
+    const outcome = v2.winner_player === 0 ? 'tie' : v2.winner_player === me ? 'win' : 'loss';
+    const result = awardH2HMatchXp(key, outcome);
+    setXpAwarded(result.xp);
+    setXpGain(h2hXpGain(result, outcome));
+    setXpKey(key);
+  }, [finished, me, roomId, v2]);
+
   const myTurn = serverMyTurn && handoffSeq !== v2?.turn_seq;
   const phase = v2?.turn_phase === 'spin' || v2?.turn_phase === 'pick' ? v2.turn_phase : null;
+  const opponentOnClock = Boolean(
+    v2 && v2.phase === 'selecting' && v2.turn_player != null && v2.turn_player !== me,
+  );
+  // Mid-turn reroll budget resets every new turn_seq (server cap is 4).
+  useEffect(() => {
+    if (!v2) return;
+    if (rerollTurnRef.current === v2.turn_seq) return;
+    rerollTurnRef.current = v2.turn_seq;
+    setTurnRerollsUsed(0);
+  }, [v2]);
+
   const turn: H2HTurnState = useMemo(
     () => ({
       myTurn,
@@ -70,10 +117,16 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
       deadline: v2?.turn_deadline != null ? v2.turn_deadline + v2.clock_offset_ms : null,
       key: `${v2?.match_seq ?? 0}:${v2?.turn_seq ?? 0}:${phase ?? '-'}:${handoffSeq ?? ''}`,
       totalMs: ((phase === 'spin' ? v2?.spin_seconds : v2?.turn_seconds) ?? 20) * 1000,
-      opponentSpin: !myTurn ? (v2?.turn_spin ?? null) : null,
+      opponentOnClock,
+      // turn_spin belongs to whoever holds the turn, so only trust it once the server hands it over.
+      opponentSpin: opponentOnClock && phase === 'pick' ? (v2?.turn_spin ?? null) : null,
+      // My own pick-phase spin for reconnect hydrate — never reported again.
+      mySpin: myTurn && phase === 'pick' ? (v2?.turn_spin ?? null) : null,
+      turnRerollsUsed,
+      spinRejectToken,
       done: Boolean(finished),
     }),
-    [finished, handoffSeq, myTurn, phase, v2],
+    [finished, handoffSeq, myTurn, opponentOnClock, phase, spinRejectToken, turnRerollsUsed, v2],
   );
 
   const onLock = useCallback(
@@ -94,6 +147,24 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
     [match, refetchV2, v2?.turn_seq],
   );
 
+  const onReplace = useCallback(
+    async (position: H2HPosition, selection: H2HPickSelection, rawValue: number) => {
+      const seq = v2?.turn_seq ?? null;
+      setHandoffSeq(seq);
+      try {
+        await match.replacePick(position, selection, rawValue);
+        setActionError(null);
+      } catch (err) {
+        setHandoffSeq(null);
+        setActionError(errText(err, 'Swap failed to sync.'));
+        throw err;
+      } finally {
+        void refetchV2();
+      }
+    },
+    [match, refetchV2, v2?.turn_seq],
+  );
+
   const onMove = useCallback(
     (from: H2HPosition, to: H2HPosition, selection: H2HPickSelection, rawValue: number) =>
       match.movePick(from, to, selection, rawValue),
@@ -101,13 +172,23 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
   );
 
   const onSpun = useCallback(
-    (pair: SpinPair) => {
-      if (!serverMyTurn) return;
-      void reportSpin(roomId, pair)
-        .then(() => refetchV2())
-        .catch((err) => setActionError(errText(err, 'Spin failed to sync.')));
+    async (pair: SpinPair) => {
+      if (!serverMyTurn) {
+        throw new Error('Not your turn to spin.');
+      }
+      const wasReroll = phase === 'pick';
+      try {
+        await reportSpin(roomId, pair);
+        if (wasReroll) setTurnRerollsUsed((n) => Math.min(4, n + 1));
+        setActionError(null);
+        await refetchV2();
+      } catch (err) {
+        setActionError(errText(err, 'Spin failed to sync — tap SPIN again.'));
+        setSpinRejectToken((n) => n + 1);
+        throw err;
+      }
     },
-    [refetchV2, roomId, serverMyTurn],
+    [phase, refetchV2, roomId, serverMyTurn],
   );
 
   const onOpponentOverdue = useCallback(() => {
@@ -161,19 +242,25 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
         }}
         outcome={outcome}
         forfeit={forfeit}
-        entryFee={v2.entry_fee}
-        potSettled={v2.pot_status === 'paid' || v2.pot_status === 'refunded'}
+        entryFee={displayEntryFee}
+        potSettled={
+          H2H_COIN_WAGERS_ENABLED &&
+          (v2.pot_status === 'paid' || v2.pot_status === 'refunded')
+        }
+        xpAwarded={xpAwarded}
+        xpGain={xpGain}
+        xpKey={xpKey}
         footnote={
           actionError ??
           match.error ??
-          (v2.entry_fee > 0 ? 'Coins are virtual and have no cash value.' : null)
+          (displayEntryFee > 0 ? 'Coins are virtual and have no cash value.' : null)
         }
         actions={
           <>
             {opponentHere && isHost ? (
               <button
                 type="button"
-                className="h2h-cta h2h-cta--primary ui-tap"
+                className="h2h-sd-cta h2h-sd-cta--play ui-tap"
                 disabled={match.rematchBusy}
                 onClick={() => {
                   hapticLight();
@@ -181,18 +268,25 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
                   void match.ackRematch().catch((err) => setActionError(errText(err, 'Rematch failed.')));
                 }}
               >
-                {match.rematchBusy
-                  ? '…'
-                  : v2.entry_fee > 0
-                    ? `Run it back · ${entryFeeLabel(v2.entry_fee)}`
-                    : 'Run it back'}
+                <span className="h2h-sd-cta__body" aria-hidden />
+                <span className="h2h-sd-cta__label">
+                  {match.rematchBusy ? (
+                    <i className="h2h-lobby__spinner" aria-hidden />
+                  ) : (
+                    <svg viewBox="0 0 24 24" aria-hidden>
+                      <path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.6M20 4v4.6h-4.6M20 12a8 8 0 0 1-13.7 5.6L4 15.4M4 20v-4.6h4.6" />
+                    </svg>
+                  )}
+                  {displayEntryFee > 0 ? `Rematch · ${entryFeeLabel(displayEntryFee)}` : 'Rematch'}
+                </span>
               </button>
             ) : opponentHere ? (
               <p className="h2h-results__wait" role="status">
-                Waiting for {opponentName} to run it back…
+                <i className="h2h-lobby__spinner" aria-hidden />
+                {opponentName} can start the rematch
               </p>
             ) : null}
-            {fullCourt && onFindAnother ? (
+            {H2H_PUBLIC_MATCHMAKING_ENABLED && fullCourt && onFindAnother ? (
               <button
                 type="button"
                 className={`h2h-cta ${opponentHere && isHost ? 'h2h-cta--ghost' : 'h2h-cta--primary'} ui-tap`}
@@ -206,8 +300,18 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
                 Find new match
               </button>
             ) : null}
-            <button type="button" className="h2h-cta h2h-cta--quiet ui-tap" onClick={() => void leave()}>
-              {leaving ? 'Leaving…' : 'Leave'}
+            <button
+              type="button"
+              className="h2h-sd-cta h2h-sd-cta--home ui-tap"
+              onClick={() => void leave()}
+            >
+              <span className="h2h-sd-cta__body" aria-hidden />
+              <span className="h2h-sd-cta__label">
+                <svg viewBox="0 0 24 24" aria-hidden>
+                  <path d="M4 11.2L12 4.5l8 6.7M6.4 9.4V19.5h4.1v-5.2h3v5.2h4.1V9.4" />
+                </svg>
+                {leaving ? 'Leaving…' : 'Back to home'}
+              </span>
             </button>
           </>
         }
@@ -222,13 +326,14 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
       opponentName={opponentName}
       opponentIsAI={false}
       fullCourt={fullCourt}
-      entryFee={v2.entry_fee}
+      entryFee={displayEntryFee}
       iStart={iStart}
       turn={turn}
       myPicks={myPicks}
       opponentPicks={v2.opponent_picks}
       error={actionError ?? match.error}
       onLock={onLock}
+      onReplace={onReplace}
       onMove={onMove}
       onSpun={onSpun}
       onOpponentOverdue={onOpponentOverdue}

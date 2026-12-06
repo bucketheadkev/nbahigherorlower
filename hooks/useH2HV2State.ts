@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchH2HV2State, type H2HV2State } from '@/lib/multiplayer/h2hV2';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import {
+  removeSafeRealtimeChannel,
+  subscribeSafeRealtimeChannel,
+} from '@/lib/supabase/safeRealtimeChannel';
 
 /** Realtime is primary; this poll keeps the turn clock honest if a socket drops. */
 const POLL_MS = 1000;
@@ -40,25 +44,35 @@ export function useH2HV2State(roomId: string) {
     }
   }, [roomId]);
 
+  const refetchRef = useRef(refetch);
+  refetchRef.current = refetch;
+
   useEffect(() => {
-    void refetch();
+    void refetchRef.current();
     const supabase = getSupabaseBrowserClient();
-    const channel = supabase
-      .channel(`h2h_v2:${roomId}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'h2h_matches', filter: `room_id=eq.${roomId}` },
-        () => void refetch(),
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'room_players', filter: `room_id=eq.${roomId}` },
-        () => void refetch(),
-      )
-      .subscribe();
-    const poll = window.setInterval(() => void refetch(), POLL_MS);
+    const channel = subscribeSafeRealtimeChannel(
+      supabase,
+      `h2h_v2:${roomId}`,
+      [
+        {
+          event: '*',
+          schema: 'public',
+          table: 'h2h_matches',
+          filter: `room_id=eq.${roomId}`,
+          handler: () => void refetchRef.current(),
+        },
+        {
+          event: '*',
+          schema: 'public',
+          table: 'room_players',
+          filter: `room_id=eq.${roomId}`,
+          handler: () => void refetchRef.current(),
+        },
+      ],
+    );
+    const poll = window.setInterval(() => void refetchRef.current(), POLL_MS);
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void refetch();
+      if (document.visibilityState === 'visible') void refetchRef.current();
     };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('online', onVisible);
@@ -66,9 +80,9 @@ export function useH2HV2State(roomId: string) {
       window.clearInterval(poll);
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', onVisible);
-      void supabase.removeChannel(channel);
+      removeSafeRealtimeChannel(supabase, channel);
     };
-  }, [refetch, roomId]);
+  }, [roomId]);
 
   return { state, error, refetch };
 }

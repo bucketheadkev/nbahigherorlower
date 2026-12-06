@@ -113,6 +113,11 @@
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
 }
 
+/* Native: lift BACK slightly so it clears the jumbotron crown without crowding the notch. */
+html[data-platform="native"] .billion-shell.billion-shell--arena .billion-top {
+  top: calc(var(--stage-y) - var(--u) * 10) !important;
+}
+
 /* =========================================================
    Jumbotron — a gunmetal cube hung over the bowl. TEAM / PICKS / ERA live on its LED face,
    the goal (or the placement hint) on the lower ring. Front face x 32–544, y 36–170;
@@ -904,12 +909,12 @@
   --aj-trim: #353c4c !important;
 }
 
-/* Eligible seat for the selected player: bright silver inside a money-green ring. */
+/* Eligible seat for the selected player: bright silver inside a very-bright orange ring. */
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__slot.is-target .aj {
   --aj-body: #d5dbe6;
   --aj-trim: #353c4c;
-  --aj-ring-outer: var(--v7-green);
-  --aj-ring-inner: #ffffff;
+  --aj-ring-outer: #ff9a28;
+  --aj-ring-inner: #fff3e0;
   filter: none !important;
   animation: v7-target 1.2s ease-in-out infinite;
 }

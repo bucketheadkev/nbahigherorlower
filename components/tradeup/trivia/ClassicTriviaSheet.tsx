@@ -441,7 +441,10 @@ export function ClassicTriviaSheet({
                 ? 'Extra Bank Money added.'
                 : picked == null
                   ? 'Time ran out — no trivia bonus.'
-                  : `Answer was ${question.choices[question.correctIndex]}.`}
+                  : // Server challenges never expose correctIndex to the client.
+                    challengeIdRef.current
+                    ? 'That answer missed — rollover kept.'
+                    : `Answer was ${question.choices[question.correctIndex]}.`}
             </p>
             <button
               type="button"

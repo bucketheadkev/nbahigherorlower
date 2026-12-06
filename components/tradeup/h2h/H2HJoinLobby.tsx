@@ -111,20 +111,20 @@ export function H2HJoinLobby({
       backDisabled={busy}
     >
       <header className="h2h-lobby__titles">
-        <p className="h2h-lobby__kicker">JOIN LOBBY</p>
+        <p className="h2h-lobby__kicker">{inviteFromLink ? 'PRIVATE INVITE' : 'JOIN A FRIEND'}</p>
         <h1 className="h2h-lobby__title">
-          {inviteFromLink ? 'You’re invited' : 'Enter code'}
+          {inviteFromLink ? 'You’re invited' : 'Enter the code'}
         </h1>
         <p className="h2h-lobby__tagline">
           {inviteFromLink
-            ? 'Confirm your name to join.'
-            : `Your name and the host’s ${H2H_ROOM_CODE_LENGTH}-letter code.`}
+            ? 'Confirm your name and step into the room.'
+            : `The ${H2H_ROOM_CODE_LENGTH}-character code on your friend’s screen.`}
         </p>
       </header>
 
       <form className="h2h-lobby__form" onSubmit={onSubmit}>
         <label className="h2h-lobby__field">
-          <span>Display name</span>
+          <span>Your name in the match</span>
           <input
             className="h2h-lobby__input"
             type="text"
@@ -167,10 +167,10 @@ export function H2HJoinLobby({
 
         <button
           type="submit"
-          className="h2h-lobby__primary ui-tap"
+          className="h2h-cta h2h-cta--primary h2h-lobby__cta ui-tap"
           disabled={busy || !canSubmit}
         >
-          {busy ? 'Joining…' : 'Join lobby'}
+          {busy ? 'Joining…' : 'Join match'}
         </button>
       </form>
     </H2HLobbyShell>

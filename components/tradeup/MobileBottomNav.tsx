@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import {
   useCallback,
@@ -15,8 +15,8 @@ import { isNativeApp } from '@/lib/platform/isNativeApp';
 import { playUiTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight } from '@/lib/tradeup/haptics';
 
-/** Official hub nav: Leaderboard · Home · Shop. */
-export type HubTab = 'home' | 'board' | 'shop' | 'rank' | 'runs' | 'challenges';
+/** Official hub nav: My Runs · Leaderboard · Home · Wall of Fame · Shop. */
+export type HubTab = 'home' | 'board' | 'shop' | 'rank' | 'runs' | 'wall' | 'challenges';
 
 interface MobileBottomNavProps {
   active: HubTab;
@@ -24,6 +24,25 @@ interface MobileBottomNavProps {
 }
 
 const TABS: { id: HubTab; label: MessageKey; icon: ReactNode }[] = [
+  {
+    id: 'runs',
+    label: 'nav.myRuns',
+    icon: (
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden>
+        <path
+          d="M7.2 4.4h9.6v3.4a4.8 4.8 0 0 1-9.6 0V4.4Z"
+          fill="currentColor"
+        />
+        <path
+          d="M7.2 5.6H4.6v1.1a3 3 0 0 0 3 3M16.8 5.6h2.6v1.1a3 3 0 0 1-3 3"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+        <path d="M12 12.6v3.2M8.4 19.6h7.2M9.4 19.6l.6-3.8h4l.6 3.8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
   {
     id: 'board',
     label: 'nav.leaderboard',
@@ -41,6 +60,20 @@ const TABS: { id: HubTab; label: MessageKey; icon: ReactNode }[] = [
     icon: (
       <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden>
         <path d="M4.2 11.2 12 4.6l7.8 6.6v8.2a1.2 1.2 0 0 1-1.2 1.2h-4.1v-5.1h-5v5.1H5.4a1.2 1.2 0 0 1-1.2-1.2v-8.2Z" />
+      </svg>
+    ),
+  },
+  {
+    id: 'wall',
+    label: 'nav.wall',
+    icon: (
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden>
+        <rect x="4.2" y="3.8" width="15.6" height="16.4" rx="2.6" stroke="currentColor" strokeWidth="1.7" />
+        <path
+          d="M12 6.9l1.2 2.45 2.7.39-1.95 1.9.46 2.69L12 13.06l-2.41 1.27.46-2.69-1.95-1.9 2.7-.39L12 6.9Z"
+          fill="currentColor"
+        />
+        <path d="M8.2 17.2h7.6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
       </svg>
     ),
   },
@@ -64,9 +97,11 @@ const TABS: { id: HubTab; label: MessageKey; icon: ReactNode }[] = [
 ];
 
 const TAB_INDEX: Partial<Record<HubTab, number>> = {
-  board: 0,
-  home: 1,
-  shop: 2,
+  runs: 0,
+  board: 1,
+  home: 2,
+  wall: 3,
+  shop: 4,
 };
 
 /**
@@ -117,11 +152,11 @@ export function MobileBottomNav({ active, onChange }: MobileBottomNavProps) {
     [activate],
   );
 
-  const tabIndex = TAB_INDEX[visual] ?? 1;
+  const tabIndex = TAB_INDEX[visual] ?? 2;
 
   return (
     <nav
-      className={`oneb-tabbar oneb-tabbar--tri ${native ? 'oneb-tabbar--ios' : 'oneb-tabbar--pill'}`}
+      className={`oneb-tabbar oneb-tabbar--tri oneb-tabbar--penta ${native ? 'oneb-tabbar--ios' : 'oneb-tabbar--pill'}`}
       aria-label={t('nav.main')}
       style={{ ['--tab-index' as string]: tabIndex } as CSSProperties}
     >

@@ -1,6 +1,7 @@
 'use client';
 
 import type { MouseEventHandler, PointerEventHandler } from 'react';
+import { useProgression } from '@/hooks/useProgression';
 import { useXpProfile } from '@/hooks/useXpProfile';
 import { SoundSettings, type SettingsLink } from '../SoundSettings';
 import { HomeCoinChip } from './HomeCoinChip';
@@ -18,6 +19,8 @@ interface HomeHubTopChromeProps {
   onProfilePointerDown?: PointerEventHandler<HTMLButtonElement>;
   onCoinPlus?: MouseEventHandler<HTMLButtonElement>;
   onCoinPlusPointerDown?: PointerEventHandler<HTMLButtonElement>;
+  /** Player card open — the profile block reads as pressed. */
+  profileOpen?: boolean;
 }
 
 /**
@@ -34,23 +37,35 @@ export function HomeHubTopChrome({
   onProfilePointerDown,
   onCoinPlus,
   onCoinPlusPointerDown,
+  profileOpen = false,
 }: HomeHubTopChromeProps) {
   const { coins, progress } = useXpProfile();
+  const progression = useProgression();
+  const ready = progression.claimable.length;
 
   return (
     <header className="home-hub-top home-hub-top--live rh5-top" aria-label="Player status">
-      <div className="rh5-player">
+      <div className={`rh5-player${profileOpen ? ' is-open' : ''}`}>
         <HomeProfileMark
           label={profileLabel}
+          icon={progression.icon}
+          badge={ready}
           onClick={onProfile}
           onPointerDown={onProfilePointerDown}
         />
-        <div className="rh5-player__meta">
-          <p className="rh5-player__name" title={username}>
+        <button
+          type="button"
+          className="rh5-player__meta rh5-player__meta--btn"
+          aria-label={`${username} · Level ${progress.level} · Open profile`}
+          aria-expanded={profileOpen}
+          onClick={onProfile}
+          onPointerDown={onProfilePointerDown}
+        >
+          <span className="rh5-player__name" title={username}>
             {username}
-          </p>
-          <HomeProfileXp progress={progress} />
-        </div>
+          </span>
+          <HomeProfileXp progress={progress} ready={ready} />
+        </button>
       </div>
       <div className="rh5-toolbar">
         <HomeCoinChip

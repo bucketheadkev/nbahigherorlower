@@ -145,6 +145,9 @@ export const MAX_ERA_BOARD_SIZE = 100;
 /** Hard ceiling — high GOAT max ($225M). */
 export const MAX_PLAYER_DOLLARS = 225_000_000;
 
+/** Identity scale — primary prices publish at full band value (no softener). */
+export const MARKET_VALUE_SCALE = 1;
+
 export type DollarBand = {
   minTv: number;
   maxTv: number;
@@ -666,7 +669,10 @@ function unroundedAuthoritativeDollars(player: TradePlayer): number {
  * Fixed min=max overrides stay exact. Open bands use a stable id hash, not Math.random.
  */
 export function resolveAuthoritativePlayerValue(player: TradePlayer): number {
-  return toCleanMillions(unroundedAuthoritativeDollars(player));
+  const published = toCleanMillions(unroundedAuthoritativeDollars(player));
+  return MARKET_VALUE_SCALE === 1
+    ? published
+    : toCleanMillions(published * MARKET_VALUE_SCALE);
 }
 
 /** @deprecated Name kept for callers — this no longer rolls randomly. */

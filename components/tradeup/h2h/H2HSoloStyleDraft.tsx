@@ -12,6 +12,11 @@ interface H2HSoloStyleDraftProps {
   opponentPickCount: number;
   error: string | null;
   onLock: (position: H2HPosition, selection: H2HPickSelection, rawValue: number) => Promise<void>;
+  onReplace?: (
+    position: H2HPosition,
+    selection: H2HPickSelection,
+    rawValue: number,
+  ) => Promise<void>;
   onMove: (
     from: H2HPosition,
     to: H2HPosition,
@@ -28,6 +33,7 @@ export function H2HSoloStyleDraft({
   opponentPickCount,
   error,
   onLock,
+  onReplace,
   onMove,
   onExit,
 }: H2HSoloStyleDraftProps) {
@@ -40,6 +46,7 @@ export function H2HSoloStyleDraft({
       deferOnlineReveal
       onlineDraftError={error}
       onPickLock={onLock}
+      onPickReplace={onReplace}
       onPickMove={onMove}
       onExit={onExit}
     />

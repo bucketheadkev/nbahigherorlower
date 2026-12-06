@@ -46,10 +46,12 @@ import {
   calculateClassicRunRewards,
   COINS_REROLL_COST,
   getXpProfile,
-  MAX_BOOSTS_PER_RUN,
+  MAX_PAID_REROLLS_PER_RUN,
+  MAX_REROLLS_PER_RUN,
   progressFromTotalXp,
   spendXpCoins,
 } from '@/lib/tradeup/xp';
+import { watchRewardedRerollAd } from '@/lib/tradeup/rewardedRerollAd';
 import {
   beginClassicRunSession,
   commitClassicPick,
@@ -168,6 +170,12 @@ interface BillionTradeEngineProps {
     selection: H2HPickSelection,
     rawValue: number,
   ) => Promise<void>;
+  /** Online 1V1: replace an already-locked seat (Player Swap). */
+  onPickReplace?: (
+    position: H2HPosition,
+    selection: H2HPickSelection,
+    rawValue: number,
+  ) => Promise<void>;
   /** Online 1V1: stay on draft dock after 5/5; parent runs reveal when both ready. */
   deferOnlineReveal?: boolean;
   onlineDraftError?: string | null;
@@ -281,6 +289,7 @@ export function BillionTradeEngine({
   syncedPicks = [],
   onPickLock,
   onPickMove,
+  onPickReplace,
   deferOnlineReveal = false,
   onlineDraftError = null,
   turnControl = null,
@@ -322,7 +331,10 @@ export function BillionTradeEngine({
   const [phase, setPhase] = useState<Phase>('draft');
   const [spunTeam, setSpunTeam] = useState<TeamInfo | null>(() => franchise?.pendingSpin?.team ?? null);
   const [spunEra, setSpunEra] = useState<DecadeEra | null>(() => franchise?.pendingSpin?.era ?? null);
+  /** True while the turn spin is waiting on the server ack — blocks picks/rerolls. */
+  const [spinSyncing, setSpinSyncing] = useState(false);
   const [ticketPrinting, setTicketPrinting] = useState(false);
+  const restoredTurnKeyRef = useRef('');
   const [offers, setOffers] = useState<EraOfferPlayer[]>([]);
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
   const [movingFrom, setMovingFrom] = useState<Position | null>(null);
@@ -348,16 +360,20 @@ export function BillionTradeEngine({
     slot: Position;
     valued: ValuedPlayer & { era?: DecadeEra };
   } | null>(null);
-  /** Team/Era rerolls allowed (Classic). Shared pool with perks: MAX_BOOSTS_PER_RUN. */
+  /** Team/Era rerolls: 1 free each + 4 shared paid/ad. Perks are separate. */
   const rerollsAllowed = !isFranchise && (!circuit || circuit.rerollsAllowed);
+  /** Perks on Classic and both 1v1 formats (not Franchise). */
+  const perksAllowed = !isFranchise && (isClassicRun || isOnline);
   const [rerollsUsedCount, setRerollsUsedCount] = useState(0);
+  const [paidRerollsUsed, setPaidRerollsUsed] = useState(0);
   const [freeTeamLeft, setFreeTeamLeft] = useState(rerollsAllowed);
   const [freeEraLeft, setFreeEraLeft] = useState(rerollsAllowed);
-  /** Perk activations this run — shares MAX_BOOSTS_PER_RUN with Team/Era rerolls. */
-  const [perkUses, setPerkUses] = useState(0);
+  /** One use of each perk per player per run — independent of rerolls. */
+  const [usedPerks, setUsedPerks] = useState<Partial<Record<PerkId, boolean>>>({});
   const [xrayActive, setXrayActive] = useState(false);
   const [doubleDraftLeft, setDoubleDraftLeft] = useState(0);
   const [swapMode, setSwapMode] = useState(false);
+  const swapModeRef = useRef(false);
   const [triviaOpen, setTriviaOpen] = useState(false);
   /** Re-run trivia gate when Classic submit settles (Bank + trivia_issue need the run on server). */
   const [submitTick, setSubmitTick] = useState(0);
@@ -429,13 +445,18 @@ export function BillionTradeEngine({
   const teamRerollUsedRef = useRef(false);
   const eraRerollUsedRef = useRef(false);
   const rerollsUsedCountRef = useRef(0);
-  const perkUsesRef = useRef(0);
+  const paidRerollsUsedRef = useRef(0);
+  const usedPerksRef = useRef<Partial<Record<PerkId, boolean>>>({});
   const freeTeamLeftRef = useRef(rerollsAllowed);
   const freeEraLeftRef = useRef(rerollsAllowed);
+  /** 'coins' | 'ad' for the in-flight paid reroll payment. */
+  const rerollPayRef = useRef<'coins' | 'ad'>('coins');
   freeTeamLeftRef.current = freeTeamLeft;
   freeEraLeftRef.current = freeEraLeft;
   rerollsUsedCountRef.current = rerollsUsedCount;
-  perkUsesRef.current = perkUses;
+  paidRerollsUsedRef.current = paidRerollsUsed;
+  usedPerksRef.current = usedPerks;
+  swapModeRef.current = swapMode;
   /** Blocks select/reroll/slot commits until placement finishes or table resets. */
   const interactionLockRef = useRef(false);
   /** Sync lock for Team/Era reroll taps — set before free/coin consume. */
@@ -529,7 +550,33 @@ export function BillionTradeEngine({
     onOnlineProgress(filledCount);
   }, [filledCount, isOnline, onOnlineProgress]);
 
-  const readyToDraft = Boolean(spunTeam && spunEra) && !ticketPrinting && !boothRerolling;
+  const readyToDraft =
+    Boolean(spunTeam && spunEra) && !ticketPrinting && !boothRerolling && !spinSyncing;
+
+  // Reconnect / refresh during my pick phase: restore the server spin without re-reporting it.
+  useEffect(() => {
+    if (!turnMode) return;
+    const spin = turnControl?.restoreSpin;
+    const key = turnControl?.turnKey ?? '';
+    if (!spin?.teamId || !spin.era || !key) return;
+    if (restoredTurnKeyRef.current === key) return;
+    if (spunTeam && spunEra) {
+      restoredTurnKeyRef.current = key;
+      return;
+    }
+    const pair =
+      listValidSpinPairs().find((p) => p.team.id === spin.teamId && p.era === spin.era) ??
+      listValidSpinPairs().find((p) => p.team.id === spin.teamId) ??
+      null;
+    if (!pair) return;
+    restoredTurnKeyRef.current = key;
+    setSpinSyncing(false);
+    setTicketPrinting(false);
+    setSpunTeam(pair.team);
+    setSpunEra(pair.era);
+    setOffers(buildEraRoster(pair.team, pair.era));
+    setStatus(`${pair.team.fullName} · ${pair.era} — pick a player, then tap an open circle.`);
+  }, [spunEra, spunTeam, turnControl?.restoreSpin, turnControl?.turnKey, turnMode]);
 
   // Every landed spin opens the player list.
   useEffect(() => {
@@ -574,6 +621,10 @@ export function BillionTradeEngine({
       setTicketPrinting(true);
       setSelectedOfferId(null);
       setMovingFrom(null);
+      if (swapModeRef.current) {
+        swapModeRef.current = false;
+        setSwapMode(false);
+      }
       setOffers([]);
       setSpunTeam(null);
       setSpunEra(null);
@@ -599,6 +650,17 @@ export function BillionTradeEngine({
     startSpinUi();
   }, [circuit, isClassicRun, phase, resume, runStarted]);
 
+  const commitTurnSpin = useCallback(async (pair: SpinPair) => {
+    const onSpun = turnRef.current?.onSpun;
+    if (!onSpun) return;
+    setSpinSyncing(true);
+    try {
+      await onSpun(pair);
+    } finally {
+      setSpinSyncing(false);
+    }
+  }, []);
+
   const handleTicketResult = useCallback((pair: SpinPair) => {
     unlockInteractions();
     releaseRerollLock();
@@ -608,12 +670,17 @@ export function BillionTradeEngine({
     setBoothRerolling(false);
     setRerollFrom(null);
     setHeaderReroll(null);
-    // Spin already committed server-side via resolveRoll / boost_reroll.
+    // Spin already committed server-side via resolveRoll / boost_reroll (Classic).
+    // Timed 1V1 still needs the server ack before picks unlock.
     setStatus(
       `${pair.team.fullName} · ${pair.era} — pick a player, then tap an open circle.`,
     );
+    if (turnMode) {
+      void commitTurnSpin(pair).catch(() => undefined);
+      return;
+    }
     turnRef.current?.onSpun(pair);
-  }, [releaseRerollLock, unlockInteractions]);
+  }, [commitTurnSpin, releaseRerollLock, turnMode, unlockInteractions]);
 
   const handleHeaderRerollSettled = useCallback((pair: SpinPair) => {
     setSpunTeam(pair.team);
@@ -622,11 +689,15 @@ export function BillionTradeEngine({
     setRerollFrom(null);
     unlockInteractions();
     releaseRerollLock();
-    turnRef.current?.onSpun(pair);
     setStatus(
       `${pair.team.fullName} · ${pair.era} — pick a player, then tap an open circle.`,
     );
-  }, [releaseRerollLock, unlockInteractions]);
+    if (turnMode) {
+      void commitTurnSpin(pair).catch(() => undefined);
+      return;
+    }
+    turnRef.current?.onSpun(pair);
+  }, [commitTurnSpin, releaseRerollLock, turnMode, unlockInteractions]);
 
   const resolveClassicRoll = useCallback(async (): Promise<SpinPair | null> => {
     if (!isClassicRun || circuit) return null;
@@ -654,32 +725,57 @@ export function BillionTradeEngine({
   }, [account.status, circuit, isClassicRun]);
 
   const { coins: liveCoins } = useXpProfile();
-  /** Shared Classic budget: every Team/Era reroll + every perk draws from the same 3. */
-  const boostsUsedCount = rerollsUsedCount + perkUses;
-  const boostsRemaining = Math.max(0, MAX_BOOSTS_PER_RUN - boostsUsedCount);
+  const paidRerollsRemaining = Math.max(0, MAX_PAID_REROLLS_PER_RUN - paidRerollsUsed);
   // Use hydrated liveCoins only — never read localStorage during render (SSR mismatch).
   const canPayReroll = liveCoins >= COINS_REROLL_COST;
-  const canRerollTeam =
-    rerollsAllowed && boostsRemaining > 0 && (freeTeamLeft || canPayReroll);
-  const canRerollEra =
-    rerollsAllowed && boostsRemaining > 0 && (freeEraLeft || canPayReroll);
+  // Paid slots stay tappable without coins so Watch ad remains reachable.
+  const canRerollTeam = rerollsAllowed && (freeTeamLeft || paidRerollsRemaining > 0);
+  const canRerollEra = rerollsAllowed && (freeEraLeft || paidRerollsRemaining > 0);
+
+  const rerollAxisLabel = useCallback(
+    (freeLeft: boolean) => {
+      if (freeLeft) return `free · ${paidRerollsRemaining} paid left`;
+      if (paidRerollsRemaining > 0) {
+        return `${paidRerollsRemaining} paid left · ${COINS_REROLL_COST}`;
+      }
+      return '0 left';
+    },
+    [paidRerollsRemaining],
+  );
 
   const executeTicketReroll = useCallback((kind: TicketRerollKind) => {
     if (phase !== 'draft' || ticketPrinting || evalStartedRef.current) return;
     if (interactionLockRef.current || slamPayload || pendingAssignRef.current) return;
     if (rerollInFlightRef.current) return;
+    if (spinSyncing) return;
     if (!rerollsAllowed) return;
+    if (turnMode && !turnRef.current?.myTurn) {
+      setStatus('Wait for your turn to reroll.');
+      return;
+    }
     if (!spunTeam || !spunEra) {
       setStatus('Roll a team and era before rerolling.');
       return;
     }
-    if (rerollsUsedCountRef.current + perkUsesRef.current >= MAX_BOOSTS_PER_RUN) {
-      setStatus(`No boosts left (${MAX_BOOSTS_PER_RUN} max this run).`);
+    // Server mid-turn cap is 4; stop before the RPC rejects and burns a free/paid credit.
+    if (turnMode && (turnControl?.turnRerollsUsed ?? 0) >= 4) {
+      setStatus('No mid-turn rerolls left (4 max this turn).');
+      return;
+    }
+    const freeAvail = kind === 'team' ? freeTeamLeftRef.current : freeEraLeftRef.current;
+    if (!freeAvail && paidRerollsUsedRef.current >= MAX_PAID_REROLLS_PER_RUN) {
+      setStatus(`No paid rerolls left (${MAX_PAID_REROLLS_PER_RUN} max this run).`);
+      return;
+    }
+    if (rerollsUsedCountRef.current >= MAX_REROLLS_PER_RUN) {
+      setStatus(`No rerolls left (${MAX_REROLLS_PER_RUN} max this run).`);
       return;
     }
 
     rerollInFlightRef.current = true;
     const baseline: SpinPair = { team: spunTeam, era: spunEra };
+    const payWith = rerollPayRef.current;
+    rerollPayRef.current = 'coins';
 
     // Instant tap feedback — never wait on the boost RPC for sound/haptic.
     resume();
@@ -699,7 +795,7 @@ export function BillionTradeEngine({
 
     const applyReroll = (next: SpinPair, serverPaid: boolean) => {
       const free = kind === 'team' ? freeTeamLeftRef.current : freeEraLeftRef.current;
-      // Always consume a free reroll when used; only skip coin spend when the server paid.
+      // Always consume a free reroll when used; only skip coin spend when the server paid or ad paid.
       if (free) {
         if (kind === 'team') {
           setFreeTeamLeft(false);
@@ -708,11 +804,18 @@ export function BillionTradeEngine({
           setFreeEraLeft(false);
           freeEraLeftRef.current = false;
         }
-      } else if (!serverPaid) {
-        if (!spendXpCoins(COINS_REROLL_COST, `reroll:${kind}`)) {
-          setStatus(`Need ${COINS_REROLL_COST} coins to reroll.`);
-          releaseRerollLock();
-          return;
+      } else {
+        const nextPaid = paidRerollsUsedRef.current + 1;
+        paidRerollsUsedRef.current = nextPaid;
+        setPaidRerollsUsed(nextPaid);
+        if (!serverPaid && payWith !== 'ad') {
+          if (!spendXpCoins(COINS_REROLL_COST, `reroll:${kind}`)) {
+            setStatus(`Need ${COINS_REROLL_COST} coins to reroll.`);
+            paidRerollsUsedRef.current = nextPaid - 1;
+            setPaidRerollsUsed(nextPaid - 1);
+            releaseRerollLock();
+            return;
+          }
         }
       }
       if (kind === 'team') teamRerollUsedRef.current = true;
@@ -724,6 +827,11 @@ export function BillionTradeEngine({
       lockInteractions();
       setSelectedOfferId(null);
       setMovingFrom(null);
+      const lostSwap = swapModeRef.current;
+      if (lostSwap) {
+        swapModeRef.current = false;
+        setSwapMode(false);
+      }
       // Drop the previous board immediately so a team/era reroll cannot flash the
       // old roster (Brunson on a 2010s Knicks ticket, Heat under Timberwolves, etc.).
       setOffers([]);
@@ -734,11 +842,15 @@ export function BillionTradeEngine({
       } else {
         setHeaderReroll(kind);
       }
-      const left = Math.max(0, MAX_BOOSTS_PER_RUN - nextUsed - perkUsesRef.current);
+      const paidLeft = Math.max(0, MAX_PAID_REROLLS_PER_RUN - paidRerollsUsedRef.current);
       setStatus(
-        kind === 'team'
-          ? `Rerolling team… (${left} boost${left === 1 ? '' : 's'} left)`
-          : `Rerolling era… (${left} boost${left === 1 ? '' : 's'} left)`,
+        lostSwap
+          ? kind === 'team'
+            ? `Rerolling team… Player Swap lost. (${paidLeft} paid left)`
+            : `Rerolling era… Player Swap lost. (${paidLeft} paid left)`
+          : kind === 'team'
+            ? `Rerolling team… (${paidLeft} paid left)`
+            : `Rerolling era… (${paidLeft} paid left)`,
       );
     };
 
@@ -769,9 +881,9 @@ export function BillionTradeEngine({
           else setRerollTarget(server.spin);
           return;
         }
-        // RPC missing / failed — charge locally if this wasn't a free reroll.
+        // RPC missing / failed — charge locally if this wasn't a free/ad reroll.
         if (localNext) {
-          if (!wasFree) {
+          if (!wasFree && payWith !== 'ad') {
             if (!spendXpCoins(COINS_REROLL_COST, `reroll:${kind}`)) {
               setStatus(`Need ${COINS_REROLL_COST} coins to reroll.`);
             }
@@ -799,12 +911,16 @@ export function BillionTradeEngine({
     releaseRerollLock,
     useClassicDraftChrome,
     rerollsAllowed,
+    spinSyncing,
+    turnMode,
+    turnControl?.turnRerollsUsed,
   ]);
 
   const handleTicketReroll = useCallback(
     (kind: TicketRerollKind) => {
       const free = kind === 'team' ? freeTeamLeftRef.current : freeEraLeftRef.current;
       if (free) {
+        rerollPayRef.current = 'coins';
         executeTicketReroll(kind);
         return;
       }
@@ -812,10 +928,10 @@ export function BillionTradeEngine({
         kind: 'reroll',
         rerollKind: kind,
         title: kind === 'team' ? 'Reroll team?' : 'Reroll era?',
-        copy: `Spend ${COINS_REROLL_COST} coins to reroll this ${kind}?`,
+        copy: `Spend ${COINS_REROLL_COST} coins or watch one rewarded ad. ${paidRerollsRemaining} paid reroll${paidRerollsRemaining === 1 ? '' : 's'} left this run.`,
       });
     },
-    [executeTicketReroll],
+    [executeTicketReroll, paidRerollsRemaining],
   );
 
   // Load era board AFTER spin completes — never during reel frames.
@@ -892,6 +1008,10 @@ export function BillionTradeEngine({
     setSelectedOfferId(null);
     setMovingFrom(null);
     setHeaderReroll(null);
+    if (swapModeRef.current) {
+      swapModeRef.current = false;
+      setSwapMode(false);
+    }
     // Rerolls are once per run — do not refresh between tickets.
     setStatus('Tap SPIN for your next team and era.');
   }, [unlockInteractions]);
@@ -1085,22 +1205,29 @@ export function BillionTradeEngine({
 
   const applyPerk = useCallback(
     (id: PerkId) => {
-      if (!isClassicRun || evalStartedRef.current || phase !== 'draft') return;
-      if (rerollsUsedCountRef.current + perkUsesRef.current >= MAX_BOOSTS_PER_RUN) {
-        setStatus(`No boosts left (${MAX_BOOSTS_PER_RUN} max this run).`);
+      if (!perksAllowed || evalStartedRef.current || phase !== 'draft') return;
+      if (usedPerksRef.current[id]) {
+        setStatus('That perk was already used this run.');
         return;
       }
       if (id === 'xray' && xrayActive) return;
       if (id === 'double_draft' && doubleDraftLeft > 0) return;
-      if (id === 'player_swap' && swapMode) return;
-      if (!purchasePerkActivation(id, runPayoutRef())) {
+      if (id === 'player_swap' && swapModeRef.current) return;
+      if (id === 'player_swap') {
+        const rostered = rosterList(slots).length;
+        if (!spunTeam || !spunEra || ticketPrinting || rostered < 1) {
+          setStatus('Player Swap needs a landed roll and at least one drafted player.');
+          return;
+        }
+      }
+      if (!purchasePerkActivation(id, isClassicRun ? runPayoutRef() : null)) {
         setStatus('Need 100 coins for that perk.');
         return;
       }
       hapticMedium();
-      const nextPerk = perkUsesRef.current + 1;
-      perkUsesRef.current = nextPerk;
-      setPerkUses(nextPerk);
+      const nextUsed = { ...usedPerksRef.current, [id]: true };
+      usedPerksRef.current = nextUsed;
+      setUsedPerks(nextUsed);
       if (id === 'xray') {
         setXrayActive(true);
         setStatus('X-Ray Vision on — player values revealed for this run.');
@@ -1108,30 +1235,60 @@ export function BillionTradeEngine({
         setDoubleDraftLeft(2);
         setStatus('Double Draft — pick two players from the same team/era.');
       } else {
+        swapModeRef.current = true;
         setSwapMode(true);
-        setStatus('Player Swap — select a roster player, then an eligible offer to replace them.');
+        setMovingFrom(null);
+        setStatus('Player Swap — pick a rolled player, then tap a drafted jersey to replace.');
       }
     },
-    [doubleDraftLeft, isClassicRun, phase, runPayoutRef, swapMode, xrayActive],
+    [
+      doubleDraftLeft,
+      isClassicRun,
+      perksAllowed,
+      phase,
+      runPayoutRef,
+      slots,
+      spunEra,
+      spunTeam,
+      ticketPrinting,
+      xrayActive,
+    ],
   );
 
   const handleActivatePerk = useCallback(
     (id: PerkId) => {
-      if (!isClassicRun || evalStartedRef.current || phase !== 'draft') return;
-      if (rerollsUsedCountRef.current + perkUsesRef.current >= MAX_BOOSTS_PER_RUN) {
-        setStatus(`No boosts left (${MAX_BOOSTS_PER_RUN} max this run).`);
+      if (!perksAllowed || evalStartedRef.current || phase !== 'draft') return;
+      if (usedPerksRef.current[id]) {
+        setStatus('That perk was already used this run.');
         return;
       }
       if (id === 'xray' && xrayActive) return;
       if (id === 'double_draft' && doubleDraftLeft > 0) return;
-      if (id === 'player_swap' && swapMode) return;
+      if (id === 'player_swap' && swapModeRef.current) return;
+      if (id === 'player_swap') {
+        const rostered = rosterList(slots).length;
+        if (!spunTeam || !spunEra || ticketPrinting || rostered < 1) {
+          setStatus('Player Swap needs a landed roll and at least one drafted player.');
+          return;
+        }
+      }
       if (!canAffordPerk(id) && getPerkStock(id) <= 0) {
         setStatus('Need 100 coins for that perk.');
         return;
       }
       applyPerk(id);
     },
-    [applyPerk, doubleDraftLeft, isClassicRun, phase, swapMode, xrayActive],
+    [
+      applyPerk,
+      doubleDraftLeft,
+      perksAllowed,
+      phase,
+      slots,
+      spunEra,
+      spunTeam,
+      ticketPrinting,
+      xrayActive,
+    ],
   );
 
   const markTriviaEvaluationSettled = useCallback((teamValue: number) => {
@@ -1315,6 +1472,7 @@ export function BillionTradeEngine({
         toLevel: award.toLevel ?? endProgress.level,
         bankRollover: rolloverFor(total),
         triviaBonus: 0,
+        xpKey: `classic:${runRef}`,
       });
       // Offline Dynasty preview records the run here (the server records real accounts' runs).
       if (isDynastyPreview()) {
@@ -1345,6 +1503,12 @@ export function BillionTradeEngine({
         classicSubmitStatusRef.current = 'pending';
         classicVerifiedValueRef.current = null;
         setClassicSubmitUi('pending');
+        // Guest clipboard: count the local finish immediately (no leaderboard verify).
+        if (account.status !== 'permanent') {
+          void import('@/lib/tradeup/triviaRun/api')
+            .then((m) => m.noteClassicDailyProgress())
+            .catch(() => {});
+        }
         // Do not set triviaWaiting here — only after the player taps CONTINUE and the
         // gate says wait. Clearing a premature waiting flag used to skip Trivia resume.
         // Prefer session submit; always fall back to lineup RPC so Bank can post.
@@ -1465,7 +1629,7 @@ export function BillionTradeEngine({
 
       return { personalBest: best, isNewPersonalBest: isNewBest, worldRank: rank };
     },
-    [circuit, isClassicRun, onWin, recordClassicRun, runPayoutRef],
+    [account.status, circuit, isClassicRun, onWin, recordClassicRun, runPayoutRef],
   );
 
   const handleCourtAnalyzeComplete = useCallback(() => {
@@ -1522,7 +1686,15 @@ export function BillionTradeEngine({
       const selecting = selectedOfferId !== player.id;
       setSelectedOfferId(selecting ? player.id : null);
       const alts = formatEligiblePositions(player);
-      setStatus(`Selected ${player.name} (${alts}) — tap an open matching jersey.`);
+      setStatus(
+        selecting
+          ? swapModeRef.current
+            ? `Selected ${player.name} (${alts}) — tap a drafted jersey to swap out.`
+            : `Selected ${player.name} (${alts}) — tap an open matching jersey.`
+          : swapModeRef.current
+            ? 'Player Swap — pick a rolled player, then tap a drafted jersey to replace.'
+            : 'Pick a player, then tap an open jersey.',
+      );
       if (selecting && useClassicDraftChrome && !arenaLayout) {
         // Reveal the court in the same frame; the check mark shows while the sheet slides down.
         if (sheetTimerRef.current) window.clearTimeout(sheetTimerRef.current);
@@ -1536,6 +1708,13 @@ export function BillionTradeEngine({
     (slot: Position) => {
       if (phase !== 'draft' || evalStartedRef.current || slamPayload) return;
       if (interactionLockRef.current || pendingAssignRef.current) return;
+      // Timed 1V1: never reseat while the opponent holds the clock.
+      if (turnMode && !turnRef.current?.myTurn) {
+        if (movingFrom) setMovingFrom(null);
+        playReject();
+        setStatus('Wait for your turn to move players.');
+        return;
+      }
       resume();
       hapticTap();
 
@@ -1630,6 +1809,67 @@ export function BillionTradeEngine({
         return;
       }
 
+      // Player Swap: replace a drafted seat with the selected rolled player.
+      if (swapMode) {
+        if (!selectedOffer) {
+          playReject();
+          setStatus('Player Swap — pick a rolled player first, then tap a drafted jersey.');
+          return;
+        }
+        if (!occupant) {
+          playReject();
+          setStatus('Player Swap replaces a drafted player — tap a filled jersey.');
+          return;
+        }
+        if (!playerFitsSlot(selectedOffer, slot)) {
+          playReject();
+          setStatus(
+            `${selectedOffer.name} can play ${formatEligiblePositions(selectedOffer)} — not ${slot}.`,
+          );
+          return;
+        }
+        const previous = occupant;
+        const valued: ValuedPlayer & { era?: DecadeEra } = {
+          ...selectedOffer,
+          dollarValue: getDollarValueForSlot(selectedOffer, slot),
+          ...(spunEra ? { era: spunEra } : {}),
+        };
+        lockInteractions();
+        playPlaceClickSound();
+        hapticSlam();
+        swapModeRef.current = false;
+        setSwapMode(false);
+        setSlots((prev) => ({ ...prev, [slot]: valued }));
+        setSelectedOfferId(null);
+        setMovingFrom(null);
+        setOffers((prev) => prev.filter((p) => p.id !== selectedOffer.id));
+
+        const syncReplace = onPickReplace ?? (isSynced ? onPickLock : undefined);
+        if (syncReplace) {
+          pendingLockSlotsRef.current.add(slot);
+          syncedSlotSetRef.current.add(slot);
+          const era = (spunEra ?? '2020s') as DecadeEra;
+          const { selection, rawValue } = playerToH2HPick(valued, slot, era, spunTeam);
+          void syncReplace(slot as H2HPosition, selection, rawValue).catch(() => {
+            pendingLockSlotsRef.current.delete(slot);
+            setSlots((prev) => ({ ...prev, [slot]: previous }));
+            setStatus('Swap failed to sync — try again.');
+            unlockInteractions();
+          });
+        } else {
+          void commitClassicSwap(slot, selectedOffer.id);
+        }
+
+        setStatus(`${selectedOffer.name} swapped into ${POSITION_LABELS[slot]} for ${previous.name}.`);
+        if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+        if (useClassicDraftChrome) setSheetDismissed(true);
+        resetTimerRef.current = window.setTimeout(
+          () => resetTableForNextPick(),
+          useClassicDraftChrome ? (reduceMotion ? 0 : 90) : reduceMotion ? 40 : 160,
+        );
+        return;
+      }
+
       // Tap a placed player to move them (also works while an offer is selected,
       // so you can free their circle for the highlighted available player).
       if (occupant) {
@@ -1672,24 +1912,6 @@ export function BillionTradeEngine({
       }
 
       if (occupant) {
-        if (swapMode && playerFitsSlot(selectedOffer, slot)) {
-          const valued: ValuedPlayer & { era?: DecadeEra } = {
-            ...selectedOffer,
-            dollarValue: getDollarValueForSlot(selectedOffer, slot),
-            ...(spunEra ? { era: spunEra } : {}),
-          };
-          lockInteractions();
-          playPlaceClickSound();
-          hapticSlam();
-          setSwapMode(false);
-          setSlots((prev) => ({ ...prev, [slot]: valued }));
-          setSelectedOfferId(null);
-          setOffers((prev) => prev.filter((p) => p.id !== selectedOffer.id));
-          void commitClassicSwap(slot, selectedOffer.id);
-          unlockInteractions();
-          setStatus(`${selectedOffer.name} swapped into ${POSITION_LABELS[slot]}.`);
-          return;
-        }
         playReject();
         setStatus('That slot is locked — you cannot replace a placed player.');
         return;
@@ -1759,10 +1981,13 @@ export function BillionTradeEngine({
       lockInteractions,
       movingFrom,
       movingPlayer,
+      onPickLock,
       onPickMove,
+      onPickReplace,
       phase,
       playReject,
       reduceMotion,
+      resetTableForNextPick,
       resume,
       selectedOffer,
       slamPayload,
@@ -1774,8 +1999,36 @@ export function BillionTradeEngine({
       useClassicDraftChrome,
       isH2H,
       isSynced,
+      turnMode,
     ],
   );
+
+  // Timed turns: if a spin report is rejected, clear the local board so SPIN unlocks again.
+  const spinRejectSeenRef = useRef(turnControl?.spinRejectToken ?? 0);
+  const spinRejectToken = turnControl?.spinRejectToken ?? 0;
+  useEffect(() => {
+    if (!turnMode || spinRejectToken === spinRejectSeenRef.current) return;
+    spinRejectSeenRef.current = spinRejectToken;
+    if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+    setBoothReroll(null);
+    setBoothRerolling(false);
+    setHeaderReroll(null);
+    setRerollFrom(null);
+    setTicketPrinting(false);
+    setSpinSyncing(false);
+    setSpunTeam(null);
+    setSpunEra(null);
+    setOffers([]);
+    setSelectedOfferId(null);
+    if (swapModeRef.current) {
+      swapModeRef.current = false;
+      setSwapMode(false);
+    }
+    setSheetOpen(false);
+    setSheetDismissed(false);
+    setStatus('Spin failed to sync — tap SPIN again.');
+    unlockInteractions();
+  }, [spinRejectToken, turnMode, unlockInteractions]);
 
   // Timed turns: when the pick clock runs out, seat the held player or a random eligible one.
   const autoPickSeenRef = useRef(turnControl?.autoPickToken ?? 0);
@@ -1809,6 +2062,18 @@ export function BillionTradeEngine({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoPickToken]);
+
+  const turnBusy =
+    turnMode &&
+    (ticketPrinting ||
+      boothRerolling ||
+      boothReroll != null ||
+      headerReroll != null ||
+      slamPayload != null);
+  useEffect(() => {
+    if (!turnMode) return;
+    turnRef.current?.onLocalBusy?.(turnBusy);
+  }, [turnBusy, turnMode]);
 
   const handleSlamImpact = useCallback(() => {
     const pending = pendingAssignRef.current;
@@ -1863,11 +2128,23 @@ export function BillionTradeEngine({
                   : canMoveToSlot(movingPlayer, movingFrom, slot),
               ];
             }
+            if (swapMode && selectedOffer) {
+              return [slot, Boolean(occupant) && playerFitsSlot(selectedOffer, slot)];
+            }
             return [slot, !occupant && playerFitsSlot(selectedOffer!, slot)];
           }),
         ) as Partial<Record<Position, boolean>>)
       : undefined;
   const pickHint = (() => {
+    if (swapMode) {
+      if (selectedOffer) {
+        const swapEligible = getEligiblePositions(selectedOffer).filter((pos) => Boolean(slots[pos]));
+        if (swapEligible.length === 1) return `Tap the ${swapEligible[0]} jersey to swap out.`;
+        if (swapEligible.length > 1) return `Tap a drafted ${swapEligible.join('/')} jersey to swap out.`;
+        return `${selectedOffer.name} does not fit any drafted seat — pick someone else.`;
+      }
+      return 'Player Swap — pick a rolled player, then tap a drafted jersey.';
+    }
     if (selectedOffer) {
       const openEligible = getEligiblePositions(selectedOffer).filter(
         (pos) => !slots[pos] && openPositions.includes(pos),
@@ -1879,6 +2156,8 @@ export function BillionTradeEngine({
     if (movingPlayer) return `Moving ${movingPlayer.name} — tap an open eligible jersey.`;
     return 'Pick a player, then tap an open jersey.';
   })();
+  const playerSwapUnavailable =
+    !readyToDraft || filledCount < 1 || Boolean(usedPerks.player_swap) || swapMode;
   const playerTeamValue = teamValue;
 
   return (
@@ -1980,6 +2259,18 @@ export function BillionTradeEngine({
             triviaEligibilityUi === 'eligible' || settledTeamValueRef.current >= BILLION_GOAL
           }
           triviaWaiting={triviaWaiting}
+          xpGain={
+            runRewards
+              ? {
+                  fromTotalXp: runRewards.fromTotalXp,
+                  toTotalXp: runRewards.toTotalXp,
+                  gained: runRewards.xpGained,
+                }
+              : null
+          }
+          xpKey={runRewards?.xpKey ?? null}
+          coins={runRewards?.coins ?? null}
+          bankRollover={runRewards?.bankRollover ?? 0}
         />
       ) : null}
 
@@ -2108,14 +2399,15 @@ export function BillionTradeEngine({
               </div>
             ) : spunTeam && spunEra ? (
               <div className="billion-pick-stage">
-                {isClassicRun ? (
+                {perksAllowed ? (
                   <ClassicPerksBar
-                    activationsUsed={boostsUsedCount}
+                    used={usedPerks}
                     active={{
                       xray: xrayActive,
                       double_draft: doubleDraftLeft > 0,
                       player_swap: swapMode,
                     }}
+                    unavailable={{ player_swap: playerSwapUnavailable && !swapMode }}
                     disabled={pickInteractionLocked || Boolean(slamPayload)}
                     onActivate={handleActivatePerk}
                   />
@@ -2128,16 +2420,8 @@ export function BillionTradeEngine({
                   selectedId={selectedOfferId}
                   canRerollTeam={canRerollTeam && !evalStartedRef.current}
                   canRerollEra={canRerollEra && !evalStartedRef.current}
-                  teamRerollLabel={
-                    freeTeamLeft
-                      ? `${boostsRemaining} left · free`
-                      : `${boostsRemaining} left · ${COINS_REROLL_COST}`
-                  }
-                  eraRerollLabel={
-                    freeEraLeft
-                      ? `${boostsRemaining} left · free`
-                      : `${boostsRemaining} left · ${COINS_REROLL_COST}`
-                  }
+                  teamRerollLabel={rerollAxisLabel(freeTeamLeft)}
+                  eraRerollLabel={rerollAxisLabel(freeEraLeft)}
                   showValues={xrayActive}
                   rerollsOff={!rerollsAllowed}
                   interactionLocked={pickInteractionLocked || Boolean(slamPayload)}
@@ -2414,29 +2698,22 @@ export function BillionTradeEngine({
                     selectedId={selectedOfferId}
                     canRerollTeam={canRerollTeam && !evalStartedRef.current}
                     canRerollEra={canRerollEra && !evalStartedRef.current}
-                    teamRerollLabel={
-                      freeTeamLeft
-                        ? `${boostsRemaining} left · free`
-                        : `${boostsRemaining} left · ${COINS_REROLL_COST}`
-                    }
-                    eraRerollLabel={
-                      freeEraLeft
-                        ? `${boostsRemaining} left · free`
-                        : `${boostsRemaining} left · ${COINS_REROLL_COST}`
-                    }
+                    teamRerollLabel={rerollAxisLabel(freeTeamLeft)}
+                    eraRerollLabel={rerollAxisLabel(freeEraLeft)}
                     showValues={xrayActive}
                     rerollsOff={!rerollsAllowed}
                     interactionLocked={pickInteractionLocked || Boolean(slamPayload)}
                     hint={pickHint}
                     footer={
-                      isClassicRun ? (
+                      perksAllowed ? (
                         <ClassicPerksBar
-                          activationsUsed={boostsUsedCount}
+                          used={usedPerks}
                           active={{
                             xray: xrayActive,
                             double_draft: doubleDraftLeft > 0,
                             player_swap: swapMode,
                           }}
+                          unavailable={{ player_swap: playerSwapUnavailable && !swapMode }}
                           disabled={pickInteractionLocked || Boolean(slamPayload)}
                           onActivate={handleActivatePerk}
                         />
@@ -2456,16 +2733,8 @@ export function BillionTradeEngine({
                     selectedId={selectedOfferId}
                     canRerollTeam={canRerollTeam && !evalStartedRef.current}
                     canRerollEra={canRerollEra && !evalStartedRef.current}
-                    teamRerollLabel={
-                      freeTeamLeft
-                        ? `${boostsRemaining} left · free`
-                        : `${boostsRemaining} left · ${COINS_REROLL_COST}`
-                    }
-                    eraRerollLabel={
-                      freeEraLeft
-                        ? `${boostsRemaining} left · free`
-                        : `${boostsRemaining} left · ${COINS_REROLL_COST}`
-                    }
+                    teamRerollLabel={rerollAxisLabel(freeTeamLeft)}
+                    eraRerollLabel={rerollAxisLabel(freeEraLeft)}
                     showValues={xrayActive}
                     rerollsOff={!rerollsAllowed}
                     interactionLocked={pickInteractionLocked || Boolean(slamPayload)}
@@ -2498,14 +2767,43 @@ export function BillionTradeEngine({
         open={spendConfirm != null}
         title={spendConfirm?.title ?? ''}
         copy={spendConfirm?.copy ?? ''}
-        confirmLabel={spendConfirm?.kind === 'perk' ? 'Use' : 'Spend'}
+        confirmLabel={spendConfirm?.kind === 'perk' ? 'Use' : `Spend ${COINS_REROLL_COST}`}
+        altLabel={spendConfirm?.kind === 'reroll' ? 'Watch ad' : undefined}
         onCancel={() => setSpendConfirm(null)}
+        onAlt={
+          spendConfirm?.kind === 'reroll' && spendConfirm.rerollKind
+            ? () => {
+                const kind = spendConfirm.rerollKind!;
+                void (async () => {
+                  const result = await watchRewardedRerollAd();
+                  if (result !== 'rewarded') {
+                    setStatus(
+                      result === 'dismissed'
+                        ? 'Ad dismissed — reroll not charged.'
+                        : 'Rewarded ads aren’t available yet. Spend coins instead.',
+                    );
+                    return;
+                  }
+                  setSpendConfirm(null);
+                  rerollPayRef.current = 'ad';
+                  executeTicketReroll(kind);
+                })();
+              }
+            : undefined
+        }
         onConfirm={() => {
           const pending = spendConfirm;
-          setSpendConfirm(null);
           if (!pending) return;
+          if (pending.kind === 'reroll' && !canPayReroll) {
+            setStatus(`Need ${COINS_REROLL_COST} coins, or watch a rewarded ad.`);
+            return;
+          }
+          setSpendConfirm(null);
           if (pending.kind === 'perk' && pending.perkId) applyPerk(pending.perkId);
-          if (pending.kind === 'reroll' && pending.rerollKind) executeTicketReroll(pending.rerollKind);
+          if (pending.kind === 'reroll' && pending.rerollKind) {
+            rerollPayRef.current = 'coins';
+            executeTicketReroll(pending.rerollKind);
+          }
         }}
       />
     </div>

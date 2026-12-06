@@ -12,15 +12,16 @@ import {
 import { readFileSync } from 'node:fs';
 import {
   COINS_REROLL_COST,
-  MAX_BOOSTS_PER_RUN,
+  FREE_REROLLS_PER_RUN,
+  MAX_PAID_REROLLS_PER_RUN,
   MAX_PERK_ACTIVATIONS_PER_RUN,
   MAX_REROLLS_PER_RUN,
 } from '../lib/tradeup/xp/config';
 
-// One shared Classic boost pool: perk bar, reroll labels, and engine cap must never drift apart.
-// (perks.ts uses '@/' aliases so it can't load here; MAX_PERK_USES must stay the config alias.)
-assert.equal(MAX_BOOSTS_PER_RUN, MAX_REROLLS_PER_RUN, 'MAX_BOOSTS !== MAX_REROLLS');
-assert.equal(MAX_BOOSTS_PER_RUN, MAX_PERK_ACTIVATIONS_PER_RUN, 'MAX_BOOSTS !== MAX_PERK');
+assert.equal(FREE_REROLLS_PER_RUN, 2, 'expected 1 free team + 1 free era');
+assert.equal(MAX_PAID_REROLLS_PER_RUN, 4, 'expected 4 shared paid rerolls');
+assert.equal(MAX_REROLLS_PER_RUN, 6, 'expected 2 free + 4 paid');
+assert.equal(MAX_PERK_ACTIVATIONS_PER_RUN, 1, 'one use of each perk per run');
 assert.match(
   readFileSync(new URL('../lib/tradeup/perks.ts', import.meta.url), 'utf8'),
   /export const MAX_PERK_USES = MAX_PERK_ACTIVATIONS_PER_RUN;/,
@@ -71,7 +72,7 @@ function simulateRerollTaps(opts: {
   freeTeam: boolean;
   freeEra: boolean;
   coins: number;
-  used: number;
+  paidUsed: number;
   baseline: SpinPair;
   /** Force resolve to fail for specific kinds. */
   failKinds?: TicketRerollKind[];
@@ -79,7 +80,15 @@ function simulateRerollTaps(opts: {
   let freeTeam = opts.freeTeam;
   let freeEra = opts.freeEra;
   let coins = opts.coins;
-  let used = opts.used;
+  let paidUsed = opts.paidUsed;
+  let totalUsed = (opts.freeTeam ? 0 : 1) + (opts.freeEra ? 0 : 1) + opts.paidUsed;
+  // Start total from already-consumed free slots for mid-run sims.
+  totalUsed = opts.paidUsed;
+  if (!opts.freeTeam) totalUsed += 1;
+  if (!opts.freeEra) totalUsed += 1;
+  // Reset: for fresh runs free flags are true and paidUsed is 0.
+  if (opts.freeTeam && opts.freeEra && opts.paidUsed === 0) totalUsed = 0;
+
   let inFlight = false;
   const log: string[] = [];
 
@@ -88,7 +97,12 @@ function simulateRerollTaps(opts: {
       log.push('blocked-inflight');
       continue;
     }
-    if (used >= MAX_REROLLS_PER_RUN) {
+    const free = kind === 'team' ? freeTeam : freeEra;
+    if (!free && paidUsed >= MAX_PAID_REROLLS_PER_RUN) {
+      log.push('blocked-paid-limit');
+      continue;
+    }
+    if (totalUsed >= MAX_REROLLS_PER_RUN) {
       log.push('blocked-limit');
       continue;
     }
@@ -102,7 +116,6 @@ function simulateRerollTaps(opts: {
       inFlight = false;
       continue;
     }
-    const free = kind === 'team' ? freeTeam : freeEra;
     if (!free) {
       if (coins < COINS_REROLL_COST) {
         log.push('insufficient-coins');
@@ -110,32 +123,23 @@ function simulateRerollTaps(opts: {
         continue;
       }
       coins -= COINS_REROLL_COST;
+      paidUsed += 1;
       log.push(`paid-${kind}`);
     } else {
       if (kind === 'team') freeTeam = false;
       else freeEra = false;
       log.push(`free-${kind}`);
     }
-    used += 1;
+    totalUsed += 1;
     // settle
     inFlight = false;
   }
 
-  return { freeTeam, freeEra, coins, used, log };
+  return { freeTeam, freeEra, coins, paidUsed, totalUsed, log };
 }
 
 // Rapid double-taps: only one consumes
 {
-  const r = simulateRerollTaps({
-    taps: ['team', 'team', 'team'],
-    freeTeam: true,
-    freeEra: true,
-    coins: 500,
-    used: 0,
-    baseline: baseline!,
-  });
-  // With sync settle between taps in this sim, all three can proceed if free then paid.
-  // Separate: overlapping before settle
   let inFlight = false;
   let charged = 0;
   const tryTap = () => {
@@ -151,7 +155,6 @@ function simulateRerollTaps(opts: {
   inFlight = false;
   assert.equal(tryTap(), 'ok');
   assert.equal(charged, 2);
-  void r;
 }
 
 // Free → paid transition (team free once, then coins)
@@ -161,13 +164,14 @@ function simulateRerollTaps(opts: {
     freeTeam: true,
     freeEra: true,
     coins: 250,
-    used: 0,
+    paidUsed: 0,
     baseline: baseline!,
   });
   assert.deepEqual(r.log, ['free-team', 'paid-team']);
   assert.equal(r.freeTeam, false);
   assert.equal(r.coins, 150);
-  assert.equal(r.used, 2);
+  assert.equal(r.paidUsed, 1);
+  assert.equal(r.totalUsed, 2);
 }
 
 // Insufficient coins after free is gone
@@ -177,11 +181,11 @@ function simulateRerollTaps(opts: {
     freeTeam: true,
     freeEra: true,
     coins: 50,
-    used: 0,
+    paidUsed: 0,
     baseline: baseline!,
   });
   assert.deepEqual(r.log, ['free-team', 'insufficient-coins']);
-  assert.equal(r.used, 1);
+  assert.equal(r.totalUsed, 1);
   assert.equal(r.coins, 50);
 }
 
@@ -192,29 +196,46 @@ function simulateRerollTaps(opts: {
     freeTeam: true,
     freeEra: true,
     coins: 200,
-    used: 0,
+    paidUsed: 0,
     baseline: baseline!,
     failKinds: ['era'],
   });
   assert.deepEqual(r.log, ['failed-spin', 'failed-spin']);
   assert.equal(r.freeEra, true);
   assert.equal(r.coins, 200);
-  assert.equal(r.used, 0);
+  assert.equal(r.totalUsed, 0);
 }
 
-// Shared Classic boost budget: max 3 (Team/Era rerolls share the pool)
+// Shared paid pool: free team + free era + 4 paid = 6, then blocked
 {
   const r = simulateRerollTaps({
-    taps: ['team', 'era', 'team', 'era', 'team'],
+    taps: ['team', 'era', 'team', 'era', 'team', 'era', 'team'],
     freeTeam: true,
     freeEra: true,
     coins: 1000,
-    used: 0,
+    paidUsed: 0,
     baseline: baseline!,
   });
-  assert.equal(r.used, 3);
-  assert.ok(r.log.includes('blocked-limit'));
-  assert.equal(r.log.filter((x) => x.startsWith('free-') || x.startsWith('paid-')).length, 3);
+  assert.equal(r.totalUsed, 6);
+  assert.equal(r.paidUsed, 4);
+  assert.ok(r.log.includes('blocked-paid-limit') || r.log.includes('blocked-limit'));
+  assert.equal(r.log.filter((x) => x.startsWith('free-') || x.startsWith('paid-')).length, 6);
+}
+
+// Paid pool can be all Team (4–0) after free team
+{
+  const r = simulateRerollTaps({
+    taps: ['team', 'team', 'team', 'team', 'team'],
+    freeTeam: true,
+    freeEra: true,
+    coins: 1000,
+    paidUsed: 0,
+    baseline: baseline!,
+  });
+  assert.deepEqual(r.log, ['free-team', 'paid-team', 'paid-team', 'paid-team', 'paid-team']);
+  assert.equal(r.paidUsed, 4);
+  assert.equal(r.totalUsed, 5);
+  assert.equal(r.freeEra, true);
 }
 
 console.log('check-reroll-race: ok');

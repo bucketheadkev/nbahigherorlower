@@ -1,13 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { formatCash } from '@/lib/tradeup/bank';
-import { hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
+import { hapticTap } from '@/lib/tradeup/haptics';
 import { holdInterruptions } from '@/lib/tradeup/interruptions';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
-import { progressFromTotalXp } from '@/lib/tradeup/xp/config';
-import { XpProgressBar } from '../xp/XpProgressBar';
+import { useProgression } from '@/hooks/useProgression';
+import { requestProgressionPresent } from '@/lib/tradeup/progression/state';
+import { RewardGlyph } from '../progression/RewardGlyph';
+import { rewardSummary } from '../progression/rewardCopy';
+import { XpGainMeter } from '../xp/XpGainMeter';
 import { RunCoinIcon } from '../xp/RunCoinIcon';
 
 export type ClassicRunRewardsModel = {
@@ -21,6 +24,8 @@ export type ClassicRunRewardsModel = {
   bankRollover: number;
   /** Bonus Bank money from trivia this run (0 if skipped/missed). */
   triviaBonus: number;
+  /** XP meter play-once key (the evaluation screen already played it). */
+  xpKey?: string;
 };
 
 type Props = {
@@ -41,6 +46,7 @@ export function ClassicRunRewards({
   const reduceMotion = reduceMotionProp ?? getPrefersReducedMotion();
   const [skipped, setSkipped] = useState(reduceMotion);
   const [ready, setReady] = useState(reduceMotion);
+  const progression = useProgression();
 
   useEffect(() => holdInterruptions(), []);
 
@@ -54,16 +60,14 @@ export function ClassicRunRewards({
     return () => window.clearTimeout(arm);
   }, [reduceMotion]);
 
+  // The XP meter hands level-ups over itself; this picks up any other reward still waiting.
   useEffect(() => {
-    if (!ready || skipped) return;
-    if (model.toLevel > model.fromLevel) {
-      hapticSuccess();
-    }
-  }, [ready, skipped, model.fromLevel, model.toLevel]);
+    if (!ready) return;
+    const id = window.setTimeout(() => requestProgressionPresent(), skipped ? 600 : 2800);
+    return () => window.clearTimeout(id);
+  }, [ready, skipped]);
 
-  const endProgress = useMemo(() => progressFromTotalXp(model.toTotalXp), [model.toTotalXp]);
   const leveled = model.toLevel > model.fromLevel;
-  const xpRemaining = Math.max(0, endProgress.xpForNext - endProgress.xpIntoLevel);
   const bankMoney = Math.max(0, model.bankRollover) + Math.max(0, model.triviaBonus);
 
   const skip = useCallback(() => {
@@ -108,25 +112,27 @@ export function ClassicRunRewards({
 
           <div className="cr-rewards-screen__xp-block">
             <p className="cr-rewards-screen__label">XP earned</p>
-            <p className="cr-rewards-screen__value">+{model.xpGained.toLocaleString('en-US')} XP</p>
-            <XpProgressBar
-              progress={endProgress}
-              levelLabel="LVL"
-              gainedXp={model.xpGained}
-              animateFromTotalXp={skipped ? model.toTotalXp : model.fromTotalXp}
-              animateToTotalXp={model.toTotalXp}
-              className="cr-rewards-screen__meter"
+            <XpGainMeter
+              gain={{ fromTotalXp: model.fromTotalXp, toTotalXp: model.toTotalXp, gained: model.xpGained }}
+              playKey={model.xpKey ?? `rewards:${model.fromTotalXp}:${model.toTotalXp}`}
+              active={ready}
+              delayMs={skipped ? 0 : 200}
+              className="cr-rewards-screen__xgm"
             />
-            <p className="cr-rewards-screen__remaining">
-              {xpRemaining.toLocaleString('en-US')} XP to level {endProgress.level + 1}
-            </p>
             {leveled ? (
               <p className="cr-rewards-screen__levelup" role="status">
-                Level up! LVL {model.fromLevel} → LVL {model.toLevel}
+                Level {model.fromLevel} → {model.toLevel}
               </p>
-            ) : (
-              <p className="cr-rewards-screen__level">Level {endProgress.level}</p>
-            )}
+            ) : null}
+            {progression.nextLevelReward ? (
+              <p className="cr-next-reward">
+                <RewardGlyph def={progression.nextLevelReward} size={22} />
+                <span className="cr-next-reward__text">
+                  <span className="cr-next-reward__kicker">Next reward · LV {progression.nextLevelReward.index}</span>
+                  <span className="cr-next-reward__what">{rewardSummary(progression.nextLevelReward)}</span>
+                </span>
+              </p>
+            ) : null}
           </div>
 
           {model.coins > 0 ? (

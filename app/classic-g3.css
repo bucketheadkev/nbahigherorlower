@@ -10,14 +10,15 @@
 
 .billion-shell--arena,
 .cr {
-  --g3-void: #0b1a60;
-  --g3-blue: #1238d8;
-  --g3-blue-mid: #0a28b0;
-  --g3-blue-lo: #061a86;
-  --g3-blue-lip: #020c52;
+  /* Deeper Home navy surround — less electric cobalt letterboxing. */
+  --g3-void: #04122e;
+  --g3-blue: #0e2aa8;
+  --g3-blue-mid: #0a1f82;
+  --g3-blue-lo: #06145f;
+  --g3-blue-lip: #01082e;
   --g3-light: var(--brand-blue-highlight, #4da3ff);
   --g3-light-rgb: 77, 163, 255;
-  --g3-edge: rgba(170, 198, 255, 0.55);
+  --g3-edge: rgba(170, 198, 255, 0.42);
 }
 
 .billion-shell--arena {
@@ -28,7 +29,16 @@
 
 .billion-shell .cj-arena {
   background-color: var(--g3-void);
-  background-image: url("/images/classic/arena-plate-g4.webp");
+  /* Soft navy wash over the plate so the hardwood isn't a second cobalt field. */
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(4, 18, 46, 0.38) 0%,
+      rgba(4, 18, 46, 0.12) 28%,
+      rgba(4, 18, 46, 0.08) 62%,
+      rgba(2, 10, 28, 0.34) 100%
+    ),
+    url("/images/classic/arena-plate-g4.webp");
   background-repeat: no-repeat;
   background-size: var(--stage-w) var(--stage-h);
   background-position: var(--stage-x) var(--stage-y);
@@ -43,8 +53,8 @@
   background: linear-gradient(
     180deg,
     var(--g3-void) var(--stage-y),
-    rgba(11, 26, 96, 0) calc(var(--stage-y) + var(--u) * 60),
-    rgba(11, 26, 96, 0) calc(var(--stage-y) + var(--stage-h) - var(--u) * 90),
+    rgba(4, 18, 46, 0) calc(var(--stage-y) + var(--u) * 60),
+    rgba(4, 18, 46, 0) calc(var(--stage-y) + var(--stage-h) - var(--u) * 90),
     var(--g3-void) calc(var(--stage-y) + var(--stage-h))
   );
 }
@@ -54,8 +64,8 @@
     background: linear-gradient(
       90deg,
       var(--g3-void) var(--stage-x),
-      rgba(11, 26, 96, 0) calc(var(--stage-x) + var(--u) * 50),
-      rgba(11, 26, 96, 0) calc(var(--stage-x) + var(--stage-w) - var(--u) * 50),
+      rgba(4, 18, 46, 0) calc(var(--stage-x) + var(--u) * 50),
+      rgba(4, 18, 46, 0) calc(var(--stage-x) + var(--stage-w) - var(--u) * 50),
       var(--g3-void) calc(var(--stage-x) + var(--stage-w))
     );
   }
@@ -80,7 +90,7 @@
   top: calc(var(--u) * 10);
   width: calc(var(--u) * 3);
   height: calc(var(--u) * 52);
-  background: linear-gradient(90deg, #08155a, #8ea6e6 45%, #08155a);
+  background: linear-gradient(90deg, #040e2a, #6e86c4 45%, #040e2a);
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 60%);
   mask-image: linear-gradient(180deg, transparent, #000 60%);
   opacity: 0.9;
@@ -99,7 +109,7 @@
   top: calc(var(--u) * 106);
   width: calc(var(--u) * 30);
   height: calc(var(--u) * 232);
-  background: linear-gradient(180deg, #0a28b0 0%, #051776 100%);
+  background: linear-gradient(180deg, var(--g3-blue-mid) 0%, var(--g3-blue-lo) 100%);
 }
 
 .cjb__wing--l {
@@ -133,11 +143,11 @@
   height: calc(var(--u) * 250);
   border-radius: calc(var(--u) * 14);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 12%),
-    linear-gradient(180deg, #1a44e6 0%, var(--g3-blue) 10%, var(--g3-blue-lo) 60%, var(--g3-blue-mid) 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 12%),
+    linear-gradient(180deg, #1840c8 0%, var(--g3-blue) 12%, var(--g3-blue-lo) 62%, var(--g3-blue-mid) 100%);
   box-shadow:
     inset 0 1px 0 var(--g3-edge),
-    inset 0 0 0 1px rgba(120, 160, 255, 0.22),
+    inset 0 0 0 1px rgba(120, 160, 255, 0.18),
     0 0 0 1px rgba(0, 6, 55, 0.6),
     0 calc(var(--u) * 6) 0 var(--g3-blue-lip),
     0 calc(var(--u) * 24) calc(var(--u) * 44) rgba(0, 6, 55, 0.55);
@@ -152,13 +162,13 @@
   border-radius: calc(var(--u) * 8);
   background:
     linear-gradient(172deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 26%),
-    radial-gradient(circle, rgba(140, 180, 255, 0.1) 0 calc(var(--u) * 0.7), transparent calc(var(--u) * 0.9))
+    radial-gradient(circle, rgba(140, 180, 255, 0.08) 0 calc(var(--u) * 0.7), transparent calc(var(--u) * 0.9))
       0 0 / calc(var(--u) * 3) calc(var(--u) * 3),
-    radial-gradient(120% 100% at 50% 40%, #0a24a0 0%, #051776 60%, #030f58 100%);
+    radial-gradient(120% 100% at 50% 40%, #081c78 0%, #04145a 60%, #020c36 100%);
   box-shadow:
     inset 0 0 0 1px rgba(0, 6, 55, 0.7),
     inset 0 calc(var(--u) * 6) calc(var(--u) * 12) rgba(0, 6, 55, 0.5),
-    0 1px 0 rgba(170, 198, 255, 0.25);
+    0 1px 0 rgba(170, 198, 255, 0.2);
 }
 
 .cjb__crown {
@@ -168,8 +178,8 @@
   height: calc(var(--u) * 50);
   clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
   background:
-    linear-gradient(180deg, rgba(220, 232, 255, 0.5) 0, rgba(220, 232, 255, 0) calc(var(--u) * 2)),
-    linear-gradient(180deg, #1a44e6 0%, var(--g3-blue-mid) 50%, var(--g3-blue-lo) 100%);
+    linear-gradient(180deg, rgba(220, 232, 255, 0.4) 0, rgba(220, 232, 255, 0) calc(var(--u) * 2)),
+    linear-gradient(180deg, #1840c8 0%, var(--g3-blue-mid) 50%, var(--g3-blue-lo) 100%);
 }
 
 .cjb__crown::after {
@@ -189,9 +199,9 @@
   height: calc(var(--u) * 34);
   border-radius: calc(var(--u) * 5);
   background:
-    radial-gradient(circle, rgba(140, 180, 255, 0.1) 0 calc(var(--u) * 0.7), transparent calc(var(--u) * 0.9))
+    radial-gradient(circle, rgba(140, 180, 255, 0.08) 0 calc(var(--u) * 0.7), transparent calc(var(--u) * 0.9))
       0 0 / calc(var(--u) * 3) calc(var(--u) * 3),
-    linear-gradient(180deg, #030f58, #051776);
+    linear-gradient(180deg, #020c36, #04145a);
   box-shadow:
     inset 0 0 0 1px rgba(0, 6, 55, 0.7),
     inset 0 1px 0 rgba(170, 198, 255, 0.2);
@@ -481,12 +491,12 @@
   --aj-trim: #4a4e55 !important;
 }
 
-/* Eligible seat for the selected player: the silver brightens inside a Home-blue ring. */
+/* Eligible seat for the selected player: the silver brightens inside a very-bright orange ring. */
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__slot.is-target .aj {
   --aj-body: #c9cdd3;
   --aj-trim: #4a4e55;
-  --aj-ring-outer: var(--g3-light);
-  --aj-ring-inner: #ffffff;
+  --aj-ring-outer: #ff9a28;
+  --aj-ring-inner: #fff3e0;
   filter: none;
 }
 
@@ -496,24 +506,34 @@
   mix-blend-mode: normal;
 }
 
-/* Position labels: rh11 cobalt pill, original upright Classic type. */
+/* Position labels: basketball-orange enamel (breaks the all-blue court). */
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat-pos,
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat-pos.is-empty {
   height: calc(var(--u) * 25) !important;
+  border: 0 !important;
+  background: var(--rh11-or-face) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 204, 0.85),
+    inset 0 0 0 1px rgba(255, 180, 120, 0.28),
+    0 calc(var(--u) * 2.5) 0 var(--rh11-or-lip),
+    0 calc(var(--u) * 5) calc(var(--u) * 8) rgba(0, 6, 55, 0.5) !important;
+  color: #ffffff !important;
   font-family: var(--cj-font) !important;
   font-size: calc(var(--u) * 17) !important;
   font-style: normal !important;
   font-weight: 700 !important;
   letter-spacing: 0.04em !important;
+  text-shadow: 0 1px 0 rgba(80, 22, 0, 0.45);
 }
 
 .billion-shell--arena .draft-hub-court--arena .draft-hub-court__seat:has(> .draft-hub-court__slot.is-target) .draft-hub-court__seat-pos {
-  background: linear-gradient(180deg, #ffffff 0%, #d6e4ff 100%) !important;
+  background: linear-gradient(180deg, #fff6ee 0%, #ffd4b0 100%) !important;
   box-shadow:
     inset 0 1px 0 #ffffff,
-    0 calc(var(--u) * 2.5) 0 #2a4bb8,
+    0 calc(var(--u) * 2.5) 0 var(--rh11-or-lip),
     0 calc(var(--u) * 5) calc(var(--u) * 8) rgba(0, 6, 55, 0.5) !important;
-  color: #0a28b0 !important;
+  color: #9a3208 !important;
+  text-shadow: none;
 }
 
 /* ---------- The pick lands: the shirt fills with team color from the floor up ---------- */

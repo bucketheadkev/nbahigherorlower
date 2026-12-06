@@ -1,6 +1,7 @@
 node_modules
 .next
 .next-ios
+.next-staging
 .next-dev-stash
 out
 dist

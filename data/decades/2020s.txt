@@ -162,7 +162,6 @@ Isaiah Stewart | PF | 10.0 PPG | 7.0 RPG | 1.5 APG
 Bojan Bogdanović | SF | 20.0 PPG | 3.8 RPG | 2.5 APG
 Jerami Grant | PF | 20.0 PPG | 4.5 RPG | 2.5 APG
 Saddiq Bey | SF | 14.0 PPG | 5.2 RPG | 1.8 APG
-Jalen Brunson | PG | 18.0 PPG | 3.5 RPG | 4.8 APG
 Malik Beasley | SG | 12.0 PPG | 3.5 RPG | 1.5 APG
 Tim Hardaway Jr. | SG | 15.0 PPG | 3.2 RPG | 2.0 APG
 Dennis Schröder | PG | 14.0 PPG | 3.0 RPG | 5.0 APG
@@ -428,7 +427,6 @@ Paul George | SF | 23.0 PPG | 6.0 RPG | 5.0 APG
 Ben Simmons | PG | 15.9 PPG | 8.1 RPG | 7.7 APG
 Jimmy Butler | SF | 21.0 PPG | 6.0 RPG | 5.5 APG
 Tobias Harris | PF | 16.0 PPG | 6.0 RPG | 2.0 APG
-Tyrese Haliburton | PG | 20.0 PPG | 3.8 RPG | 10.2 APG
 Seth Curry | SG | 13.0 PPG | 2.5 RPG | 2.5 APG
 Buddy Hield | SG | 16.0 PPG | 4.0 RPG | 2.8 APG
 Kelly Oubre Jr. | SF | 15.0 PPG | 4.5 RPG | 1.5 APG
@@ -499,7 +497,6 @@ SAN ANTONIO SPURS
 Victor Wembanyama | C | 25.0 PPG | 11.0 RPG | 4.0 APG
 De'Aaron Fox | PG | 27.0 PPG | 4.2 RPG | 6.2 APG
 Dejounte Murray | PG | 17.5 PPG | 6.1 RPG | 6.5 APG
-DeMar DeRozan | SF | 24.0 PPG | 4.5 RPG | 5.1 APG
 Chris Paul | PG | 16.0 PPG | 4.0 RPG | 8.0 APG
 Keldon Johnson | SF | 17.0 PPG | 5.5 RPG | 2.8 APG
 Stephon Castle | SG | 15.0 PPG | 4.5 RPG | 4.0 APG
@@ -509,7 +506,6 @@ Jakob Poeltl | C | 13.0 PPG | 9.0 RPG | 2.5 APG
 Jeremy Sochan | PF | 12.0 PPG | 6.0 RPG | 3.0 APG
 Lonnie Walker IV | SG | 12.0 PPG | 3.0 RPG | 2.0 APG
 Tre Jones | PG | 11.0 PPG | 3.5 RPG | 6.0 APG
-Kawhi Leonard | SF | 24.0 PPG | 6.5 RPG | 4.0 APG
 LaMarcus Aldridge | PF | 21.3 PPG | 9.1 RPG | 2.0 APG
 
 ========================================================================

@@ -30,8 +30,9 @@
   --rh7-green-lo: #13a865;
   --rh7-display: "Avenir Next Condensed", "AvenirNextCondensed-Heavy", "Avenir Next", "Helvetica Neue", sans-serif;
   --rh7-ui: "Avenir Next", "Avenir", "SF Pro Text", "Helvetica Neue", sans-serif;
-  /* Extra clearance so PLAY / MODES sit fully above the measured tab bar on iOS + web. */
-  --rh7-tab-clear: calc(var(--home-tabbar-h, calc(5.4rem + env(safe-area-inset-bottom, 0px))) + 1.35rem);
+  /* Clearance from the measured tab bar. TradeUpHome remasures --home-tabbar-h on attach /
+     resize / visualViewport — do not permanently pad above the true dock height. */
+  --rh7-tab-clear: calc(var(--home-tabbar-h, calc(5.4rem + env(safe-area-inset-bottom, 0px))) + 0.85rem);
 
   position: relative;
   display: flex;
@@ -646,6 +647,7 @@ body:has(.rh7) .home-hub-top--live.rh5-top {
 body:has(.rh7) .rh5-top .rh5-player__name {
   font-family: "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", sans-serif;
   font-weight: 900;
+  font-style: normal;
   letter-spacing: 0.05em;
   text-shadow: 0 1px 0 rgba(0, 6, 55, 0.6);
 }
@@ -653,20 +655,23 @@ body:has(.rh7) .rh5-top .rh5-player__name {
 body:has(.rh7) .rh5-top .rh4-pxp__lvl {
   color: #ffffff;
   letter-spacing: 0.08em;
+  font-weight: 900;
   text-shadow: 0 1px 0 rgba(0, 6, 55, 0.6);
 }
 
 body:has(.rh7) .rh5-top .rh4-pxp__track {
-  height: 0.42rem;
-  background: rgba(0, 6, 55, 0.6);
+  height: 0.48rem;
+  background: rgba(0, 6, 55, 0.65);
   box-shadow:
     inset 0 1px 2px rgba(0, 6, 55, 0.7),
-    0 0 0 1px rgba(170, 198, 255, 0.35);
+    0 0 0 1px rgba(170, 198, 255, 0.42);
 }
 
 body:has(.rh7) .rh5-top .rh4-pxp__fill {
-  background: linear-gradient(90deg, #c4420f 0%, #e55622 55%, #ff9a5c 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 220, 190, 0.45);
+  background: linear-gradient(90deg, #13a865 0%, #29e490 55%, #7dffc0 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(220, 255, 235, 0.45),
+    0 0 10px rgba(41, 228, 144, 0.35);
 }
 
 body:has(.rh7) .rh5-top .home-coin,
@@ -796,6 +801,16 @@ body:has(.rh7) .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--tri.oneb-tabbar--pill
   width: calc((100% - 0.64rem) / 3);
 }
 
+body:has(.rh7) .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--penta.oneb-tabbar--pill .oneb-tabbar__glider {
+  width: calc((100% - 0.64rem) / 5) !important;
+}
+
+/* Five-tab labels must stay readable (beat tri 0.12em tracking). */
+body:has(.rh7) .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--tri.oneb-tabbar--penta .oneb-tabbar__label {
+  font-size: clamp(0.56rem, 2.6vw, 0.66rem) !important;
+  letter-spacing: 0.02em !important;
+  overflow: visible !important;
+}
 body:has(.rh7) .oneb-tabbar-host:has(.oneb-tabbar--pill)::before {
   background: linear-gradient(180deg, rgba(0, 21, 123, 0) 0%, rgba(0, 21, 123, 0.35) 55%, rgba(0, 14, 92, 0.6) 100%) !important;
 }

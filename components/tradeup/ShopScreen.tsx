@@ -85,7 +85,7 @@ const ShopCoinsPanel = memo(function ShopCoinsPanel({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/images/shop/tier-2600.webp" alt="" draggable={false} />
             </span>
-            <em>{(PREMIUM_PRODUCT.coins ?? 500).toLocaleString('en-US')}</em>
+            <em>{(PREMIUM_PRODUCT.coins ?? 1000).toLocaleString('en-US')}</em>
             <small>Coins</small>
           </div>
           <div className="shop-starter__item">
@@ -108,11 +108,6 @@ const ShopCoinsPanel = memo(function ShopCoinsPanel({
           {busyId === PREMIUM_PRODUCT.productId ? '…' : PREMIUM_PRODUCT.displayPrice}
         </button>
       </article>
-
-      <div className="shop-dots" aria-hidden>
-        <span className="shop-dots__dot is-on" />
-        <span className="shop-dots__dot" />
-      </div>
 
       <div className="shop-coin-grid">
         <article className="shop-pack shop-pack--ad">
@@ -352,35 +347,43 @@ export const ShopScreen = memo(function ShopScreen() {
     [accountId, configured],
   );
 
-  const buyPerk = useCallback((id: PerkId) => {
+  const buyPerk = useCallback(async (id: PerkId) => {
     if (busyRef.current) return;
     busyRef.current = true;
     setMessage(null);
     setBusyId(`perk:${id}`);
-    const ok = buyPerkPack(id);
-    if (ok) {
-      hapticSuccess();
-    } else {
-      setMessage('Not enough coins.');
+    const hadCoins = coins >= PERK_PACK_PRICE[id];
+    try {
+      const ok = await buyPerkPack(id);
+      if (ok) {
+        hapticSuccess();
+      } else {
+        setMessage(hadCoins ? 'Purchase failed. Try again.' : 'Not enough coins.');
+      }
+    } finally {
+      busyRef.current = false;
+      setBusyId(null);
     }
-    busyRef.current = false;
-    setBusyId(null);
-  }, []);
+  }, [coins]);
 
-  const buyBundle = useCallback(() => {
+  const buyBundle = useCallback(async () => {
     if (busyRef.current) return;
     busyRef.current = true;
     setMessage(null);
     setBusyId('perk:bundle');
-    const ok = buyUltimatePerkBundle();
-    if (ok) {
-      hapticSuccess();
-    } else {
-      setMessage('Not enough coins.');
+    const hadCoins = coins >= PERK_BUNDLE_PRICE;
+    try {
+      const ok = await buyUltimatePerkBundle();
+      if (ok) {
+        hapticSuccess();
+      } else {
+        setMessage(hadCoins ? 'Purchase failed. Try again.' : 'Not enough coins.');
+      }
+    } finally {
+      busyRef.current = false;
+      setBusyId(null);
     }
-    busyRef.current = false;
-    setBusyId(null);
-  }, []);
+  }, [coins]);
 
   const askBuyPerk = useCallback((id: PerkId) => {
     if (busyRef.current) return;

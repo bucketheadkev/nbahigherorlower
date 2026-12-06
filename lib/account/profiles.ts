@@ -197,5 +197,66 @@ export async function createOwnProfile(rawUsername: string): Promise<ProfileResu
       message: 'Profile was created but could not be loaded.',
     };
   }
+  writeCachedProfile(profile);
+  return { ok: true, profile };
+}
+
+/** Owner rename — updates public.profiles.username (not the local 1v1 display name). */
+export async function updateOwnUsername(rawUsername: string): Promise<ProfileResult> {
+  const display = sanitizeUsernameDisplay(rawUsername);
+  if (!isValidUsername(display)) {
+    return {
+      ok: false,
+      code: 'INVALID',
+      message: 'Letters, numbers, and underscores only (3–20 characters).',
+    };
+  }
+
+  const supabase = getSupabaseBrowserClient();
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+  if (userError || !user) {
+    return {
+      ok: false,
+      code: 'UNAUTHORIZED',
+      message: 'You need to be signed in to change your name.',
+    };
+  }
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .update({ username: display, updated_at: new Date().toISOString() })
+    .eq('user_id', user.id)
+    .select('user_id, username, username_normalized, created_at, updated_at')
+    .single();
+
+  if (error) {
+    const msg = (error.message ?? '').toLowerCase();
+    const code = String(error.code ?? '');
+    if (code === '23505' || msg.includes('duplicate') || msg.includes('unique')) {
+      return {
+        ok: false,
+        code: 'TAKEN',
+        message: 'That username is taken. Try another.',
+      };
+    }
+    return {
+      ok: false,
+      code: 'UNKNOWN',
+      message: error.message || 'Could not update your name. Try again.',
+    };
+  }
+
+  const profile = mapProfile((data ?? {}) as Record<string, unknown>);
+  if (!profile) {
+    return {
+      ok: false,
+      code: 'UNKNOWN',
+      message: 'Name updated but profile could not be loaded.',
+    };
+  }
+  writeCachedProfile(profile);
   return { ok: true, profile };
 }

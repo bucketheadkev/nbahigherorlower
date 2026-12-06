@@ -59,6 +59,7 @@ export function H2HMatchScreen({ roomId, userId, onLeft }: H2HMatchScreenProps) 
     myName,
     opponentName,
     lockPick,
+    replacePick,
     movePick,
     ackContinue,
     ackRematch,
@@ -192,6 +193,7 @@ export function H2HMatchScreen({ roomId, userId, onLeft }: H2HMatchScreenProps) 
         error={error}
         onSynced={refetch}
         onLock={(position, selection, rawValue) => lockPick(position, selection, rawValue)}
+        onReplace={(position, selection, rawValue) => replacePick(position, selection, rawValue)}
         onMove={(from, to, selection, rawValue) => movePick(from, to, selection, rawValue)}
         onContinue={() => { if (lobby?.room.host_user_id === userId) void ackContinue(); }}
         onRematch={() => void ackRematch()}
@@ -427,6 +429,7 @@ export function H2HMatchScreen({ roomId, userId, onLeft }: H2HMatchScreenProps) 
       opponentPickCount={state.opponent_pick_count ?? 0}
       error={error}
       onLock={(position, selection, raw) => lockPick(position, selection, raw)}
+      onReplace={(position, selection, raw) => replacePick(position, selection, raw)}
       onMove={(from, to, selection, raw) => movePick(from, to, selection, raw)}
       onExit={() => void handleLeave()}
     />

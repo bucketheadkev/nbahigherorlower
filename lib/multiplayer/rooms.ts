@@ -29,7 +29,8 @@ function asRoomStatus(value: unknown): RoomStatus {
 }
 
 function asPlayerNumber(value: unknown): 1 | 2 {
-  return value === 2 ? 2 : 1;
+  // PostgREST usually returns numbers; coerce so string "2" never collapses both seats to P1.
+  return Number(value) === 2 ? 2 : 1;
 }
 
 function asOptionalTimestamp(value: unknown): string | null {
@@ -214,8 +215,18 @@ export async function startRoom(roomId: string): Promise<StartRoomResult> {
   return parseStartResult(data);
 }
 
-export async function fetchRoomLobby(roomId: string): Promise<RoomLobbySnapshot> {
-  await ensureAnonymousSession();
+function isMissingLobbyRpc(error: { message?: string; code?: string } | null | undefined): boolean {
+  const msg = String(error?.message ?? '').toUpperCase();
+  return (
+    error?.code === 'PGRST202' ||
+    msg.includes('PGRST202') ||
+    msg.includes('SCHEMA CACHE') ||
+    msg.includes('COULD NOT FIND THE FUNCTION') ||
+    msg.includes('GET_ROOM_LOBBY')
+  );
+}
+
+async function fetchRoomLobbyViaTables(roomId: string): Promise<RoomLobbySnapshot> {
   const supabase = getSupabaseBrowserClient();
 
   const [roomRes, playersRes] = await Promise.all([
@@ -233,12 +244,89 @@ export async function fetchRoomLobby(roomId: string): Promise<RoomLobbySnapshot>
     throw mapRoomRpcError(new Error('ROOM_INVALID'));
   }
 
-  return {
-    room: parseRoom(roomRes.data as Record<string, unknown>),
-    players: (playersRes.data ?? []).map((row) =>
-      parsePlayer(row as Record<string, unknown>),
-    ),
-  };
+  const room = parseRoom(roomRes.data as Record<string, unknown>);
+  let players = (playersRes.data ?? []).map((row) =>
+    parsePlayer(row as Record<string, unknown>),
+  );
+
+  // Turn-based friend rooms: if table SELECT only returns yourself (RLS / lag),
+  // merge membership from h2h_v2_state (SECURITY DEFINER, full player list).
+  // Static import — never hang the 500ms poll on a dynamic chunk load.
+  if (players.length < 2 && (room.turn_seconds ?? 0) > 0) {
+    try {
+      const { probeH2HV2State } = await import('./h2hV2');
+      const v2 = await Promise.race([
+        probeH2HV2State(roomId),
+        new Promise<null>((resolve) => {
+          const t = typeof window !== 'undefined' ? window.setTimeout : setTimeout;
+          t(() => resolve(null), 1800);
+        }),
+      ]);
+      if (v2 && v2.players.length > players.length) {
+        const byUser = new Map(players.map((p) => [p.user_id, p]));
+        players = v2.players
+          .map((p) => {
+            const existing = byUser.get(p.user_id);
+            if (existing) {
+              return {
+                ...existing,
+                player_number: asPlayerNumber(p.player_number || existing.player_number),
+                display_name: p.display_name || existing.display_name,
+              };
+            }
+            return {
+              id: `${roomId}:${p.user_id}`,
+              room_id: roomId,
+              user_id: p.user_id,
+              display_name: p.display_name,
+              player_number: asPlayerNumber(p.player_number),
+              is_ready: false,
+              joined_at: room.created_at,
+              match_progress: 0,
+            };
+          })
+          .sort((a, b) => a.player_number - b.player_number);
+
+        if (players.length >= 2 && !players.some((p) => p.player_number === 2)) {
+          players = players.map((p, i) => ({ ...p, player_number: i === 0 ? 1 : 2 }));
+        }
+      }
+    } catch {
+      /* table snapshot remains best effort */
+    }
+  }
+
+  return { room, players };
+}
+
+export async function fetchRoomLobby(roomId: string): Promise<RoomLobbySnapshot> {
+  await ensureAnonymousSession();
+  const supabase = getSupabaseBrowserClient();
+
+  // Prefer SECURITY DEFINER lobby RPC so both devices always see host + guest.
+  try {
+    const { data, error } = await supabase.rpc('get_room_lobby', { room_id: roomId });
+    if (!error && data && typeof data === 'object') {
+      const row = data as Record<string, unknown>;
+      const roomRaw = row.room;
+      const playersRaw = row.players;
+      if (roomRaw && typeof roomRaw === 'object') {
+        const room = parseRoom(roomRaw as Record<string, unknown>);
+        const players = Array.isArray(playersRaw)
+          ? playersRaw.map((p) => parsePlayer(p as Record<string, unknown>))
+          : [];
+        return { room, players };
+      }
+    }
+    if (error && !isMissingLobbyRpc(error)) {
+      throw mapRoomRpcError(error);
+    }
+  } catch (err) {
+    if (err instanceof MultiplayerApiError && err.code !== 'RPC_MISSING') throw err;
+    /* fall through to table path when RPC is absent */
+  }
+
+  return fetchRoomLobbyViaTables(roomId);
 }
 
 export async function updateMatchProgress(
@@ -353,6 +441,46 @@ export async function lockH2HPick(
   };
 }
 
+/**
+ * Replace an already-locked seat with a new player (Player Swap perk).
+ * Uses clear + lock — there is no dedicated swap RPC yet.
+ */
+export async function replaceH2HPick(
+  roomId: string,
+  position: H2HPosition,
+  selection: H2HPickSelection,
+  rawValue: number,
+): Promise<LockH2HPickResult> {
+  await ensureAnonymousSession();
+  const supabase = getSupabaseBrowserClient();
+  const { error: clearError } = await supabase.rpc('clear_h2h_pick', {
+    room_id: roomId,
+    player_position: position,
+  });
+  if (clearError) throw mapRoomRpcError(clearError);
+
+  const { data, error: lockError } = await supabase.rpc('lock_h2h_pick', {
+    room_id: roomId,
+    player_position: position,
+    selection,
+    raw_value: Math.round(rawValue),
+  });
+  if (lockError) throw mapRoomRpcError(lockError);
+
+  const row = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+  return {
+    locked: Boolean(row.locked ?? true),
+    waiting: row.waiting != null ? Boolean(row.waiting) : undefined,
+    finished: row.finished != null ? Boolean(row.finished) : undefined,
+    resolved: row.resolved != null ? Boolean(row.resolved) : undefined,
+    position: row.position != null ? String(row.position) : undefined,
+    my_count: row.my_count != null ? Math.round(Number(row.my_count)) : undefined,
+    opp_count: row.opp_count != null ? Math.round(Number(row.opp_count)) : undefined,
+    p1_total: row.p1_total != null ? Math.round(Number(row.p1_total)) : undefined,
+    p2_total: row.p2_total != null ? Math.round(Number(row.p2_total)) : undefined,
+  };
+}
+
 export async function moveH2HPick(
   roomId: string,
   fromPosition: H2HPosition,
@@ -374,13 +502,15 @@ export async function moveH2HPick(
   if (!error) return;
 
   const upper = String(error.message ?? '').toUpperCase();
-  const hardStop =
-    upper.includes('WRONG_PHASE') ||
-    upper.includes('ROOM_NOT_PLAYING') ||
-    upper.includes('NOT_IN_ROOM') ||
-    upper.includes('NOT_AUTHENTICATED');
+  const missingRpc =
+    error.code === 'PGRST202' ||
+    upper.includes('PGRST202') ||
+    upper.includes('SCHEMA CACHE') ||
+    upper.includes('COULD NOT FIND THE FUNCTION');
 
-  if (hardStop) throw mapRoomRpcError(error);
+  // Only the legacy "RPC missing" path may clear+relock. Any other failure must not
+  // delete a valid pick when the relock cannot complete.
+  if (!missingRpc) throw mapRoomRpcError(error);
 
   const { error: clearError } = await supabase.rpc('clear_h2h_pick', {
     room_id: roomId,

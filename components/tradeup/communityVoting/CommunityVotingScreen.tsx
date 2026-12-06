@@ -14,9 +14,8 @@ import {
 import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useGameReducedMotion } from '@/hooks/useGameReducedMotion';
 import { useSound } from '@/hooks/useSound';
-import { DECADE_ERAS } from '@/lib/tradeup/decadeRosters';
 import {
-  getVotingCards,
+  getVotingCardsForEra,
   VOTING_TIER_ORDER,
   VOTING_TIER_RANGES,
   type VotingCard,
@@ -29,12 +28,19 @@ import {
   type VoteDirection,
   type VoteResult,
 } from '@/lib/tradeup/communityVoting/api';
+import {
+  COMMUNITY_VOTE_ERA_ORDER,
+  getCommunityVoteRotation,
+} from '@/lib/tradeup/communityVoting/rotation';
 import { playVoteLowerSound, playVoteRaiseSound } from '@/lib/tradeup/gameAudio';
 import { hapticImpact, hapticSuccess, hapticWarning } from '@/lib/tradeup/haptics';
 import { votingCardTeamStyle } from '@/lib/tradeup/teamColors';
 import { AccountAuthSheet } from '../AccountAuthSheet';
 
 const PAGE = 60;
+
+/** Abbreviated basketball eras for the week strip (Mon→Sun order). */
+const ERA_ABBREV = ['60s', '70s', '80s', '90s', '00s', '10s', '20s'] as const;
 
 const TIER_LABEL: Record<VotingTier, string> = { GOAT: 'GOAT', S: 'S TIER', A: 'A TIER' };
 
@@ -45,7 +51,9 @@ function errorCopy(code: string): string {
   if (code === 'rate_limited') return 'Easy — too many votes at once. Try again in a minute.';
   if (code === 'voting_closed') return 'Voting is paused right now.';
   if (code === 'membership_required') return 'Community Voting is for members.';
-  if (code === 'invalid_player') return 'That card isn’t open for voting.';
+  if (code === 'invalid_player' || code === 'wrong_era') {
+    return 'That card isn’t on today’s decade board.';
+  }
   if (code === 'rpc_missing') return 'Community Voting isn’t live yet.';
   return 'Couldn’t reach the vote server. Try again.';
 }
@@ -55,7 +63,6 @@ interface Props {
 }
 
 export function CommunityVotingScreen({ onExit }: Props) {
-  const cards = useMemo(() => getVotingCards(), []);
   const { state: account, setState: setAccount } = useAccountAuth();
   const signedIn = account.status === 'permanent';
   const reduceMotion = useGameReducedMotion();
@@ -64,14 +71,13 @@ export function CommunityVotingScreen({ onExit }: Props) {
   const [results, setResults] = useState<Map<string, VoteResult>>(() => new Map());
   const [fresh, setFresh] = useState<Set<string>>(() => new Set());
   const [pending, setPending] = useState<Set<string>>(() => new Set());
-  const [resetsAt, setResetsAt] = useState<number | null>(null);
   const [clockSkew, setClockSkew] = useState(0);
+  const [tick, setTick] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
 
   const [query, setQuery] = useState('');
   const [team, setTeam] = useState('');
-  const [era, setEra] = useState('');
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
   const [limit, setLimit] = useState(PAGE);
 
@@ -94,8 +100,8 @@ export function CommunityVotingScreen({ onExit }: Props) {
     const s = res.data;
     setResults(new Map(s.votes.map((v) => [v.player_id, v])));
     setFresh(new Set());
-    setResetsAt(Date.parse(s.resets_at));
     setClockSkew(Date.parse(s.server_now) - Date.now());
+    setTick((n) => n + 1);
   }, [showToast]);
 
   useEffect(() => {
@@ -111,14 +117,19 @@ export function CommunityVotingScreen({ onExit }: Props) {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [signedIn, load]);
 
+  const rotation = useMemo(
+    () => getCommunityVoteRotation(Date.now() + clockSkew),
+    // tick forces recompute when the day rolls or state reloads
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [clockSkew, tick],
+  );
+  const activeEra = rotation.era;
+  const cards = useMemo(() => getVotingCardsForEra(activeEra), [activeEra]);
+
   const teams = useMemo(() => {
     const map = new Map<string, string>();
     for (const c of cards) map.set(c.teamId, c.teamName);
     return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1]));
-  }, [cards]);
-  const eras = useMemo(() => {
-    const present = new Set(cards.map((c) => c.era));
-    return DECADE_ERAS.filter((e) => present.has(e));
   }, [cards]);
 
   const filtered = useMemo(
@@ -126,10 +137,9 @@ export function CommunityVotingScreen({ onExit }: Props) {
       cards.filter(
         (c) =>
           (!team || c.teamId === team) &&
-          (!era || c.era === era) &&
           (!deferredQuery || c.search.includes(deferredQuery)),
       ),
-    [cards, team, era, deferredQuery],
+    [cards, team, deferredQuery],
   );
 
   const tierCounts = useMemo(() => {
@@ -142,7 +152,13 @@ export function CommunityVotingScreen({ onExit }: Props) {
   useEffect(() => {
     setLimit(PAGE);
     listRef.current?.scrollTo({ top: 0 });
-  }, [team, era, deferredQuery]);
+  }, [team, deferredQuery, activeEra]);
+
+  // Clear team filter when the decade board flips.
+  useEffect(() => {
+    setTeam('');
+    setQuery('');
+  }, [activeEra]);
 
   const sentinelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -204,11 +220,18 @@ export function CommunityVotingScreen({ onExit }: Props) {
     [signedIn, resume, playTap, showToast],
   );
 
-  const onWeekRolled = useCallback(() => {
+  const onEraRolled = useCallback(() => {
+    setTick((n) => n + 1);
     if (signedIn) void load();
   }, [signedIn, load]);
 
-  const votedCount = results.size;
+  const votedCount = useMemo(() => {
+    let n = 0;
+    for (const id of results.keys()) {
+      if (cards.some((c) => c.id === id)) n += 1;
+    }
+    return n;
+  }, [results, cards]);
 
   const sections: ReactNode[] = [];
   for (const tier of VOTING_TIER_ORDER) {
@@ -242,7 +265,6 @@ export function CommunityVotingScreen({ onExit }: Props) {
   const resetFilters = () => {
     setQuery('');
     setTeam('');
-    setEra('');
   };
 
   return (
@@ -267,12 +289,41 @@ export function CommunityVotingScreen({ onExit }: Props) {
           <span className="cv-top__eyebrow">1B RUN</span>
           <strong className="cv-top__title">COMMUNITY VOTE</strong>
         </div>
-        <ResetClock resetsAt={resetsAt} skew={clockSkew} onRolled={onWeekRolled} />
+        <ResetClock
+          resetsAt={rotation.eraResetsAtMs}
+          skew={clockSkew}
+          label="NEXT"
+          ariaLabel={`Next decade in`}
+          onRolled={onEraRolled}
+        />
       </header>
 
       <p className="cv-lede">
-        Vote on player values. <span>Shape the game.</span>
+        Today’s board is the <span>{activeEra}</span>. One decade every 24 hours.
       </p>
+
+      <div className="cv-era" aria-label={`Active decade ${activeEra}`}>
+        <div className="cv-era__now">
+          <em>NOW</em>
+          <strong>{activeEra}</strong>
+        </div>
+        <ol className="cv-era__days">
+          {COMMUNITY_VOTE_ERA_ORDER.map((era, i) => (
+            <li
+              key={era}
+              className={
+                era === activeEra ? 'is-live' : i < rotation.dayIndex ? 'is-done' : undefined
+              }
+            >
+              <span>{ERA_ABBREV[i]}</span>
+              <b>{ERA_ABBREV[i]}</b>
+            </li>
+          ))}
+        </ol>
+        <p className="cv-era__next">
+          Next <b>{rotation.nextEra}</b> · one decade per day UTC, then the week repeats
+        </p>
+      </div>
 
       <div className="cv-filters">
         <label className="cv-search">
@@ -287,7 +338,7 @@ export function CommunityVotingScreen({ onExit }: Props) {
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            placeholder="Search players or teams"
+            placeholder={`Search ${activeEra} players or teams`}
             value={query}
             onChange={(e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
           />
@@ -312,18 +363,9 @@ export function CommunityVotingScreen({ onExit }: Props) {
             </select>
             <Caret />
           </label>
-          <label className={`cv-select cv-select--era${era ? ' is-set' : ''}`}>
-            <span className="cv-select__label">{era || 'All decades'}</span>
-            <select aria-label="Decade" value={era} onChange={(e) => setEra(e.target.value)}>
-              <option value="">All decades</option>
-              {eras.map((e) => (
-                <option key={e} value={e}>
-                  {e}
-                </option>
-              ))}
-            </select>
-            <Caret />
-          </label>
+          <div className="cv-select cv-select--era is-locked" aria-label={`Decade locked to ${activeEra}`}>
+            <span className="cv-select__label">{activeEra}</span>
+          </div>
         </div>
         <div className="cv-summary" aria-live="polite">
           <span>
@@ -331,7 +373,7 @@ export function CommunityVotingScreen({ onExit }: Props) {
           </span>
           {signedIn ? (
             <span>
-              <b>{votedCount}</b> voted this week
+              <b>{votedCount}</b> voted today
             </span>
           ) : (
             <button type="button" className="cv-summary__signin" onClick={() => setAuthOpen(true)}>
@@ -354,7 +396,8 @@ export function CommunityVotingScreen({ onExit }: Props) {
         )}
         {limit < filtered.length ? <div ref={sentinelRef} className="cv-sentinel" aria-hidden /> : null}
         <p className="cv-foot">
-          One vote per card each week. Votes are final. Results reset every Monday 00:00 UTC.
+          One vote per card each week. Votes are final. Decades rotate every 24 hours (UTC), 1960s
+          through 2020s, then repeat.
         </p>
       </div>
 
@@ -512,21 +555,24 @@ function useCountUp(target: number, animate: boolean): number {
 function ResetClock({
   resetsAt,
   skew,
+  label = 'RESETS',
+  ariaLabel = 'Resets in',
   onRolled,
 }: {
-  resetsAt: number | null;
+  resetsAt: number;
   skew: number;
+  label?: string;
+  ariaLabel?: string;
   onRolled: () => void;
 }) {
-  const target = resetsAt ?? nextMondayUtc();
   const [now, setNow] = useState(() => Date.now() + skew);
   const rolled = useRef(false);
   useEffect(() => {
     rolled.current = false;
     const id = window.setInterval(() => setNow(Date.now() + skew), 1000);
     return () => window.clearInterval(id);
-  }, [target, skew]);
-  const left = Math.max(0, target - now);
+  }, [resetsAt, skew]);
+  const left = Math.max(0, resetsAt - now);
   useEffect(() => {
     if (left === 0 && !rolled.current) {
       rolled.current = true;
@@ -535,26 +581,18 @@ function ResetClock({
   }, [left, onRolled]);
 
   const s = Math.floor(left / 1000);
-  const d = Math.floor(s / 86400);
-  const h = Math.floor((s % 86400) / 3600);
+  const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
   const pad = (n: number) => String(n).padStart(2, '0');
-  const text = d > 0 ? `${d}d ${pad(h)}h ${pad(m)}m` : `${pad(h)}:${pad(m)}:${pad(sec)}`;
+  const text = `${pad(h)}:${pad(m)}:${pad(sec)}`;
 
   return (
-    <div className="cv-clock" aria-label={`Votes reset in ${text}`}>
-      <span className="cv-clock__label">RESETS</span>
+    <div className="cv-clock" aria-label={`${ariaLabel} ${text}`}>
+      <span className="cv-clock__label">{label}</span>
       <span className="cv-clock__time">{text}</span>
     </div>
   );
-}
-
-function nextMondayUtc(): number {
-  const now = new Date();
-  const day = now.getUTCDay();
-  const add = ((8 - day) % 7) || 7;
-  return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + add);
 }
 
 function ArrowIcon({ up = false }: { up?: boolean }) {

@@ -5,8 +5,6 @@ import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { useGameReducedMotion } from '@/hooks/useGameReducedMotion';
 import { useH2HInviteLink } from '@/hooks/useH2HInviteLink';
 import { readInvalidInviteReason, readJoinCodeFromLocation, clearPendingH2HJoinCode } from '@/lib/multiplayer/h2hInvite';
-import { clearActiveRoom, readActiveRoom } from '@/lib/multiplayer/activeRoom';
-import { leaveRoom } from '@/lib/multiplayer/rooms';
 import { warmSpinPairIndex } from '@/lib/tradeup/billionDollar';
 import { COMMUNITY_VOTING_ENABLED } from '@/lib/tradeup/communityVoting/config';
 import { initAdaptiveQuality } from '@/lib/tradeup/perf/adaptiveQuality';
@@ -14,12 +12,7 @@ import { installWebHapticTargets } from '@/lib/tradeup/haptics';
 import { retireLocalGambling } from '@/lib/tradeup/rollover';
 import { installTapGuard } from '@/lib/tradeup/tapGuard';
 import { LocaleProvider } from '@/hooks/useLocale';
-import {
-  hasSeenHowItWorks,
-  markHowItWorksSeen,
-  REPLAY_INTRO_EVENT,
-  resetHowItWorksSeen,
-} from '@/lib/account/howItWorksStorage';
+import { markHowItWorksSeen, resetHowItWorksSeen } from '@/lib/account/howItWorksStorage';
 import {
   BallionSplash,
   clearBootVeil,
@@ -28,14 +21,16 @@ import {
   INTRO_TOTAL_MS,
   resetIntroFinishedThisLoad,
 } from './BallionSplash';
-import { Onboarding } from './onboarding/Onboarding';
 import { EarningsSummaryHost } from './EarningsSummary';
+import { ProgressionHost } from './progression/ProgressionHost';
 import { RankScreen } from './rank/RankScreen';
 import { RankRewardHost } from './rank/RankRewardHost';
 import { XpRewardHost } from './xp/XpRewardHost';
 import { RunResultsPreview } from './dev/RunResultsPreview';
 import type { CircuitRunConfig } from '@/lib/account/circuitCloud';
 import { LeaderboardScreen } from './LeaderboardScreen';
+import { MyRunsScreen } from './MyRunsScreen';
+import { WallOfFamePage } from './WallOfFameScreen';
 import { MobileBottomNav, type HubTab } from './MobileBottomNav';
 import { HomeHubChromeHost } from './home/HomeHubChromeHost';
 import { ShopScreen } from './ShopScreen';
@@ -105,6 +100,9 @@ export function TradeUpApp() {
   const reduceMotion = useGameReducedMotion();
   const [screen, setScreen] = useState<Screen>('hub');
   const [hubTab, setHubTab] = useState<HubTab>('home');
+  /** My Runs / Wall of Fame mount on first visit, then stay laid out like the other panes. */
+  const [visitedRuns, setVisitedRuns] = useState(false);
+  const [visitedWall, setVisitedWall] = useState(false);
   const [engineKey, setEngineKey] = useState(0);
   const [circuitRun, setCircuitRun] = useState<CircuitRunConfig | null>(null);
   const [h2hKey, setH2hKey] = useState(0);
@@ -114,7 +112,8 @@ export function TradeUpApp() {
    * left showSplash true with no intro and dead pointer-events).
    */
   const [showSplash, setShowSplash] = useState(false);
-  const [showGuide, setShowGuide] = useState(false);
+  /** Tutorial / How-It-Works overlay retired — splash stays. */
+  const showGuide = false;
   const [appReady, setAppReady] = useState(false);
   const [pendingH2HJoinCode, setPendingH2HJoinCode] = useState<string | null>(null);
   const [invalidInvite, setInvalidInvite] = useState<string | null>(null);
@@ -207,20 +206,16 @@ export function TradeUpApp() {
     setScreen('engine');
   }, []);
 
-  const releaseStickyH2HRoom = useCallback(() => {
-    const saved = readActiveRoom();
-    clearActiveRoom();
-    clearPendingH2HJoinCode();
-    if (saved?.roomId) {
-      void leaveRoom(saved.roomId).catch(() => undefined);
-    }
-  }, []);
-
+  /**
+   * Re-entering 1v1 must NOT abandon an active waiting/playing lobby.
+   * HeadToHeadFlow restores usable rooms and only leaveRoom's dead ones.
+   * Leaving here raced friends joining by code and left hosts stuck waiting.
+   */
   const handleHeadToHead = useCallback(() => {
-    releaseStickyH2HRoom();
+    clearPendingH2HJoinCode();
     setH2hKey((k) => k + 1);
     setScreen('h2h');
-  }, [releaseStickyH2HRoom]);
+  }, []);
 
   const handleTrivia = useCallback(() => {
     setScreen('trivia');
@@ -232,16 +227,16 @@ export function TradeUpApp() {
 
   const handleExit = useCallback(() => {
     setCircuitRun(null);
-    releaseStickyH2HRoom();
+    clearPendingH2HJoinCode();
     setHubTab('home');
     setScreen('hub');
-  }, [releaseStickyH2HRoom]);
+  }, []);
 
   const handleSplashDone = useCallback(() => {
     markSplashDone();
     clearParentSplashFailsafe();
     setShowSplash(false);
-    if (!hasSeenHowItWorks()) setShowGuide(true);
+    markHowItWorksSeen();
     void import('@/lib/tradeup/gameAudio').then((mod) => {
       mod.syncAudioSettings();
       mod.unlockGameAudio();
@@ -269,7 +264,7 @@ export function TradeUpApp() {
     if (!shouldPlaySplash()) {
       markSplashDone();
       setShowSplash(false);
-      if (!hasSeenHowItWorks()) setShowGuide(true);
+      markHowItWorksSeen();
       return;
     }
     setShowSplash(true);
@@ -280,17 +275,17 @@ export function TradeUpApp() {
     if (!shouldPlaySplash()) {
       markSplashDone();
       setShowSplash(false);
-      if (!hasSeenHowItWorks()) setShowGuide(true);
+      markHowItWorksSeen();
       return;
     }
     // Parent nuclear failsafe — Strict Mode must not clear this timer.
     if (parentSplashFailsafeId != null) return;
     const ms = (reduceMotion ? 720 : INTRO_TOTAL_MS) + INTRO_HOLD_MAX_MS + 1200;
-      parentSplashFailsafeId = window.setTimeout(() => {
+    parentSplashFailsafeId = window.setTimeout(() => {
       parentSplashFailsafeId = null;
       markSplashDone();
       setShowSplash(false);
-      if (!hasSeenHowItWorks()) setShowGuide(true);
+      markHowItWorksSeen();
     }, ms);
   }, [showSplash, reduceMotion]);
 
@@ -303,22 +298,15 @@ export function TradeUpApp() {
     return () => window.clearTimeout(id);
   }, [showSplash]);
 
-  useEffect(() => {
-    const replay = () => {
-      setScreen('hub');
-      setHubTab('home');
-      setShowGuide(true);
-    };
-    window.addEventListener(REPLAY_INTRO_EVENT, replay);
-    return () => window.removeEventListener(REPLAY_INTRO_EVENT, replay);
-  }, []);
-
   const handleHubChange = useCallback((tab: HubTab) => {
+    if (tab === 'runs') setVisitedRuns(true);
+    if (tab === 'wall') setVisitedWall(true);
     setHubTab(tab);
     setScreen('hub');
   }, []);
 
   const handleOpenShop = useCallback(() => handleHubChange('shop'), [handleHubChange]);
+  const handleOpenWall = useCallback(() => handleHubChange('wall'), [handleHubChange]);
   const handleOpenBoard = useCallback(() => {
     try {
       sessionStorage.setItem('oneb_board_metric', 'bank');
@@ -388,6 +376,7 @@ export function TradeUpApp() {
               onVoting={COMMUNITY_VOTING_ENABLED ? handleVoting : undefined}
               onOpenShop={handleOpenShop}
               onOpenBoard={handleOpenBoard}
+              onOpenWall={handleOpenWall}
               allowAccountPrompt={!showSplash && !showGuide && hubTab === 'home'}
               active={hubTab === 'home'}
               revealed={!showSplash}
@@ -409,6 +398,22 @@ export function TradeUpApp() {
               >
                 <ShopScreen />
               </div>
+              {visitedRuns ? (
+                <div
+                  className={`hub-pane${hubTab === 'runs' ? ' is-active' : ''}`}
+                  aria-hidden={hubTab !== 'runs'}
+                >
+                  <MyRunsScreen />
+                </div>
+              ) : null}
+              {visitedWall ? (
+                <div
+                  className={`hub-pane${hubTab === 'wall' ? ' is-active' : ''}`}
+                  aria-hidden={hubTab !== 'wall'}
+                >
+                  <WallOfFamePage active={hubTab === 'wall'} />
+                </div>
+              ) : null}
               {hubTab === 'rank' ? <RankScreen /> : null}
             </>
           ) : null}
@@ -418,22 +423,12 @@ export function TradeUpApp() {
       {/* One shared top chrome for Home · Leaderboard · Shop — same look + place. */}
       {screen === 'hub' &&
       !showSplash &&
-      (hubTab === 'home' || hubTab === 'board' || hubTab === 'shop') ? (
+      (hubTab === 'home' ||
+        hubTab === 'board' ||
+        hubTab === 'shop' ||
+        hubTab === 'runs' ||
+        hubTab === 'wall') ? (
         <HomeHubChromeHost onOpenShop={handleOpenShop} />
-      ) : null}
-
-      {showGuide && !showSplash ? (
-        <Onboarding
-          onDone={() => {
-            markHowItWorksSeen();
-            setShowGuide(false);
-          }}
-          onPlay={() => {
-            markHowItWorksSeen();
-            setShowGuide(false);
-            handlePlay();
-          }}
-        />
       ) : null}
 
       {showSplash ? (
@@ -454,6 +449,7 @@ export function TradeUpApp() {
       ) : null}
 
       <EarningsSummaryHost enabled={screen === 'hub' && !showSplash && !showGuide && !invalidInvite} />
+      <ProgressionHost enabled={screen === 'hub' && !showSplash && !showGuide && !invalidInvite} />
       {/* Rank progression removed from the product — keep host mounted off. */}
       <RankRewardHost enabled={false} />
       {/* XP/reward animation: hub only — awards still queue during Classic; never over results. */}

@@ -389,7 +389,7 @@ html[data-platform="native"] .rh5-fx__subtitle {
   font-family: "Avenir Next Condensed", "Avenir Next", "SF Pro Display", "Helvetica Neue", sans-serif;
   font-size: 1.08rem;
   font-weight: 800;
-  font-style: italic;
+  font-style: normal;
   letter-spacing: 0.03em;
   line-height: 1.05;
   text-transform: uppercase;
@@ -400,16 +400,17 @@ html[data-platform="native"] .rh5-fx__subtitle {
 .rh5-top .rh4-pxp {
   display: flex;
   align-items: center;
-  gap: 0.32rem;
+  gap: 0.28rem;
   min-width: 0;
+  max-width: 7.2rem;
 }
 
 .rh5-top .rh4-pxp__lvl {
   flex: 0 0 auto;
   font-family: "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", sans-serif;
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   font-weight: 850;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   line-height: 1;
   color: rgba(220, 235, 255, 0.95);
   white-space: nowrap;
@@ -419,9 +420,9 @@ html[data-platform="native"] .rh5-fx__subtitle {
   position: relative;
   display: block;
   flex: 1 1 auto;
-  min-width: 3.4rem;
-  max-width: 6.5rem;
-  height: 0.5rem;
+  min-width: 2.6rem;
+  max-width: 5.2rem;
+  height: 0.38rem;
   overflow: hidden;
   border-radius: 999px;
   background: rgba(4, 14, 32, 0.9);
@@ -501,7 +502,7 @@ html[data-platform="native"] .rh5-fx__subtitle {
   font-family: "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", sans-serif !important;
   font-size: 1.05rem !important;
   font-weight: 900 !important;
-  font-style: italic !important;
+  font-style: normal !important;
   font-variant-numeric: tabular-nums;
   line-height: 1 !important;
   color: #fff !important;

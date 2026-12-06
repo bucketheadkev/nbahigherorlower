@@ -7,6 +7,7 @@
 
 import { getBillionRuns } from './billionRuns';
 import { ACHIEVEMENT_UNLOCKED_EVENT } from './challenges';
+import { getActiveXpOwner } from './xp/storage';
 
 /** Internal payout bands (historical). Achievement Cash is retired — always $0. */
 export type RewardTier = 'rookie' | 'pro' | 'allstar' | 'mvp' | 'legend';
@@ -36,8 +37,13 @@ export function formatCash(value: number): string {
  * On-device Cash movements (Rollover, Run Bonuses, rank rewards, trivia). The
  * cash_table_* kinds are history from the retired guest wagers. Signed-in players'
  * authoritative balance is the server ledger.
+ *
+ * Ledgers are keyed by XP owner (`guest` or permanent user id) so signing out of a
+ * registered account cannot inherit or leave Bank money on another account's slot.
  */
 export const LOCAL_LEDGER_STORAGE_KEY = 'oneb_bank_ledger_v1';
+/** Per-account Bank ledger map (active owner is `getActiveXpOwner()`). */
+export const LOCAL_LEDGER_BY_USER_KEY = 'oneb_bank_ledger_by_user_v1';
 
 export interface LocalLedgerEntry {
   ref: string;
@@ -50,36 +56,91 @@ export interface LocalLedgerEntry {
     | 'cash_table_payout'
     | 'cash_table_refund'
     /** Guest/local trivia run bonuses. Cloud sync needs a later SQL migration. */
-    | 'trivia_bonus';
+    | 'trivia_bonus'
+    /** Guest level-reward Bank money (signed-in players are paid by the server). */
+    | 'level_reward';
   at: number;
 }
 
-function readLocalLedger(): LocalLedgerEntry[] {
-  if (typeof window === 'undefined') return [];
+const GUEST_OWNER = 'guest';
+
+function sanitizeEntries(raw: unknown): LocalLedgerEntry[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (e): e is LocalLedgerEntry =>
+      Boolean(e) && typeof (e as LocalLedgerEntry).ref === 'string' && Number.isFinite((e as LocalLedgerEntry).amount),
+  );
+}
+
+function readLedgerMap(): Record<string, LocalLedgerEntry[]> {
+  if (typeof window === 'undefined') return {};
   try {
-    const parsed = JSON.parse(localStorage.getItem(LOCAL_LEDGER_STORAGE_KEY) ?? '[]') as unknown;
-    return Array.isArray(parsed)
-      ? parsed.filter(
-          (e): e is LocalLedgerEntry =>
-            Boolean(e) && typeof e.ref === 'string' && Number.isFinite(e.amount),
-        )
-      : [];
+    const raw = JSON.parse(localStorage.getItem(LOCAL_LEDGER_BY_USER_KEY) ?? 'null') as unknown;
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      const out: Record<string, LocalLedgerEntry[]> = {};
+      for (const [owner, entries] of Object.entries(raw as Record<string, unknown>)) {
+        if (!owner) continue;
+        out[owner] = sanitizeEntries(entries).slice(-200);
+      }
+      return out;
+    }
   } catch {
-    return [];
+    /* fall through to migrate */
+  }
+
+  // One-time: park the legacy device-wide ledger under the guest bucket only.
+  // Permanent balances live on the server; we never invent or wipe guest money here.
+  let legacy: LocalLedgerEntry[] = [];
+  try {
+    legacy = sanitizeEntries(JSON.parse(localStorage.getItem(LOCAL_LEDGER_STORAGE_KEY) ?? '[]'));
+  } catch {
+    legacy = [];
+  }
+  const map: Record<string, LocalLedgerEntry[]> = legacy.length ? { [GUEST_OWNER]: legacy.slice(-200) } : {};
+  writeLedgerMap(map);
+  return map;
+}
+
+function writeLedgerMap(map: Record<string, LocalLedgerEntry[]>): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(LOCAL_LEDGER_BY_USER_KEY, JSON.stringify(map));
+    // Keep the legacy key mirrored to the guest bucket for older readers / wipe lists.
+    localStorage.setItem(LOCAL_LEDGER_STORAGE_KEY, JSON.stringify(map[GUEST_OWNER] ?? []));
+  } catch {
+    /* quota / private mode */
   }
 }
 
-/** Appends once per (kind, ref). Returns false when already recorded. */
+function activeBankOwner(): string {
+  if (typeof window === 'undefined') return GUEST_OWNER;
+  try {
+    return getActiveXpOwner() || GUEST_OWNER;
+  } catch {
+    return GUEST_OWNER;
+  }
+}
+
+function readLocalLedger(owner = activeBankOwner()): LocalLedgerEntry[] {
+  const map = readLedgerMap();
+  return map[owner] ?? [];
+}
+
+function writeLocalLedger(entries: LocalLedgerEntry[], owner = activeBankOwner()): void {
+  const map = readLedgerMap();
+  map[owner] = entries.slice(-200);
+  writeLedgerMap(map);
+}
+
+/** Appends once per (kind, ref) for the active account. Bank Money is credit-only. */
 export function appendLocalLedger(entry: Omit<LocalLedgerEntry, 'at'>): boolean {
   if (typeof window === 'undefined') return false;
-  const entries = readLocalLedger();
+  const amount = Math.round(entry.amount);
+  if (!(amount > 0)) return false;
+  const owner = activeBankOwner();
+  const entries = readLocalLedger(owner);
   if (entries.some((e) => e.ref === entry.ref && e.kind === entry.kind)) return false;
-  entries.push({ ...entry, at: Date.now() });
-  try {
-    localStorage.setItem(LOCAL_LEDGER_STORAGE_KEY, JSON.stringify(entries.slice(-200)));
-  } catch {
-    return false;
-  }
+  writeLocalLedger([...entries, { ...entry, amount, at: Date.now() }], owner);
   return true;
 }
 
@@ -88,7 +149,8 @@ export function getLocalLedgerRefs(kind: LocalLedgerEntry['kind']): Set<string> 
 }
 
 export function getLocalLedgerTotal(): number {
-  return readLocalLedger().reduce((sum, e) => sum + e.amount, 0);
+  // Bank Money never decreases — ignore any legacy debit rows if they exist.
+  return readLocalLedger().reduce((sum, e) => sum + Math.max(0, Math.round(e.amount)), 0);
 }
 
 /** Sum of one local-ledger kind (e.g. trivia_bonus while server post is in flight). */
@@ -101,14 +163,11 @@ export function getLocalLedgerTotalByKind(kind: LocalLedgerEntry['kind']): numbe
 /** Drop a ledger row once the server has the same credit (avoids double-count). */
 export function removeLocalLedgerEntry(kind: LocalLedgerEntry['kind'], ref: string): boolean {
   if (typeof window === 'undefined' || !ref) return false;
-  const entries = readLocalLedger();
+  const owner = activeBankOwner();
+  const entries = readLocalLedger(owner);
   const next = entries.filter((e) => !(e.kind === kind && e.ref === ref));
   if (next.length === entries.length) return false;
-  try {
-    localStorage.setItem(LOCAL_LEDGER_STORAGE_KEY, JSON.stringify(next.slice(-200)));
-  } catch {
-    return false;
-  }
+  writeLocalLedger(next, owner);
   return true;
 }
 

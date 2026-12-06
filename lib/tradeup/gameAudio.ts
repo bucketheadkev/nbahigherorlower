@@ -1744,6 +1744,78 @@ export function playTriviaClaimSound(): void {
   playTriviaTone({ freqs: [660, 990], duration: 0.22, level: 0.11 });
 }
 
+/** Level-up sequence: the XP bar charging toward the next level. */
+export function playLevelChargeSound(): void {
+  playPackSound('pack_riser');
+}
+
+/** Level-up impact. Milestone levels land with the GOAT stinger. */
+export function playLevelUpSound(major: boolean): void {
+  playPackSound('pack_whoosh');
+  if (major) {
+    playPackSound('pack_goat');
+  } else {
+    playClick('success_peak');
+  }
+  playTriviaTone({ freqs: [784, 1175, 1568], duration: 0.9, level: 0.07 });
+}
+
+/** A reward card rises in. */
+export function playRewardAppearSound(): void {
+  playPackSound('pack_appear');
+}
+
+/** Claim tap: coins ring up, Bank money rings the register, icons get the shine. */
+export function playRewardClaimSound(kind: 'coins' | 'bank' | 'icon'): void {
+  if (kind === 'bank') {
+    playClick('cash_register', 0.85);
+  } else if (kind === 'icon') {
+    playClick('billion_celebration');
+  } else {
+    playClick('success_soft', 0.9);
+  }
+  playTriviaTone({ freqs: [1046, 1568, 2093], duration: 0.42, level: 0.06 });
+}
+
+/** One coin tick during a count-up. */
+export function playRewardTickSound(step: number): void {
+  const hz = 880 + Math.min(12, Math.max(0, step)) * 40;
+  playTriviaTone({ freqs: [hz], duration: 0.05, level: 0.035 });
+}
+
+export function warmProgressionSounds(): void {
+  for (const id of ['pack_riser', 'pack_whoosh', 'pack_goat', 'pack_appear', 'success_peak', 'success_soft', 'cash_register', 'billion_celebration'] as const) {
+    void ensureClickBuffer(id);
+  }
+}
+
+/** XP meter filling: a soft rising tick (step 0–12). */
+export function playXpFillTick(step: number): void {
+  const hz = 660 + Math.min(12, Math.max(0, step)) * 55;
+  playTriviaTone({ freqs: [hz], duration: 0.045, level: 0.028 });
+}
+
+/** XP meter tops out a level: a bright two-note ping. */
+export function playXpLevelPing(): void {
+  playClick('success_soft', 0.7);
+  playTriviaTone({ freqs: [1046, 1568], duration: 0.32, level: 0.06 });
+}
+
+/** Wall of Fame opens: a soft, airy fifth — quiet enough to sit under the tab tap. */
+export function playWallEnterSound(): void {
+  playTriviaTone({ freqs: [659, 988], duration: 0.5, level: 0.026 });
+}
+
+/** Tap a Wall of Fame plate: one clean high tick. */
+export function playWallTapSound(): void {
+  playTriviaTone({ freqs: [1319], duration: 0.07, level: 0.02 });
+}
+
+/** XP meter settles on its final value. */
+export function playXpSettle(): void {
+  playTriviaTone({ freqs: [784, 1175], duration: 0.22, level: 0.04 });
+}
+
 /** Perks tray opening / folding: a short filtered glide up or down. */
 export function playPerksTraySound(open: boolean): void {
   playTriviaTone({
@@ -1973,6 +2045,80 @@ export function playH2HTotalLockSound(win: boolean): void {
     tone(audio, out, win ? 98 : 82, now, 0.45, 1, 'sine', 45);
     const chord = win ? [523.25, 659.25, 783.99, 1046.5] : [440, 523.25, 659.25];
     chord.forEach((hz, i) => tone(audio, out, hz, now + 0.02 + i * 0.025, 0.9, 0.3, 'triangle'));
+  });
+}
+
+/** Opponent's mini reels: a soft rattle that slows into a click as they land. */
+export function playH2HOppSpinSound(ms = 1100): void {
+  withRunningCtx(0.07, ms + 500, (audio, out, now) => {
+    const span = ms / 1000;
+    let t = 0;
+    let gap = 0.045;
+    while (t < span) {
+      tone(audio, out, 2093, now + t, 0.025, 0.5, 'square');
+      t += gap;
+      gap *= 1.11;
+    }
+    tone(audio, out, 1318.5, now + span, 0.18, 0.9, 'triangle');
+  });
+}
+
+/** Lobby: the other player arrived. */
+export function playH2HJoinSound(): void {
+  withRunningCtx(0.15, 900, (audio, out, now) => {
+    [659.25, 987.77].forEach((hz, i) => {
+      tone(audio, out, hz, now + i * 0.09, 0.42, 0.75, 'triangle');
+    });
+  });
+}
+
+/** Lobby: a player readied up. */
+export function playH2HReadySound(mine: boolean): void {
+  withRunningCtx(mine ? 0.14 : 0.1, 700, (audio, out, now) => {
+    tone(audio, out, mine ? 784 : 659.25, now, 0.16, 0.8, 'triangle');
+    tone(audio, out, mine ? 1174.66 : 987.77, now + 0.07, 0.28, 0.6, 'sine');
+  });
+}
+
+/** Results: a positional matchup meets in the middle — swish into a hardwood thump. */
+export function playH2HClashSound(): void {
+  withRunningCtx(0.15, 900, (audio, out, now) => {
+    const air = audio.createBufferSource();
+    air.buffer = noiseBuffer(audio, 0.22, false);
+    const band = audio.createBiquadFilter();
+    band.type = 'bandpass';
+    band.Q.value = 1.2;
+    band.frequency.setValueAtTime(900, now);
+    band.frequency.exponentialRampToValueAtTime(4200, now + 0.18);
+    const ag = audio.createGain();
+    ag.gain.setValueAtTime(0.0001, now);
+    ag.gain.exponentialRampToValueAtTime(0.4, now + 0.15);
+    ag.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+    air.connect(band).connect(ag).connect(out);
+    air.start(now);
+    air.stop(now + 0.24);
+    const hit = now + 0.17;
+    tone(audio, out, 150, hit, 0.22, 1, 'sine', 58);
+    tone(audio, out, 2637, hit, 0.05, 0.12, 'square');
+  });
+}
+
+/** Results: who took the matchup — a bright lift for you, a muted drop for them. */
+export function playH2HRowWinSound(mine: boolean): void {
+  withRunningCtx(mine ? 0.12 : 0.07, 700, (audio, out, now) => {
+    if (mine) {
+      tone(audio, out, 987.77, now, 0.2, 0.7, 'triangle');
+      tone(audio, out, 1318.5, now + 0.07, 0.32, 0.55, 'triangle');
+    } else {
+      tone(audio, out, 523.25, now, 0.26, 0.6, 'triangle', 440);
+    }
+  });
+}
+
+/** Results: a lineup total ticking up (one call per tick). */
+export function playH2HCountTick(step: number): void {
+  withRunningCtx(0.05, 200, (audio, out, now) => {
+    tone(audio, out, 880 + Math.min(step, 24) * 22, now, 0.04, 0.7, 'square');
   });
 }
 

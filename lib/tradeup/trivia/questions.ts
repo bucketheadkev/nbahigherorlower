@@ -92,8 +92,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e012',
     difficulty: 'easy',
-    prompt: 'Shaquille O\'Neal attended which university?',
-    choices: ['North Carolina', 'Duke', 'Kentucky', 'LSU'],
+    prompt: 'Which player was famously nicknamed \'Shaq\'?',
+    choices: ['Kobe Bryant', 'LeBron James', 'Michael Jordan', 'Shaquille O\'Neal'],
     correctIndex: 3,
   },
   {
@@ -127,8 +127,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e017',
     difficulty: 'easy',
-    prompt: 'The NBA logo silhouette is widely believed to depict which player?',
-    choices: ['Jerry West', 'Magic Johnson', 'Michael Jordan', 'Larry Bird'],
+    prompt: 'Which NBA team is based in Cleveland?',
+    choices: ['Cavaliers', 'Celtics', 'Clippers', 'Kings'],
     correctIndex: 0,
   },
   {
@@ -176,8 +176,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e024',
     difficulty: 'easy',
-    prompt: 'Michael Jordan\'s final two NBA seasons were with which team?',
-    choices: ['Charlotte Hornets', 'Chicago Bulls', 'Miami Heat', 'Washington Wizards'],
+    prompt: 'Which player is famous for wearing No. 23 with the Chicago Bulls?',
+    choices: ['Larry Bird', 'Magic Johnson', 'Kobe Bryant', 'Michael Jordan'],
     correctIndex: 3,
   },
   {
@@ -211,7 +211,7 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e029',
     difficulty: 'easy',
-    prompt: 'Which team drafted Giannis Antetokounmpo?',
+    prompt: 'Which team does Giannis Antetokounmpo play for?',
     choices: ['Milwaukee Bucks', 'Boston Celtics', 'Atlanta Hawks', 'Toronto Raptors'],
     correctIndex: 0,
   },
@@ -253,22 +253,22 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e035',
     difficulty: 'easy',
-    prompt: 'In which year was Anthony Davis selected No. 1 overall?',
-    choices: ['2014', '2011', '2012', '2013'],
+    prompt: 'A standard made basket from inside the three-point line is worth how many points?',
+    choices: ['1', '3', '2', '4'],
     correctIndex: 2,
   },
   {
     id: 'e036',
     difficulty: 'easy',
-    prompt: 'The NBA Finals MVP trophy is named after which legend?',
-    choices: ['Larry Bird', 'Kareem Abdul-Jabbar', 'Magic Johnson', 'Bill Russell'],
+    prompt: 'Which team is based in Orlando?',
+    choices: ['Heat', 'Suns', 'Jazz', 'Magic'],
     correctIndex: 3,
   },
   {
     id: 'e037',
     difficulty: 'easy',
-    prompt: 'Kawhi Leonard won his first NBA title with which team?',
-    choices: ['San Antonio Spurs', 'Miami Heat', 'Los Angeles Clippers', 'Toronto Raptors'],
+    prompt: 'Which NBA team is based in San Antonio?',
+    choices: ['Spurs', 'Suns', 'Kings', 'Rockets'],
     correctIndex: 0,
   },
   {
@@ -288,8 +288,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e040',
     difficulty: 'easy',
-    prompt: 'Kobe Bryant scored 81 points in 2006 against which team?',
-    choices: ['Boston Celtics', 'Miami Heat', 'Dallas Mavericks', 'Toronto Raptors'],
+    prompt: 'Which player scored 81 points in a single NBA game?',
+    choices: ['Stephen Curry', 'LeBron James', 'Michael Jordan', 'Kobe Bryant'],
     correctIndex: 3,
   },
   {
@@ -316,22 +316,22 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e044',
     difficulty: 'easy',
-    prompt: 'Russell Westbrook averaged a triple-double in 2016–17 with which team?',
-    choices: ['Los Angeles Lakers', 'Houston Rockets', 'Washington Wizards', 'Oklahoma City Thunder'],
+    prompt: 'Which NBA team is based in Oklahoma City?',
+    choices: ['Lakers', 'Rockets', 'Wizards', 'Thunder'],
     correctIndex: 3,
   },
   {
     id: 'e045',
     difficulty: 'easy',
-    prompt: 'Which arena is home to the Chicago Bulls?',
-    choices: ['United Center', 'Crypto.com Arena', 'TD Garden', 'Madison Square Garden'],
+    prompt: 'Which city do the Bulls represent?',
+    choices: ['Chicago', 'Boston', 'Detroit', 'Cleveland'],
     correctIndex: 0,
   },
   {
     id: 'e046',
     difficulty: 'easy',
-    prompt: 'Steve Nash won back-to-back MVPs with which team?',
-    choices: ['Los Angeles Lakers', 'Phoenix Suns', 'Toronto Raptors', 'Dallas Mavericks'],
+    prompt: 'Which NBA team is based in Phoenix?',
+    choices: ['Lakers', 'Suns', 'Raptors', 'Mavericks'],
     correctIndex: 1,
   },
   {
@@ -379,8 +379,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e053',
     difficulty: 'easy',
-    prompt: 'Ray Allen helped which team win the 2008 NBA title?',
-    choices: ['Boston Celtics', 'Seattle SuperSonics', 'Miami Heat', 'Milwaukee Bucks'],
+    prompt: 'Which team is based in Boston?',
+    choices: ['Celtics', 'SuperSonics', 'Heat', 'Bucks'],
     correctIndex: 0,
   },
   {
@@ -393,14 +393,14 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e055',
     difficulty: 'easy',
-    prompt: 'Which Seattle franchise relocated and became the Oklahoma City Thunder?',
-    choices: ['Grizzlies', 'Sonics Stars', 'SuperSonics', 'Hornets'],
+    prompt: 'Which team is nicknamed the Thunder?',
+    choices: ['Memphis', 'Seattle', 'Oklahoma City', 'Charlotte'],
     correctIndex: 2,
   },
   {
     id: 'e056',
     difficulty: 'easy',
-    prompt: 'Pau Gasol won two titles with which franchise?',
+    prompt: 'Which team wears purple and gold and plays in Los Angeles?',
     choices: ['Chicago Bulls', 'Memphis Grizzlies', 'San Antonio Spurs', 'Los Angeles Lakers'],
     correctIndex: 3,
   },
@@ -414,8 +414,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e058',
     difficulty: 'easy',
-    prompt: 'Tony Parker was a longtime star for which team?',
-    choices: ['Phoenix Suns', 'San Antonio Spurs', 'Charlotte Hornets', 'New York Knicks'],
+    prompt: 'Which team is nicknamed the Spurs?',
+    choices: ['Phoenix', 'San Antonio', 'Charlotte', 'New York'],
     correctIndex: 1,
   },
   {
@@ -435,14 +435,14 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e061',
     difficulty: 'easy',
-    prompt: 'Which team drafted Damian Lillard?',
+    prompt: 'Which team did Damian Lillard star for before joining Milwaukee?',
     choices: ['Portland Trail Blazers', 'Sacramento Kings', 'Utah Jazz', 'Denver Nuggets'],
     correctIndex: 0,
   },
   {
     id: 'e062',
     difficulty: 'easy',
-    prompt: 'Manu Ginóbili is a Hall of Famer from which country?',
+    prompt: 'Which country is NBA star Manu Ginóbili from?',
     choices: ['Italy', 'Argentina', 'Brazil', 'Spain'],
     correctIndex: 1,
   },
@@ -470,8 +470,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e066',
     difficulty: 'easy',
-    prompt: 'How many NBA championships did Bill Russell win as a player?',
-    choices: ['6', '11', '8', '10'],
+    prompt: 'Which team did Bill Russell lead to 11 NBA championships?',
+    choices: ['Lakers', 'Boston Celtics', 'Warriors', 'Knicks'],
     correctIndex: 1,
   },
   {
@@ -484,15 +484,15 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e068',
     difficulty: 'easy',
-    prompt: 'David Robinson was nicknamed what?',
-    choices: ['The Navy', 'The Captain', 'The General', 'The Admiral'],
+    prompt: 'Which NBA team is based in Dallas?',
+    choices: ['Rockets', 'Spurs', 'Suns', 'Mavericks'],
     correctIndex: 3,
   },
   {
     id: 'e069',
     difficulty: 'easy',
-    prompt: 'Which college did Larry Bird attend?',
-    choices: ['Indiana State', 'Boston College', 'Indiana', 'Kentucky'],
+    prompt: 'Which player was Magic Johnson\'s famous Celtics rival?',
+    choices: ['Larry Bird', 'Michael Jordan', 'Kobe Bryant', 'Shaquille O\'Neal'],
     correctIndex: 0,
   },
   {
@@ -519,7 +519,7 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e073',
     difficulty: 'easy',
-    prompt: 'Which team drafted Hakeem Olajuwon No. 1 overall in 1984?',
+    prompt: 'Which team did Hakeem Olajuwon lead to two NBA titles?',
     choices: ['Houston Rockets', 'Dallas Mavericks', 'Chicago Bulls', 'Portland Trail Blazers'],
     correctIndex: 0,
   },
@@ -554,14 +554,14 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e078',
     difficulty: 'easy',
-    prompt: 'Did Charles Barkley ever win an NBA championship?',
-    choices: ['Yes, with Phoenix', 'No', 'Yes, with Philadelphia', 'Yes, with Houston'],
+    prompt: 'Charles Barkley was famously nicknamed what?',
+    choices: ['The Answer', 'Sir Charles', 'The Admiral', 'The Glove'],
     correctIndex: 1,
   },
   {
     id: 'e079',
     difficulty: 'easy',
-    prompt: 'Which team drafted Blake Griffin No. 1 overall in 2009?',
+    prompt: 'Which Los Angeles team did Blake Griffin become famous playing for?',
     choices: ['Detroit Pistons', 'Brooklyn Nets', 'Los Angeles Clippers', 'Oklahoma City Thunder'],
     correctIndex: 2,
   },
@@ -575,14 +575,14 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e081',
     difficulty: 'easy',
-    prompt: 'Who holds the NBA record for most career assists?',
-    choices: ['John Stockton', 'Jason Kidd', 'Chris Paul', 'Steve Nash'],
+    prompt: 'Which action earns an assist in basketball?',
+    choices: ['Passing to a teammate who scores', 'Blocking a shot', 'Missing a free throw', 'Winning the opening tip'],
     correctIndex: 0,
   },
   {
     id: 'e082',
     difficulty: 'easy',
-    prompt: 'Vince Carter\'s famous Olympic dunk over Frédéric Weis came while he was with which NBA team?',
+    prompt: 'Which team did Vince Carter first become a superstar with?',
     choices: ['Memphis Grizzlies', 'Toronto Raptors', 'Orlando Magic', 'New Jersey Nets'],
     correctIndex: 1,
   },
@@ -596,21 +596,21 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e084',
     difficulty: 'easy',
-    prompt: 'In which year did the Bulls complete their first three-peat?',
-    choices: ['1992', '1991', '1996', '1993'],
+    prompt: 'Winning three championships in a row is commonly called what?',
+    choices: ['A double', 'A sweep', 'A repeat', 'A three-peat'],
     correctIndex: 3,
   },
   {
     id: 'e085',
     difficulty: 'easy',
-    prompt: 'Who won Finals MVP for the 2014 Spurs?',
+    prompt: 'Which player is nicknamed \'The Klaw\'?',
     choices: ['Kawhi Leonard', 'Tim Duncan', 'Tony Parker', 'Manu Ginóbili'],
     correctIndex: 0,
   },
   {
     id: 'e086',
     difficulty: 'easy',
-    prompt: 'Yao Ming was drafted No. 1 overall by which team?',
+    prompt: 'Which team did Yao Ming play his NBA career for?',
     choices: ['Chicago Bulls', 'Houston Rockets', 'New York Knicks', 'San Antonio Spurs'],
     correctIndex: 1,
   },
@@ -631,7 +631,7 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e089',
     difficulty: 'easy',
-    prompt: 'Which team received Trae Young in a draft-night trade in 2018?',
+    prompt: 'Which team does Trae Young play for?',
     choices: ['Atlanta Hawks', 'New York Knicks', 'Dallas Mavericks', 'Chicago Bulls'],
     correctIndex: 0,
   },
@@ -666,8 +666,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e094',
     difficulty: 'easy',
-    prompt: 'Which college did Steph Curry play for?',
-    choices: ['Duke', 'Davidson', 'Kentucky', 'North Carolina'],
+    prompt: 'Stephen Curry plays which position?',
+    choices: ['Center', 'Point guard', 'Power forward', 'Small forward'],
     correctIndex: 1,
   },
   {
@@ -680,7 +680,7 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e096',
     difficulty: 'easy',
-    prompt: 'Which team acquired Dirk Nowitzki on draft night in 1998?',
+    prompt: 'Which team did Dirk Nowitzki spend his entire NBA career with?',
     choices: ['Phoenix Suns', 'San Antonio Spurs', 'Milwaukee Bucks', 'Dallas Mavericks'],
     correctIndex: 3,
   },
@@ -701,7 +701,7 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'e099',
     difficulty: 'easy',
-    prompt: 'Who won Finals MVP for Toronto in 2019?',
+    prompt: 'Which star led Toronto to its first NBA championship in 2019?',
     choices: ['Pascal Siakam', 'Fred VanVleet', 'Kawhi Leonard', 'Kyle Lowry'],
     correctIndex: 2,
   },
@@ -722,15 +722,15 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm002',
     difficulty: 'medium',
-    prompt: 'Which team selected Darko Miličić No. 2 overall in 2003?',
-    choices: ['Miami Heat', 'Detroit Pistons', 'Denver Nuggets', 'Cleveland Cavaliers'],
+    prompt: 'Which team did LeBron James defeat to win his first NBA championship?',
+    choices: ['Miami Heat', 'Oklahoma City Thunder', 'Denver Nuggets', 'Cleveland Cavaliers'],
     correctIndex: 1,
   },
   {
     id: 'm003',
     difficulty: 'medium',
-    prompt: 'In which season did the NBA introduce the three-point line?',
-    choices: ['1994–95', '1984–85', '1979–80', '1967–68'],
+    prompt: 'How far is the NBA three-point line from the basket at the top of the arc?',
+    choices: ['20 feet', '22 feet', '23 feet 9 inches', '25 feet'],
     correctIndex: 2,
   },
   {
@@ -750,15 +750,15 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm006',
     difficulty: 'medium',
-    prompt: 'Who holds the record for most steals in a single NBA season?',
-    choices: ['John Stockton', 'Alvin Robertson', 'Michael Jordan', 'Chris Paul'],
+    prompt: 'Which Celtics legend won a record 11 NBA championships as a player?',
+    choices: ['Larry Bird', 'Bill Russell', 'Kevin Garnett', 'Paul Pierce'],
     correctIndex: 1,
   },
   {
     id: 'm007',
     difficulty: 'medium',
-    prompt: 'Which team did the Rockets sweep in the 1995 NBA Finals?',
-    choices: ['New York Knicks', 'Phoenix Suns', 'Orlando Magic', 'Utah Jazz'],
+    prompt: 'Which team did Hakeem Olajuwon lead to consecutive titles in 1994 and 1995?',
+    choices: ['New York Knicks', 'Phoenix Suns', 'Houston Rockets', 'Utah Jazz'],
     correctIndex: 2,
   },
   {
@@ -778,8 +778,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm010',
     difficulty: 'medium',
-    prompt: 'In which year did the ABA–NBA merger take effect?',
-    choices: ['1971', '1976', '1980', '1967'],
+    prompt: 'Which player won NBA MVP in both 2005 and 2006?',
+    choices: ['Kobe Bryant', 'Steve Nash', 'Tim Duncan', 'Dirk Nowitzki'],
     correctIndex: 1,
   },
   {
@@ -792,8 +792,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm012',
     difficulty: 'medium',
-    prompt: 'Which team drafted Ray Allen in 1996 before trading him?',
-    choices: ['Milwaukee Bucks', 'Boston Celtics', 'Seattle SuperSonics', 'Minnesota Timberwolves'],
+    prompt: 'Which team did Stephen Curry defeat in each of his first three NBA Finals appearances?',
+    choices: ['Milwaukee Bucks', 'Boston Celtics', 'Miami Heat', 'Cleveland Cavaliers'],
     correctIndex: 3,
   },
   {
@@ -806,8 +806,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm014',
     difficulty: 'medium',
-    prompt: 'Which franchise drafted Kawhi Leonard before trading him to San Antonio?',
-    choices: ['Memphis Grizzlies', 'Indiana Pacers', 'Toronto Raptors', 'Los Angeles Clippers'],
+    prompt: 'Which team did Kawhi Leonard lead to the 2019 NBA championship?',
+    choices: ['Memphis Grizzlies', 'Toronto Raptors', 'Indiana Pacers', 'Los Angeles Clippers'],
     correctIndex: 1,
   },
   {
@@ -827,8 +827,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm017',
     difficulty: 'medium',
-    prompt: 'Who holds the official NBA record for most assists in a single game?',
-    choices: ['Scott Skiles', 'Magic Johnson', 'Nate Archibald', 'John Stockton'],
+    prompt: 'Which player is the NBA\'s all-time leader in career assists?',
+    choices: ['John Stockton', 'Magic Johnson', 'Chris Paul', 'Steve Nash'],
     correctIndex: 0,
   },
   {
@@ -841,8 +841,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm019',
     difficulty: 'medium',
-    prompt: 'In which year did the Seattle SuperSonics win their only NBA title?',
-    choices: ['1980', '1978', '1979', '1996'],
+    prompt: 'Which franchise did the Oklahoma City Thunder previously play as?',
+    choices: ['Vancouver Grizzlies', 'Charlotte Hornets', 'Seattle SuperSonics', 'New Jersey Nets'],
     correctIndex: 2,
   },
   {
@@ -855,8 +855,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm021',
     difficulty: 'medium',
-    prompt: 'Who won Defensive Player of the Year in 2011?',
-    choices: ['Dwight Howard', 'Kevin Garnett', 'Tyson Chandler', 'LeBron James'],
+    prompt: 'Which center won three straight Defensive Player of the Year awards from 2009 to 2011?',
+    choices: ['Dwight Howard', 'Kevin Garnett', 'Tyson Chandler', 'Ben Wallace'],
     correctIndex: 0,
   },
   {
@@ -883,8 +883,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm025',
     difficulty: 'medium',
-    prompt: 'How many games were played in the lockout-shortened 1998–99 season?',
-    choices: ['50', '72', '60', '66'],
+    prompt: 'How many regular-season games does each NBA team normally play?',
+    choices: ['82', '72', '80', '66'],
     correctIndex: 0,
   },
   {
@@ -904,7 +904,7 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm028',
     difficulty: 'medium',
-    prompt: 'Who led the NBA in scoring average in 2005–06?',
+    prompt: 'Which player won the 2008 NBA MVP award?',
     choices: ['Allen Iverson', 'Carmelo Anthony', 'LeBron James', 'Kobe Bryant'],
     correctIndex: 3,
   },
@@ -918,15 +918,15 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm030',
     difficulty: 'medium',
-    prompt: 'Who hit the go-ahead shot in Game 7 of the 2010 NBA Finals?',
-    choices: ['Kobe Bryant', 'Metta World Peace (Ron Artest)', 'Pau Gasol', 'Derek Fisher'],
+    prompt: 'Which team did the Lakers defeat in the 2010 NBA Finals?',
+    choices: ['Orlando Magic', 'Boston Celtics', 'Miami Heat', 'San Antonio Spurs'],
     correctIndex: 1,
   },
   {
     id: 'm031',
     difficulty: 'medium',
-    prompt: 'Who won three consecutive Defensive Player of the Year awards from 2009 to 2011?',
-    choices: ['Kevin Garnett', 'Marcus Camby', 'Dwight Howard', 'Ben Wallace'],
+    prompt: 'Which star center led Orlando to the 2009 NBA Finals?',
+    choices: ['Kevin Garnett', 'Yao Ming', 'Dwight Howard', 'Ben Wallace'],
     correctIndex: 2,
   },
   {
@@ -939,15 +939,15 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm033',
     difficulty: 'medium',
-    prompt: 'Which team did the Lakers defeat in the 1985 NBA Finals?',
+    prompt: 'Which franchise is the Lakers\' most famous historic rival?',
     choices: ['Boston Celtics', 'Houston Rockets', 'Philadelphia 76ers', 'Detroit Pistons'],
     correctIndex: 0,
   },
   {
     id: 'm034',
     difficulty: 'medium',
-    prompt: 'Who holds the NBA record for most blocks in a single season?',
-    choices: ['Dikembe Mutombo', 'Mark Eaton', 'Manute Bol', 'Hakeem Olajuwon'],
+    prompt: 'Which Hall of Fame center was famous for saying \'No, no, no\' after blocks?',
+    choices: ['Shaquille O\'Neal', 'Dikembe Mutombo', 'Manute Bol', 'Hakeem Olajuwon'],
     correctIndex: 1,
   },
   {
@@ -960,8 +960,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm036',
     difficulty: 'medium',
-    prompt: 'In which year did the \'Malice at the Palace\' occur?',
-    choices: ['2005', '2006', '2003', '2004'],
+    prompt: 'Which two teams were involved in the 2004 \'Malice at the Palace\'?',
+    choices: ['Bulls and Knicks', 'Lakers and Celtics', 'Heat and Magic', 'Pacers and Pistons'],
     correctIndex: 3,
   },
   {
@@ -974,7 +974,7 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm038',
     difficulty: 'medium',
-    prompt: 'Which team originally drafted Steve Nash in 1996?',
+    prompt: 'With which team did Steve Nash win both of his MVP awards?',
     choices: ['Vancouver Grizzlies', 'Phoenix Suns', 'Dallas Mavericks', 'Toronto Raptors'],
     correctIndex: 1,
   },
@@ -1002,22 +1002,22 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm042',
     difficulty: 'medium',
-    prompt: 'Who was drafted immediately after LeBron James in 2003?',
-    choices: ['Dwyane Wade', 'Darko Miličić', 'Chris Bosh', 'Carmelo Anthony'],
+    prompt: 'Which player from the 2003 draft class became known as \'The Flash\'?',
+    choices: ['Carmelo Anthony', 'Dwyane Wade', 'Chris Bosh', 'LeBron James'],
     correctIndex: 1,
   },
   {
     id: 'm043',
     difficulty: 'medium',
-    prompt: 'In which year did the Orlando Magic make their first NBA Finals?',
-    choices: ['1994', '2008', '1995', '2009'],
+    prompt: 'Which superstar center led Orlando to its first NBA Finals?',
+    choices: ['Dwight Howard', 'Patrick Ewing', 'Shaquille O\'Neal', 'Hakeem Olajuwon'],
     correctIndex: 2,
   },
   {
     id: 'm044',
     difficulty: 'medium',
-    prompt: 'Who won Sixth Man of the Year in 2016?',
-    choices: ['Manu Ginóbili', 'Andre Iguodala', 'Lou Williams', 'Jamal Crawford'],
+    prompt: 'Which award honors the NBA\'s best reserve player?',
+    choices: ['Most Improved Player', 'Defensive Player of the Year', 'Rookie of the Year', 'Sixth Man of the Year'],
     correctIndex: 3,
   },
   {
@@ -1030,7 +1030,7 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm046',
     difficulty: 'medium',
-    prompt: 'Who scored 61 points at Madison Square Garden in January 2014?',
+    prompt: 'Which star was nicknamed \'Melo\'?',
     choices: ['LeBron James', 'Carmelo Anthony', 'Kobe Bryant', 'Dwyane Wade'],
     correctIndex: 1,
   },
@@ -1058,15 +1058,15 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm050',
     difficulty: 'medium',
-    prompt: 'Who won Rookie of the Year in 2012?',
+    prompt: 'Which player hit the title-clinching three in Game 7 of the 2016 NBA Finals?',
     choices: ['Jimmy Butler', 'Kyrie Irving', 'Klay Thompson', 'Kawhi Leonard'],
     correctIndex: 1,
   },
   {
     id: 'm051',
     difficulty: 'medium',
-    prompt: 'How many consecutive wins did the 2012–13 Heat string together?',
-    choices: ['19', '33', '27', '22'],
+    prompt: 'Which team did LeBron James win back-to-back titles with in 2012 and 2013?',
+    choices: ['Cleveland Cavaliers', 'Los Angeles Lakers', 'Miami Heat', 'Boston Celtics'],
     correctIndex: 2,
   },
   {
@@ -1086,8 +1086,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm054',
     difficulty: 'medium',
-    prompt: 'Who set the single-season three-pointers made record in 2015–16?',
-    choices: ['Klay Thompson', 'Stephen Curry', 'Dennis Scott', 'Ray Allen'],
+    prompt: 'Who was the first player to win NBA MVP unanimously?',
+    choices: ['Klay Thompson', 'Stephen Curry', 'LeBron James', 'Michael Jordan'],
     correctIndex: 1,
   },
   {
@@ -1100,36 +1100,36 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm056',
     difficulty: 'medium',
-    prompt: 'Which college did Tim Duncan attend?',
-    choices: ['Duke', 'UCLA', 'North Carolina', 'Wake Forest'],
+    prompt: 'Which player was nicknamed \'The Big Fundamental\'?',
+    choices: ['Kevin Garnett', 'Dirk Nowitzki', 'Shaquille O\'Neal', 'Tim Duncan'],
     correctIndex: 3,
   },
   {
     id: 'm057',
     difficulty: 'medium',
-    prompt: 'Who won NBA MVP in both 1997 and 1999?',
-    choices: ['Karl Malone', 'Tim Duncan', 'Shaquille O\'Neal', 'Michael Jordan'],
+    prompt: 'Which Utah Jazz star was nicknamed \'The Mailman\'?',
+    choices: ['Karl Malone', 'John Stockton', 'Donovan Mitchell', 'Pete Maravich'],
     correctIndex: 0,
   },
   {
     id: 'm058',
     difficulty: 'medium',
-    prompt: 'Which team drafted Paul Pierce?',
+    prompt: 'Which team did Paul Pierce captain to the 2008 NBA championship?',
     choices: ['Dallas Mavericks', 'Boston Celtics', 'Los Angeles Clippers', 'Philadelphia 76ers'],
     correctIndex: 1,
   },
   {
     id: 'm059',
     difficulty: 'medium',
-    prompt: 'Who was the first African-born player to win NBA MVP?',
-    choices: ['Luol Deng', 'Dikembe Mutombo', 'Hakeem Olajuwon', 'Serge Ibaka'],
+    prompt: 'Which center led Houston to back-to-back titles in 1994 and 1995?',
+    choices: ['Patrick Ewing', 'Dikembe Mutombo', 'Hakeem Olajuwon', 'David Robinson'],
     correctIndex: 2,
   },
   {
     id: 'm060',
     difficulty: 'medium',
-    prompt: 'In which year did the Grizzlies move from Vancouver to Memphis?',
-    choices: ['1999', '1995', '2005', '2001'],
+    prompt: 'Before moving to Memphis, the Grizzlies played in which city?',
+    choices: ['Seattle', 'Toronto', 'Montreal', 'Vancouver'],
     correctIndex: 3,
   },
   {
@@ -1156,15 +1156,15 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm064',
     difficulty: 'medium',
-    prompt: 'Which coach did Gregg Popovich succeed as Spurs head coach?',
-    choices: ['Larry Brown', 'John Lucas', 'Jerry Tarkanian', 'Bob Hill'],
+    prompt: 'Which longtime coach led the Spurs to five NBA championships?',
+    choices: ['Phil Jackson', 'Pat Riley', 'Steve Kerr', 'Gregg Popovich'],
     correctIndex: 3,
   },
   {
     id: 'm065',
     difficulty: 'medium',
-    prompt: 'Who was the No. 1 overall pick in the 1992 NBA Draft?',
-    choices: ['Shaquille O\'Neal', 'Jim Jackson', 'Alonzo Mourning', 'Christian Laettner'],
+    prompt: 'Which dominant center won three straight Finals MVP awards from 2000 to 2002?',
+    choices: ['Shaquille O\'Neal', 'Tim Duncan', 'Hakeem Olajuwon', 'David Robinson'],
     correctIndex: 0,
   },
   {
@@ -1177,8 +1177,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm067',
     difficulty: 'medium',
-    prompt: 'Who won Defensive Player of the Year in 2008?',
-    choices: ['Tim Duncan', 'Kobe Bryant', 'Kevin Garnett', 'Marcus Camby'],
+    prompt: 'Which star joined Boston in 2007 and helped the Celtics win the 2008 title?',
+    choices: ['Tim Duncan', 'Kobe Bryant', 'Kevin Garnett', 'LeBron James'],
     correctIndex: 2,
   },
   {
@@ -1191,15 +1191,15 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm069',
     difficulty: 'medium',
-    prompt: 'Who scored 71 points in a game for San Antonio in 1994?',
-    choices: ['David Robinson', 'Shaquille O\'Neal', 'Kobe Bryant', 'Hakeem Olajuwon'],
+    prompt: 'Which Spurs legend was nicknamed \'The Admiral\'?',
+    choices: ['David Robinson', 'Tim Duncan', 'Tony Parker', 'Manu Ginóbili'],
     correctIndex: 0,
   },
   {
     id: 'm070',
     difficulty: 'medium',
-    prompt: 'Which ABA team joined the NBA as the Denver Nuggets?',
-    choices: ['San Diego Conquistadors', 'Denver Nuggets', 'Spirits of St. Louis', 'Kentucky Colonels'],
+    prompt: 'Which city is home to the Nuggets?',
+    choices: ['San Diego', 'Denver', 'St. Louis', 'Louisville'],
     correctIndex: 1,
   },
   {
@@ -1212,8 +1212,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm072',
     difficulty: 'medium',
-    prompt: 'Which team drafted Luka Dončić before trading him to Dallas?',
-    choices: ['Phoenix Suns', 'Sacramento Kings', 'Dallas Mavericks', 'Atlanta Hawks'],
+    prompt: 'Which team did Luka Dončić begin his NBA career with?',
+    choices: ['Phoenix Suns', 'Sacramento Kings', 'Atlanta Hawks', 'Dallas Mavericks'],
     correctIndex: 3,
   },
   {
@@ -1226,15 +1226,15 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm074',
     difficulty: 'medium',
-    prompt: 'In which year did the Charlotte Hornets originally join the NBA?',
-    choices: ['1995', '1988', '2004', '2014'],
+    prompt: 'Which NBA team did Michael Jordan own from 2010 to 2023?',
+    choices: ['Toronto Raptors', 'Charlotte Hornets', 'Memphis Grizzlies', 'Washington Wizards'],
     correctIndex: 1,
   },
   {
     id: 'm075',
     difficulty: 'medium',
-    prompt: 'Who won Most Improved Player in 2017?',
-    choices: ['Jimmy Butler', 'Nikola Jokić', 'Giannis Antetokounmpo', 'CJ McCollum'],
+    prompt: 'Which player led Milwaukee to the 2021 NBA championship?',
+    choices: ['Jimmy Butler', 'Nikola Jokić', 'Giannis Antetokounmpo', 'Jayson Tatum'],
     correctIndex: 2,
   },
   {
@@ -1254,8 +1254,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm078',
     difficulty: 'medium',
-    prompt: 'Which team drafted Chris Webber No. 1 overall in 1993?',
-    choices: ['Golden State Warriors', 'Orlando Magic', 'Washington Bullets', 'Sacramento Kings'],
+    prompt: 'Which team did Dwight Howard lead to the 2009 NBA Finals?',
+    choices: ['Golden State Warriors', 'Orlando Magic', 'Washington Wizards', 'Sacramento Kings'],
     correctIndex: 1,
   },
   {
@@ -1268,8 +1268,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm080',
     difficulty: 'medium',
-    prompt: 'Which team did the Spurs defeat in the 2003 NBA Finals?',
-    choices: ['Dallas Mavericks', 'Los Angeles Lakers', 'Detroit Pistons', 'New Jersey Nets'],
+    prompt: 'Which team did the Spurs defeat in the 2007 NBA Finals?',
+    choices: ['Dallas Mavericks', 'Los Angeles Lakers', 'Detroit Pistons', 'Cleveland Cavaliers'],
     correctIndex: 3,
   },
   {
@@ -1282,8 +1282,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm082',
     difficulty: 'medium',
-    prompt: 'In which year did Michael Jordan first retire from the Bulls to play baseball?',
-    choices: ['1995', '1993', '1992', '1994'],
+    prompt: 'Which sport did Michael Jordan briefly play professionally after his first NBA retirement?',
+    choices: ['Football', 'Baseball', 'Golf', 'Hockey'],
     correctIndex: 1,
   },
   {
@@ -1303,8 +1303,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm085',
     difficulty: 'medium',
-    prompt: 'Who won Rookie of the Year in 2009?',
-    choices: ['Derrick Rose', 'Brook Lopez', 'Kevin Durant', 'Russell Westbrook'],
+    prompt: 'Who became the youngest MVP in NBA history in 2011?',
+    choices: ['Derrick Rose', 'LeBron James', 'Kevin Durant', 'Russell Westbrook'],
     correctIndex: 0,
   },
   {
@@ -1317,15 +1317,15 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm087',
     difficulty: 'medium',
-    prompt: 'Who hit a famous playoff step-back three over Tyronn Lue in 2001?',
+    prompt: 'Who famously stepped over Tyronn Lue during the 2001 NBA Finals?',
     choices: ['Vince Carter', 'Ray Allen', 'Allen Iverson', 'Kobe Bryant'],
     correctIndex: 2,
   },
   {
     id: 'm088',
     difficulty: 'medium',
-    prompt: 'In which season did the NBA first implement a salary cap?',
-    choices: ['1976–77', '1995–96', '1999–00', '1984–85'],
+    prompt: 'Which team drafted Michael Jordan with the third pick in 1984?',
+    choices: ['Houston Rockets', 'Portland Trail Blazers', 'Washington Bullets', 'Chicago Bulls'],
     correctIndex: 3,
   },
   {
@@ -1338,15 +1338,15 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm090',
     difficulty: 'medium',
-    prompt: 'Who won four consecutive scoring titles from 2005–06 through 2008–09?',
+    prompt: 'Who scored 81 points against the Toronto Raptors in 2006?',
     choices: ['LeBron James', 'Kobe Bryant', 'Kevin Durant', 'Allen Iverson'],
     correctIndex: 1,
   },
   {
     id: 'm091',
     difficulty: 'medium',
-    prompt: 'Who was the lead player Boston sent to Cleveland in the 2017 Kyrie Irving trade?',
-    choices: ['Gordon Hayward', 'Al Horford', 'Isaiah Thomas', 'Marcus Smart'],
+    prompt: 'Which player did Boston acquire from Cleveland in a 2017 blockbuster trade?',
+    choices: ['Gordon Hayward', 'LeBron James', 'Kyrie Irving', 'Kevin Love'],
     correctIndex: 2,
   },
   {
@@ -1366,8 +1366,8 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm094',
     difficulty: 'medium',
-    prompt: 'Which college did Magic Johnson attend?',
-    choices: ['UCLA', 'Michigan State', 'Indiana', 'Michigan'],
+    prompt: 'Which player led the Lakers against Larry Bird\'s Celtics in three NBA Finals?',
+    choices: ['Kareem Abdul-Jabbar', 'Magic Johnson', 'Julius Erving', 'Isiah Thomas'],
     correctIndex: 1,
   },
   {
@@ -1380,7 +1380,7 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm096',
     difficulty: 'medium',
-    prompt: 'Which team drafted Tracy McGrady out of high school in 1997?',
+    prompt: 'Which team did Tracy McGrady first play for in the NBA?',
     choices: ['Houston Rockets', 'Detroit Pistons', 'Orlando Magic', 'Toronto Raptors'],
     correctIndex: 3,
   },
@@ -1394,14 +1394,14 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   {
     id: 'm098',
     difficulty: 'medium',
-    prompt: 'Before his Game 6 winner in the 1998 Finals, Michael Jordan stripped which Jazz player?',
+    prompt: 'Which Utah Jazz star did Michael Jordan strip before his famous 1998 Finals winner?',
     choices: ['Bryon Russell', 'Karl Malone', 'Jeff Hornacek', 'John Stockton'],
     correctIndex: 1,
   },
   {
     id: 'm099',
     difficulty: 'medium',
-    prompt: 'Which expansion franchise began play in 1995 alongside Vancouver?',
+    prompt: 'Which Canadian franchise joined the NBA in 1995?',
     choices: ['Miami Heat', 'Orlando Magic', 'Toronto Raptors', 'Charlotte Hornets'],
     correctIndex: 2,
   },

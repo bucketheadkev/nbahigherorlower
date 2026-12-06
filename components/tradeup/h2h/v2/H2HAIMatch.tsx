@@ -12,6 +12,12 @@ import { playerFitsSlot } from '@/lib/tradeup/alternatePositions';
 import { playerToH2HPick, type SyncedH2HPick } from '@/lib/tradeup/h2hDraftBridge';
 import type { H2HPosition } from '@/lib/multiplayer/h2hPenalty';
 import type { H2HPickSelection } from '@/lib/multiplayer/h2hState';
+import {
+  H2H_AI_OPPONENTS_ENABLED,
+  H2H_PUBLIC_MATCHMAKING_ENABLED,
+} from '@/lib/multiplayer/h2hRelease';
+import { awardH2HMatchXp } from '@/lib/tradeup/xp';
+import { h2hXpGain, type XpGain } from '@/lib/tradeup/xp/gain';
 import { hapticLight } from '@/lib/tradeup/haptics';
 import { H2HTurnMatchView, type H2HTurnState } from './H2HTurnMatchView';
 import { H2HV2Results } from './H2HV2Results';
@@ -68,6 +74,12 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
   const [myPicks, setMyPicks] = useState<SyncedH2HPick[]>([]);
   const [aiPicks, setAiPicks] = useState<AIPick[]>([]);
   const [aiSpin, setAiSpin] = useState<SpinPair | null>(null);
+  const [xpAwarded, setXpAwarded] = useState(0);
+  const [xpGain, setXpGain] = useState<XpGain | null>(null);
+  const xpKeyRef = useRef('');
+  const matchIdRef = useRef(
+    `ai-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+  );
   const iStart = round % 2 === 1;
   const [turn, setTurn] = useState<Turn>(() => ({
     who: 'me',
@@ -81,6 +93,19 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
   aiRef.current = aiPicks;
 
   const finished = myPicks.length >= 5 && aiPicks.length >= 5;
+
+  useEffect(() => {
+    if (!finished) return;
+    const key = `h2h:ai:${matchIdRef.current}:r${round}`;
+    if (xpKeyRef.current === key) return;
+    xpKeyRef.current = key;
+    const mine = myPicks.reduce((s, p) => s + p.raw_value, 0);
+    const theirs = aiPicks.reduce((s, p) => s + p.raw_value, 0);
+    const outcome = mine > theirs ? 'win' : theirs > mine ? 'loss' : 'tie';
+    const result = awardH2HMatchXp(key, outcome);
+    setXpAwarded(result.xp);
+    setXpGain(h2hXpGain(result, outcome));
+  }, [aiPicks, finished, myPicks, round]);
 
   const passTurn = useCallback((from: 'me' | 'ai', mine: number, theirs: number) => {
     const other = from === 'me' ? 'ai' : 'me';
@@ -166,6 +191,8 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
     hapticLight();
     const nextRound = round + 1;
     setRound(nextRound);
+    setXpAwarded(0);
+    xpKeyRef.current = '';
     setMyPicks([]);
     setAiPicks([]);
     setAiSpin(null);
@@ -182,31 +209,37 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
   if (finished) {
     const mine = myPicks.reduce((s, p) => s + p.raw_value, 0);
     const theirs = aiPicks.reduce((s, p) => s + p.raw_value, 0);
+    const outcome = mine > theirs ? 'win' : theirs > mine ? 'loss' : 'tie';
     return (
       <H2HV2Results
         key={`ai:${round}`}
         me={{ name: myName, picks: myPicks.map((p) => ({ ...p, value: p.raw_value })) }}
         opponent={{ name: opponentName, isAI: true, picks: aiPicks.map((p) => ({ ...p, value: p.raw_value })) }}
-        outcome={mine > theirs ? 'win' : theirs > mine ? 'loss' : 'tie'}
+        outcome={outcome}
         forfeit={null}
         entryFee={0}
         potSettled={false}
+        xpAwarded={xpAwarded}
+        xpGain={xpGain}
+        xpKey={xpKeyRef.current || null}
         footnote="AI match · free play"
         actions={
           <>
             <button type="button" className="h2h-cta h2h-cta--primary ui-tap" onClick={rematch}>
               Run it back
             </button>
-            <button
-              type="button"
-              className="h2h-cta h2h-cta--ghost ui-tap"
-              onClick={() => {
-                hapticLight();
-                onFindRealMatch();
-              }}
-            >
-              Find a real player
-            </button>
+            {H2H_PUBLIC_MATCHMAKING_ENABLED || H2H_AI_OPPONENTS_ENABLED ? (
+              <button
+                type="button"
+                className="h2h-cta h2h-cta--ghost ui-tap"
+                onClick={() => {
+                  hapticLight();
+                  onFindRealMatch();
+                }}
+              >
+                Find a real player
+              </button>
+            ) : null}
             <button type="button" className="h2h-cta h2h-cta--quiet ui-tap" onClick={onExit}>
               Leave
             </button>
@@ -222,10 +255,13 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
     deadline: turn.deadline,
     key: `${round}:${turn.seq}:${turn.phase}`,
     totalMs: turn.phase === 'spin' ? SPIN_MS : PICK_MS,
+    opponentOnClock: turn.who === 'ai',
     opponentSpin:
-      turn.who === 'ai' && aiSpin
+      turn.who === 'ai' && turn.phase === 'pick' && aiSpin
         ? { teamId: aiSpin.team.id, teamName: aiSpin.team.fullName, era: aiSpin.era }
         : null,
+    mySpin: null,
+    turnRerollsUsed: 0,
     done: false,
   };
 
@@ -243,6 +279,7 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
       opponentPicks={aiPicks}
       error={null}
       onLock={onLock}
+      onReplace={onLock}
       onMove={onMove}
       onSpun={onSpun}
       onExit={onExit}

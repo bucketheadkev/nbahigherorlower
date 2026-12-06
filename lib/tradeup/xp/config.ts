@@ -26,7 +26,10 @@ export const COINS_COMPLETED_RUN = 20;
 /** Extra coins when the roster clears $1B. */
 export const COINS_BILLION_BONUS = 30;
 
-/** Coins granted once per level gained from a Classic award. */
+/**
+ * @deprecated Level-ups no longer pay a flat amount — see LEVEL_REWARDS in
+ * lib/tradeup/progression/config.ts. Kept so older imports compile.
+ */
 export const COINS_LEVEL_UP = 50;
 
 /** One-time new-player welcome gift. */
@@ -37,16 +40,26 @@ export const COINS_PERK_COST = 100;
 export const COINS_REROLL_COST = 100;
 
 /**
- * Shared Classic boost budget: every Team/Era reroll and every perk activation
- * draws from the same pool of three (first Team + first Era still free within it).
+ * Free Team + free Era once each, then up to this many paid/ad rerolls shared
+ * across Team and Era. Total max = FREE_REROLLS_PER_RUN + MAX_PAID_REROLLS_PER_RUN.
  */
-export const MAX_BOOSTS_PER_RUN = 3;
+export const FREE_TEAM_REROLLS_PER_RUN = 1;
+export const FREE_ERA_REROLLS_PER_RUN = 1;
+export const FREE_REROLLS_PER_RUN = FREE_TEAM_REROLLS_PER_RUN + FREE_ERA_REROLLS_PER_RUN;
+export const MAX_PAID_REROLLS_PER_RUN = 4;
+export const MAX_REROLLS_PER_RUN = FREE_REROLLS_PER_RUN + MAX_PAID_REROLLS_PER_RUN;
 
-/** @deprecated Prefer MAX_BOOSTS_PER_RUN — perks share the same pool as rerolls. */
-export const MAX_PERK_ACTIVATIONS_PER_RUN = MAX_BOOSTS_PER_RUN;
+/**
+ * One activation of each perk (Double Draft, X-Ray, Player Swap) per player per run.
+ * Independent from the reroll budget.
+ */
+export const MAX_PERK_ACTIVATIONS_PER_RUN = 1;
 
-/** @deprecated Prefer MAX_BOOSTS_PER_RUN — rerolls share the same pool as perks. */
-export const MAX_REROLLS_PER_RUN = MAX_BOOSTS_PER_RUN;
+/**
+ * @deprecated Shared boost pool removed — use MAX_REROLLS_PER_RUN / MAX_PAID_REROLLS_PER_RUN
+ * and per-perk MAX_PERK_ACTIVATIONS_PER_RUN instead.
+ */
+export const MAX_BOOSTS_PER_RUN = MAX_REROLLS_PER_RUN;
 
 /** Players start at level 1. */
 export const XP_STARTING_LEVEL = 1;

@@ -6,7 +6,7 @@
  * for rooms/invites (`classic` = Standard 1v1 in the UI).
  */
 
-export type H2HGameMode = 'classic' | 'bounty' | 'tradeUp' | 'knockout';
+export type H2HGameMode = 'classic' | 'trivia' | 'bounty' | 'tradeUp' | 'knockout';
 
 export interface H2HModeDefinition {
   id: H2HGameMode;
@@ -18,6 +18,8 @@ export interface H2HModeDefinition {
   comingSoon?: boolean;
   /** Hostable only inside the native Capacitor app (not 1brun.com). */
   nativeOnly?: boolean;
+  /** Shown on the simplified 1V1 hub (Classic Run + Trivia). */
+  hubPrimary?: boolean;
 }
 
 /** Tunable Trade Up attempt count — change here only. */
@@ -33,13 +35,27 @@ export const KNOCKOUT_WINS_TO_FINISH = 3;
 export const BOUNTY_MULTIPLIERS = [2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 export type BountyMultiplier = (typeof BOUNTY_MULTIPLIERS)[number];
 
+/** Questions per private Trivia match. */
+export const H2H_TRIVIA_QUESTION_COUNT = 10;
+/** Seconds to answer each Trivia question (server deadline). */
+export const H2H_TRIVIA_SECONDS = 15;
+
 export const H2H_MODE_DEFS: readonly H2HModeDefinition[] = [
   {
     id: 'classic',
-    title: 'STANDARD',
-    tagline: 'Build your five. Higher total value wins.',
+    title: 'CLASSIC RUN',
+    tagline: 'Draft five. Highest value wins.',
+    free: true,
+    accent: '#e55622',
+    hubPrimary: true,
+  },
+  {
+    id: 'trivia',
+    title: 'TRIVIA',
+    tagline: '10 questions. Same order.',
     free: true,
     accent: '#29e490',
+    hubPrimary: true,
   },
   {
     id: 'bounty',
@@ -89,10 +105,16 @@ export function modeDef(id: H2HGameMode): H2HModeDefinition {
 export function isH2HGameMode(value: unknown): value is H2HGameMode {
   return (
     value === 'classic' ||
+    value === 'trivia' ||
     value === 'bounty' ||
     value === 'tradeUp' ||
     value === 'knockout'
   );
+}
+
+/** Hub front-door modes (Classic Run + Trivia). */
+export function hubH2HModes(): H2HModeDefinition[] {
+  return H2H_MODE_DEFS.filter((m) => m.hubPrimary && !m.comingSoon);
 }
 
 export function isBountyMultiplier(value: unknown): value is BountyMultiplier {

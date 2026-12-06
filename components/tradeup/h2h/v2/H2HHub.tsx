@@ -1,226 +1,259 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { H2H_ENTRY_FEES, entryFeeLabel, type H2HEntryFee } from '@/lib/multiplayer/h2hV2';
+import { useProgression } from '@/hooks/useProgression';
+import { hubH2HModes, type H2HGameMode } from '@/lib/multiplayer/gameModes';
 import { isValidH2HUsername, sanitizeH2HUsername } from '@/lib/tradeup/h2hUsername';
-import { hapticLight, hapticTap } from '@/lib/tradeup/haptics';
-import { playUiTapSound } from '@/lib/tradeup/gameAudio';
-import { GameBackground } from '../../game/GameBackground';
+import { hapticLight, hapticMedium, hapticTap } from '@/lib/tradeup/haptics';
+import {
+  playSlotPlaceSound,
+  playUiBackSound,
+  playUiConfirmSound,
+  playUiTapSound,
+} from '@/lib/tradeup/gameAudio';
+import { ProfileEmblem } from '../../progression/ProfileEmblem';
 
 interface H2HHubProps {
-  fee: H2HEntryFee;
-  onFeeChange: (fee: H2HEntryFee) => void;
   playerName: string;
   onNameChange: (name: string) => void;
-  coins: number;
-  canUseCoins: boolean;
   notice?: string | null;
-  onFindMatch: () => void;
-  onChallengeFriend: () => void;
+  /** Create a private lobby for the currently selected mode. */
+  onCreateLobby: (mode: H2HGameMode) => void;
   onJoinCode: () => void;
   /** Native only: the Bounty rules hub. */
   onMoreModes?: () => void;
   onBack: () => void;
 }
 
-/** 1V1 front door: Find a Match or Challenge a Friend, with an optional coin entry. */
+/** Thumbnail per mode. New modes only need an entry here (falls back to a cobalt plate). */
+const MODE_ART: Partial<Record<H2HGameMode, { src: string; fit: 'contain' | 'cover' }>> = {
+  classic: { src: '/images/h2h/mode-classic.jpg', fit: 'cover' },
+  trivia: { src: '/images/h2h/mode-trivia.jpg', fit: 'cover' },
+};
+
+const MODE_BLURB: Partial<Record<H2HGameMode, string>> = {
+  classic: 'Draft five jerseys. Higher team value wins.',
+  trivia: 'Same 10 questions. More right answers wins.',
+};
+
+/** 1V1 party screen — your seat, an invite seat, and a mode picker that grows with new modes. */
 export function H2HHub({
-  fee,
-  onFeeChange,
   playerName,
   onNameChange,
-  coins,
-  canUseCoins,
   notice = null,
-  onFindMatch,
-  onChallengeFriend,
+  onCreateLobby,
   onJoinCode,
   onMoreModes,
   onBack,
 }: H2HHubProps) {
+  const progression = useProgression();
+  const modes = hubH2HModes();
+  const [selected, setSelected] = useState<H2HGameMode>(modes[0]?.id ?? 'classic');
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(playerName);
   const [nameError, setNameError] = useState<string | null>(null);
 
-  const tap = (fn: () => void) => () => {
+  const selectedDef = modes.find((m) => m.id === selected) ?? modes[0];
+
+  const pickMode = (id: H2HGameMode) => {
+    if (id === selected) {
+      hapticLight();
+      playUiTapSound();
+      return;
+    }
+    hapticMedium();
+    playSlotPlaceSound();
+    setSelected(id);
+  };
+
+  const create = () => {
+    hapticMedium();
+    playUiConfirmSound();
+    onCreateLobby(selected);
+  };
+
+  const join = () => {
     hapticLight();
     playUiTapSound();
-    fn();
+    onJoinCode();
+  };
+
+  const back = () => {
+    hapticLight();
+    playUiBackSound();
+    onBack();
   };
 
   const saveName = (e: FormEvent) => {
     e.preventDefault();
     const clean = sanitizeH2HUsername(draft);
     if (!isValidH2HUsername(clean)) {
-      setNameError('2–16 letters, numbers, spaces or . _ -');
+      setNameError('2–24 letters, numbers, spaces or . _ -');
       return;
     }
+    playUiConfirmSound();
     setNameError(null);
     onNameChange(clean);
     setEditing(false);
   };
 
-  const feeBlocked = (f: number) => f > 0 && (!canUseCoins || coins < f);
-
   return (
-    <div className="h2h-hub" aria-label="1V1">
-      <GameBackground />
-      <span className="h2h-hub__floor" aria-hidden />
-      <span className="h2h-hub__beam h2h-hub__beam--l" aria-hidden />
-      <span className="h2h-hub__beam h2h-hub__beam--r" aria-hidden />
-
-      <button type="button" className="h2h-hub__back ui-tap" onClick={tap(onBack)}>
-        <svg viewBox="0 0 24 24" aria-hidden>
-          <path d="M20 12H5.5M11.5 5 4.5 12l7 7" />
-        </svg>
-        BACK
-      </button>
-
-      <header className="h2h-hub__head">
-        <p className="h2h-hub__kicker">HEAD TO HEAD</p>
-        <h1 className="h2h-hub__mark">
+    <div className="h2h-hub h2h-hub--lobby h2h-hub--v3" aria-label="1V1">
+      <header className="h2x-top">
+        <button type="button" className="h2x-back ui-tap" onClick={back} aria-label="Back">
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d="M15 5 8 12l7 7" />
+          </svg>
+        </button>
+        <h1 className="h2x-title">
           1<span>V</span>1
         </h1>
-        {editing ? (
-          <form className="h2h-hub__name-form" onSubmit={saveName}>
-            <input
-              className="h2h-hub__name-input"
-              value={draft}
-              maxLength={16}
-              autoFocus
-              autoCapitalize="words"
-              autoCorrect="off"
-              spellCheck={false}
-              onChange={(e) => setDraft(e.target.value)}
-              aria-label="Display name"
-            />
-            <button type="submit" className="h2h-hub__name-save ui-tap">
-              Save
-            </button>
-          </form>
-        ) : (
-          <button
-            type="button"
-            className="h2h-hub__name ui-tap"
-            onClick={() => {
-              setDraft(playerName);
-              setEditing(true);
-            }}
-          >
-            Playing as <strong>{playerName}</strong>
-            <svg viewBox="0 0 24 24" aria-hidden>
-              <path d="M4 20h4L19 9l-4-4L4 16v4Z" />
-            </svg>
-          </button>
-        )}
-        {nameError ? <p className="h2h-hub__error">{nameError}</p> : null}
+        <span className="h2x-top__spacer" aria-hidden />
       </header>
 
-      <div className="h2h-hub__modes">
-        <button type="button" className="h2h-hub-card h2h-hub-card--match ui-tap" onClick={tap(onFindMatch)}>
-          <span className="h2h-hub-card__glow" aria-hidden />
-          <span className="h2h-hub-card__icon" aria-hidden>
-            <svg viewBox="0 0 48 48">
-              <circle cx="24" cy="24" r="6" />
-              <circle cx="24" cy="24" r="13" />
-              <circle cx="24" cy="24" r="20" />
-              <path d="M24 24 38 10" />
-            </svg>
+      <section className="h2x-party" aria-label="Players">
+        <div className="h2x-seat h2x-seat--you">
+          <span className="h2x-seat__icon">
+            <ProfileEmblem icon={progression.icon} />
+            <span className="h2x-seat__lv">LV {progression.level}</span>
           </span>
-          <span className="h2h-hub-card__copy">
-            <strong>Find a Match</strong>
-            <em>Live opponent · full court</em>
-          </span>
-          <span className="h2h-hub-card__go" aria-hidden>
-            <svg viewBox="0 0 24 24">
-              <path d="M9 5l7 7-7 7" />
-            </svg>
-          </span>
-        </button>
-
-        <button type="button" className="h2h-hub-card h2h-hub-card--friend ui-tap" onClick={tap(onChallengeFriend)}>
-          <span className="h2h-hub-card__glow" aria-hidden />
-          <span className="h2h-hub-card__icon" aria-hidden>
-            <svg viewBox="0 0 48 48">
-              <circle cx="17" cy="17" r="7" />
-              <circle cx="33" cy="20" r="6" />
-              <path d="M5 40c1.5-8 6.5-12 12-12s10.5 4 12 12M27 31c1.5-2 3.5-3 6-3 4.8 0 8.4 3.4 9.5 10" />
-            </svg>
-          </span>
-          <span className="h2h-hub-card__copy">
-            <strong>Challenge a Friend</strong>
-            <em>Private room · invite code</em>
-          </span>
-          <span className="h2h-hub-card__go" aria-hidden>
-            <svg viewBox="0 0 24 24">
-              <path d="M9 5l7 7-7 7" />
-            </svg>
-          </span>
-        </button>
-      </div>
-
-      <section className="h2h-hub__entry" aria-label="Entry">
-        <div className="h2h-hub__entry-head">
-          <p className="h2h-hub__label">ENTRY</p>
-          {canUseCoins ? (
-            <p className="h2h-hub__balance">
-              <i className="h2h-coin" aria-hidden />
-              {coins.toLocaleString('en-US')}
-            </p>
-          ) : null}
+          {editing ? (
+            <form className="h2x-seat__form" onSubmit={saveName}>
+              <input
+                className="h2x-seat__input"
+                value={draft}
+                maxLength={24}
+                autoFocus
+                autoCapitalize="words"
+                autoCorrect="off"
+                spellCheck={false}
+                onChange={(e) => {
+                  setDraft(e.target.value);
+                  setNameError(null);
+                }}
+                aria-label="1V1 display name"
+              />
+              <button type="submit" className="h2x-seat__save ui-tap">
+                Save
+              </button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              className="h2x-seat__name ui-tap"
+              onClick={() => {
+                hapticTap();
+                playUiTapSound();
+                setDraft(playerName);
+                setEditing(true);
+              }}
+              aria-label={`${playerName}. Edit 1V1 name`}
+            >
+              <strong>{playerName}</strong>
+              <svg viewBox="0 0 24 24" aria-hidden>
+                <path d="M4 16.8V20h3.2L18.6 8.6l-3.2-3.2L4 16.8z" />
+              </svg>
+            </button>
+          )}
         </div>
-        <div className="h2h-fees" role="radiogroup" aria-label="Entry fee">
-          {H2H_ENTRY_FEES.map((f) => {
-            const blocked = feeBlocked(f);
+
+        <span className="h2x-vs" aria-hidden>
+          VS
+        </span>
+
+        <button type="button" className="h2x-seat h2x-seat--open ui-tap" onClick={create}>
+          <span className="h2x-seat__icon h2x-seat__icon--open" aria-hidden>
+            <svg viewBox="0 0 24 24">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </span>
+          <span className="h2x-seat__name h2x-seat__name--static">
+            <strong>Invite friend</strong>
+          </span>
+        </button>
+      </section>
+
+      {nameError ? <p className="h2x-error">{nameError}</p> : null}
+
+      <section className="h2x-modes" aria-label="Game mode">
+        <div className="h2x-modes__head">
+          <h2>Game mode</h2>
+          <span className="h2x-xp" aria-label="Winner earns 3 times base XP">
+            <b>3×</b> XP to the winner
+          </span>
+        </div>
+
+        <div className="h2x-modes__grid" role="radiogroup" aria-label="Game mode">
+          {modes.map((mode) => {
+            const on = selected === mode.id;
+            const art = MODE_ART[mode.id];
             return (
               <button
-                key={f}
+                key={mode.id}
                 type="button"
                 role="radio"
-                aria-checked={fee === f}
-                aria-disabled={blocked}
-                className={`h2h-fee ui-tap${fee === f ? ' is-on' : ''}${blocked ? ' is-blocked' : ''}${
-                  f === 0 ? ' is-free' : ''
-                }`}
-                onClick={() => {
-                  if (blocked) return;
-                  hapticTap();
-                  playUiTapSound();
-                  onFeeChange(f);
-                }}
+                aria-checked={on}
+                className={`h2x-mode h2x-mode--${mode.id} ui-tap${on ? ' is-on' : ''}`}
+                onClick={() => pickMode(mode.id)}
               >
-                {f > 0 ? <i className="h2h-coin" aria-hidden /> : null}
-                {entryFeeLabel(f)}
+                <span className="h2x-mode__art" aria-hidden>
+                  {art ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={art.src}
+                      alt=""
+                      decoding="async"
+                      draggable={false}
+                      className={`h2x-mode__img h2x-mode__img--${art.fit}`}
+                    />
+                  ) : null}
+                </span>
+                <span className="h2x-mode__copy">
+                  <strong>{mode.title}</strong>
+                  <span>{MODE_BLURB[mode.id] ?? mode.tagline}</span>
+                </span>
+                <span className="h2x-mode__check" aria-hidden>
+                  <svg viewBox="0 0 16 16">
+                    <path d="M3.5 8.4l3 3 6-6.6" />
+                  </svg>
+                </span>
               </button>
             );
           })}
         </div>
-        <p className="h2h-hub__stakes">
-          {fee > 0
-            ? `Winner takes ${entryFeeLabel(fee * 2)} coins · draws refund`
-            : canUseCoins
-              ? 'Free play · add coins to raise the stakes'
-              : 'Free play · sign in to play for coins'}
-        </p>
       </section>
 
+      <div className="h2x-actions">
+        <button type="button" className="h2x-create ui-tap" onClick={create}>
+          <span>Create lobby</span>
+          {selectedDef ? <em>{selectedDef.title}</em> : null}
+        </button>
+        <button type="button" className="h2x-join ui-tap" onClick={join}>
+          Join with code
+        </button>
+      </div>
+
       {notice ? (
-        <p className="h2h-hub__notice" role="status">
+        <p className="h2x-notice" role="status">
           {notice}
         </p>
       ) : null}
 
-      <footer className="h2h-hub__foot">
-        <button type="button" className="h2h-hub__link ui-tap" onClick={tap(onJoinCode)}>
-          Have a code? <strong>Join a friend</strong>
-        </button>
-        {onMoreModes ? (
-          <button type="button" className="h2h-hub__link ui-tap" onClick={tap(onMoreModes)}>
+      {onMoreModes ? (
+        <footer className="h2x-foot">
+          <button
+            type="button"
+            className="h2x-link ui-tap"
+            onClick={() => {
+              hapticTap();
+              playUiTapSound();
+              onMoreModes();
+            }}
+          >
             Bounty mode
           </button>
-        ) : null}
-        <p className="h2h-hub__legal">Coins are virtual. No cash value, no cash-out.</p>
-      </footer>
+        </footer>
+      ) : null}
     </div>
   );
 }

@@ -16,6 +16,11 @@ import { joinRoom, fetchRoomLobby, leaveRoom } from '@/lib/multiplayer/rooms';
 import { ensureInviteDisplayName, setH2HUsername } from '@/lib/tradeup/h2hUsername';
 import type { H2HGameMode } from '@/lib/multiplayer/gameModes';
 import { isEntryFee, reclaimStaleEscrow, type H2HEntryFee } from '@/lib/multiplayer/h2hV2';
+import {
+  H2H_AI_OPPONENTS_ENABLED,
+  H2H_COIN_WAGERS_ENABLED,
+  H2H_PUBLIC_MATCHMAKING_ENABLED,
+} from '@/lib/multiplayer/h2hRelease';
 import { isNativeApp } from '@/lib/platform/isNativeApp';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useXpProfile } from '@/hooks/useXpProfile';
@@ -93,14 +98,20 @@ export function HeadToHeadFlow({
 
   const { state: account } = useAccountAuth();
   const { coins } = useXpProfile();
-  const canUseCoins = account.status === 'permanent';
-  const [fee, setFee] = useState<H2HEntryFee>(() => readSavedFee());
+  const canUseCoins = account.status === 'permanent' && H2H_COIN_WAGERS_ENABLED;
+  const [fee, setFee] = useState<H2HEntryFee>(() =>
+    H2H_COIN_WAGERS_ENABLED ? readSavedFee() : 0,
+  );
   /** Undefined = legacy create (Bounty); a number = turn-based friend room at that entry. */
   const [createFee, setCreateFee] = useState<H2HEntryFee | undefined>(undefined);
   const [playerName, setPlayerName] = useState(() => ensureInviteDisplayName());
   const [hubNotice, setHubNotice] = useState<string | null>(null);
   const [aiRound, setAiRound] = useState(0);
-  const effectiveFee: H2HEntryFee = fee > 0 && (!canUseCoins || coins < fee) ? 0 : fee;
+  const effectiveFee: H2HEntryFee = H2H_COIN_WAGERS_ENABLED
+    ? fee > 0 && (!canUseCoins || coins < fee)
+      ? 0
+      : fee
+    : 0;
 
   const changeFee = useCallback((next: H2HEntryFee) => {
     setFee(next);
@@ -115,13 +126,21 @@ export function HeadToHeadFlow({
     setPlayerName(setH2HUsername(next) ?? next);
   }, []);
 
-  // Refund escrow from any match that died mid-flight, then pull the true balance.
+  // Signed-in players start with their account name instead of a random guest tag.
+  const accountUsername = account.status === 'permanent' ? account.profile.username : null;
+  useEffect(() => {
+    if (!accountUsername || !/^Guest [A-Z0-9]{4}$/.test(playerName)) return;
+    const seeded = setH2HUsername(accountUsername);
+    if (seeded) setPlayerName(seeded);
+  }, [accountUsername, playerName]);
+
+  // Refund leftover escrow from older wager builds, then pull the true balance.
   useEffect(() => {
     if (auth.status !== 'ready') return;
     void reclaimStaleEscrow().finally(() => {
-      if (canUseCoins) void syncCloudCoinsIntoLocal().catch(() => undefined);
+      if (account.status === 'permanent') void syncCloudCoinsIntoLocal().catch(() => undefined);
     });
-  }, [auth.status, canUseCoins]);
+  }, [account.status, auth.status]);
 
   const resetInviteState = useCallback(() => {
     clearPendingH2HJoinCode();
@@ -256,17 +275,14 @@ export function HeadToHeadFlow({
     })();
   }, [auth.status, enterRoom, inviteJoinCode, restoring]);
 
-  const handleHostMode = useCallback(
-    (mode: H2HGameMode) => {
-      clearPendingH2HJoinCode();
-      setInviteJoinCode(null);
-      setInviteJoinError(null);
-      setSelectedMode(mode);
-      setCreateFee(mode === 'classic' ? effectiveFee : undefined);
-      setScreen('create');
-    },
-    [effectiveFee],
-  );
+  const handleHostMode = useCallback((mode: H2HGameMode) => {
+    clearPendingH2HJoinCode();
+    setInviteJoinCode(null);
+    setInviteJoinError(null);
+    setSelectedMode(mode);
+    setCreateFee(mode === 'classic' ? 0 : undefined);
+    setScreen('create');
+  }, []);
 
   const enterMatch = useCallback((nextRoomId: string, nextCode: string) => {
     clearPendingH2HJoinCode();
@@ -277,15 +293,25 @@ export function HeadToHeadFlow({
   }, []);
 
   const startAI = useCallback(() => {
+    if (!H2H_AI_OPPONENTS_ENABLED) {
+      setScreen('hub');
+      return;
+    }
     setAiRound((n) => n + 1);
     setScreen('ai');
   }, []);
 
   const findAnother = useCallback(
     (entryFee: number) => {
+      if (!H2H_PUBLIC_MATCHMAKING_ENABLED) {
+        clearActiveRoom();
+        setRoomId(null);
+        setScreen('hub');
+        return;
+      }
       clearActiveRoom();
       setRoomId(null);
-      if (isEntryFee(entryFee)) changeFee(entryFee);
+      if (H2H_COIN_WAGERS_ENABLED && isEntryFee(entryFee)) changeFee(entryFee);
       setScreen('matchmaking');
     },
     [changeFee],
@@ -343,23 +369,15 @@ export function HeadToHeadFlow({
 
   const hub = (
     <H2HHub
-      fee={effectiveFee}
-      onFeeChange={changeFee}
       playerName={playerName}
       onNameChange={changeName}
-      coins={coins}
-      canUseCoins={canUseCoins}
       notice={hubNotice ?? (auth.status === 'error' ? auth.message : null)}
-      onFindMatch={() => {
+      onCreateLobby={(mode) => {
         resetInviteState();
         setHubNotice(null);
-        setScreen(auth.status === 'ready' ? 'matchmaking' : 'ai');
-      }}
-      onChallengeFriend={() => {
-        resetInviteState();
-        setHubNotice(null);
-        setSelectedMode('classic');
-        setCreateFee(effectiveFee);
+        setSelectedMode(mode);
+        // Classic friend rooms keep the free v2 path; Trivia uses mode-aware create_room.
+        setCreateFee(mode === 'classic' ? 0 : undefined);
         setScreen('create');
       }}
       onJoinCode={() => {
@@ -452,25 +470,29 @@ export function HeadToHeadFlow({
     );
   }
 
-  if (screen === 'matchmaking' && auth.status === 'ready') {
+  if (screen === 'matchmaking' && auth.status === 'ready' && H2H_PUBLIC_MATCHMAKING_ENABLED) {
     return (
       <H2HMatchmaking
         fee={effectiveFee}
         playerName={playerName}
         onMatched={enterMatch}
-        onPlayAI={startAI}
+        onPlayAI={H2H_AI_OPPONENTS_ENABLED ? startAI : () => setScreen('hub')}
         onCancel={() => setScreen('hub')}
       />
     );
   }
 
-  if (screen === 'ai') {
+  if (screen === 'ai' && H2H_AI_OPPONENTS_ENABLED) {
     return (
       <H2HAIMatch
         key={aiRound}
         myName={playerName}
         onExit={() => setScreen('hub')}
-        onFindRealMatch={() => setScreen(auth.status === 'ready' ? 'matchmaking' : 'hub')}
+        onFindRealMatch={() =>
+          setScreen(
+            H2H_PUBLIC_MATCHMAKING_ENABLED && auth.status === 'ready' ? 'matchmaking' : 'hub',
+          )
+        }
       />
     );
   }
@@ -480,8 +502,9 @@ export function HeadToHeadFlow({
       <H2HMatchRouter
         roomId={roomId}
         userId={auth.user.id}
+        preferredMode={selectedMode}
         onLeft={handleLeftLobby}
-        onFindAnother={findAnother}
+        onFindAnother={H2H_PUBLIC_MATCHMAKING_ENABLED ? findAnother : undefined}
       />
     );
   }

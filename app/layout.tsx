@@ -9,10 +9,11 @@ import './oneb-theme.css';
 import './splash-intro.css';
 import './oneb-economy.css';
 import './franchises.css';
-import './wall-of-fame.css';
+import './hall-of-fame.css';
 import './run-rewards.css';
 import './xp-ui.css';
 import './leaderboard.css';
+import './my-runs.css';
 import './trivia.css';
 import './shop-ui.css';
 import './perks-ui.css';
@@ -30,7 +31,6 @@ import './theme-navy.css';
 import './home-rh7.css';
 import './home-rh9.css';
 import './rh10-system.css';
-import './my-runs.css';
 import './settings-guides.css';
 import './settings-menu.css';
 import './franchise-opening.css';
@@ -48,6 +48,11 @@ import './trivia-run.css';
 import './community-voting.css';
 import './shop-v12.css';
 import './h2h-v2.css';
+import './h2h-premium.css';
+import './h2h-trivia.css';
+import './progression.css';
+import './account-profile.css';
+import './premium-pass.css';
 
 export const metadata: Metadata = {
   title: '1B Run',

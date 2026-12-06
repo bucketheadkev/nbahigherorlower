@@ -137,7 +137,7 @@ export function parseH2HState(data: unknown): H2HMatchState {
     p2_continue: Boolean(row.p2_continue),
     p1_rematch: Boolean(row.p1_rematch),
     p2_rematch: Boolean(row.p2_rematch),
-    my_player_number: row.my_player_number === 2 ? 2 : 1,
+    my_player_number: Number(row.my_player_number) === 2 ? 2 : 1,
     my_locked: Boolean(row.my_locked),
     opponent_locked: Boolean(row.opponent_locked),
     opponent_rematch: Boolean(row.opponent_rematch),

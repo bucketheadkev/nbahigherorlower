@@ -44,12 +44,13 @@ export const PERK_DEFS: readonly PerkDef[] = [
     id: 'player_swap',
     title: 'Player Swap',
     shopTitle: 'Player Swaps',
-    blurb: 'Replace a drafted player with one from this roll.',
+    blurb: 'After a roll, replace a drafted player with one from that board. Rerolling cancels it.',
     tapLine: 'Swap player',
     cost: COINS_PERK_COST,
   },
 ] as const;
 
+/** One use of each perk per player per run (independent of rerolls). */
 export const MAX_PERK_USES = MAX_PERK_ACTIVATIONS_PER_RUN;
 
 /** True if inventory has a charge or the player can pay the coin cost. */
@@ -65,7 +66,7 @@ export function canAffordPerk(idOrCost: PerkId | number = COINS_PERK_COST): bool
  * Prefer a Shop inventory charge; otherwise spend coins.
  * Pass the perk id so inventory can be consumed correctly.
  * When `clientRunId` is set, permanent accounts also hit perk_consume /
- * classic_boost_consume so the shared 3-boost cap is enforced server-side.
+ * classic_perk_activate so once-per-run perk use is enforced server-side.
  */
 export function purchasePerkActivation(
   idOrCost: PerkId | number = COINS_PERK_COST,
@@ -92,7 +93,7 @@ export function purchasePerkActivation(
           : idOrCost === 'xray'
             ? 'perk_xray'
             : 'perk_player_swap';
-      // Server owns debit + boost; local coins update after sync.
+      // Server owns debit; local coins update after sync.
       void import('@/lib/tradeup/classicRunSession')
         .then(async (m) => {
           const res = await m.consumeClassicBoost(run, kind);

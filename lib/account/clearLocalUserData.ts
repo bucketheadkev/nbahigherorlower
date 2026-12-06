@@ -11,6 +11,10 @@ const APP_LOCAL_STORAGE_KEYS = [
   'oneb_challenges_migrate_source_v1',
   'oneb_bank_paid_seen_v1',
   'oneb_bank_ledger_v1',
+  'oneb_bank_ledger_by_user_v1',
+  'oneb_bank_peak_v1',
+  'oneb_bank_peak_by_user_v1',
+  'oneb_bank_server_cache_v2',
   'oneb_trivia_paid_v1',
   'oneb_cash_table_wager_v1',
   'oneb_wager_draft_v1',
@@ -28,11 +32,13 @@ const APP_LOCAL_STORAGE_KEYS = [
   'oneb_xp_profiles_by_user_v1',
   'oneb_xp_pending_levelups_v1',
   'oneb_xp_pending_reveals_v1',
+  'oneb_progression_v1',
   'oneb_coin_cloud_synced_v1',
   'oneb_coin_pending_v1',
   'oneb_coin_catchup_v1',
   'oneb_bank_server_cache_v1',
   'oneb_shop_entitlements_v1',
+  'oneb:perk-inventory:v1',
   '1brun_account_prompt_seen_v1',
   '1brun_onboarding_seen_v2',
   'tradeup_muted',
@@ -91,6 +97,12 @@ export function clearLocalUserData(): void {
         keysToRemove.push(key);
       }
       if (key.startsWith('nba-higher-lower-mode-best-')) {
+        keysToRemove.push(key);
+      }
+      if (key.startsWith('oneb:perk-inventory:v1')) {
+        keysToRemove.push(key);
+      }
+      if (key.startsWith('oneb:daily_engagement:v1')) {
         keysToRemove.push(key);
       }
     }

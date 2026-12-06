@@ -2,6 +2,7 @@ export type Locale = 'en' | 'es';
 
 export type MessageKey =
   | 'nav.myRuns'
+  | 'nav.wall'
   | 'nav.play'
   | 'nav.home'
   | 'nav.challenges'
@@ -65,6 +66,8 @@ export type MessageKey =
   | 'xp.skip'
   | 'xp.levelUpTitle'
   | 'home.nextMilestone'
+  | 'home.nextReward'
+  | 'home.nextRewardCoins'
   | 'home.wallReached'
   | 'home.circuit'
   | 'home.circuitDesc'
@@ -75,6 +78,10 @@ export type MessageKey =
   | 'home.modes'
   | 'home.modesClose'
   | 'home.bankMoney'
+  | 'home.bankMoneyTitle'
+  | 'home.railNext'
+  | 'home.railReady'
+  | 'home.railFinal'
   | 'home.bankMoneyBefore'
   | 'home.bankMoneyAmt'
   | 'home.bankMoneyAfter'
@@ -122,6 +129,7 @@ export type MessageKey =
   | 'runs.valueLabel'
   | 'runs.statBest'
   | 'runs.statCount'
+  | 'runs.statWins'
   | 'runs.aboveGoal'
   | 'runs.emptyTitle'
   | 'settings.language'
@@ -138,6 +146,10 @@ export type MessageKey =
   | 'settings.h2hName'
   | 'settings.h2hNameTitle'
   | 'settings.h2hNameCopy'
+  | 'settings.accountName'
+  | 'settings.accountNameTitle'
+  | 'settings.accountNameCopy'
+  | 'settings.accountUsername'
   | 'settings.h2hUsername'
   | 'settings.privacy'
   | 'settings.support'
@@ -259,6 +271,7 @@ export type MessageKey =
 
 const EN: Record<MessageKey, string> = {
   'nav.myRuns': 'My Runs',
+  'nav.wall': 'Wall of Fame',
   'nav.play': 'Play',
   'nav.home': 'Home',
   'nav.challenges': 'Achievements',
@@ -300,7 +313,7 @@ const EN: Record<MessageKey, string> = {
   'home.classicTitle': 'CLASSIC RUN',
   'home.classicDesc': 'Solo draft · Reach $1,000,000,000',
   'home.h2hTitle': '1V1',
-  'home.h2hDesc': 'Challenge your friends',
+  'home.h2hDesc': 'Invite a friend · private match · XP',
   'home.modesLabel': 'Game modes',
   'home.challengeLabel': 'Challenge',
   'home.bestRunLabel': 'My Best Run',
@@ -322,6 +335,8 @@ const EN: Record<MessageKey, string> = {
   'xp.skip': 'Skip',
   'xp.levelUpTitle': 'Level up',
   'home.nextMilestone': 'Next milestone {amount}',
+  'home.nextReward': 'Next reward · {label}',
+  'home.nextRewardCoins': '+{coins} coins',
   'home.wallReached': 'Wall of Fame unlocked',
   'home.circuit': 'Cash Cups',
   'home.circuitDesc': 'Every 2 hours',
@@ -332,6 +347,10 @@ const EN: Record<MessageKey, string> = {
   'home.modes': 'MODE',
   'home.modesClose': 'Close',
   'home.bankMoney': 'Road to $1 Billion · Bank Money',
+  'home.bankMoneyTitle': 'Bank Money',
+  'home.railNext': 'Next',
+  'home.railReady': 'Ready',
+  'home.railFinal': 'Wall of Fame',
   'home.bankMoneyBefore': 'Road to ',
   'home.bankMoneyAmt': '$1 Billion',
   'home.bankMoneyAfter': ' · Bank Money',
@@ -371,19 +390,20 @@ const EN: Record<MessageKey, string> = {
   'h2h.waitingHostNext': 'Waiting for host…',
   'h2h.winsPosition': '{name} wins {position}',
   'h2h.tiePosition': 'Tie — {position}',
-  'runs.eyebrow': 'HISTORY',
+  'runs.eyebrow': 'THE $1B CLUB',
   'runs.title': 'My Runs',
-  'runs.emptyMeta': 'No billion runs yet',
-  'runs.metaOne': '1 billion+ squad',
-  'runs.metaMany': '{count} billion+ squads',
-  'runs.waiting': 'WAITING',
-  'runs.emptyCopy': 'Hit $1,000,000,000 or more to bank a squad here.',
+  'runs.emptyMeta': 'No runs yet',
+  'runs.metaOne': '1 run',
+  'runs.metaMany': '{count} runs',
+  'runs.waiting': 'LOADING',
+  'runs.emptyCopy': 'Every Classic Run that reaches $1,000,000,000 is saved here, lineup and all.',
   'runs.bestBadge': 'Best',
   'runs.valueLabel': 'Team value',
   'runs.statBest': 'Best run',
-  'runs.statCount': 'Billion runs',
+  'runs.statCount': '$1B runs',
+  'runs.statWins': '$1B wins',
   'runs.aboveGoal': '{amount} above goal',
-  'runs.emptyTitle': 'No billion runs yet',
+  'runs.emptyTitle': 'No $1B runs yet',
   'settings.language': 'Language',
   'settings.languageHint': 'Game text and guides',
   'settings.title': 'Settings',
@@ -399,6 +419,10 @@ const EN: Record<MessageKey, string> = {
   'settings.h2hNameTitle': 'Head-to-Head Name',
   'settings.h2hNameCopy': 'This is the name opponents will see.',
   'settings.h2hUsername': 'YOUR USERNAME',
+  'settings.accountName': 'Username',
+  'settings.accountNameTitle': 'Change username',
+  'settings.accountNameCopy': 'This is your account name on leaderboards and Home.',
+  'settings.accountUsername': 'YOUR USERNAME',
   'settings.privacy': 'Privacy Policy',
   'settings.support': 'Player Support',
   'settings.contactUs': 'Contact Us',
@@ -424,9 +448,9 @@ const EN: Record<MessageKey, string> = {
   'settings.save': 'Save',
   'settings.close': 'Close',
   'settings.ok': 'OK',
-  'settings.nameErrorChars': 'Use 2–16 letters or numbers.',
+  'settings.nameErrorChars': 'Use 3–20 letters, numbers, or underscores.',
   'settings.nameErrorTaken': 'That name can’t be used.',
-  'settings.editName': 'Edit head-to-head name',
+  'settings.editName': 'Edit username',
   'settings.socials': 'Social',
   'settings.legal': 'Legal',
   'challenges.eyebrow': 'SEASON GOALS',
@@ -543,6 +567,7 @@ const EN: Record<MessageKey, string> = {
 
 const ES: Record<MessageKey, string> = {
   'nav.myRuns': 'Mis Partidas',
+  'nav.wall': 'Muro de la Fama',
   'nav.play': 'Jugar',
   'nav.home': 'Inicio',
   'nav.challenges': 'Logros',
@@ -584,7 +609,7 @@ const ES: Record<MessageKey, string> = {
   'home.classicTitle': 'PARTIDA CLÁSICA',
   'home.classicDesc': 'Draft en solitario · Alcanza $1,000,000,000',
   'home.h2hTitle': '1V1',
-  'home.h2hDesc': 'Reta a tus amigos',
+  'home.h2hDesc': 'Invita a un amigo · partida privada · XP',
   'home.modesLabel': 'Modos de juego',
   'home.challengeLabel': 'Desafío',
   'home.bestRunLabel': 'Mi mejor partida',
@@ -606,6 +631,8 @@ const ES: Record<MessageKey, string> = {
   'xp.skip': 'Saltar',
   'xp.levelUpTitle': 'Subida de nivel',
   'home.nextMilestone': 'Próxima meta {amount}',
+  'home.nextReward': 'Próxima recompensa · {label}',
+  'home.nextRewardCoins': '+{coins} monedas',
   'home.wallReached': 'Muro de la Fama desbloqueado',
   'home.circuit': 'Copas de efectivo',
   'home.circuitDesc': 'Cada 2 horas',
@@ -616,6 +643,10 @@ const ES: Record<MessageKey, string> = {
   'home.modes': 'MODO',
   'home.modesClose': 'Cerrar',
   'home.bankMoney': 'Camino a $1B · Banco',
+  'home.bankMoneyTitle': 'Dinero del Banco',
+  'home.railNext': 'Próx.',
+  'home.railReady': 'Lista',
+  'home.railFinal': 'Muro de la Fama',
   'home.bankMoneyBefore': 'Camino a ',
   'home.bankMoneyAmt': '$1B',
   'home.bankMoneyAfter': ' · Banco',
@@ -655,20 +686,20 @@ const ES: Record<MessageKey, string> = {
   'h2h.waitingHostNext': 'Esperando al anfitrión…',
   'h2h.winsPosition': '{name} gana {position}',
   'h2h.tiePosition': 'Empate — {position}',
-  'runs.eyebrow': 'HISTORIAL',
+  'runs.eyebrow': 'EL CLUB DE $1B',
   'runs.title': 'Mis Partidas',
-  'runs.emptyMeta': 'Aún no hay partidas de mil millones',
-  'runs.metaOne': '1 quinteto de mil millones+',
-  'runs.metaMany': '{count} quintetos de mil millones+',
-  'runs.waiting': 'ESPERANDO',
-  'runs.emptyCopy':
-    'Alcanza $1,000,000,000 o más para guardar un quinteto aquí.',
+  'runs.emptyMeta': 'Aún no hay partidas',
+  'runs.metaOne': '1 partida',
+  'runs.metaMany': '{count} partidas',
+  'runs.waiting': 'CARGANDO',
+  'runs.emptyCopy': 'Cada Classic Run que llegue a $1,000,000,000 se guarda aquí, con su alineación.',
   'runs.bestBadge': 'Mejor',
   'runs.valueLabel': 'Valor del equipo',
   'runs.statBest': 'Mejor partida',
-  'runs.statCount': 'Partidas de mil millones',
+  'runs.statCount': 'Partidas de $1B',
+  'runs.statWins': 'Victorias $1B',
   'runs.aboveGoal': '{amount} sobre la meta',
-  'runs.emptyTitle': 'Aún no hay partidas de mil millones',
+  'runs.emptyTitle': 'Aún no hay partidas de $1B',
   'settings.language': 'Idioma',
   'settings.languageHint': 'Textos del juego y guías',
   'settings.title': 'Ajustes',
@@ -683,6 +714,10 @@ const ES: Record<MessageKey, string> = {
   'settings.h2hName': 'Nombre cara a cara',
   'settings.h2hNameTitle': 'Nombre cara a cara',
   'settings.h2hNameCopy': 'Este es el nombre que verán tus rivales.',
+  'settings.accountName': 'Nombre de usuario',
+  'settings.accountNameTitle': 'Cambiar nombre',
+  'settings.accountNameCopy': 'Este es tu nombre de cuenta en clasificaciones e Inicio.',
+  'settings.accountUsername': 'TU NOMBRE',
   'settings.h2hUsername': 'TU NOMBRE DE USUARIO',
   'settings.privacy': 'Política de privacidad',
   'settings.support': 'Soporte al jugador',
@@ -709,9 +744,9 @@ const ES: Record<MessageKey, string> = {
   'settings.save': 'Guardar',
   'settings.close': 'Cerrar',
   'settings.ok': 'OK',
-  'settings.nameErrorChars': 'Usa 2–16 letras o números.',
+  'settings.nameErrorChars': 'Usa 3–20 letras, números o guiones bajos.',
   'settings.nameErrorTaken': 'Ese nombre no se puede usar.',
-  'settings.editName': 'Editar nombre cara a cara',
+  'settings.editName': 'Editar nombre de usuario',
   'settings.socials': 'Redes',
   'settings.legal': 'Legal',
   'challenges.eyebrow': 'METAS DE TEMPORADA',

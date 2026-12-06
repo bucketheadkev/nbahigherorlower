@@ -70,12 +70,11 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
   }, []);
 
   const refresh = useCallback(async () => {
-    if (!signedIn) return;
     setLoading(true);
     const next = await fetchDailyEngagement();
     setLoading(false);
     if (next) apply(next);
-  }, [apply, signedIn]);
+  }, [apply]);
 
   useEffect(() => {
     if (!open) return;
@@ -166,16 +165,7 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
             </p>
           </header>
 
-          {!signedIn ? (
-            <div className="cc-gate">
-              <p>Sign in to track your streak, claim daily coins and answer the question of the day.</p>
-              {onSignIn ? (
-                <button type="button" className="cc-btn cc-btn--orange ui-tap" onClick={onSignIn}>
-                  Sign in
-                </button>
-              ) : null}
-            </div>
-          ) : !state ? (
+          {!state ? (
             <div className="cc-gate">
               <p>{loading ? 'Loading today’s plan…' : 'Daily rewards aren’t live on this server yet.'}</p>
             </div>
@@ -229,7 +219,13 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
                 </ul>
               </section>
 
-              <DailyQuestion state={state} onState={apply} onToast={setToast} />
+              <DailyQuestion
+                state={state}
+                signedIn={signedIn}
+                onSignIn={onSignIn}
+                onState={apply}
+                onToast={setToast}
+              />
             </>
           )}
         </div>
@@ -291,6 +287,43 @@ function StreakRow({ state, busy, onClaim }: { state: DailyEngagementState; busy
 }
 
 function DailyQuestion({
+  state,
+  signedIn,
+  onSignIn,
+  onState,
+  onToast,
+}: {
+  state: DailyEngagementState;
+  signedIn: boolean;
+  onSignIn?: () => void;
+  onState: (s: DailyEngagementState | null) => void;
+  onToast: (m: string) => void;
+}) {
+  if (!signedIn) {
+    return (
+      <section className="cc-sec cc-qotd" aria-label="Question of the day">
+        <div className="cc-sec__row">
+          <h3 className="cc-sec__title">Question of the day</h3>
+          <span className="cc-sec__meta">
+            +{state.daily_trivia.coins} coins · +{state.daily_trivia.xp} XP
+          </span>
+        </div>
+        <div className="cc-qotd__intro">
+          <p>Sign in to play today’s shared question and keep your answer across devices.</p>
+          {onSignIn ? (
+            <button type="button" className="cc-btn cc-btn--orange ui-tap" onClick={onSignIn}>
+              Sign in
+            </button>
+          ) : null}
+        </div>
+      </section>
+    );
+  }
+
+  return <DailyQuestionLive state={state} onState={onState} onToast={onToast} />;
+}
+
+function DailyQuestionLive({
   state,
   onState,
   onToast,
@@ -476,15 +509,11 @@ function DailyQuestion({
   );
 }
 
-/** Small Home entry. Shows a dot when something is claimable today. */
-export function DailyClipboardButton({ onOpen, signedIn }: { onOpen: (e: ReactMouseEvent<HTMLButtonElement>) => void; signedIn: boolean }) {
+/** Small Home entry. Shows a dot when something is claimable today (guest + permanent). */
+export function DailyClipboardButton({ onOpen }: { onOpen: (e: ReactMouseEvent<HTMLButtonElement>) => void; signedIn?: boolean }) {
   const [attention, setAttention] = useState(false);
 
   useEffect(() => {
-    if (!signedIn) {
-      setAttention(false);
-      return;
-    }
     let alive = true;
     void fetchDailyEngagement().then((s) => {
       if (alive) setAttention(hasDailyAttention(s));
@@ -495,7 +524,7 @@ export function DailyClipboardButton({ onOpen, signedIn }: { onOpen: (e: ReactMo
       alive = false;
       window.removeEventListener(DAILY_STATE_EVENT, onState);
     };
-  }, [signedIn]);
+  }, []);
 
   return (
     <button type="button" className="cc-entry ui-tap" onClick={onOpen} aria-label="Coach’s clipboard: daily rewards">
