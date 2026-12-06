@@ -43,11 +43,11 @@
 .rh9-plate__floor {
   inset: 0;
   background-color: var(--cb-royal);
-  background-image: url('/images/home-v10/rh10-court@2x.jpg');
+  background-image: url('/images/home-v10/rh10-court-clean@2x.jpg');
   background-image: image-set(
-    url('/images/home-v10/rh10-court@2x.webp') type('image/webp') 2x,
-    url('/images/home-v10/rh10-court.webp') type('image/webp') 1x,
-    url('/images/home-v10/rh10-court@2x.jpg') 2x
+    url('/images/home-v10/rh10-court-clean@2x.webp') type('image/webp') 2x,
+    url('/images/home-v10/rh10-court-clean.webp') type('image/webp') 1x,
+    url('/images/home-v10/rh10-court-clean@2x.jpg') 2x
   );
   background-size: 100% 100%;
 }
@@ -343,6 +343,16 @@
   isolation: isolate;
 }
 
+.rh9-vault__bank {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  pointer-events: auto;
+}
+
 /* Spotlight falloff under the type so court lines don't slice through it. */
 .rh9-vault__readout::before {
   content: "";
@@ -494,6 +504,25 @@
   background: rgba(0, 70, 36, 0.45);
 }
 
+.rh9-vault__pct {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  font-family: var(--rh7-display);
+  font-size: 0.58rem;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: #ffffff;
+  text-shadow:
+    0 1px 0 rgba(0, 40, 20, 0.85),
+    0 0 6px rgba(0, 20, 10, 0.55);
+  pointer-events: none;
+}
+
 /* ---------- Milestone rewards (under the rail) ---------- */
 
 .rh9-vault__rewards {
@@ -551,8 +580,23 @@
   color: var(--rh7-green);
 }
 
+.rh9-vault__reward--final {
+  padding: 0.12rem 0.2rem;
+  border-radius: 0.4rem;
+  color: #ffffff;
+  text-shadow:
+    0 1px 0 rgba(0, 6, 55, 0.75),
+    0 0 8px rgba(255, 200, 80, 0.35);
+}
+
 .rh9-vault__reward--final .rh9-vault__reward-amt {
-  color: #ffd166;
+  color: #ffe08a;
+  font-size: 1.08em;
+}
+
+.rh9-vault__reward--final .rh9-vault__reward-kicker {
+  color: #ffe9b0;
+  letter-spacing: 0.07em;
 }
 
 .rh9-vault__reward-coins {

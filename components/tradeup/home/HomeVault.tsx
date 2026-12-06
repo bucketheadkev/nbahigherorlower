@@ -15,7 +15,12 @@ import { useProgression } from '@/hooks/useProgression';
 import { formatCash } from '@/lib/tradeup/bank';
 import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
-import { BANK_STEP_COINS, formatBankStepLabel } from '@/lib/tradeup/progression/config';
+import {
+  BANK_STEP_COINS,
+  bankMilestoneDef,
+  bankStepsForPeak,
+  formatBankStepLabel,
+} from '@/lib/tradeup/progression/config';
 import { ROLLOVER_GOAL } from '@/lib/tradeup/rollover';
 import { RunCoinIcon } from '../xp/RunCoinIcon';
 
@@ -70,6 +75,7 @@ export function HomeVault({
   revealed = true,
   locked = false,
   onOpenBoard,
+  onOpenWall,
   onTipOff,
   onDribble,
   onPressIn,
@@ -83,12 +89,20 @@ export function HomeVault({
   const fill = pending ? 0 : Math.min(1, Math.max(0, balance / ROLLOVER_GOAL));
   const hasFill = !pending && fill > 0.004;
   const shown = hasFill ? Math.max(fill, 0.02) : 0;
+  const pct = pending ? null : Math.min(100, Math.max(0, Math.round(fill * 100)));
 
-  const readyBank = progression.claimable.find((r) => r.kind === 'bank');
-  const nextBank = readyBank ?? progression.nextBankMilestone;
-  const nextReward = nextBank
-    ? { label: formatBankStepLabel(nextBank), coins: nextBank.coins, ready: readyBank != null }
-    : null;
+  /** Next unclaimed $250M Bank step — prefer claimable, else first step after live peak. */
+  const nextReward = (() => {
+    const readyBank = progression.claimable.find((r) => r.kind === 'bank');
+    if (readyBank) {
+      return { label: formatBankStepLabel(readyBank), coins: readyBank.coins, ready: true };
+    }
+    const livePeak = Math.max(progression.bankPeak, balance ?? 0);
+    let nextIdx = Math.max(progression.bankBaseline, bankStepsForPeak(livePeak)) + 1;
+    while (progression.claimed.has(`bank:${nextIdx}`)) nextIdx += 1;
+    const def = bankMilestoneDef(nextIdx) ?? progression.nextBankMilestone;
+    return def ? { label: formatBankStepLabel(def), coins: def.coins, ready: false } : null;
+  })();
 
   const rootRef = useRef<HTMLDivElement>(null);
   const countRef = useRef({ v: 0 });
@@ -289,31 +303,34 @@ export function HomeVault({
         </button>
       </div>
 
-      <button
-        type="button"
-        className="rh9-vault__readout rh9-press"
-        aria-label={t('home.bankProgressLabel')}
-        onClick={onOpenBoard}
-        onPointerDown={onPressIn}
-        onPointerUp={onPressOut}
-        onPointerLeave={onPressOut}
-        onPointerCancel={onPressOut}
-      >
-        <span className="rh9-vault__label">{t('home.bankMoneyTitle')}</span>
-        <span className="rh9-vault__value">{pending ? '—' : formatCash(0)}</span>
-        <span className="rh9-vault__rail" aria-hidden>
-          <span className="rh9-vault__rail-fill">
-            <span className="rh9-vault__rail-flow" />
+      <div className="rh9-vault__readout">
+        <button
+          type="button"
+          className="rh9-vault__bank rh9-press"
+          aria-label={t('home.bankProgressLabel')}
+          onClick={onOpenBoard}
+          onPointerDown={onPressIn}
+          onPointerUp={onPressOut}
+          onPointerLeave={onPressOut}
+          onPointerCancel={onPressOut}
+        >
+          <span className="rh9-vault__label">{t('home.bankMoneyTitle')}</span>
+          <span className="rh9-vault__value">{pending ? '—' : formatCash(0)}</span>
+          <span className="rh9-vault__rail" aria-hidden>
+            <span className="rh9-vault__rail-fill">
+              <span className="rh9-vault__rail-flow" />
+            </span>
+            {RAIL_TICKS.map((at) => (
+              <span
+                key={at}
+                className={`rh9-vault__tick${!pending && fill >= at ? ' is-passed' : ''}`}
+                style={{ left: `${at * 100}%` }}
+              />
+            ))}
+            {pct != null ? <span className="rh9-vault__pct">{pct}%</span> : null}
           </span>
-          {RAIL_TICKS.map((at) => (
-            <span
-              key={at}
-              className={`rh9-vault__tick${!pending && fill >= at ? ' is-passed' : ''}`}
-              style={{ left: `${at * 100}%` }}
-            />
-          ))}
-        </span>
-        <span className="rh9-vault__rewards">
+        </button>
+        <div className="rh9-vault__rewards">
           {nextReward ? (
             <span className={`rh9-vault__reward rh9-vault__reward--next${nextReward.ready ? ' is-ready' : ''}`}>
               <GiftIcon className="rh9-vault__gift" />
@@ -329,7 +346,16 @@ export function HomeVault({
           ) : (
             <span />
           )}
-          <span className="rh9-vault__reward rh9-vault__reward--final">
+          <button
+            type="button"
+            className="rh9-vault__reward rh9-vault__reward--final rh9-press"
+            aria-label={`${t('home.wallOfFame')}. ${t('home.wallOfFameBlurb')}`}
+            onClick={onOpenWall}
+            onPointerDown={onPressIn}
+            onPointerUp={onPressOut}
+            onPointerLeave={onPressOut}
+            onPointerCancel={onPressOut}
+          >
             <GiftIcon className="rh9-vault__gift rh9-vault__gift--gold" />
             <span className="rh9-vault__reward-amt">$1B</span>
             <span className="rh9-vault__reward-kicker">{t('home.railFinal')}</span>
@@ -337,9 +363,9 @@ export function HomeVault({
               +{FINAL_STEP_COINS.toLocaleString('en-US')}
               <RunCoinIcon className="rh9-vault__coin" size={11} glint={false} />
             </span>
-          </span>
-        </span>
-      </button>
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
