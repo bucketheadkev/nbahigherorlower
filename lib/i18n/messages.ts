@@ -2,6 +2,7 @@ export type Locale = 'en' | 'es';
 
 export type MessageKey =
   | 'nav.myRuns'
+  | 'nav.wall'
   | 'nav.play'
   | 'nav.home'
   | 'nav.challenges'
@@ -270,6 +271,7 @@ export type MessageKey =
 
 const EN: Record<MessageKey, string> = {
   'nav.myRuns': 'My Runs',
+  'nav.wall': 'Wall of Fame',
   'nav.play': 'Play',
   'nav.home': 'Home',
   'nav.challenges': 'Achievements',
@@ -388,20 +390,20 @@ const EN: Record<MessageKey, string> = {
   'h2h.waitingHostNext': 'Waiting for host…',
   'h2h.winsPosition': '{name} wins {position}',
   'h2h.tiePosition': 'Tie — {position}',
-  'runs.eyebrow': 'HISTORY',
+  'runs.eyebrow': 'THE $1B CLUB',
   'runs.title': 'My Runs',
   'runs.emptyMeta': 'No runs yet',
   'runs.metaOne': '1 run',
   'runs.metaMany': '{count} runs',
   'runs.waiting': 'LOADING',
-  'runs.emptyCopy': 'Finish a Classic Run to build your account history here.',
+  'runs.emptyCopy': 'Every Classic Run that reaches $1,000,000,000 is saved here, lineup and all.',
   'runs.bestBadge': 'Best',
   'runs.valueLabel': 'Team value',
   'runs.statBest': 'Best run',
-  'runs.statCount': 'Runs',
+  'runs.statCount': '$1B runs',
   'runs.statWins': '$1B wins',
   'runs.aboveGoal': '{amount} above goal',
-  'runs.emptyTitle': 'No runs yet',
+  'runs.emptyTitle': 'No $1B runs yet',
   'settings.language': 'Language',
   'settings.languageHint': 'Game text and guides',
   'settings.title': 'Settings',
@@ -565,6 +567,7 @@ const EN: Record<MessageKey, string> = {
 
 const ES: Record<MessageKey, string> = {
   'nav.myRuns': 'Mis Partidas',
+  'nav.wall': 'Muro de la Fama',
   'nav.play': 'Jugar',
   'nav.home': 'Inicio',
   'nav.challenges': 'Logros',
@@ -683,20 +686,20 @@ const ES: Record<MessageKey, string> = {
   'h2h.waitingHostNext': 'Esperando al anfitrión…',
   'h2h.winsPosition': '{name} gana {position}',
   'h2h.tiePosition': 'Empate — {position}',
-  'runs.eyebrow': 'HISTORIAL',
+  'runs.eyebrow': 'EL CLUB DE $1B',
   'runs.title': 'Mis Partidas',
   'runs.emptyMeta': 'Aún no hay partidas',
   'runs.metaOne': '1 partida',
   'runs.metaMany': '{count} partidas',
   'runs.waiting': 'CARGANDO',
-  'runs.emptyCopy': 'Termina una Classic Run para llenar tu historial aquí.',
+  'runs.emptyCopy': 'Cada Classic Run que llegue a $1,000,000,000 se guarda aquí, con su alineación.',
   'runs.bestBadge': 'Mejor',
   'runs.valueLabel': 'Valor del equipo',
   'runs.statBest': 'Mejor partida',
-  'runs.statCount': 'Partidas',
+  'runs.statCount': 'Partidas de $1B',
   'runs.statWins': 'Victorias $1B',
   'runs.aboveGoal': '{amount} sobre la meta',
-  'runs.emptyTitle': 'Aún no hay partidas',
+  'runs.emptyTitle': 'Aún no hay partidas de $1B',
   'settings.language': 'Idioma',
   'settings.languageHint': 'Textos del juego y guías',
   'settings.title': 'Ajustes',

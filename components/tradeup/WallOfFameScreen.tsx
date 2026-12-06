@@ -2,8 +2,10 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import localFont from 'next/font/local';
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
+import { useAccountAuth } from '@/hooks/useAccountAuth';
+import { useBankBalance } from '@/hooks/useBankBalance';
 import { useLocale } from '@/hooks/useLocale';
 import {
   fetchMyWallStatus,
@@ -25,7 +27,9 @@ import {
   SIGNATURE_MAX,
   WALL_OF_FAME_GOAL,
 } from '@/lib/tradeup/wallOfFame';
+import { AccountAuthSheet } from './AccountAuthSheet';
 import { BillionCelebration } from './BillionCelebration';
+import { LeaderboardBackdrop } from './LeaderboardBackdrop';
 
 const signatureFont = localFont({
   src: '../../node_modules/@fontsource/mr-dafoe/files/mr-dafoe-latin-400-normal.woff2',
@@ -47,6 +51,7 @@ const COPY = {
   count1: { en: '1 legend has signed', es: '1 leyenda ha firmado' },
   plaque: { en: 'HALL OF LEGENDS', es: 'SALÓN DE LEYENDAS' },
   empty: { en: 'The wall awaits its first legend.', es: 'El muro espera a su primera leyenda.' },
+  unclaimed: { en: 'Your name here', es: 'Tu nombre aquí' },
   loading: { en: 'Opening the hall…', es: 'Abriendo el salón…' },
   offline: { en: 'The Wall of Fame is coming online.', es: 'El Muro de la Fama está por abrir.' },
   no: { en: 'No. {n}', es: 'N.º {n}' },
@@ -134,6 +139,39 @@ export function WallOfFameScreen(props: WallOfFameScreenProps) {
   );
 }
 
+/** Bottom-nav Wall of Fame tab — the live public wall inline in the hub (never demo data). */
+export const WallOfFamePage = memo(function WallOfFamePage() {
+  const { state, setState } = useAccountAuth();
+  const bank = useBankBalance(state.status) ?? 0;
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const permanent = state.status === 'permanent';
+  const username = permanent ? state.profile.username : null;
+  return (
+    <div className="tradeup-shell tradeup-shell--home tradeup-shell--hub oneb-hub wb-screen wfp">
+      <LeaderboardBackdrop />
+      {state.status === 'loading' ? null : (
+        <WallOfFame
+          key={`${state.status}:${username ?? ''}`}
+          page
+          open
+          username={username}
+          permanent={permanent}
+          bankBalance={bank}
+          onClose={() => {}}
+          onSignIn={() => setSheetOpen(true)}
+        />
+      )}
+      <AccountAuthSheet
+        open={sheetOpen}
+        initialView="signup"
+        state={state}
+        onStateChange={setState}
+        onClose={() => setSheetOpen(false)}
+      />
+    </div>
+  );
+});
+
 function WallOfFame({
   username,
   permanent,
@@ -141,7 +179,8 @@ function WallOfFame({
   onClose,
   onSignIn,
   preview = false,
-}: WallOfFameScreenProps) {
+  page = false,
+}: WallOfFameScreenProps & { page?: boolean }) {
   const { locale } = useLocale();
   const reduceMotion = getPrefersReducedMotion();
   // Defer URL preview flags so SSR and first client paint match (no window reads in render).
@@ -238,12 +277,13 @@ function WallOfFame({
   }, [hasMore, loadMore]);
 
   useEffect(() => {
+    if (page) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !signing) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, signing]);
+  }, [onClose, signing, page]);
 
   const findMine = useCallback(
     async (number: number) => {
@@ -395,30 +435,51 @@ function WallOfFame({
     );
   }
 
+  const signSheet = (
+    <AnimatePresence>
+      {signing ? (
+        <SignTheWall
+          key="sign"
+          username={username}
+          demo={demo}
+          demoNumber={total + 1}
+          onCancel={() => setSigning(false)}
+          onSigned={onSigned}
+          onDone={(number) => {
+            setSigning(false);
+            if (number != null) void findMine(number);
+          }}
+        />
+      ) : null}
+    </AnimatePresence>
+  );
+
   return (
     <motion.div
-      className={`wf ${signatureFont.variable}`}
-      role="dialog"
-      aria-modal="true"
+      className={`wf${page ? ' wf--page' : ''} ${signatureFont.variable}`}
+      role={page ? undefined : 'dialog'}
+      aria-modal={page ? undefined : 'true'}
       aria-label={pick(COPY.title, locale)}
-      initial={{ opacity: 0 }}
+      initial={page ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.22 } }}
       transition={{ duration: 0.35 }}
     >
       <div ref={frameRef} className="wf__frame">
-        <header className="wf__top">
-          <button
-            type="button"
-            className="wf__back"
-            onClick={() => {
-              hapticLight();
-              onClose();
-            }}
-          >
-            {pick(COPY.back, locale)}
-          </button>
-        </header>
+        {page ? null : (
+          <header className="wf__top">
+            <button
+              type="button"
+              className="wf__back"
+              onClick={() => {
+                hapticLight();
+                onClose();
+              }}
+            >
+              {pick(COPY.back, locale)}
+            </button>
+          </header>
+        )}
 
         <motion.div
           className="wf-hero"
@@ -447,7 +508,19 @@ function WallOfFame({
           {!loaded ? (
             <p className="wf-wall__empty">{pick(COPY.loading, locale)}</p>
           ) : entries.length === 0 ? (
-            <p className="wf-wall__empty">{pick(offline && !demo ? COPY.offline : COPY.empty, locale)}</p>
+            <>
+              <p className="wf-wall__empty">{pick(offline && !demo ? COPY.offline : COPY.empty, locale)}</p>
+              {offline && !demo ? null : (
+                <ul className="wf-wall__ghosts" aria-hidden>
+                  {[1, 2].map((n) => (
+                    <li key={n} className="wf-ghost">
+                      <span className="wf-ghost__no">{fill(pick(COPY.no, locale), { n })}</span>
+                      <span className="wf-ghost__sig">{pick(COPY.unclaimed, locale)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
           ) : (
             <ol className="wf-wall__grid">
               {entries.map((entry, i) => {
@@ -479,22 +552,9 @@ function WallOfFame({
         <div className="wf-dock">{dock}</div>
       </div>
 
-      <AnimatePresence>
-        {signing ? (
-          <SignTheWall
-            key="sign"
-            username={username}
-            demo={demo}
-            demoNumber={total + 1}
-            onCancel={() => setSigning(false)}
-            onSigned={onSigned}
-            onDone={(number) => {
-              setSigning(false);
-              if (number != null) void findMine(number);
-            }}
-          />
-        ) : null}
-      </AnimatePresence>
+      {page
+        ? createPortal(<div className={`wf-sign-host ${signatureFont.variable}`}>{signSheet}</div>, document.body)
+        : signSheet}
     </motion.div>
   );
 }

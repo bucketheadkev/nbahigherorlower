@@ -52,6 +52,22 @@ function GiftIcon({ className }: { className?: string }) {
   );
 }
 
+function TrophyIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 16 16" width="11" height="11" aria-hidden>
+      <path d="M4.6 2.2h6.8v2.6a3.4 3.4 0 0 1-6.8 0V2.2Z" fill="currentColor" />
+      <path
+        d="M4.6 3.2H2.6v.7a2.2 2.2 0 0 0 2.2 2.2M11.4 3.2h2v.7a2.2 2.2 0 0 1-2.2 2.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+      <path d="M8 8.4v2.4M5.4 13.6h5.2l-.5-2.8H5.9Z" fill="currentColor" />
+    </svg>
+  );
+}
+
 interface HomeVaultProps {
   /** Splash is gone — counter + rail run once the hero has landed. */
   revealed?: boolean;
@@ -88,7 +104,6 @@ export function HomeVault({
   const pending = balance == null;
   const fill = pending ? 0 : Math.min(1, Math.max(0, balance / ROLLOVER_GOAL));
   const hasFill = !pending && fill > 0.004;
-  const shown = hasFill ? Math.max(fill, 0.02) : 0;
   const pct = pending ? null : Math.min(100, Math.max(0, Math.round(fill * 100)));
 
   /** Next unclaimed $250M Bank step — prefer claimable, else first step after live peak. */
@@ -105,7 +120,7 @@ export function HomeVault({
   })();
 
   const rootRef = useRef<HTMLDivElement>(null);
-  const countRef = useRef({ v: 0 });
+  const countRef = useRef({ v: 0, p: 0 });
   const swept = useRef(false);
   const drag = useRef<{ id: number; y0: number; t0: number; y: number; t: number; vy: number } | null>(null);
   const flying = useRef(false);
@@ -114,34 +129,45 @@ export function HomeVault({
 
   const { contextSafe } = useGSAP(
     () => {
-      const q = gsap.utils.selector(rootRef);
-      const rail = q('.rh9-vault__rail-fill');
-      const value = rootRef.current?.querySelector<HTMLElement>('.rh9-vault__value');
+      const root = rootRef.current;
+      const meter = root?.querySelector<HTMLElement>('.rh9-vault__meter');
+      const value = root?.querySelector<HTMLElement>('.rh9-vault__value');
+      const pctEl = root?.querySelector<HTMLElement>('.rh9-vault__pct');
       const target = pending ? 0 : balance;
+      const count = countRef.current;
+      /* One driver for fill width, the riding % tag, and the count-up so they never drift. */
       const write = () => {
-        if (value) value.textContent = pending ? '—' : formatCash(Math.round(countRef.current.v));
+        const p = Math.min(1, Math.max(0, count.p));
+        meter?.style.setProperty('--p', String(p > 0.004 ? Math.max(p, 0.02) : 0));
+        if (pctEl) pctEl.textContent = `${Math.round(p * 100)}%`;
+        if (value) value.textContent = pending ? '—' : formatCash(Math.round(count.v));
       };
 
       if (!revealed) {
-        gsap.set(rail, { xPercent: -100, x: 0 });
-        countRef.current.v = 0;
+        count.v = 0;
+        count.p = 0;
         write();
         return;
       }
       if (getPrefersReducedMotion() || pending) {
-        gsap.set(rail, { xPercent: -(1 - shown) * 100, x: 0 });
-        countRef.current.v = target;
+        count.v = target;
+        count.p = fill;
         write();
         return;
       }
       const first = !swept.current;
       swept.current = true;
-      const delay = first ? 1.35 : 0;
-      const duration = first ? 1.8 : 0.9;
-      gsap.to(rail, { xPercent: -(1 - shown) * 100, x: 0, duration, delay, ease: 'expo.out', overwrite: 'auto' });
-      gsap.to(countRef.current, { v: target, duration, delay, ease: 'expo.out', onUpdate: write, overwrite: 'auto' });
+      gsap.to(count, {
+        v: target,
+        p: fill,
+        duration: first ? 2.1 : 1,
+        delay: first ? 1.3 : 0,
+        ease: 'power3.inOut',
+        onUpdate: write,
+        overwrite: 'auto',
+      });
     },
-    { scope: rootRef, dependencies: [revealed, pending, balance, shown] },
+    { scope: rootRef, dependencies: [revealed, pending, balance, fill] },
   );
 
   const parts = () => {
@@ -307,7 +333,7 @@ export function HomeVault({
         <button
           type="button"
           className="rh9-vault__bank rh9-press"
-          aria-label={t('home.bankProgressLabel')}
+          aria-label={`${t('home.bankProgressLabel')}${pct != null ? ` · ${pct}%` : ''}`}
           onClick={onOpenBoard}
           onPointerDown={onPressIn}
           onPointerUp={onPressOut}
@@ -316,18 +342,26 @@ export function HomeVault({
         >
           <span className="rh9-vault__label">{t('home.bankMoneyTitle')}</span>
           <span className="rh9-vault__value">{pending ? '—' : formatCash(0)}</span>
-          <span className="rh9-vault__rail" aria-hidden>
-            <span className="rh9-vault__rail-fill">
-              <span className="rh9-vault__rail-flow" />
+          <span className="rh9-vault__track" aria-hidden>
+            <span className="rh9-vault__meter">
+              {pending ? null : <span className="rh9-vault__pct">0%</span>}
+              <span className="rh9-vault__rail">
+                <span className="rh9-vault__rail-fill">
+                  <span className="rh9-vault__rail-head" />
+                </span>
+                {RAIL_TICKS.map((at) => (
+                  <span
+                    key={at}
+                    className={`rh9-vault__tick${!pending && fill >= at ? ' is-passed' : ''}`}
+                    style={{ left: `${at * 100}%` }}
+                  />
+                ))}
+              </span>
             </span>
-            {RAIL_TICKS.map((at) => (
-              <span
-                key={at}
-                className={`rh9-vault__tick${!pending && fill >= at ? ' is-passed' : ''}`}
-                style={{ left: `${at * 100}%` }}
-              />
-            ))}
-            {pct != null ? <span className="rh9-vault__pct">{pct}%</span> : null}
+            <span className={`rh9-vault__goal${!pending && fill >= 1 ? ' is-reached' : ''}`}>
+              <TrophyIcon className="rh9-vault__goal-icon" />
+              $1B
+            </span>
           </span>
         </button>
         <div className="rh9-vault__rewards">
@@ -356,8 +390,6 @@ export function HomeVault({
             onPointerLeave={onPressOut}
             onPointerCancel={onPressOut}
           >
-            <GiftIcon className="rh9-vault__gift rh9-vault__gift--gold" />
-            <span className="rh9-vault__reward-amt">$1B</span>
             <span className="rh9-vault__reward-kicker">{t('home.railFinal')}</span>
             <span className="rh9-vault__reward-coins">
               +{FINAL_STEP_COINS.toLocaleString('en-US')}

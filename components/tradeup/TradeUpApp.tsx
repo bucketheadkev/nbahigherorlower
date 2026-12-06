@@ -29,6 +29,8 @@ import { XpRewardHost } from './xp/XpRewardHost';
 import { RunResultsPreview } from './dev/RunResultsPreview';
 import type { CircuitRunConfig } from '@/lib/account/circuitCloud';
 import { LeaderboardScreen } from './LeaderboardScreen';
+import { MyRunsScreen } from './MyRunsScreen';
+import { WallOfFamePage } from './WallOfFameScreen';
 import { MobileBottomNav, type HubTab } from './MobileBottomNav';
 import { HomeHubChromeHost } from './home/HomeHubChromeHost';
 import { ShopScreen } from './ShopScreen';
@@ -98,6 +100,9 @@ export function TradeUpApp() {
   const reduceMotion = useGameReducedMotion();
   const [screen, setScreen] = useState<Screen>('hub');
   const [hubTab, setHubTab] = useState<HubTab>('home');
+  /** My Runs / Wall of Fame mount on first visit, then stay laid out like the other panes. */
+  const [visitedRuns, setVisitedRuns] = useState(false);
+  const [visitedWall, setVisitedWall] = useState(false);
   const [engineKey, setEngineKey] = useState(0);
   const [circuitRun, setCircuitRun] = useState<CircuitRunConfig | null>(null);
   const [h2hKey, setH2hKey] = useState(0);
@@ -294,11 +299,14 @@ export function TradeUpApp() {
   }, [showSplash]);
 
   const handleHubChange = useCallback((tab: HubTab) => {
+    if (tab === 'runs') setVisitedRuns(true);
+    if (tab === 'wall') setVisitedWall(true);
     setHubTab(tab);
     setScreen('hub');
   }, []);
 
   const handleOpenShop = useCallback(() => handleHubChange('shop'), [handleHubChange]);
+  const handleOpenWall = useCallback(() => handleHubChange('wall'), [handleHubChange]);
   const handleOpenBoard = useCallback(() => {
     try {
       sessionStorage.setItem('oneb_board_metric', 'bank');
@@ -368,6 +376,7 @@ export function TradeUpApp() {
               onVoting={COMMUNITY_VOTING_ENABLED ? handleVoting : undefined}
               onOpenShop={handleOpenShop}
               onOpenBoard={handleOpenBoard}
+              onOpenWall={handleOpenWall}
               allowAccountPrompt={!showSplash && !showGuide && hubTab === 'home'}
               active={hubTab === 'home'}
               revealed={!showSplash}
@@ -389,6 +398,22 @@ export function TradeUpApp() {
               >
                 <ShopScreen />
               </div>
+              {visitedRuns ? (
+                <div
+                  className={`hub-pane${hubTab === 'runs' ? ' is-active' : ''}`}
+                  aria-hidden={hubTab !== 'runs'}
+                >
+                  <MyRunsScreen />
+                </div>
+              ) : null}
+              {visitedWall ? (
+                <div
+                  className={`hub-pane${hubTab === 'wall' ? ' is-active' : ''}`}
+                  aria-hidden={hubTab !== 'wall'}
+                >
+                  <WallOfFamePage />
+                </div>
+              ) : null}
               {hubTab === 'rank' ? <RankScreen /> : null}
             </>
           ) : null}
@@ -398,7 +423,11 @@ export function TradeUpApp() {
       {/* One shared top chrome for Home · Leaderboard · Shop — same look + place. */}
       {screen === 'hub' &&
       !showSplash &&
-      (hubTab === 'home' || hubTab === 'board' || hubTab === 'shop') ? (
+      (hubTab === 'home' ||
+        hubTab === 'board' ||
+        hubTab === 'shop' ||
+        hubTab === 'runs' ||
+        hubTab === 'wall') ? (
         <HomeHubChromeHost onOpenShop={handleOpenShop} />
       ) : null}
 

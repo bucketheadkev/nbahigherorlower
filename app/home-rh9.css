@@ -395,15 +395,15 @@
   letter-spacing: 0.005em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  color: var(--rh7-green);
+  color: var(--rh9-bank-green);
   text-shadow:
-    0 0.025em 0 #c4ffe0,
-    0 0.05em 0 #14a866,
-    0 0.075em 0 #0d8550,
-    0 0.1em 0 #08613a,
-    0 0.125em 0 #054427,
-    0 0.2em 0.35em rgba(0, 6, 55, 0.55),
-    0 0 0.6em rgba(41, 228, 144, 0.28);
+    0 0.025em 0 #48d08a,
+    0 0.05em 0 #0b8a47,
+    0 0.075em 0 #087039,
+    0 0.1em 0 #06582d,
+    0 0.125em 0 #043f20,
+    0 0.2em 0.35em rgba(0, 6, 55, 0.6),
+    0 0 0.55em rgba(23, 184, 98, 0.22);
 }
 
 .rh9-vault.is-pending .rh9-vault__value {
@@ -411,20 +411,43 @@
   text-shadow: none;
 }
 
+.rh9-vault {
+  --rh9-bank-green: #12a858;
+  --rh9-bank-green-hi: #3fd884;
+  --rh9-bank-green-lo: #07733a;
+  --rh9-gold: #ffcf5a;
+}
+
+/* Bar row: meter (with riding % tag) + the $1B goal cap. */
+.rh9-vault__track {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+  width: 100%;
+  margin-top: 0.55rem;
+}
+
+.rh9-vault__meter {
+  --p: 0;
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 1.32rem;
+}
+
 .rh9-vault__rail {
   position: relative;
   display: block;
   width: 100%;
-  height: 0.92rem;
-  margin-top: 0.7rem;
+  height: 0.86rem;
   border-radius: 999px;
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(0, 6, 40, 0.92) 0%, rgba(1, 14, 72, 0.88) 100%);
+  background: linear-gradient(180deg, rgba(0, 5, 34, 0.94) 0%, rgba(1, 12, 64, 0.9) 100%);
   box-shadow:
     inset 0 2px 3px rgba(0, 3, 30, 0.85),
-    inset 0 0 0 1px rgba(90, 255, 170, 0.32),
-    0 0 0 1px rgba(0, 6, 55, 0.6),
-    0 0 12px rgba(41, 228, 144, 0.3);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 0 0 1px rgba(0, 6, 55, 0.65),
+    0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .rh9-vault__rail-fill {
@@ -433,97 +456,162 @@
   border-radius: inherit;
   overflow: hidden;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.06) 46%, rgba(0, 70, 30, 0.22) 100%),
-    linear-gradient(90deg, #08b45e 0%, #16d374 45%, #3cf596 82%, #b6ffd6 100%);
-  box-shadow: inset -2px 0 4px rgba(220, 255, 236, 0.8);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(0, 40, 18, 0.28) 100%),
+    linear-gradient(90deg, #065f30 0%, #0a8743 50%, #14a856 85%, #22c066 100%);
+  box-shadow: inset -1px 0 0 rgba(150, 255, 196, 0.55);
+  transform: translate3d(calc((var(--p) - 1) * 100%), 0, 0);
   will-change: transform;
 }
 
-/* Living fill: soft diagonal energy that keeps drifting toward $1B. */
-.rh9-vault__rail-flow {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -2.4rem;
-  right: 0;
-  background: repeating-linear-gradient(
-    115deg,
-    rgba(255, 255, 255, 0) 0 0.7rem,
-    rgba(255, 255, 255, 0.15) 0.7rem 1.2rem
-  );
-  animation: rh9-rail-flow 1.6s linear infinite;
-  will-change: transform;
-  pointer-events: none;
-}
-
+/* Slow, soft light sweep — calm, not busy. */
 .rh9-vault__rail-fill::after {
   content: "";
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
-  width: 30%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
-  animation: rh9-rail-sheen 3.4s ease-in-out infinite;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, rgba(220, 255, 236, 0.32), transparent);
+  animation: rh9-rail-sheen 4.6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
   will-change: transform;
   pointer-events: none;
 }
 
-@keyframes rh9-rail-flow {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    /* One repeat of the 115° stripe period along x. */
-    transform: translate3d(1.324rem, 0, 0);
-  }
+/* Leading-edge glow that breathes at the fill head. */
+.rh9-vault__rail-head {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 1.1rem;
+  border-radius: inherit;
+  background: radial-gradient(closest-side at 80% 50%, rgba(200, 255, 222, 0.75), rgba(63, 216, 132, 0) 100%);
+  animation: rh9-rail-breathe 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.rh9-vault:not(.has-fill) .rh9-vault__rail-head {
+  display: none;
 }
 
 @keyframes rh9-rail-sheen {
   0%,
-  35% {
-    transform: translate3d(-120%, 0, 0);
+  30% {
+    transform: translate3d(-140%, 0, 0);
   }
   100% {
-    transform: translate3d(400%, 0, 0);
+    transform: translate3d(300%, 0, 0);
+  }
+}
+
+@keyframes rh9-rail-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
   }
 }
 
 .rh9-vault__tick {
   position: absolute;
-  top: 22%;
-  bottom: 22%;
+  top: 26%;
+  bottom: 26%;
   width: 2px;
   margin-left: -1px;
   border-radius: 1px;
-  background: rgba(150, 180, 255, 0.4);
+  background: rgba(150, 180, 255, 0.28);
   pointer-events: none;
 }
 
 .rh9-vault__tick.is-passed {
-  background: rgba(0, 70, 36, 0.45);
+  background: rgba(0, 40, 18, 0.45);
 }
 
+/* Completion % — a solid tag riding the fill head. */
 .rh9-vault__pct {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: clamp(1.15rem, calc(var(--p) * 100%), calc(100% - 1.15rem));
   z-index: 2;
   display: grid;
   place-items: center;
+  min-width: 2.3rem;
+  height: 1.05rem;
+  padding: 0 0.38rem;
+  border-radius: 0.36rem;
+  transform: translateX(-50%);
+  box-sizing: border-box;
   font-family: var(--rh7-display);
-  font-size: 0.58rem;
+  font-size: 0.72rem;
   font-weight: 900;
   font-style: italic;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
   color: #ffffff;
-  text-shadow:
-    0 1px 0 rgba(0, 40, 20, 0.85),
-    0 0 6px rgba(0, 20, 10, 0.55);
+  background: linear-gradient(180deg, #13a457 0%, #087a3e 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 0 0 1px rgba(0, 40, 18, 0.55),
+    0 3px 8px rgba(0, 6, 55, 0.5);
+  text-shadow: 0 1px 0 rgba(0, 40, 18, 0.7);
   pointer-events: none;
 }
 
-/* ---------- Milestone rewards (under the rail) ---------- */
+.rh9-vault__pct::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -0.2rem;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-left: -0.2rem;
+  background: #087a3e;
+  transform: rotate(45deg);
+  box-shadow: 1px 1px 0 rgba(0, 40, 18, 0.55);
+  z-index: -1;
+}
+
+/* $1B finish cap at the end of the bar — the goal, always in view. */
+.rh9-vault__goal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  flex: none;
+  height: 1.3rem;
+  margin-bottom: -0.22rem;
+  padding: 0 0.48rem 0 0.4rem;
+  border-radius: 999px;
+  font-family: var(--rh7-display);
+  font-size: 0.82rem;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: #3a2300;
+  background: linear-gradient(180deg, #fff0bd 0%, #ffcf5a 45%, #e3a228 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 0 0 1px rgba(110, 60, 0, 0.45),
+    0 3px 10px rgba(0, 6, 55, 0.45),
+    0 0 12px rgba(255, 200, 80, 0.22);
+}
+
+.rh9-vault__goal-icon {
+  width: 0.72rem;
+  height: 0.72rem;
+}
+
+.rh9-vault__goal.is-reached {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 0 0 1px rgba(110, 60, 0, 0.45),
+    0 0 16px rgba(255, 207, 90, 0.6);
+}
+
+/* ---------- Milestone rewards (under the bar) ---------- */
 
 .rh9-vault__rewards {
   display: flex;
@@ -531,7 +619,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   width: 100%;
-  margin-top: 0.42rem;
+  margin-top: 0.55rem;
   padding: 0 0.1rem;
   box-sizing: border-box;
 }
@@ -539,14 +627,12 @@
 .rh9-vault__reward {
   display: inline-flex;
   align-items: center;
-  gap: 0.24rem;
+  gap: 0.28rem;
   min-width: 0;
   font-family: var(--rh7-ui);
-  font-size: clamp(0.56rem, 2.45vw, 0.6rem);
-  font-weight: 800;
+  font-size: clamp(0.62rem, 2.75vw, 0.68rem);
+  font-weight: 700;
   line-height: 1;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   white-space: nowrap;
   color: rgba(222, 233, 255, 0.86);
   text-shadow: 0 1px 0 rgba(0, 6, 55, 0.7);
@@ -554,14 +640,10 @@
 
 .rh9-vault__gift {
   flex: none;
-  width: 0.78rem;
-  height: 0.78rem;
-  color: var(--rh7-green);
+  width: 0.82rem;
+  height: 0.82rem;
+  color: var(--rh9-bank-green-hi);
   filter: drop-shadow(0 1px 0 rgba(0, 6, 55, 0.6));
-}
-
-.rh9-vault__gift--gold {
-  color: #ffc53d;
 }
 
 .rh9-vault__reward-kicker {
@@ -569,40 +651,32 @@
 }
 
 .rh9-vault__reward-amt {
-  font-family: var(--rh7-display);
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: 0.03em;
+  font-weight: 800;
   color: #ffffff;
 }
 
 .rh9-vault__reward--next .rh9-vault__reward-amt {
-  color: var(--rh7-green);
+  color: var(--rh9-bank-green-hi);
 }
 
 .rh9-vault__reward--final {
-  padding: 0.12rem 0.2rem;
+  padding: 0.16rem 0.1rem;
   border-radius: 0.4rem;
-  color: #ffffff;
-  text-shadow:
-    0 1px 0 rgba(0, 6, 55, 0.75),
-    0 0 8px rgba(255, 200, 80, 0.35);
-}
-
-.rh9-vault__reward--final .rh9-vault__reward-amt {
-  color: #ffe08a;
-  font-size: 1.08em;
 }
 
 .rh9-vault__reward--final .rh9-vault__reward-kicker {
-  color: #ffe9b0;
-  letter-spacing: 0.07em;
+  font-weight: 800;
+  color: var(--rh9-gold);
+  text-shadow:
+    0 1px 0 rgba(0, 6, 55, 0.75),
+    0 0 8px rgba(255, 200, 80, 0.3);
 }
 
 .rh9-vault__reward-coins {
   display: inline-flex;
   align-items: center;
   gap: 0.14rem;
+  font-weight: 800;
   color: #ffffff;
 }
 
@@ -630,13 +704,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-full-motion]) .rh9-vault__rail-flow,
   html:not([data-full-motion]) .rh9-vault__rail-fill::after,
+  html:not([data-full-motion]) .rh9-vault__rail-head,
   html:not([data-full-motion]) .rh9-vault__reward--next.is-ready .rh9-vault__gift {
     animation: none;
   }
 }
-
 /* ---------- CTAs — glossy arcade pills ---------- */
 
 .rh9-actions {
@@ -803,8 +876,15 @@
   }
 
   .rh9-vault__rail {
-    height: 0.8rem;
-    margin-top: 0.55rem;
+    height: 0.78rem;
+  }
+
+  .rh9-vault__track {
+    margin-top: 0.4rem;
+  }
+
+  .rh9-vault__rewards {
+    margin-top: 0.45rem;
   }
 
   .rh9-actions {

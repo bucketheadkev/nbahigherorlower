@@ -13,6 +13,7 @@ import './wall-of-fame.css';
 import './run-rewards.css';
 import './xp-ui.css';
 import './leaderboard.css';
+import './my-runs.css';
 import './trivia.css';
 import './shop-ui.css';
 import './perks-ui.css';

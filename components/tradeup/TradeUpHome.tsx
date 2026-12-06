@@ -41,6 +41,7 @@ interface TradeUpHomeProps {
   onVoting?: () => void;
   onOpenShop?: () => void;
   onOpenBoard?: () => void;
+  onOpenWall?: () => void;
   allowAccountPrompt?: boolean;
   /** Home pane is the visible hub tab — idle motion pauses otherwise. */
   active?: boolean;
@@ -67,6 +68,7 @@ export const TradeUpHome = memo(function TradeUpHome({
   onTrivia,
   onVoting,
   onOpenBoard,
+  onOpenWall,
   allowAccountPrompt = true,
   active = true,
   revealed = true,
@@ -502,7 +504,7 @@ export const TradeUpHome = memo(function TradeUpHome({
           <HomeVault
             revealed={revealed}
             onOpenBoard={onOpenBoard ? go(onOpenBoard) : undefined}
-            onOpenWall={go(() => setWallOpen(true))}
+            onOpenWall={go(onOpenWall ?? (() => setWallOpen(true)))}
             locked={playShake}
             onTipOff={launchClassic}
             onDribble={ballTap}

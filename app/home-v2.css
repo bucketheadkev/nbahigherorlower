@@ -1638,3 +1638,71 @@ body:has(.rh5) .oneb-tabbar-host .oneb-tabbar--pill .oneb-tabbar__icon svg {
   text-shadow: 0 1px 2px rgba(120, 40, 0, 0.35);
 }
 
+/* ── Five-tab hub (My Runs · Leaderboard · Home · Wall of Fame · Shop) — clean LTR ──
+   Must beat the tri/pill 3-column rules (body:has + !important). */
+body:has(.oneb-tabbar-host) .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--tri.oneb-tabbar--penta.oneb-tabbar--pill,
+body:has(.rh7) .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--tri.oneb-tabbar--penta.oneb-tabbar--pill,
+body:has(.rh5) .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--tri.oneb-tabbar--penta.oneb-tabbar--pill,
+html[data-platform="native"] .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--penta.oneb-tabbar--ios,
+html[data-platform="native"] body:has(.rh7) .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--penta.oneb-tabbar--ios {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 0 !important;
+}
+
+body:has(.oneb-tabbar-host) .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--tri.oneb-tabbar--penta.oneb-tabbar--pill,
+body:has(.rh7) .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--tri.oneb-tabbar--penta.oneb-tabbar--pill {
+  max-width: min(26.5rem, calc(100vw - 1.25rem)) !important;
+}
+
+body:has(.oneb-tabbar-host) .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--tri.oneb-tabbar--penta .oneb-tabbar__glider,
+body:has(.rh7) .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--tri.oneb-tabbar--penta .oneb-tabbar__glider,
+html[data-platform="native"] .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--penta.oneb-tabbar--ios .oneb-tabbar__glider {
+  width: calc((100% - 0.64rem) / 5) !important;
+}
+
+body:has(.rh7) .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--tri.oneb-tabbar--penta .oneb-tabbar__label,
+.oneb-tabbar-host .oneb-tabbar.oneb-tabbar--penta .oneb-tabbar__label {
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  font-family: "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", sans-serif-condensed, var(--rh7-ui, sans-serif) !important;
+  font-stretch: condensed;
+  font-size: clamp(0.56rem, 2.6vw, 0.66rem) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em !important;
+  line-height: 1.05 !important;
+  max-width: none !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+}
+
+.oneb-tabbar-host .oneb-tabbar.oneb-tabbar--penta .oneb-tabbar__item,
+body:has(.rh7) .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--tri.oneb-tabbar--penta .oneb-tabbar__item {
+  padding: 0.18rem 0.1rem !important;
+  gap: 0.16rem !important;
+  min-width: 0 !important;
+}
+
+.oneb-tabbar-host .oneb-tabbar.oneb-tabbar--penta .oneb-tabbar__icon {
+  width: 1.2rem !important;
+  height: 1.2rem !important;
+  flex: 0 0 auto;
+}
+
+.oneb-tabbar-host .oneb-tabbar.oneb-tabbar--penta .oneb-tabbar__icon svg {
+  width: 1.1rem !important;
+  height: 1.1rem !important;
+}
+
+html[data-platform="native"] .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--penta.oneb-tabbar--ios .oneb-tabbar__item {
+  padding: 0.2rem 0.06rem !important;
+  gap: 0.12rem !important;
+  min-height: 3.05rem !important;
+}
+
+html[data-platform="native"] .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--penta.oneb-tabbar--ios .oneb-tabbar__label,
+html[data-platform="native"] body:has(.rh7) .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--penta .oneb-tabbar__label {
+  font-size: clamp(0.56rem, 2.6vw, 0.64rem) !important;
+  letter-spacing: 0.02em !important;
+}

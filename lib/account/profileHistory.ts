@@ -246,6 +246,50 @@ export async function loadAccountRunHistory(): Promise<AccountRunHistory> {
   }
 }
 
+const BILLION_HISTORY_LIMIT = 500;
+
+/** Only runs that reached $1B+ — the My Runs hub (cloud for permanent, local for guest). Newest first. */
+export async function loadBillionRunHistory(): Promise<BillionRun[]> {
+  const newestFirst = (a: BillionRun, b: BillionRun) =>
+    b.completedAt !== a.completedAt ? b.completedAt - a.completedAt : b.teamValue - a.teamValue;
+  try {
+    const supabase = getSupabaseBrowserClient();
+    const { data: sessionData } = await supabase.auth.getSession();
+    const user = sessionData.session?.user ?? null;
+    if (user && !isAnonymousUser(user)) {
+      const { data, error } = await supabase
+        .from('user_leaderboard_runs')
+        .select('id, verified_value, lineup, achieved_at, client_run_id')
+        .eq('user_id', user.id)
+        .gte('verified_value', BILLION_GOAL)
+        .order('achieved_at', { ascending: false })
+        .limit(BILLION_HISTORY_LIMIT);
+      if (error) {
+        console.warn('[profile] billion runs', error.message);
+        return [];
+      }
+      const runs: BillionRun[] = [];
+      for (const row of data ?? []) {
+        const value = Math.max(0, Math.round(Number(row.verified_value) || 0));
+        const achieved = Date.parse(String(row.achieved_at ?? ''));
+        runs.push({
+          id:
+            (typeof row.client_run_id === 'string' && row.client_run_id.trim()) ||
+            String(row.id ?? `lb-${achieved}`),
+          completedAt: Number.isFinite(achieved) ? achieved : Date.now(),
+          teamValue: value,
+          players: seatsToPlayers(row.lineup),
+        });
+      }
+      return runs.filter(isSuccessfulRun).sort(newestFirst);
+    }
+    return getBillionRuns().filter(isSuccessfulRun).sort(newestFirst);
+  } catch (err) {
+    console.warn('[profile] billion runs failed', err);
+    return [];
+  }
+}
+
 /** Load games played, wins / win%, PB, and recent expandable lineups. */
 export async function loadAccountProfileStats(): Promise<AccountProfileStats> {
   try {
