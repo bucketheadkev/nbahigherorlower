@@ -25,6 +25,8 @@ export interface H2HXpAwardResult {
   profile?: XpProfile;
   fromLevel?: number;
   toLevel?: number;
+  fromTotalXp?: number;
+  toTotalXp?: number;
 }
 
 /**
@@ -51,6 +53,8 @@ export function awardH2HMatchXp(
     profile: applied.profile,
     fromLevel: applied.fromLevel,
     toLevel: applied.toLevel,
+    fromTotalXp: applied.fromTotalXp,
+    toTotalXp: applied.toTotalXp,
   };
 }
 

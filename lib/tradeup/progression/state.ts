@@ -39,6 +39,17 @@ export const PROGRESSION_CHANGED_EVENT = 'oneb:progression-changed';
 /** Ask the reward host to present now (post-run Rewards screen), even while a run holds the UI. */
 export const PROGRESSION_PRESENT_EVENT = 'oneb:progression-present';
 
+export interface ProgressionPresentDetail {
+  /** The screen already filled the XP bar: the level-up skips its own charge-up. */
+  charged?: boolean;
+}
+
+/** Ask the host to present the level-up / reward claims now. */
+export function requestProgressionPresent(detail: ProgressionPresentDetail = {}): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent<ProgressionPresentDetail>(PROGRESSION_PRESENT_EVENT, { detail }));
+}
+
 const MISSING_RPC = new Set(['PGRST202', '42883']);
 
 interface ServerSnapshot {

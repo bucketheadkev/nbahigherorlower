@@ -1396,6 +1396,7 @@ export function BillionTradeEngine({
         toLevel: award.toLevel ?? endProgress.level,
         bankRollover: rolloverFor(total),
         triviaBonus: 0,
+        xpKey: `classic:${runRef}`,
       });
       // Offline Dynasty preview records the run here (the server records real accounts' runs).
       if (isDynastyPreview()) {
@@ -2104,6 +2105,16 @@ export function BillionTradeEngine({
             triviaEligibilityUi === 'eligible' || settledTeamValueRef.current >= BILLION_GOAL
           }
           triviaWaiting={triviaWaiting}
+          xpGain={
+            runRewards
+              ? {
+                  fromTotalXp: runRewards.fromTotalXp,
+                  toTotalXp: runRewards.toTotalXp,
+                  gained: runRewards.xpGained,
+                }
+              : null
+          }
+          xpKey={runRewards?.xpKey ?? null}
         />
       ) : null}
 

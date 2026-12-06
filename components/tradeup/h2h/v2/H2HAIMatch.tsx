@@ -17,6 +17,7 @@ import {
   H2H_PUBLIC_MATCHMAKING_ENABLED,
 } from '@/lib/multiplayer/h2hRelease';
 import { awardH2HMatchXp } from '@/lib/tradeup/xp';
+import { h2hXpGain, type XpGain } from '@/lib/tradeup/xp/gain';
 import { hapticLight } from '@/lib/tradeup/haptics';
 import { H2HTurnMatchView, type H2HTurnState } from './H2HTurnMatchView';
 import { H2HV2Results } from './H2HV2Results';
@@ -74,6 +75,7 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
   const [aiPicks, setAiPicks] = useState<AIPick[]>([]);
   const [aiSpin, setAiSpin] = useState<SpinPair | null>(null);
   const [xpAwarded, setXpAwarded] = useState(0);
+  const [xpGain, setXpGain] = useState<XpGain | null>(null);
   const xpKeyRef = useRef('');
   const matchIdRef = useRef(
     `ai-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
@@ -100,7 +102,9 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
     const mine = myPicks.reduce((s, p) => s + p.raw_value, 0);
     const theirs = aiPicks.reduce((s, p) => s + p.raw_value, 0);
     const outcome = mine > theirs ? 'win' : theirs > mine ? 'loss' : 'tie';
-    setXpAwarded(awardH2HMatchXp(key, outcome).xp);
+    const result = awardH2HMatchXp(key, outcome);
+    setXpAwarded(result.xp);
+    setXpGain(h2hXpGain(result, outcome));
   }, [aiPicks, finished, myPicks, round]);
 
   const passTurn = useCallback((from: 'me' | 'ai', mine: number, theirs: number) => {
@@ -216,6 +220,8 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
         entryFee={0}
         potSettled={false}
         xpAwarded={xpAwarded}
+        xpGain={xpGain}
+        xpKey={xpKeyRef.current || null}
         footnote="AI match · free play"
         actions={
           <>

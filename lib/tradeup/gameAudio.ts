@@ -1762,6 +1762,23 @@ export function warmProgressionSounds(): void {
   }
 }
 
+/** XP meter filling: a soft rising tick (step 0–12). */
+export function playXpFillTick(step: number): void {
+  const hz = 660 + Math.min(12, Math.max(0, step)) * 55;
+  playTriviaTone({ freqs: [hz], duration: 0.045, level: 0.028 });
+}
+
+/** XP meter tops out a level: a bright two-note ping. */
+export function playXpLevelPing(): void {
+  playClick('success_soft', 0.7);
+  playTriviaTone({ freqs: [1046, 1568], duration: 0.32, level: 0.06 });
+}
+
+/** XP meter settles on its final value. */
+export function playXpSettle(): void {
+  playTriviaTone({ freqs: [784, 1175], duration: 0.22, level: 0.04 });
+}
+
 /** Perks tray opening / folding: a short filtered glide up or down. */
 export function playPerksTraySound(open: boolean): void {
   playTriviaTone({

@@ -33,6 +33,7 @@ import { LINEUP_POSITIONS } from '@/lib/tradeup/startingLineup';
 import { contrastOnPrimary, getTeamColors, teamPrimaryShades } from '@/lib/tradeup/teamColors';
 import type { Position } from '@/lib/tradeup/types';
 import { HomeRisingBubbles } from '../home/HomeRisingBubbles';
+import { XpGainMeter, type XpGain } from '../xp/XpGainMeter';
 import { WinCelebration } from './WinCelebration';
 
 type SeatedPlayer = ValuedPlayer & { seatedSlot?: Position };
@@ -70,6 +71,9 @@ interface Props {
   bonusTriviaUnlocked?: boolean;
   /** CONTINUE waiting on verified submit before trivia can open. */
   triviaWaiting?: boolean;
+  /** XP this run earned — the meter fills once the valuation lands. */
+  xpGain?: XpGain | null;
+  xpKey?: string | null;
 }
 
 interface Row {
@@ -151,6 +155,8 @@ export function ClassicRunResults({
   onExit,
   bonusTriviaUnlocked = false,
   triviaWaiting = false,
+  xpGain = null,
+  xpKey = null,
 }: Props) {
   const rows = useMemo<Row[]>(
     () =>
@@ -435,6 +441,9 @@ export function ClassicRunResults({
           </ol>
           <div className="cr__actions">
             <div className="cr-rewards">
+              {xpGain && xpKey && xpGain.gained > 0 ? (
+                <XpGainMeter gain={xpGain} playKey={xpKey} active={done} delayMs={skipped ? 120 : 260} className="cr-xp" />
+              ) : null}
               {showBonusTrivia ? (
                 <div className="cr-rewards__bonus">
                   <p className="cr-rewards__bonus-title">BONUS TRIVIA UNLOCKED</p>

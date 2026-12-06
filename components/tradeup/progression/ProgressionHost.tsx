@@ -14,6 +14,7 @@ import {
   PROGRESSION_CHANGED_EVENT,
   PROGRESSION_PRESENT_EVENT,
   refreshProgression,
+  type ProgressionPresentDetail,
   setProfileIcon,
 } from '@/lib/tradeup/progression/state';
 import { XP_CHANGED_EVENT } from '@/lib/tradeup/xp/storage';
@@ -21,7 +22,7 @@ import { LevelUpSequence } from './LevelUpSequence';
 import { RewardReveal } from './RewardReveal';
 
 type Stage =
-  | { kind: 'level'; from: number; to: number; major: boolean; endFill: number; ready: number }
+  | { kind: 'level'; from: number; to: number; major: boolean; endFill: number; ready: number; charged?: boolean }
   | { kind: 'reward'; def: RewardDef; position: number; total: number };
 
 /** Lets the screen underneath settle (tab switch, run results) before the takeover. */
@@ -71,6 +72,7 @@ export function ProgressionHost({ enabled }: ProgressionHostProps) {
   const releaseRef = useRef<(() => void) | null>(null);
   /** "Claim later" after failed claims: stop auto-presenting for a while (manual still works). */
   const snoozeUntil = useRef(0);
+  const chargedRef = useRef(false);
   const icon = getProgressionView().icon;
 
   useEffect(() => {
@@ -82,7 +84,9 @@ export function ProgressionHost({ enabled }: ProgressionHostProps) {
   const open = useCallback((force: boolean) => {
     if (activeRef.current) return;
     if (!force && (!enabledRef.current || interruptionsHeld() || Date.now() < snoozeUntil.current)) return;
-    const next = buildStages();
+    const charged = force && chargedRef.current;
+    chargedRef.current = false;
+    const next = buildStages().map((s) => (s.kind === 'level' ? { ...s, charged } : s));
     if (next.length === 0) return;
     activeRef.current = true;
     releaseRef.current = holdInterruptions();
@@ -116,10 +120,12 @@ export function ProgressionHost({ enabled }: ProgressionHostProps) {
       if (view.source === 'server' || view.source === 'pending') scheduleRefresh();
       schedule();
     };
-    const onPresent = () => {
+    const onPresent = (event: Event) => {
+      const charged = (event as CustomEvent<ProgressionPresentDetail | null>).detail?.charged === true;
       void refreshProgression().then(() => {
         // The run screen that asked has already moved on (and is no longer holding the UI).
         if (!enabledRef.current && !interruptionsHeld()) return;
+        chargedRef.current = charged;
         open(true);
       });
     };
@@ -178,6 +184,7 @@ export function ProgressionHost({ enabled }: ProgressionHostProps) {
           icon={icon}
           endFill={stage.endFill}
           rewardsReady={stage.ready}
+          charged={stage.charged === true}
           onDone={() => {
             markLevelCelebrated(stage.to);
             advance();

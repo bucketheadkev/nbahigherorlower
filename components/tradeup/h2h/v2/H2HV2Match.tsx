@@ -13,6 +13,7 @@ import {
 import { claimTurnTimeout, entryFeeLabel, reportSpin } from '@/lib/multiplayer/h2hV2';
 import { syncCloudCoinsIntoLocal } from '@/lib/tradeup/xp/cloudCoins';
 import { awardH2HMatchXp } from '@/lib/tradeup/xp';
+import { h2hXpGain, type XpGain } from '@/lib/tradeup/xp/gain';
 import type { SpinPair } from '@/lib/tradeup/billionDollar';
 import type { H2HPosition } from '@/lib/multiplayer/h2hPenalty';
 import type { H2HPickSelection } from '@/lib/multiplayer/h2hState';
@@ -49,6 +50,8 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
   const coinsSynced = useRef('');
   const xpAwardedRef = useRef('');
   const [xpAwarded, setXpAwarded] = useState(0);
+  const [xpGain, setXpGain] = useState<XpGain | null>(null);
+  const [xpKey, setXpKey] = useState<string | null>(null);
   const rerollTurnRef = useRef<number | null>(null);
 
   const me = v2?.my_player_number ?? 1;
@@ -90,6 +93,8 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
     const outcome = v2.winner_player === 0 ? 'tie' : v2.winner_player === me ? 'win' : 'loss';
     const result = awardH2HMatchXp(key, outcome);
     setXpAwarded(result.xp);
+    setXpGain(h2hXpGain(result, outcome));
+    setXpKey(key);
   }, [finished, me, roomId, v2]);
 
   const myTurn = serverMyTurn && handoffSeq !== v2?.turn_seq;
@@ -225,6 +230,8 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
           (v2.pot_status === 'paid' || v2.pot_status === 'refunded')
         }
         xpAwarded={xpAwarded}
+        xpGain={xpGain}
+        xpKey={xpKey}
         footnote={
           actionError ??
           match.error ??

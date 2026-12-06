@@ -15,13 +15,16 @@ import {
   playResultsVictorySound,
 } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticMedium, hapticSlam } from '@/lib/tradeup/haptics';
+import { holdInterruptions } from '@/lib/tradeup/interruptions';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
+import type { XpGain } from '@/lib/tradeup/xp/gain';
 import type { H2HPosition } from '@/lib/multiplayer/h2hPenalty';
 import type { H2HPickSelection } from '@/lib/multiplayer/h2hState';
 import { H2H_COIN_WAGERS_ENABLED } from '@/lib/multiplayer/h2hRelease';
 import { entryFeeLabel } from '@/lib/multiplayer/h2hV2';
 import type { TeamInfo } from '@/lib/tradeup/types';
 import { MoneyRain } from '../../MoneyRain';
+import { XpGainMeter } from '../../xp/XpGainMeter';
 
 const ORDER: H2HPosition[] = ['PG', 'SG', 'SF', 'PF', 'C'];
 /** One matchup: cards slide in and clash, values land, then the edge is called. */
@@ -47,6 +50,9 @@ interface H2HV2ResultsProps {
   potSettled: boolean;
   /** XP credited for this finish (0 if duplicate / none). */
   xpAwarded?: number;
+  /** Before/after totals for the XP meter (null hides it). */
+  xpGain?: XpGain | null;
+  xpKey?: string | null;
   actions: ReactNode;
   footnote?: ReactNode;
 }
@@ -93,6 +99,8 @@ export function H2HV2Results({
   entryFee,
   potSettled,
   xpAwarded = 0,
+  xpGain = null,
+  xpKey = null,
   actions,
   footnote,
 }: H2HV2ResultsProps) {
@@ -101,6 +109,9 @@ export function H2HV2Results({
   const [called, setCalled] = useState(reduceMotion ? ORDER.length : 0);
   const [stage, setStage] = useState<Stage>(reduceMotion ? 'verdict' : 'intro');
   const settled = useRef(false);
+
+  // Keep hub popups away while the showdown plays; the XP meter hands level-ups over itself.
+  useEffect(() => holdInterruptions(), []);
 
   const myBy = new Map(me.picks.map((p) => [p.position, p]));
   const oppBy = new Map(opponent.picks.map((p) => [p.position, p]));
@@ -210,6 +221,7 @@ export function H2HV2Results({
       : null;
   const myWinner = verdict && outcome === 'win';
   const oppWinner = verdict && outcome === 'loss';
+  const showMeter = Boolean(xpGain && xpKey && xpGain.gained > 0);
 
   return (
     <div
@@ -304,13 +316,22 @@ export function H2HV2Results({
               <i className="h2h-coin" aria-hidden />
               {coinLine}
             </span>
-          ) : xpAwarded > 0 ? (
+          ) : xpAwarded > 0 && !showMeter ? (
             <span className="h2h-sd__chip h2h-sd__chip--xp">
               +{xpAwarded.toLocaleString('en-US')}
               <small>XP</small>
             </span>
           ) : null}
         </div>
+        {showMeter ? (
+          <XpGainMeter
+            gain={xpGain!}
+            playKey={xpKey!}
+            active={verdict}
+            delayMs={reduceMotion ? 0 : 760}
+            className="h2h-sd__xgm"
+          />
+        ) : null}
       </section>
 
       <div className={`h2h-sd__actions${verdict ? ' is-on' : ''}`} onClick={(e) => e.stopPropagation()}>

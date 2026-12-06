@@ -12,6 +12,7 @@ import { DynastySignOffer } from '../dynasty/DynastySignOffer';
 import { ChestProgressNote } from '../dynasty/ChestProgressNote';
 import { ClassicRunResults } from '../run/ClassicRunResults';
 import { ClassicRunRewards } from '../run/ClassicRunRewards';
+import { H2HV2Results } from '../h2h/v2/H2HV2Results';
 
 /**
  * Dev-only `?runResultsPreview=1`: the real end-of-run screen for a lineup over $1B with its
@@ -20,15 +21,65 @@ import { ClassicRunRewards } from '../run/ClassicRunRewards';
  * is submitted or credited.
  */
 export function RunResultsPreview() {
-  const [show, setShow] = useState<'1' | 'dynasty' | 'classic' | 'fail' | 'rewards' | null>(null);
+  const [show, setShow] = useState<'1' | 'dynasty' | 'classic' | 'fail' | 'rewards' | 'h2h' | null>(null);
+  const [previewKey] = useState(() => `preview:${Date.now()}`);
   useEffect(() => {
     if (process.env.NODE_ENV === 'production') return;
     const mode = new URLSearchParams(window.location.search).get('runResultsPreview');
     setShow(
-      mode === '1' || mode === 'dynasty' || mode === 'classic' || mode === 'fail' || mode === 'rewards' ? mode : null,
+      mode === '1' || mode === 'dynasty' || mode === 'classic' || mode === 'fail' || mode === 'rewards' || mode === 'h2h'
+        ? mode
+        : null,
     );
   }, []);
   if (!show) return null;
+
+  // `h2h`: the 1V1 showdown finale with a sample win (×3 XP) that crosses a level.
+  if (show === 'h2h') {
+    const side = (ids: string[], scale: number) =>
+      ids.map((id, i) => {
+        const p = getHistPlayerById(id)!;
+        const position = (['PG', 'SG', 'SF', 'PF', 'C'] as const)[i]!;
+        const value = Math.round(getDollarValueForSlot(p, position) * scale);
+        return {
+          position,
+          value,
+          selection: {
+            name: p.name,
+            position,
+            teamId: p.teamId,
+            teamName: p.teamId,
+            era: id.split('_')[1] ?? '',
+            dollarValue: value,
+            playerId: p.id,
+          },
+        };
+      });
+    const five = [
+      'hist_2010s_GSW_stephen_curry',
+      'hist_1990s_CHI_michael_jordan',
+      'hist_2010s_MIA_lebron_james',
+      'hist_2010s_DAL_dirk_nowitzki',
+      'hist_1990s_HOU_hakeem_olajuwon',
+    ];
+    return createPortal(
+      <div className="tradeup-shell" style={{ position: 'fixed', inset: 0, zIndex: 150 }}>
+        <H2HV2Results
+          me={{ name: 'You', picks: side(five, 1) }}
+          opponent={{ name: 'Rim Runner', isAI: true, picks: side(five, 0.86) }}
+          outcome="win"
+          forfeit={null}
+          entryFee={0}
+          potSettled={false}
+          xpAwarded={150}
+          xpGain={{ fromTotalXp: 160, toTotalXp: 310, gained: 150, multiplier: { label: 'Win', factor: 3 } }}
+          xpKey={previewKey}
+          actions={null}
+        />
+      </div>,
+      document.body,
+    );
+  }
 
   // `rewards`: the post-run Rewards screen (presentation only; nothing is credited).
   if (show === 'rewards') {
@@ -86,6 +137,8 @@ export function RunResultsPreview() {
         onComplete={() => undefined}
         onContinue={() => setShow(null)}
         bonusTriviaUnlocked={show === 'classic'}
+        xpGain={{ fromTotalXp: 120, toTotalXp: 520, gained: 400 }}
+        xpKey={previewKey}
       />
     );
   }

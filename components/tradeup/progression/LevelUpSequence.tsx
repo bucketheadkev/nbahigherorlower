@@ -20,12 +20,14 @@ interface LevelUpSequenceProps {
   /** XP fill inside the new level (0–1). */
   endFill: number;
   rewardsReady: number;
+  /** Arrived from an XP meter that already filled — skip the charge-up. */
+  charged?: boolean;
   onDone: () => void;
 }
 
-const PARTICLES = 30;
+const PARTICLES = 18;
 
-export function LevelUpSequence({ from, to, major, icon, endFill, rewardsReady, onDone }: LevelUpSequenceProps) {
+export function LevelUpSequence({ from, to, major, icon, endFill, rewardsReady, charged = false, onDone }: LevelUpSequenceProps) {
   const root = useRef<HTMLDivElement>(null);
   const tl = useRef<gsap.core.Timeline | null>(null);
   const [shown, setShown] = useState(from);
@@ -64,14 +66,23 @@ export function LevelUpSequence({ from, to, major, icon, endFill, rewardsReady, 
       const steps = Math.max(1, to - from);
       const t = gsap.timeline({ defaults: { ease: 'power3.out' } });
       tl.current = t;
-      t.set(q('.plu__ring'), { '--p': 0.32 })
-        .from(q('.plu__bg'), { opacity: 0, duration: 0.3 })
-        .from(q('.plu__plate'), { scale: 0.55, opacity: 0, duration: 0.45, ease: 'back.out(1.8)' }, 0.05)
-        .from(q('.plu__kicker'), { y: 12, opacity: 0, duration: 0.3 }, 0.2)
-        .call(() => playLevelChargeSound(), [], 0.12)
-        .to(q('.plu__ring'), { '--p': 1, duration: 0.95, ease: 'power2.in' }, 0.25)
-        .to(q('.plu__plate'), { scale: 1.06, duration: 0.95, ease: 'power2.in' }, 0.25)
-        .addLabel('impact', 1.22);
+      if (charged) {
+        // The evaluation screen's XP bar already filled: land on a full ring and go straight to impact.
+        t.set(q('.plu__ring'), { '--p': 1 })
+          .from(q('.plu__bg'), { opacity: 0, duration: 0.22 })
+          .from(q('.plu__plate'), { scale: 0.7, opacity: 0, duration: 0.32, ease: 'back.out(1.6)' }, 0.02)
+          .from(q('.plu__kicker'), { y: 10, opacity: 0, duration: 0.25 }, 0.1)
+          .addLabel('impact', 0.42);
+      } else {
+        t.set(q('.plu__ring'), { '--p': 0.32 })
+          .from(q('.plu__bg'), { opacity: 0, duration: 0.3 })
+          .from(q('.plu__plate'), { scale: 0.55, opacity: 0, duration: 0.45, ease: 'back.out(1.8)' }, 0.05)
+          .from(q('.plu__kicker'), { y: 12, opacity: 0, duration: 0.3 }, 0.2)
+          .call(() => playLevelChargeSound(), [], 0.12)
+          .to(q('.plu__ring'), { '--p': 1, duration: 0.95, ease: 'power2.in' }, 0.25)
+          .to(q('.plu__plate'), { scale: 1.06, duration: 0.95, ease: 'power2.in' }, 0.25)
+          .addLabel('impact', 1.22);
+      }
 
       for (let i = 1; i <= steps; i += 1) {
         const level = from + i;

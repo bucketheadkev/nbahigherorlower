@@ -25,7 +25,7 @@ interface RewardRevealProps {
   onLater: () => void;
 }
 
-const SPARKS = 22;
+const SPARKS = 14;
 const TONE: Record<'coins' | 'bank' | 'icon', string> = {
   coins: '#ffc94a',
   bank: '#29e490',
