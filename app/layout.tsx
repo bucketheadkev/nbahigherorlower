@@ -51,6 +51,7 @@ import './h2h-v2.css';
 import './h2h-premium.css';
 import './h2h-trivia.css';
 import './progression.css';
+import './account-profile.css';
 
 export const metadata: Metadata = {
   title: '1B Run',

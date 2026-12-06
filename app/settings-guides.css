@@ -221,18 +221,26 @@
   font-size: 0.7rem;
 }
 
-/* ══ Guide pages (How to Play / How Values Work) ══ */
+/* ══ Guide pages (How to Play / How Values Work) — Home cobalt ══ */
 .sgx {
+  --sgx-cb: var(--cb-bright, #003beb);
+  --sgx-cb-hi: var(--cb-hi, #3d6bff);
+  --sgx-cb-royal: var(--cb-royal, #002dc8);
+  --sgx-cb-mid: var(--cb-mid, #011b96);
+  --sgx-cb-deep: var(--cb-deep, #00157b);
+  --sgx-ink: var(--cb-ink, #000637);
+  --sgx-edge: var(--cb-edge, rgba(150, 182, 255, 0.5));
+  --sgx-hair: var(--cb-hair, rgba(170, 196, 255, 0.32));
   background:
-    radial-gradient(80% 40% at 50% -8%, rgba(var(--brand-blue-glow), 0.18), transparent 58%),
-    linear-gradient(180deg, var(--brand-navy-mid) 0%, var(--brand-navy) 42%, var(--brand-navy-deep) 100%);
+    radial-gradient(80% 42% at 50% -8%, rgba(61, 107, 255, 0.42), transparent 58%),
+    linear-gradient(180deg, var(--sgx-cb) 0%, var(--sgx-cb-royal) 38%, var(--sgx-cb-mid) 72%, var(--sgx-ink) 100%);
   color: #ffffff;
 }
 
 .sgx-head {
   gap: 0;
   padding: 0.2rem 1.05rem 0.85rem;
-  border-bottom: 1px solid var(--oneb-line);
+  border-bottom: 1px solid var(--sgx-hair, rgba(170, 196, 255, 0.32));
 }
 
 .sgx-back {
@@ -245,8 +253,8 @@
   margin: 0 0 0.75rem;
   padding: 0 0.7rem 0 0.55rem;
   border-radius: 999px;
-  border: 1px solid var(--oneb-line-strong);
-  background: linear-gradient(180deg, #0a2a6e 0%, #061a4a 100%);
+  border: 1px solid var(--sgx-edge);
+  background: linear-gradient(180deg, rgba(0, 59, 235, 0.75) 0%, rgba(0, 27, 150, 0.9) 100%);
   color: #f2f6ff;
   font: inherit;
   font-size: 0.72rem;
@@ -283,7 +291,7 @@
   font-size: 0.84rem;
   font-weight: 600;
   line-height: 1.3;
-  color: rgba(210, 224, 255, 0.88);
+  color: rgba(220, 232, 255, 0.92);
 }
 
 .sgx-scroll {
@@ -310,7 +318,7 @@
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--brand-blue-highlight);
+  color: var(--sgx-cb-hi);
 }
 
 .sgx-note {
@@ -327,8 +335,11 @@
   margin: 0;
   padding: 0;
   border-radius: 0.85rem;
-  border: 1px solid var(--oneb-line);
-  background: linear-gradient(180deg, #072056 0%, #04122e 100%);
+  border: 1px solid var(--sgx-hair);
+  background: linear-gradient(180deg, rgba(0, 59, 235, 0.42) 0%, rgba(0, 27, 150, 0.72) 55%, rgba(0, 6, 55, 0.88) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 10px 24px rgba(0, 10, 50, 0.22);
   overflow: hidden;
 }
 
@@ -355,9 +366,9 @@
   width: 2.55rem;
   height: 2.55rem;
   border-radius: 0.7rem;
-  border: 1px solid rgba(var(--brand-blue-glow), 0.35);
-  background: #03102c;
-  color: #8fb0ff;
+  border: 1px solid rgba(61, 107, 255, 0.45);
+  background: linear-gradient(160deg, rgba(0, 59, 235, 0.65) 0%, rgba(0, 21, 123, 0.9) 100%);
+  color: #c8d9ff;
 }
 
 .sgx-step__icon::after {
@@ -444,6 +455,12 @@
   gap: 0.3rem;
 }
 
+.sgx-cards .run-ledger__player-row.sgx-card {
+  background-image: none !important;
+  background-color: var(--row-accent, #333333);
+  color: var(--row-ink, #ffffff);
+}
+
 .sgx-card__right {
   display: flex;
   flex-direction: column;
@@ -454,8 +471,8 @@
 .sgx-ledger {
   margin: 0;
   border-radius: 0.65rem;
-  border: 1px solid var(--oneb-line);
-  background: rgba(1, 8, 20, 0.55);
+  border: 1px solid var(--sgx-hair);
+  background: rgba(0, 21, 123, 0.45);
   overflow: hidden;
 }
 
@@ -508,8 +525,8 @@
   min-width: 0;
   padding: 0.7rem 0.7rem 0.75rem;
   border-radius: 0.85rem;
-  border: 1px solid var(--oneb-line-strong);
-  background: #061a4a;
+  border: 1px solid var(--sgx-edge);
+  background: linear-gradient(180deg, rgba(0, 59, 235, 0.5) 0%, rgba(0, 27, 150, 0.78) 100%);
 }
 
 .sgx-mode__mark {
@@ -552,7 +569,7 @@
   padding: 0.42rem 0.7rem 0.42rem 0.45rem;
   border-radius: 0.7rem;
   border: 1px solid color-mix(in srgb, var(--tier) 28%, transparent);
-  background: #04122e;
+  background: linear-gradient(180deg, rgba(0, 59, 235, 0.38) 0%, rgba(0, 21, 123, 0.72) 100%);
 }
 
 .sgx-tier__badge {
@@ -561,7 +578,7 @@
   height: 1.9rem;
   border-radius: 0.45rem;
   border: 1px solid color-mix(in srgb, var(--tier) 55%, transparent);
-  background: color-mix(in srgb, var(--tier) 16%, #03102c);
+  background: color-mix(in srgb, var(--tier) 18%, #00157b);
   font-family: "Avenir Next Condensed", "Avenir Next", sans-serif;
   font-size: 0.72rem;
   font-weight: 900;

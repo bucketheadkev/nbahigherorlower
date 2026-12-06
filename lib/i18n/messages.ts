@@ -138,6 +138,10 @@ export type MessageKey =
   | 'settings.h2hName'
   | 'settings.h2hNameTitle'
   | 'settings.h2hNameCopy'
+  | 'settings.accountName'
+  | 'settings.accountNameTitle'
+  | 'settings.accountNameCopy'
+  | 'settings.accountUsername'
   | 'settings.h2hUsername'
   | 'settings.privacy'
   | 'settings.support'
@@ -399,6 +403,10 @@ const EN: Record<MessageKey, string> = {
   'settings.h2hNameTitle': 'Head-to-Head Name',
   'settings.h2hNameCopy': 'This is the name opponents will see.',
   'settings.h2hUsername': 'YOUR USERNAME',
+  'settings.accountName': 'Username',
+  'settings.accountNameTitle': 'Change username',
+  'settings.accountNameCopy': 'This is your account name on leaderboards and Home.',
+  'settings.accountUsername': 'YOUR USERNAME',
   'settings.privacy': 'Privacy Policy',
   'settings.support': 'Player Support',
   'settings.contactUs': 'Contact Us',
@@ -424,9 +432,9 @@ const EN: Record<MessageKey, string> = {
   'settings.save': 'Save',
   'settings.close': 'Close',
   'settings.ok': 'OK',
-  'settings.nameErrorChars': 'Use 2–16 letters or numbers.',
+  'settings.nameErrorChars': 'Use 3–20 letters, numbers, or underscores.',
   'settings.nameErrorTaken': 'That name can’t be used.',
-  'settings.editName': 'Edit head-to-head name',
+  'settings.editName': 'Edit username',
   'settings.socials': 'Social',
   'settings.legal': 'Legal',
   'challenges.eyebrow': 'SEASON GOALS',
@@ -683,6 +691,10 @@ const ES: Record<MessageKey, string> = {
   'settings.h2hName': 'Nombre cara a cara',
   'settings.h2hNameTitle': 'Nombre cara a cara',
   'settings.h2hNameCopy': 'Este es el nombre que verán tus rivales.',
+  'settings.accountName': 'Nombre de usuario',
+  'settings.accountNameTitle': 'Cambiar nombre',
+  'settings.accountNameCopy': 'Este es tu nombre de cuenta en clasificaciones e Inicio.',
+  'settings.accountUsername': 'TU NOMBRE',
   'settings.h2hUsername': 'TU NOMBRE DE USUARIO',
   'settings.privacy': 'Política de privacidad',
   'settings.support': 'Soporte al jugador',
@@ -709,9 +721,9 @@ const ES: Record<MessageKey, string> = {
   'settings.save': 'Guardar',
   'settings.close': 'Cerrar',
   'settings.ok': 'OK',
-  'settings.nameErrorChars': 'Usa 2–16 letras o números.',
+  'settings.nameErrorChars': 'Usa 3–20 letras, números o guiones bajos.',
   'settings.nameErrorTaken': 'Ese nombre no se puede usar.',
-  'settings.editName': 'Editar nombre cara a cara',
+  'settings.editName': 'Editar nombre de usuario',
   'settings.socials': 'Redes',
   'settings.legal': 'Legal',
   'challenges.eyebrow': 'METAS DE TEMPORADA',

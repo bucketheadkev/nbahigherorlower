@@ -8,13 +8,14 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ProgressionPanel } from '../progression/ProgressionPanel';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useLocale } from '@/hooks/useLocale';
 import { playUiTapSound, warmUiTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight } from '@/lib/tradeup/haptics';
 import { AccountAuthSheet, type AccountSheetView } from '../AccountAuthSheet';
+import { ProgressionPanel } from '../progression/ProgressionPanel';
 import type { SettingsLink } from '../SoundSettings';
+import { AccountProfileScreen } from './AccountProfileScreen';
 import { HomeHubTopChrome } from './HomeHubTopChrome';
 
 interface HomeHubChromeHostProps {
@@ -29,6 +30,7 @@ export function HomeHubChromeHost({ onOpenShop }: HomeHubChromeHostProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetView, setSheetView] = useState<AccountSheetView>('menu');
   const [cardOpen, setCardOpen] = useState(false);
+  const [rewardsOpen, setRewardsOpen] = useState(false);
   const lockRef = useRef(false);
   const handledAt = useRef(0);
 
@@ -74,8 +76,16 @@ export function HomeHubChromeHost({ onOpenShop }: HomeHubChromeHostProps) {
     setSheetOpen(true);
   };
 
-  const toggleCard = () => setCardOpen((v) => !v);
+  const toggleCard = () => {
+    setRewardsOpen(false);
+    setCardOpen((v) => !v);
+  };
   const closeCard = useCallback(() => setCardOpen(false), []);
+  const closeRewards = useCallback(() => setRewardsOpen(false), []);
+  const openRewards = useCallback(() => {
+    setCardOpen(false);
+    setRewardsOpen(true);
+  }, []);
 
   const menuLinks: SettingsLink[] = [
     {
@@ -101,11 +111,19 @@ export function HomeHubChromeHost({ onOpenShop }: HomeHubChromeHostProps) {
         onCoinPlusPointerDown={onOpenShop ? goPointer(onOpenShop) : undefined}
         profileOpen={cardOpen}
       />
-      <ProgressionPanel
+      <AccountProfileScreen
         open={cardOpen}
         username={username}
         permanent={permanent}
         onClose={closeCard}
+        onAccount={() => openSheet(permanent ? 'menu' : 'signup')}
+        onOpenRewards={openRewards}
+      />
+      <ProgressionPanel
+        open={rewardsOpen}
+        username={username}
+        permanent={permanent}
+        onClose={closeRewards}
         onAccount={() => openSheet(permanent ? 'menu' : 'signup')}
       />
       <AccountAuthSheet
