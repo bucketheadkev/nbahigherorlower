@@ -6,7 +6,12 @@ import { useGSAP } from '@gsap/react';
 import { playRewardAppearSound, playRewardClaimSound, playRewardTickSound } from '@/lib/tradeup/gameAudio';
 import { hapticError, hapticHeavy, hapticMedium, hapticSuccess } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
-import { formatMilestoneCash, profileIconDef, type RewardDef } from '@/lib/tradeup/progression/config';
+import {
+  formatBankStepLabel,
+  formatMilestoneCash,
+  profileIconDef,
+  type RewardDef,
+} from '@/lib/tradeup/progression/config';
 import type { ClaimResult } from '@/lib/tradeup/progression/state';
 import { PartGlyph } from './RewardGlyph';
 import { partLabel, rewardParts } from './rewardCopy';
@@ -130,7 +135,7 @@ export function RewardReveal({ def, position, total, onClaim, onEquip, onNext, o
       );
     });
     gsap.fromTo(q('.prr__glyph'), { scale: 1.28 }, { scale: 1, duration: 0.7, ease: 'elastic.out(1, 0.4)' });
-    gsap.fromTo(q('.prr__flash'), { opacity: 0.8 }, { opacity: 0, duration: 0.5 });
+    gsap.fromTo(q('.prr__flash'), { opacity: 0.75 }, { opacity: 0, duration: 0.6, ease: 'power2.out' });
     gsap.fromTo(q('.prr__stamp'), { scale: 2.2, opacity: 0, rotate: -18 }, { scale: 1, opacity: 1, rotate: -8, duration: 0.38, ease: 'power4.out' });
   });
 
@@ -180,7 +185,7 @@ export function RewardReveal({ def, position, total, onClaim, onEquip, onNext, o
   const kicker =
     def.kind === 'level'
       ? `Level ${def.index} reward`
-      : `Bank milestone · ${formatMilestoneCash(def.threshold ?? 0)}`;
+      : `Bank milestone · ${formatBankStepLabel(def)}`;
 
   const prompt =
     phase === 'claiming'
@@ -191,7 +196,7 @@ export function RewardReveal({ def, position, total, onClaim, onEquip, onNext, o
           ? def.icon
             ? 'Tap anywhere to continue'
             : 'Claimed'
-          : 'Tap anywhere to claim';
+          : 'Tap to claim';
 
   return (
     <div

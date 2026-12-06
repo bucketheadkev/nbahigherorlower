@@ -386,7 +386,7 @@
   font-family: var(--rh7-display);
   font-size: clamp(2.1rem, 10vw, 2.7rem);
   font-weight: 900;
-  font-style: italic;
+  font-style: normal;
   line-height: 1;
   letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
@@ -411,6 +411,45 @@
   box-shadow:
     inset 0 1px 2px rgba(0, 4, 40, 0.8),
     0 1px 0 rgba(170, 198, 255, 0.22);
+}
+
+.rh9-vault__next {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12rem;
+  margin-top: 0.55rem;
+  padding: 0.38rem 0.7rem 0.42rem;
+  border-radius: 0.7rem;
+  border: 1px solid rgba(170, 196, 255, 0.32);
+  background: linear-gradient(180deg, rgba(0, 59, 235, 0.38) 0%, rgba(0, 27, 150, 0.55) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  max-width: min(16rem, 78vw);
+}
+
+.rh9-vault__next.is-ready {
+  border-color: rgba(255, 180, 90, 0.55);
+  background: linear-gradient(180deg, rgba(229, 86, 34, 0.42) 0%, rgba(120, 40, 8, 0.55) 100%);
+}
+
+.rh9-vault__next-kicker {
+  font-family: var(--rh7-display);
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.rh9-vault__next-detail {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(210, 224, 255, 0.9);
+}
+
+.rh9-vault__next.is-ready .rh9-vault__next-detail {
+  color: rgba(255, 230, 200, 0.95);
 }
 
 .rh9-vault__rail-fill {
@@ -465,7 +504,7 @@
   font-family: var(--rh7-display);
   font-size: 0.86rem;
   font-weight: 900;
-  font-style: italic;
+  font-style: normal;
   letter-spacing: 0.13em;
   padding-left: 0.13em;
   line-height: 1;
@@ -532,7 +571,7 @@
   position: relative;
   font-family: var(--rh7-display);
   font-weight: 900;
-  font-style: italic;
+  font-style: normal;
   line-height: 1;
   text-transform: uppercase;
   white-space: nowrap;

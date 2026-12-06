@@ -13,6 +13,7 @@ import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useLocale } from '@/hooks/useLocale';
 import { useProgression } from '@/hooks/useProgression';
 import {
+  isSuccessfulRun,
   loadAccountProfileStats,
   type AccountProfileStats,
 } from '@/lib/account/profileHistory';
@@ -67,6 +68,8 @@ function solidTeamStyle(teamId: string | undefined): CSSProperties {
 
 const EMPTY_STATS: AccountProfileStats = {
   gamesPlayed: 0,
+  wins: 0,
+  winPct: 0,
   bestTeamValue: 0,
   recentRuns: [],
 };
@@ -244,7 +247,7 @@ export function AccountProfileScreen({
 
       <main className="ap__scroll">
         <div className="ap__hero">
-          <span className="ap__mark">
+          <span className={`ap__mark${ready > 0 ? ' is-ready' : ''}`}>
             <HomeProfileMark label="" icon={progression.icon} badge={ready} />
           </span>
           <div className="ap__name-row">
@@ -292,15 +295,20 @@ export function AccountProfileScreen({
             <p className="ap__xp-total">{progress.totalXp.toLocaleString('en-US')} total XP</p>
           </div>
 
-          {ready > 0 ? (
-            <button type="button" className="ap__claim ui-tap" onClick={openRewards}>
-              Claim {ready} reward{ready === 1 ? '' : 's'}
-            </button>
-          ) : (
-            <button type="button" className="ap__rewards-link ui-tap" onClick={openRewards}>
-              View rewards
-            </button>
-          )}
+          <button
+            type="button"
+            className={`ap__rewards ui-tap${ready > 0 ? ' is-claim' : ''}`}
+            onClick={openRewards}
+          >
+            <span className="ap__rewards-glow" aria-hidden />
+            <span className="ap__rewards-copy">
+              <strong>{ready > 0 ? `Claim ${ready} reward${ready === 1 ? '' : 's'}` : 'View rewards'}</strong>
+              <em>{ready > 0 ? 'Ready to collect' : 'Levels · Bank milestones · icons'}</em>
+            </span>
+            <span className="ap__rewards-chevron" aria-hidden>
+              ›
+            </span>
+          </button>
         </div>
 
         <section className="ap__stats" aria-label="Account stats">
@@ -310,8 +318,16 @@ export function AccountProfileScreen({
               {loading && stats.gamesPlayed === 0 ? '…' : stats.gamesPlayed.toLocaleString('en-US')}
             </strong>
           </div>
+          <div className="ap__stat">
+            <span className="ap__stat-label">Wins</span>
+            <strong className="ap__stat-value">{stats.wins.toLocaleString('en-US')}</strong>
+          </div>
+          <div className="ap__stat">
+            <span className="ap__stat-label">Win %</span>
+            <strong className="ap__stat-value">{`${stats.winPct}%`}</strong>
+          </div>
           <div className="ap__stat ap__stat--best">
-            <span className="ap__stat-label">Most expensive team</span>
+            <span className="ap__stat-label">Personal best</span>
             <strong className="ap__stat-value">
               {stats.bestTeamValue > 0 ? formatCash(stats.bestTeamValue) : '—'}
             </strong>
@@ -332,8 +348,12 @@ export function AccountProfileScreen({
             <ul className="ap-runs">
               {stats.recentRuns.map((run) => {
                 const expanded = openId === run.id;
+                const won = isSuccessfulRun(run);
                 return (
-                  <li key={run.id} className={`ap-run${expanded ? ' is-open' : ''}`}>
+                  <li
+                    key={run.id}
+                    className={`ap-run${expanded ? ' is-open' : ''}${won ? ' is-win' : ' is-miss'}`}
+                  >
                     <button
                       type="button"
                       className="ap-run__summary ui-tap"
@@ -341,6 +361,7 @@ export function AccountProfileScreen({
                       onClick={() => toggleRun(run)}
                     >
                       <span className="ap-run__copy">
+                        <span className="ap-run__status">{won ? 'Win · $1B+' : 'Run'}</span>
                         <strong className="ap-run__value">{formatCash(run.teamValue)}</strong>
                         <span className="ap-run__date">{formatRunDate(run.completedAt, locale)}</span>
                       </span>

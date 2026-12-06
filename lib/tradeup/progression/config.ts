@@ -142,11 +142,24 @@ export function completedCycleSteps(peak: number): number {
   return Math.floor(Math.max(0, peak) / BANK_CYCLE) * 4;
 }
 
-/** Short money label for milestones: $250M, $1B, $1.25B. */
+/** Short money label for absolute cash: $250M, $1B, $1.25B. */
 export function formatMilestoneCash(value: number): string {
   if (value >= 1_000_000_000) {
     const b = value / 1_000_000_000;
     return `$${Number.isInteger(b) ? b : b.toFixed(2).replace(/0$/, '')}B`;
   }
   return `$${Math.round(value / 1_000_000)}M`;
+}
+
+/**
+ * Player-facing Bank milestone label inside each $1B cycle: $250M / $500M / $750M / $1B.
+ * Absolute thresholds keep growing (`n × $250M`) for claiming; UI always shows the step.
+ */
+export function formatBankStepLabel(def: Pick<RewardDef, 'step' | 'threshold'> | null | undefined): string {
+  const step = def?.step;
+  if (step === 1) return '$250M';
+  if (step === 2) return '$500M';
+  if (step === 3) return '$750M';
+  if (step === 4) return '$1B';
+  return formatMilestoneCash(def?.threshold ?? 0);
 }

@@ -65,6 +65,8 @@ export type MessageKey =
   | 'xp.skip'
   | 'xp.levelUpTitle'
   | 'home.nextMilestone'
+  | 'home.nextReward'
+  | 'home.nextRewardCoins'
   | 'home.wallReached'
   | 'home.circuit'
   | 'home.circuitDesc'
@@ -326,6 +328,8 @@ const EN: Record<MessageKey, string> = {
   'xp.skip': 'Skip',
   'xp.levelUpTitle': 'Level up',
   'home.nextMilestone': 'Next milestone {amount}',
+  'home.nextReward': 'Next reward · {label}',
+  'home.nextRewardCoins': '+{coins} coins',
   'home.wallReached': 'Wall of Fame unlocked',
   'home.circuit': 'Cash Cups',
   'home.circuitDesc': 'Every 2 hours',
@@ -614,6 +618,8 @@ const ES: Record<MessageKey, string> = {
   'xp.skip': 'Saltar',
   'xp.levelUpTitle': 'Subida de nivel',
   'home.nextMilestone': 'Próxima meta {amount}',
+  'home.nextReward': 'Próxima recompensa · {label}',
+  'home.nextRewardCoins': '+{coins} monedas',
   'home.wallReached': 'Muro de la Fama desbloqueado',
   'home.circuit': 'Copas de efectivo',
   'home.circuitDesc': 'Cada 2 horas',

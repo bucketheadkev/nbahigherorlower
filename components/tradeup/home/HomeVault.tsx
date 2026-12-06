@@ -11,10 +11,13 @@ import { useGSAP } from '@gsap/react';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useBankBalance } from '@/hooks/useBankBalance';
 import { useLocale } from '@/hooks/useLocale';
+import { useProgression } from '@/hooks/useProgression';
 import { formatCash } from '@/lib/tradeup/bank';
 import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
+import { formatBankStepLabel } from '@/lib/tradeup/progression/config';
 import { ROLLOVER_GOAL } from '@/lib/tradeup/rollover';
+import { rewardSummary } from '../progression/rewardCopy';
 
 gsap.registerPlugin(useGSAP);
 
@@ -54,11 +57,44 @@ export function HomeVault({
 }: HomeVaultProps) {
   const { t } = useLocale();
   const { state } = useAccountAuth();
+  const progression = useProgression();
   const balance = useBankBalance(state.status);
   const pending = balance == null;
   const fill = pending ? 0 : Math.min(1, Math.max(0, balance / ROLLOVER_GOAL));
   const hasFill = !pending && fill > 0.004;
   const shown = hasFill ? Math.max(fill, 0.02) : 0;
+
+  const nextReward = (() => {
+    const claimable = progression.claimable[0];
+    if (claimable) {
+      return {
+        label:
+          claimable.kind === 'bank'
+            ? formatBankStepLabel(claimable)
+            : `LV ${claimable.index}`,
+        detail: rewardSummary(claimable),
+        ready: true,
+      };
+    }
+    const bank = progression.nextBankMilestone;
+    const level = progression.nextLevelReward;
+    // Prefer the nearer bank step label when both exist; level road stays on profile.
+    if (bank) {
+      return {
+        label: formatBankStepLabel(bank),
+        detail: t('home.nextRewardCoins', { coins: bank.coins.toLocaleString('en-US') }),
+        ready: false,
+      };
+    }
+    if (level) {
+      return {
+        label: `LV ${level.index}`,
+        detail: rewardSummary(level),
+        ready: false,
+      };
+    }
+    return null;
+  })();
 
   const rootRef = useRef<HTMLDivElement>(null);
   const countRef = useRef({ v: 0 });
@@ -278,6 +314,14 @@ export function HomeVault({
         <span className="rh9-vault__rail" aria-hidden>
           <span className="rh9-vault__rail-fill" />
         </span>
+        {nextReward ? (
+          <span className={`rh9-vault__next${nextReward.ready ? ' is-ready' : ''}`}>
+            <span className="rh9-vault__next-kicker">
+              {nextReward.ready ? 'Reward ready' : t('home.nextReward', { label: nextReward.label })}
+            </span>
+            <span className="rh9-vault__next-detail">{nextReward.detail}</span>
+          </span>
+        ) : null}
       </button>
 
       <div className="rh9-vault__wof-wrap">

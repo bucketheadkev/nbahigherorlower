@@ -4,7 +4,7 @@
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { isAnonymousUser } from '@/lib/account/userKind';
-import { getDollarValueForSlot } from '@/lib/tradeup/billionDollar';
+import { BILLION_GOAL, getDollarValueForSlot } from '@/lib/tradeup/billionDollar';
 import {
   getBillionRuns,
   type BillionRun,
@@ -15,14 +15,23 @@ import { LINEUP_POSITIONS } from '@/lib/tradeup/startingLineup';
 import { getBestRosterValue } from '@/lib/tradeup/storage';
 import { TEAMS } from '@/lib/tradeup/teams';
 import type { Position } from '@/lib/tradeup/types';
+import { fetchMyWinsRank } from '@/lib/account/winsLeaderboardCloud';
 
 const RECENT_LIMIT = 10;
 
 export interface AccountProfileStats {
   gamesPlayed: number;
+  /** Classic $1B finishes (wins). */
+  wins: number;
+  /** wins / gamesPlayed · 0–100. */
+  winPct: number;
   bestTeamValue: number;
   /** Last 10 runs by date, then sorted least → most value for the list. */
   recentRuns: BillionRun[];
+}
+
+export function isSuccessfulRun(run: BillionRun): boolean {
+  return run.teamValue >= BILLION_GOAL;
 }
 
 type LeaderboardLineupSeat = { player_id?: string; slot?: string };
@@ -157,11 +166,14 @@ async function fetchLeaderboardRuns(): Promise<{
   }
 }
 
-/** Load games played, PB, and recent expandable lineups. */
+/** Load games played, wins / win%, PB, and recent expandable lineups. */
 export async function loadAccountProfileStats(): Promise<AccountProfileStats> {
   const localRuns = getBillionRuns();
   const localBest = getBestRosterValue();
-  const cloud = await fetchLeaderboardRuns();
+  const [cloud, winsRank] = await Promise.all([
+    fetchLeaderboardRuns(),
+    fetchMyWinsRank('allTime'),
+  ]);
 
   const merged = [...cloud.runs];
   for (const run of localRuns) {
@@ -169,10 +181,17 @@ export async function loadAccountProfileStats(): Promise<AccountProfileStats> {
   }
 
   const gamesPlayed = Math.max(cloud.gamesPlayed, localRuns.length, merged.length);
+  const localWins = merged.filter(isSuccessfulRun).length;
+  const cloudWins =
+    winsRank.ok && winsRank.standing ? Math.max(0, winsRank.standing.wins) : 0;
+  const wins = Math.max(cloudWins, localWins);
+  const winPct = gamesPlayed > 0 ? Math.round((wins / gamesPlayed) * 1000) / 10 : 0;
   const bestTeamValue = Math.max(localBest, cloud.best, ...merged.map((r) => r.teamValue), 0);
 
   return {
     gamesPlayed,
+    wins,
+    winPct: Math.min(100, winPct),
     bestTeamValue,
     recentRuns: normalizeRecent(merged),
   };

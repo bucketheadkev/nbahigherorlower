@@ -1601,23 +1601,23 @@
 .cc-entry {
   position: absolute;
   z-index: 30;
-  top: calc(env(safe-area-inset-top, 0px) + 4.4rem);
-  left: calc(env(safe-area-inset-left, 0px) + 0.8rem);
+  top: calc(env(safe-area-inset-top, 0px) + 4.15rem);
+  left: calc(env(safe-area-inset-left, 0px) + 0.7rem);
   display: grid;
   justify-items: center;
-  gap: 0.15rem;
-  width: 3.2rem;
-  padding: 0.4rem 0 0.35rem;
+  gap: 0.12rem;
+  width: 3.35rem;
+  padding: 0.42rem 0 0.38rem;
   border: 0;
-  border-radius: 0.95rem;
+  border-radius: 1rem;
   color: #ffffff;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 50%),
-    linear-gradient(180deg, #0a2fcf 0%, #011b96 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, #003beb 0%, #002dc8 48%, #011b96 100%);
   box-shadow:
-    inset 0 1px 0 rgba(170, 198, 255, 0.6),
-    inset 0 0 0 1px rgba(170, 196, 255, 0.28),
-    0 6px 14px rgba(0, 6, 55, 0.45);
+    inset 0 1px 0 rgba(170, 198, 255, 0.65),
+    inset 0 0 0 1px rgba(170, 196, 255, 0.34),
+    0 8px 16px rgba(0, 6, 55, 0.42);
   animation: tq-rise 0.5s 0.6s var(--tq-ease, ease) both;
 }
 

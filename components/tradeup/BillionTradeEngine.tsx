@@ -2250,6 +2250,8 @@ export function BillionTradeEngine({
               : null
           }
           xpKey={runRewards?.xpKey ?? null}
+          coins={runRewards?.coins ?? null}
+          bankRollover={runRewards?.bankRollover ?? 0}
         />
       ) : null}
 

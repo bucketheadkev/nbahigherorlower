@@ -647,6 +647,7 @@ body:has(.rh7) .home-hub-top--live.rh5-top {
 body:has(.rh7) .rh5-top .rh5-player__name {
   font-family: "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", sans-serif;
   font-weight: 900;
+  font-style: normal;
   letter-spacing: 0.05em;
   text-shadow: 0 1px 0 rgba(0, 6, 55, 0.6);
 }
@@ -654,20 +655,23 @@ body:has(.rh7) .rh5-top .rh5-player__name {
 body:has(.rh7) .rh5-top .rh4-pxp__lvl {
   color: #ffffff;
   letter-spacing: 0.08em;
+  font-weight: 900;
   text-shadow: 0 1px 0 rgba(0, 6, 55, 0.6);
 }
 
 body:has(.rh7) .rh5-top .rh4-pxp__track {
-  height: 0.42rem;
-  background: rgba(0, 6, 55, 0.6);
+  height: 0.48rem;
+  background: rgba(0, 6, 55, 0.65);
   box-shadow:
     inset 0 1px 2px rgba(0, 6, 55, 0.7),
-    0 0 0 1px rgba(170, 198, 255, 0.35);
+    0 0 0 1px rgba(170, 198, 255, 0.42);
 }
 
 body:has(.rh7) .rh5-top .rh4-pxp__fill {
-  background: linear-gradient(90deg, #c4420f 0%, #e55622 55%, #ff9a5c 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 220, 190, 0.45);
+  background: linear-gradient(90deg, #13a865 0%, #29e490 55%, #7dffc0 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(220, 255, 235, 0.45),
+    0 0 10px rgba(41, 228, 144, 0.35);
 }
 
 body:has(.rh7) .rh5-top .home-coin,

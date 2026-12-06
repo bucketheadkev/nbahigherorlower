@@ -184,9 +184,17 @@ function applyServerXp(ref: unknown, xp: unknown): void {
   const r = typeof ref === 'string' ? ref : '';
   const n = Math.floor(Number(xp) || 0);
   if (!r || n <= 0) return;
-  if (applyXpAward({ runRef: r, xp: n, coins: 0 }) && typeof window !== 'undefined') {
-    window.dispatchEvent(new Event(XP_CHANGED_EVENT));
-  }
+  void import('@/lib/tradeup/xp/award')
+    .then(({ syncServerXpGrant }) => {
+      if (syncServerXpGrant(r, n) && typeof window !== 'undefined') {
+        window.dispatchEvent(new Event(XP_CHANGED_EVENT));
+      }
+    })
+    .catch(() => {
+      if (applyXpAward({ runRef: r, xp: n, coins: 0 }) && typeof window !== 'undefined') {
+        window.dispatchEvent(new Event(XP_CHANGED_EVENT));
+      }
+    });
 }
 
 function isRunState(raw: unknown): raw is TriviaRunState {

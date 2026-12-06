@@ -23,6 +23,8 @@ interface XpGainMeterProps {
   delayMs?: number;
   /** Hand a level-up to the level-up / claim takeover when the fill ends. */
   presentOnLevelUp?: boolean;
+  /** Where the XP came from, shown under the bar once it settles. */
+  breakdown?: Array<{ label: string; xp: number }>;
   className?: string;
 }
 
@@ -45,6 +47,7 @@ export function XpGainMeter({
   active,
   delayMs = 0,
   presentOnLevelUp = true,
+  breakdown,
   className = '',
 }: XpGainMeterProps) {
   const root = useRef<HTMLDivElement>(null);
@@ -211,6 +214,15 @@ export function XpGainMeter({
             </span>
             <span>LV {shownLevel + 1}</span>
           </span>
+          {breakdown && breakdown.length > 0 ? (
+            <span className={`xgm__parts${phase === 'done' ? ' is-on' : ''}`}>
+              {breakdown.map((part) => (
+                <span key={part.label}>
+                  {part.label} <b>+{part.xp.toLocaleString('en-US')}</b>
+                </span>
+              ))}
+            </span>
+          ) : null}
         </span>
       </div>
     </div>

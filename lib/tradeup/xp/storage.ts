@@ -315,6 +315,27 @@ export function hasAwardedXpRun(runRef: string): boolean {
   return getXpProfile().awardedRunRefs.includes(runRef);
 }
 
+/** Mark a run/match as paid without changing XP (server already credited, or alias of another ref). */
+export function rememberXpRunRef(runRef: string): void {
+  const ref = typeof runRef === 'string' ? runRef.trim() : '';
+  if (!ref) return;
+  const profile = getXpProfile();
+  if (profile.awardedRunRefs.includes(ref)) return;
+  saveXpProfile({
+    ...profile,
+    awardedRunRefs: [...profile.awardedRunRefs, ref].slice(-AWARDED_RUN_CAP),
+  });
+}
+
+/** True when this ref or a known server/client alias was already paid. */
+export function hasAwardedXpRunAlias(...refs: string[]): boolean {
+  for (const raw of refs) {
+    const ref = typeof raw === 'string' ? raw.trim() : '';
+    if (ref && hasAwardedXpRun(ref)) return true;
+  }
+  return false;
+}
+
 export function saveXpProfile(profile: XpProfile): XpProfile {
   migrateLegacyLiveProfileIntoGuestMap();
   const next = sanitizeProfile(profile);

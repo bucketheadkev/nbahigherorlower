@@ -389,7 +389,7 @@ html[data-platform="native"] .rh5-fx__subtitle {
   font-family: "Avenir Next Condensed", "Avenir Next", "SF Pro Display", "Helvetica Neue", sans-serif;
   font-size: 1.08rem;
   font-weight: 800;
-  font-style: italic;
+  font-style: normal;
   letter-spacing: 0.03em;
   line-height: 1.05;
   text-transform: uppercase;
@@ -502,7 +502,7 @@ html[data-platform="native"] .rh5-fx__subtitle {
   font-family: "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", sans-serif !important;
   font-size: 1.05rem !important;
   font-weight: 900 !important;
-  font-style: italic !important;
+  font-style: normal !important;
   font-variant-numeric: tabular-nums;
   line-height: 1 !important;
   color: #fff !important;

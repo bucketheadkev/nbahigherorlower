@@ -1,4 +1,9 @@
-import { formatMilestoneCash, profileIconDef, type RewardDef } from '@/lib/tradeup/progression/config';
+import {
+  formatBankStepLabel,
+  formatMilestoneCash,
+  profileIconDef,
+  type RewardDef,
+} from '@/lib/tradeup/progression/config';
 
 export type RewardPart =
   | { kind: 'coins'; amount: number }
@@ -15,7 +20,7 @@ export function rewardParts(def: RewardDef): RewardPart[] {
 }
 
 export function rewardTitle(def: RewardDef): string {
-  return def.kind === 'level' ? `Level ${def.index}` : `${formatMilestoneCash(def.threshold ?? 0)} Bank`;
+  return def.kind === 'level' ? `Level ${def.index}` : `${formatBankStepLabel(def)} Bank`;
 }
 
 export function partLabel(part: RewardPart): string {

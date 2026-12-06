@@ -37,6 +37,8 @@ export {
   getXpProgress,
   getXpCoins,
   hasAwardedXpRun,
+  hasAwardedXpRunAlias,
+  rememberXpRunRef,
   saveXpProfile,
   applyXpAward,
   ensureWelcomeCoins,
@@ -66,6 +68,7 @@ export {
   awardClassicRunXp,
   awardH2HMatchXp,
   h2hMatchXpForOutcome,
+  syncServerXpGrant,
   type ClassicXpAwardResult,
   type H2HXpAwardResult,
 } from './award';

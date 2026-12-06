@@ -99,7 +99,7 @@ export function LevelUpSequence({ from, to, major, icon, endFill, rewardsReady, 
         [],
         'impact',
       )
-        .fromTo(q('.plu__flash'), { opacity: 0.95 }, { opacity: 0, duration: 0.6, ease: 'power2.out' }, 'impact')
+        .fromTo(q('.plu__flash'), { opacity: 0.7 }, { opacity: 0, duration: 0.7, ease: 'power2.out' }, 'impact')
         .fromTo(q('.plu__plate'), { scale: 1.22 }, { scale: 1, duration: 0.8, ease: 'elastic.out(1, 0.45)' }, 'impact')
         .fromTo(q('.plu__title'), { scale: 2.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.42, ease: 'power4.out' }, 'impact')
         .set(q('.plu__ring'), { '--p': 0 }, 'impact')
@@ -192,15 +192,18 @@ export function LevelUpSequence({ from, to, major, icon, endFill, rewardsReady, 
         </div>
         <p className="plu__title">Level up!</p>
         <p className="plu__sub">
-          {rewardsReady > 0
-            ? `${rewardsReady} reward${rewardsReady === 1 ? '' : 's'} unlocked`
-            : to - from > 1
-              ? `Level ${from} → ${to}`
-              : 'Keep climbing'}
+          {to - from > 1 ? <span className="plu__jump">Level {from} → {to}</span> : null}
+          {rewardsReady > 0 ? (
+            <span className="plu__ready">
+              {rewardsReady} reward{rewardsReady === 1 ? '' : 's'} to claim
+            </span>
+          ) : to - from > 1 ? null : (
+            'Keep climbing'
+          )}
         </p>
       </div>
       <div className="plu__flash" aria-hidden />
-      <p className="plu__tap">Tap anywhere to continue</p>
+      <p className="plu__tap">{rewardsReady > 0 ? 'Tap to see rewards' : 'Tap anywhere to continue'}</p>
     </div>
   );
 }

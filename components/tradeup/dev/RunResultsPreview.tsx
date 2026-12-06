@@ -139,6 +139,8 @@ export function RunResultsPreview() {
         bonusTriviaUnlocked={show === 'classic'}
         xpGain={{ fromTotalXp: 120, toTotalXp: 520, gained: 400 }}
         xpKey={previewKey}
+        coins={show === 'classic' ? 75 : 25}
+        bankRollover={Math.max(0, total - 1_000_000_000)}
       />
     );
   }

@@ -10,10 +10,11 @@ import { holdInterruptions } from '@/lib/tradeup/interruptions';
 import {
   BANK_CYCLE,
   bankMilestoneDef,
-  formatMilestoneCash,
+  formatBankStepLabel,
   LEVEL_REWARDS,
   levelRewardDef,
   PROFILE_ICONS,
+  profileIconDef,
   type ProfileIconId,
   type RewardDef,
 } from '@/lib/tradeup/progression/config';
@@ -26,7 +27,7 @@ import {
 import { xpToAdvance } from '@/lib/tradeup/xp/config';
 import { ProfileEmblem } from './ProfileEmblem';
 import { PartGlyph, RewardGlyph } from './RewardGlyph';
-import { rewardParts, rewardSummary, rewardTitle } from './rewardCopy';
+import { partLabel, rewardParts, rewardSummary, rewardTitle } from './rewardCopy';
 
 type RowState = 'claimed' | 'ready' | 'next' | 'locked';
 
@@ -50,10 +51,38 @@ const STATE_LABEL: Record<RowState, string> = {
   locked: '',
 };
 
-function RewardRow({ def, state, label, progress }: { def: RewardDef; state: RowState; label: string; progress?: number }) {
+type Inspect =
+  | { kind: 'reward'; def: RewardDef; state: RowState; label: string }
+  | { kind: 'icon'; id: ProfileIconId };
+
+function RewardRow({
+  def,
+  state,
+  label,
+  progress,
+  onInspect,
+}: {
+  def: RewardDef;
+  state: RowState;
+  label: string;
+  progress?: number;
+  onInspect: () => void;
+}) {
   const parts = rewardParts(def);
   return (
-    <li className={`pp-row is-${state}${def.major ? ' is-major' : ''}`}>
+    <li
+      className={`pp-row is-${state}${def.major ? ' is-major' : ''}`}
+      role="button"
+      tabIndex={0}
+      aria-label={`${label}: ${rewardSummary(def)}${STATE_LABEL[state] ? ` · ${STATE_LABEL[state]}` : ''}`}
+      onClick={onInspect}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onInspect();
+        }
+      }}
+    >
       <span className="pp-row__tag">{label}</span>
       <span className="pp-row__glyphs">
         {parts.map((p, i) => (
@@ -99,9 +128,16 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
   const [mounted, setMounted] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [saving, setSaving] = useState<ProfileIconId | null>(null);
+  const [inspect, setInspect] = useState<Inspect | null>(null);
+  const inspectRef = useRef<Inspect | null>(null);
+  inspectRef.current = inspect;
   const closeRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    if (!open) setInspect(null);
+  }, [open]);
 
   useEffect(() => (open ? holdInterruptions() : undefined), [open]);
 
@@ -110,7 +146,9 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
     void refreshProgression();
     closeRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Escape') return;
+      if (inspectRef.current) setInspect(null);
+      else onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -151,6 +189,30 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
     window.dispatchEvent(new Event(PROGRESSION_PRESENT_EVENT));
   };
 
+  const openReward = (def: RewardDef, state: RowState, label: string) => {
+    hapticLight();
+    playUiTapSound();
+    setInspect({ kind: 'reward', def, state, label });
+  };
+
+  const closeInspect = () => {
+    hapticLight();
+    setInspect(null);
+  };
+
+  const rewardProgressCopy = (def: RewardDef, state: RowState): string => {
+    if (state === 'claimed') return 'Claimed';
+    if (state === 'ready') return 'Ready to claim';
+    if (def.kind === 'level') {
+      const away = def.index - level;
+      return away <= 0 ? 'Reached' : `Reach Level ${def.index} · ${away} level${away === 1 ? '' : 's'} to go`;
+    }
+    const left = Math.max(0, (def.threshold ?? 0) - view.bankPeak);
+    return left > 0
+      ? `Reach ${formatBankStepLabel(def)} peak Bank · ${formatCash(left)} to go`
+      : 'Reached';
+  };
+
   return createPortal(
     <div className="pp" role="dialog" aria-modal="true" aria-label="Player card">
       <button type="button" className="pp__scrim" aria-label="Close player card" onClick={onClose} />
@@ -187,7 +249,19 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
         ) : null}
 
         {next ? (
-          <div className={`pp-next${next.major ? ' is-major' : ''}`}>
+          <div
+            className={`pp-next${next.major ? ' is-major' : ''}`}
+            role="button"
+            tabIndex={0}
+            aria-label={`Next reward: ${rewardSummary(next)}`}
+            onClick={() => openReward(next, rowState(next, view, next), `LV ${next.index}`)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openReward(next, rowState(next, view, next), `LV ${next.index}`);
+              }
+            }}
+          >
             <span className="pp-next__glyph">
               <RewardGlyph def={next} size={50} large />
             </span>
@@ -221,7 +295,7 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
             <span className="pp-bank__body">
               <span className="pp-bank__top">
                 <span>
-                  Bank milestone · <b>{formatMilestoneCash(bankNext.threshold ?? 0)}</b>
+                  Bank milestone · <b>{formatBankStepLabel(bankNext)}</b>
                 </span>
                 <span className="pp-bank__coins">+{bankNext.coins.toLocaleString('en-US')}</span>
               </span>
@@ -230,6 +304,18 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
                 <i style={{ left: '25%' }} />
                 <i style={{ left: '50%' }} />
                 <i style={{ left: '75%' }} />
+              </span>
+              <span className="pp-bank__steps" aria-hidden>
+                {bankRows.map((def) => (
+                  <span
+                    key={def.key}
+                    className={`${cycleFill >= (def.step ?? 1) / 4 ? 'is-hit' : ''}${
+                      def.key === bankNext.key ? ' is-next' : ''
+                    }`}
+                  >
+                    {formatBankStepLabel(def)}
+                  </span>
+                ))}
               </span>
               <span className="pp-bank__meta">
                 Peak Bank {formatCash(view.bankPeak)} · {bankNext.step === 4 ? '$1B adds Wall of Fame' : `Cycle ${cycle}`}
@@ -250,10 +336,18 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
                     type="button"
                     className={`pp-icon ui-tap${equipped ? ' is-equipped' : ''}${unlocked ? '' : ' is-locked'}`}
                     style={{ '--pe-accent': def.accent } as CSSProperties}
-                    disabled={!unlocked || saving != null}
+                    disabled={unlocked && saving != null}
                     aria-pressed={equipped}
                     aria-label={unlocked ? `${def.name}${equipped ? ' (equipped)' : ''}` : `${def.name} · unlocks at level ${def.level}`}
-                    onClick={() => void equip(def.id)}
+                    onClick={() => {
+                      if (unlocked) {
+                        void equip(def.id);
+                        return;
+                      }
+                      hapticLight();
+                      playUiTapSound();
+                      setInspect({ kind: 'icon', id: def.id });
+                    }}
                   >
                     <ProfileEmblem icon={def.id} locked={!unlocked} />
                     {unlocked ? null : <span className="pp-icon__lv">LV {def.level}</span>}
@@ -288,7 +382,17 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
               {LEVEL_REWARDS.map((r) => {
                 const def = levelRewardDef(r.level)!;
                 const state = rowState(def, view, next);
-                return <RewardRow key={def.key} def={def} state={state} label={`LV ${r.level}`} progress={nextFill} />;
+                const label = `LV ${r.level}`;
+                return (
+                  <RewardRow
+                    key={def.key}
+                    def={def}
+                    state={state}
+                    label={label}
+                    progress={nextFill}
+                    onInspect={() => openReward(def, state, label)}
+                  />
+                );
               })}
             </ul>
             <p className="pp__label">
@@ -303,8 +407,9 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
                     key={def.key}
                     def={def}
                     state={state}
-                    label={formatMilestoneCash(def.threshold ?? 0)}
+                    label={formatBankStepLabel(def)}
                     progress={cycleFill * 4 - ((def.step ?? 1) - 1)}
+                    onInspect={() => openReward(def, state, formatBankStepLabel(def))}
                   />
                 );
               })}
@@ -326,6 +431,63 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
           {permanent ? 'Account' : 'Save progress · Sign up'}
         </button>
       </section>
+
+        {inspect ? (
+          <div className="pp-inspect" role="dialog" aria-modal="true" aria-label="Reward details">
+            <button type="button" className="pp-inspect__scrim" aria-label="Close details" onClick={closeInspect} />
+            {inspect.kind === 'icon' ? (
+              (() => {
+                const def = profileIconDef(inspect.id);
+                const unlocked = view.unlockedIcons.includes(def.id);
+                const away = Math.max(0, def.level - level);
+                return (
+                  <div
+                    className={`pp-inspect__card is-icon${unlocked ? '' : ' is-locked'}`}
+                    style={{ '--pe-accent': def.accent } as CSSProperties}
+                  >
+                    <span className="pp-inspect__art pp-inspect__art--emblem">
+                      <ProfileEmblem icon={def.id} large locked={!unlocked} />
+                    </span>
+                    <span className="pp-inspect__kicker">Profile icon · Level {def.level}</span>
+                    <strong className="pp-inspect__title">{def.name}</strong>
+                    <span className="pp-inspect__state">
+                      {unlocked ? 'Unlocked' : `${away} level${away === 1 ? '' : 's'} to go`}
+                    </span>
+                    <button type="button" className="pp-inspect__close ui-tap" onClick={closeInspect}>
+                      Close
+                    </button>
+                  </div>
+                );
+              })()
+            ) : (
+              <div className={`pp-inspect__card is-${inspect.state}${inspect.def.major ? ' is-major' : ''}`}>
+                <span className="pp-inspect__art">
+                  <RewardGlyph def={inspect.def} size={76} large />
+                </span>
+                <span className="pp-inspect__kicker">{rewardTitle(inspect.def)}</span>
+                <ul className="pp-inspect__parts">
+                  {rewardParts(inspect.def).map((part, i) => (
+                    <li key={i}>
+                      <PartGlyph part={part} size={18} />
+                      {partLabel(part)}
+                    </li>
+                  ))}
+                  {inspect.def.kind === 'bank' && inspect.def.step === 4 ? <li>Wall of Fame</li> : null}
+                </ul>
+                <span className="pp-inspect__state">{rewardProgressCopy(inspect.def, inspect.state)}</span>
+                {inspect.state === 'ready' ? (
+                  <button type="button" className="pp-inspect__claim ui-tap" onClick={claimNow}>
+                    Tap to claim
+                  </button>
+                ) : (
+                  <button type="button" className="pp-inspect__close ui-tap" onClick={closeInspect}>
+                    Close
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        ) : null}
     </div>,
     document.body,
   );

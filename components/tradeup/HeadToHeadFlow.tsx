@@ -126,6 +126,14 @@ export function HeadToHeadFlow({
     setPlayerName(setH2HUsername(next) ?? next);
   }, []);
 
+  // Signed-in players start with their account name instead of a random guest tag.
+  const accountUsername = account.status === 'permanent' ? account.profile.username : null;
+  useEffect(() => {
+    if (!accountUsername || !/^Guest [A-Z0-9]{4}$/.test(playerName)) return;
+    const seeded = setH2HUsername(accountUsername);
+    if (seeded) setPlayerName(seeded);
+  }, [accountUsername, playerName]);
+
   // Refund leftover escrow from older wager builds, then pull the true balance.
   useEffect(() => {
     if (auth.status !== 'ready') return;
