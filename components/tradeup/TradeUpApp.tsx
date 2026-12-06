@@ -396,7 +396,7 @@ export function TradeUpApp() {
                 className={`hub-pane${hubTab === 'shop' ? ' is-active' : ''}`}
                 aria-hidden={hubTab !== 'shop'}
               >
-                <ShopScreen />
+                <ShopScreen active={hubTab === 'shop'} />
               </div>
               {visitedRuns ? (
                 <div

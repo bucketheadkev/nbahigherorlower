@@ -212,6 +212,16 @@
     0 18px 34px rgba(0, 6, 55, 0.6);
   isolation: isolate;
   overflow: hidden;
+  transition: box-shadow 0.35s ease;
+}
+
+.shop-ui.is-ads-focus .shop-starter {
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 176, 102, 0.85),
+    inset 0 1px 0 rgba(255, 220, 180, 0.7),
+    0 0 0 2px rgba(255, 138, 42, 0.55),
+    0 0 28px rgba(255, 138, 42, 0.35),
+    0 18px 34px rgba(0, 6, 55, 0.6);
 }
 
 .shop-screen .shop-starter::after {

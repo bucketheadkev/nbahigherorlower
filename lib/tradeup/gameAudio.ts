@@ -368,46 +368,48 @@ function ensureClickBuffer(id: SoundId): Promise<AudioBuffer | null> {
  * Play a short click from its decoded buffer (own GainNode, so it layers over other game audio
  * and honours the SFX volume on iOS). Before the buffer is warm, the element plays instead.
  */
+function playClickBuffer(audio: AudioContext, id: SoundId, gainScale: number): boolean {
+  const buf = clickBuffers.get(id);
+  if (!buf || audio.state !== 'running') return false;
+  const gain = audio.createGain();
+  gain.gain.value = Math.min(1, SOUND_DEFS[id].volume * masterScale() * gainScale);
+  gain.connect(audio.destination);
+  const src = audio.createBufferSource();
+  src.buffer = buf;
+  src.connect(gain);
+  src.onended = () => {
+    try {
+      src.disconnect();
+      gain.disconnect();
+    } catch {
+      /* ignore */
+    }
+  };
+  try {
+    src.start(0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function playClick(id: SoundId, gainScale = 1): void {
   if (typeof window === 'undefined') return;
   if (getAudioSettings().sfxMuted) return;
 
   unlockGameAudio();
   const audio = getCtx();
-  if (audio?.state === 'suspended') {
-    try {
-      void audio.resume();
-    } catch {
-      /* ignore */
-    }
+  const fire = () => {
+    const ctx = getCtx();
+    if (ctx && playClickBuffer(ctx, id, gainScale)) return;
+    if (gainScale < 1) return;
+    playSound(id, { force: true });
+  };
+  if (audio && (audio.state === 'suspended' || String(audio.state) === 'interrupted')) {
+    void audio.resume().then(fire).catch(fire);
+    return;
   }
-
-  const buf = clickBuffers.get(id);
-  if (buf && audio?.state === 'running') {
-    const gain = audio.createGain();
-    gain.gain.value = Math.min(1, SOUND_DEFS[id].volume * masterScale() * gainScale);
-    gain.connect(audio.destination);
-    const src = audio.createBufferSource();
-    src.buffer = buf;
-    src.connect(gain);
-    src.onended = () => {
-      try {
-        src.disconnect();
-        gain.disconnect();
-      } catch {
-        /* ignore */
-      }
-    };
-    try {
-      src.start(0);
-      return;
-    } catch {
-      /* fall through to the element */
-    }
-  }
-
-  if (gainScale < 1) return;
-  playSound(id, { force: true });
+  fire();
 }
 
 const packSources = new Set<AudioBufferSourceNode>();
@@ -610,6 +612,29 @@ function startCashRegisterBuffer(buf: AudioBuffer): boolean {
   return true;
 }
 
+/**
+ * Resume a suspended AudioContext after backgrounding / app switch.
+ * Safe to call often — never re-decodes samples.
+ */
+export function resumeGameAudio(): void {
+  if (typeof window === 'undefined') return;
+  const audio = getCtx();
+  if (!audio) return;
+  if (audio.state === 'suspended' || String(audio.state) === 'interrupted') {
+    void audio
+      .resume()
+      .then(() => {
+        // iOS may need a silent kick after a long background so buffer sources start again.
+        const ctx = getCtx();
+        if (unlocked && ctx?.state === 'running') {
+          graphPrimed = false;
+          primeAudioContext(ctx);
+        }
+      })
+      .catch(() => undefined);
+  }
+}
+
 /** Resume audio on a tap without decoding samples — that hitch was delaying navigation. */
 export function installPhoneAudioUnlock(): () => void {
   if (typeof document === 'undefined') return () => {};
@@ -617,10 +642,36 @@ export function installPhoneAudioUnlock(): () => void {
     const audio = getCtx();
     if (!audio) return;
     unlocked = true;
-    if (audio.state === 'suspended') void audio.resume();
+    if (audio.state === 'suspended' || String(audio.state) === 'interrupted') void audio.resume();
   };
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') resumeGameAudio();
+  };
+  const onPageShow = () => resumeGameAudio();
   document.addEventListener('pointerdown', onPointerDown, true);
-  return () => document.removeEventListener('pointerdown', onPointerDown, true);
+  document.addEventListener('visibilitychange', onVisible);
+  window.addEventListener('pageshow', onPageShow);
+
+  let removeApp: (() => void) | undefined;
+  if (isNativeCapacitorShell()) {
+    void import('@capacitor/app')
+      .then(({ App }) =>
+        App.addListener('appStateChange', ({ isActive }) => {
+          if (isActive) resumeGameAudio();
+        }),
+      )
+      .then((handle) => {
+        if (handle) removeApp = () => void handle.remove();
+      })
+      .catch(() => undefined);
+  }
+
+  return () => {
+    document.removeEventListener('pointerdown', onPointerDown, true);
+    document.removeEventListener('visibilitychange', onVisible);
+    window.removeEventListener('pageshow', onPageShow);
+    removeApp?.();
+  };
 }
 
 export function unlockGameAudio(): void {
@@ -630,7 +681,7 @@ export function unlockGameAudio(): void {
   // After the first unlock, only resume a suspended context — never re-kick
   // buffer fetches / H2H decode on every nav tap (that was the Shop/Coins hitch).
   if (unlocked) {
-    if (audio.state === 'suspended') void audio.resume();
+    if (audio.state === 'suspended' || String(audio.state) === 'interrupted') void audio.resume();
     return;
   }
 
@@ -1658,34 +1709,43 @@ function playTriviaTone(opts: {
   if (typeof window === 'undefined' || getAudioSettings().sfxMuted) return;
   unlockGameAudio();
   const audio = getCtx();
-  if (!audio || audio.state !== 'running') return;
-  const now = audio.currentTime;
-  const level = (opts.level ?? 0.12) * masterScale();
-  const out = audio.createGain();
-  out.gain.value = level;
-  out.connect(audio.destination);
-  opts.freqs.forEach((hz, i) => {
-    const osc = audio.createOscillator();
-    osc.type = opts.type ?? 'sine';
-    osc.frequency.setValueAtTime(hz, now);
-    if (opts.sweepTo) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(40, opts.sweepTo), now + opts.duration);
-    }
-    const g = audio.createGain();
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(i === 0 ? 1 : 0.35, now + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + opts.duration);
-    osc.connect(g).connect(out);
-    osc.start(now);
-    osc.stop(now + opts.duration + 0.02);
-  });
-  window.setTimeout(() => {
-    try {
-      out.disconnect();
-    } catch {
-      /* ignore */
-    }
-  }, Math.ceil(opts.duration * 1000) + 80);
+  if (!audio) return;
+  const fire = () => {
+    const ctx = getCtx();
+    if (!ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    const level = (opts.level ?? 0.12) * masterScale();
+    const out = ctx.createGain();
+    out.gain.value = level;
+    out.connect(ctx.destination);
+    opts.freqs.forEach((hz, i) => {
+      const osc = ctx.createOscillator();
+      osc.type = opts.type ?? 'sine';
+      osc.frequency.setValueAtTime(hz, now);
+      if (opts.sweepTo) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, opts.sweepTo), now + opts.duration);
+      }
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(i === 0 ? 1 : 0.35, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + opts.duration);
+      osc.connect(g).connect(out);
+      osc.start(now);
+      osc.stop(now + opts.duration + 0.02);
+    });
+    window.setTimeout(() => {
+      try {
+        out.disconnect();
+      } catch {
+        /* ignore */
+      }
+    }, Math.ceil(opts.duration * 1000) + 80);
+  };
+  if (audio.state === 'suspended' || String(audio.state) === 'interrupted') {
+    void audio.resume().then(fire).catch(() => undefined);
+    return;
+  }
+  fire();
 }
 
 export function playTriviaSelectSound(): void {

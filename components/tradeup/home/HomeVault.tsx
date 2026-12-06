@@ -107,14 +107,13 @@ export function HomeVault({
   const pct = pending ? null : Math.min(100, Math.max(0, Math.round(fill * 100)));
 
   /**
-   * Forward $250M target from live Bank (e.g. $786M → Next $1B).
-   * Never fall back to an older unclaimed step like $250M — those stay on the board.
+   * Forward $250M target from the live Bank readout (e.g. $786M → Next $1B + 5,000).
+   * Driven by displayed Bank Money — not by an older unclaimed step or a skipped claim index.
    */
   const nextReward = (() => {
-    const livePeak = Math.max(progression.bankPeak, balance ?? 0);
-    let nextIdx = Math.max(progression.bankBaseline, bankStepsForPeak(livePeak)) + 1;
-    while (progression.claimed.has(`bank:${nextIdx}`)) nextIdx += 1;
-    const def = bankMilestoneDef(nextIdx) ?? progression.nextBankMilestone;
+    const live = Math.max(0, balance ?? progression.bankPeak);
+    const nextIdx = bankStepsForPeak(live) + 1;
+    const def = bankMilestoneDef(nextIdx);
     if (!def) return null;
     const ready = progression.claimable.some((r) => r.kind === 'bank' && r.index === def.index);
     return { label: formatBankStepLabel(def), coins: def.coins, ready };
@@ -368,12 +367,12 @@ export function HomeVault({
         <div className="rh9-vault__rewards">
           {nextReward ? (
             <span className={`rh9-vault__reward rh9-vault__reward--next${nextReward.ready ? ' is-ready' : ''}`}>
-              <GiftIcon className="rh9-vault__gift" />
               <span className="rh9-vault__reward-kicker">
                 {nextReward.ready ? t('home.railReady') : t('home.railNext')}
               </span>
               <span className="rh9-vault__reward-amt">{nextReward.label}</span>
               <span className="rh9-vault__reward-coins">
+                <GiftIcon className="rh9-vault__gift" />
                 +{nextReward.coins.toLocaleString('en-US')}
                 <RunCoinIcon className="rh9-vault__coin" size={11} glint={false} />
               </span>

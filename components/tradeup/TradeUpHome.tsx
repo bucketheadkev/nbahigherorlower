@@ -30,6 +30,7 @@ import { HomeRisingBubbles } from './home/HomeRisingBubbles';
 import { HomeVault } from './home/HomeVault';
 import { WallOfFameScreen } from './WallOfFameScreen';
 import { useBankBalance } from '@/hooks/useBankBalance';
+import { hasPremium, hasRemoveAds } from '@/lib/purchases';
 import { COINS_WELCOME, ensureWelcomeCoins } from '@/lib/tradeup/xp';
 
 gsap.registerPlugin(useGSAP);
@@ -67,6 +68,7 @@ export const TradeUpHome = memo(function TradeUpHome({
   onHeadToHead,
   onTrivia,
   onVoting,
+  onOpenShop,
   onOpenBoard,
   onOpenWall,
   allowAccountPrompt = true,
@@ -478,7 +480,7 @@ export const TradeUpHome = memo(function TradeUpHome({
           <div className="rh9-bg__shade" />
           <div className="rh9-bg__lift" />
         </div>
-        {!reduceMotion ? <HomeRisingBubbles /> : null}
+        {!reduceMotion && active ? <HomeRisingBubbles /> : null}
 
         <main className="rh9-main">
           <header className="rh9-brand">
@@ -554,6 +556,27 @@ export const TradeUpHome = memo(function TradeUpHome({
           signedIn={isPermanent}
           onOpen={go(() => setDailyOpen(true))}
         />
+      ) : null}
+      {active && revealed && onOpenShop && !hasRemoveAds() && !hasPremium() ? (
+        <button
+          type="button"
+          className="rh9-ads-entry ui-tap"
+          aria-label="Remove Ads"
+          onClick={go(() => {
+            try {
+              sessionStorage.setItem('oneb_shop_focus', 'ads');
+            } catch {
+              /* private mode */
+            }
+            onOpenShop();
+          })}
+        >
+          <span className="rh9-ads-entry__mark" aria-hidden>
+            <span className="rh9-ads-entry__ads">ADS</span>
+            <span className="rh9-ads-entry__ban" />
+          </span>
+          <span className="rh9-ads-entry__label">No Ads</span>
+        </button>
       ) : null}
       <CoachClipboardSheet
         open={dailyOpen}

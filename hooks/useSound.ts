@@ -11,6 +11,7 @@ import {
   playClassicTapSound,
   playGameSound,
   playUiTapSound,
+  resumeGameAudio,
   schedulePreloadGameAudio,
   setGameSfxMuted,
   setGameSfxVolume,
@@ -48,10 +49,23 @@ export function useSound() {
     syncAudioSettings();
   }, []);
 
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') resumeGameAudio();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('pageshow', resumeGameAudio);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('pageshow', resumeGameAudio);
+    };
+  }, []);
+
   const resume = useCallback(() => {
     // Cheap unlock only — full library preload runs on idle so hub Shop/Coins
     // taps never hitch waiting on Audio element creation + .load().
     unlockGameAudio();
+    resumeGameAudio();
     schedulePreloadGameAudio();
   }, []);
 

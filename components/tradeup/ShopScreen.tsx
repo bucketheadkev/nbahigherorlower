@@ -240,7 +240,7 @@ const ShopPerksPanel = memo(function ShopPerksPanel({
  * Premium Shop — reference storefront.
  * Memoized (no props) so hub tab changes on website don't rebuild coin SVGs.
  */
-export const ShopScreen = memo(function ShopScreen() {
+export const ShopScreen = memo(function ShopScreen({ active = true }: { active?: boolean }) {
   const { t } = useLocale();
   const { state: account } = useAccountAuth();
   const { coins } = useXpProfile();
@@ -259,10 +259,35 @@ export const ShopScreen = memo(function ShopScreen() {
   const busyRef = useRef(false);
   /** Coin spends (perk packs / bundle) wait for an explicit confirm. */
   const [confirm, setConfirm] = useState<'bundle' | PerkId | null>(null);
+  const [adsFocus, setAdsFocus] = useState(false);
 
   useEffect(() => {
     warmUiTapSound();
   }, []);
+
+  // Home "No Ads" button lands on the Starter Bundle (includes Remove Ads).
+  useEffect(() => {
+    if (!active) return;
+    let focus = false;
+    try {
+      focus = sessionStorage.getItem('oneb_shop_focus') === 'ads';
+      if (focus) sessionStorage.removeItem('oneb_shop_focus');
+    } catch {
+      /* private mode */
+    }
+    if (!focus) return;
+    setTab('coins');
+    tabRef.current = 'coins';
+    setAdsFocus(true);
+    const id = window.setTimeout(() => {
+      document.querySelector('.shop-starter')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 80);
+    const clear = window.setTimeout(() => setAdsFocus(false), 2400);
+    return () => {
+      window.clearTimeout(id);
+      window.clearTimeout(clear);
+    };
+  }, [active]);
 
   const switchTab = useCallback((next: ShopTab) => {
     if (tabRef.current === next) return;
@@ -437,9 +462,9 @@ export const ShopScreen = memo(function ShopScreen() {
 
   return (
     <div className="tradeup-shell tradeup-shell--hub shop-screen" aria-label={t('nav.shop')}>
-      <ShopBubbles />
+      {active ? <ShopBubbles /> : null}
 
-      <div className="shop-ui">
+      <div className={`shop-ui${adsFocus ? ' is-ads-focus' : ''}`}>
         <div className="shop-tabs" role="tablist" aria-label="Shop sections">
           <button
             type="button"
