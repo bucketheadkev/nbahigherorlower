@@ -47,7 +47,6 @@ import {
 } from '@/lib/tradeup/wallOfFame';
 import { AccountAuthSheet } from './AccountAuthSheet';
 import { BillionCelebration } from './BillionCelebration';
-import { LeaderboardBackdrop } from './LeaderboardBackdrop';
 import { ProfileEmblem } from './progression/ProfileEmblem';
 
 const signatureFont = localFont({
@@ -63,19 +62,19 @@ const COPY = {
   kicker: { en: 'Immortalized at $1B', es: 'Inmortalizados en $1B' },
   title: { en: 'Wall of Fame', es: 'Muro de la Fama' },
   lede: {
-    en: 'Reach $1,000,000,000 in Bank Money and your name goes up here — permanently.',
-    es: 'Llega a $1,000,000,000 de Dinero del Banco y tu nombre quedará aquí para siempre.',
+    en: 'Build $1,000,000,000 in Bank Money and your name goes up here — permanently.',
+    es: 'Construye $1,000,000,000 de Dinero del Banco y tu nombre quedará aquí para siempre.',
   },
   inducted: { en: 'Inducted', es: 'Inducidos' },
-  goal: { en: 'Goal', es: 'Meta' },
+  requirement: { en: 'Requirement', es: 'Requisito' },
+  requirementValue: { en: '$1B Bank', es: 'Banco de $1B' },
   section: { en: 'No. {a} – {b}', es: 'N.º {a} – {b}' },
-  firstNo: { en: 'No. 001', es: 'N.º 001' },
-  firstTitle: { en: 'Unclaimed', es: 'Sin reclamar' },
+  firstNo: { en: 'No. 1 · Unclaimed', es: 'N.º 1 · Sin reclamar' },
+  firstTitle: { en: 'The first name on the wall', es: 'El primer nombre del muro' },
   firstCopy: {
-    en: 'No player has reached $1B Bank Money yet. The first name on this wall stays first forever.',
-    es: 'Nadie ha llegado a $1B de Dinero del Banco. El primer nombre en este muro será el primero para siempre.',
+    en: 'No player has reached $1B yet. Whoever gets there first is No. 1 forever.',
+    es: 'Nadie ha llegado a $1B. Quien llegue primero será el N.º 1 para siempre.',
   },
-  firstCta: { en: 'Be the first', es: 'Sé el primero' },
   loading: { en: 'Opening the wall…', es: 'Abriendo el muro…' },
   offline: { en: 'The Wall of Fame is coming online.', es: 'El Muro de la Fama está por abrir.' },
   inductedOn: { en: 'Inducted', es: 'Inducido' },
@@ -134,8 +133,24 @@ function fill(text: string, vars: Record<string, string | number>): string {
   return Object.entries(vars).reduce((out, [k, v]) => out.replaceAll(`{${k}}`, String(v)), text);
 }
 
-function plateNo(n: number): string {
-  return n < 1000 ? String(n).padStart(3, '0') : n.toLocaleString('en-US');
+function useCountUp(target: number, replay: number, reduce: boolean): number {
+  const [value, setValue] = useState(target);
+  useEffect(() => {
+    if (reduce || target <= 0) {
+      setValue(target);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const k = Math.min(1, (now - start) / 900);
+      setValue(Math.round(target * (1 - (1 - k) ** 3)));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, replay, reduce]);
+  return value;
 }
 
 function formatDate(iso: string, locale: string, long: boolean): string {
@@ -194,7 +209,6 @@ export const WallOfFamePage = memo(function WallOfFamePage({ active = true }: { 
   const username = permanent ? state.profile.username : null;
   return (
     <div className={`tradeup-shell tradeup-shell--home tradeup-shell--hub oneb-hub wb-screen wfp ${signatureFont.variable}`}>
-      <LeaderboardBackdrop />
       {state.status === 'loading' ? null : (
         <HallOfFame
           key={`${state.status}:${username ?? ''}`}
@@ -523,6 +537,7 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack, previ
   }
 
   const empty = loaded && entries.length === 0;
+  const shownTotal = useCountUp(loaded ? total : 0, enterKey, reduceMotion);
 
   return (
     <div className="hof">
@@ -548,21 +563,22 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack, previ
       <div ref={frameRef} className="hof__scroll" onScroll={onScroll}>
         <div key={enterKey} className={`hof__stage${reduceMotion ? '' : ' is-entering'}`}>
           <header className="hof-head">
-            <span className="hof-head__spot" aria-hidden />
             <p className="hof-head__kicker">{pick(COPY.kicker, locale)}</p>
             <h1 className="hof-head__title">{pick(COPY.title, locale)}</h1>
             <p className="hof-head__lede">{pick(COPY.lede, locale)}</p>
-            <div className="hof-head__meta">
-              <span className="hof-stat">
-                <span className="hof-stat__label">{pick(COPY.inducted, locale)}</span>
-                <strong className="hof-stat__value">{loaded ? total.toLocaleString('en-US') : '—'}</strong>
-              </span>
-              <span className="hof-stat hof-stat--goal">
-                <span className="hof-stat__label">{pick(COPY.goal, locale)}</span>
-                <strong className="hof-stat__value">$1B</strong>
-              </span>
-            </div>
           </header>
+
+          <dl className="hof-facts">
+            <div className="hof-facts__cell">
+              <dt>{pick(COPY.inducted, locale)}</dt>
+              <dd>{loaded ? shownTotal.toLocaleString('en-US') : '—'}</dd>
+            </div>
+            <span className="hof-facts__rule" aria-hidden />
+            <div className="hof-facts__cell hof-facts__cell--req">
+              <dt>{pick(COPY.requirement, locale)}</dt>
+              <dd>{pick(COPY.requirementValue, locale)}</dd>
+            </div>
+          </dl>
 
           {!loaded ? (
             <p className="hof-note">{pick(COPY.loading, locale)}</p>
@@ -570,26 +586,15 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack, previ
             offline && !demo ? (
               <p className="hof-note">{pick(COPY.offline, locale)}</p>
             ) : (
-              <div className="hof-empty">
-                <div className="hof-first">
-                  <span className="hof-first__rim" aria-hidden />
-                  <div className="hof-first__inner">
-                    <span className="hof-first__no" aria-hidden>001</span>
-                    <p className="hof-first__label">{pick(COPY.firstNo, locale)}</p>
-                    <p className="hof-first__title">{pick(COPY.firstTitle, locale)}</p>
-                    <p className="hof-first__copy">{pick(COPY.firstCopy, locale)}</p>
-                    <span className="hof-first__cta">{pick(COPY.firstCta, locale)}</span>
-                  </div>
+              <div className="hof-first">
+                <span className="hof-first__no" aria-hidden>
+                  1
+                </span>
+                <div className="hof-first__body">
+                  <p className="hof-first__label">{pick(COPY.firstNo, locale)}</p>
+                  <p className="hof-first__title">{pick(COPY.firstTitle, locale)}</p>
+                  <p className="hof-first__copy">{pick(COPY.firstCopy, locale)}</p>
                 </div>
-                <ol className="hof-ghosts" aria-hidden>
-                  {[2, 3, 4].map((n) => (
-                    <li key={n} className="hof-ghost" style={{ '--i': n } as CSSProperties}>
-                      <span className="hof-plate__no">{plateNo(n)}</span>
-                      <span className="hof-ghost__dot" />
-                      <span className="hof-ghost__line" />
-                    </li>
-                  ))}
-                </ol>
               </div>
             )
           ) : (
@@ -622,7 +627,9 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack, previ
                             aria-expanded={open}
                             onClick={() => togglePlate(entry.number)}
                           >
-                            <span className="hof-plate__no">{plateNo(entry.number)}</span>
+                            <span className={`hof-plate__no${entry.number >= 1000 ? ' is-long' : ''}`}>
+                              {entry.number.toLocaleString('en-US')}
+                            </span>
                             <ProfileEmblem icon={icon} className="hof-plate__icon" />
                             <span className="hof-plate__who">
                               <strong className="hof-plate__name">

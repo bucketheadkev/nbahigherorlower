@@ -54,6 +54,9 @@ const T_ROWS_SUSPENSE = [540, 970, 1400, 1830, 2850];
 const STEP_COUNT_MS = 400;
 const LAST_COUNT_MS = 1050;
 const T_ACTIONS_AFTER_FINAL = 320;
+const COINS_VISIBLE_MS = 3000;
+/** Light streaks thrown off the total when the team clears $1B. */
+const WIN_SPARK_ANGLES = [0, 26, 52, 78, 104, 130, 156, 180, 206, 232, 258, 284, 310, 336];
 /** Only this four-player total unlocks the fifth-row hesitation. */
 const FIFTH_SUSPENSE_AT = 790_000_000;
 
@@ -224,6 +227,9 @@ export function ClassicRunResults({
   const [shaking, setShaking] = useState(false);
   /** Buttons take taps a beat after they appear, so the tap that skips can't also press one. */
   const [live, setLive] = useState(false);
+  /** The coin chip shows for a few seconds after the reveal, then fades and leaves the row. */
+  const [coinsFading, setCoinsFading] = useState(false);
+  const [coinsGone, setCoinsGone] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [shareError, setShareError] = useState<string | null>(null);
 
@@ -341,6 +347,17 @@ export function ClassicRunResults({
     return () => window.clearTimeout(id);
   }, [done]);
 
+  useEffect(() => {
+    if (!done || coinAdd <= 0) return;
+    const fade = window.setTimeout(() => setCoinsFading(true), COINS_VISIBLE_MS);
+    const gone = window.setTimeout(() => setCoinsGone(true), COINS_VISIBLE_MS + 420);
+    return () => {
+      window.clearTimeout(fade);
+      window.clearTimeout(gone);
+    };
+  }, [coinAdd, done]);
+  const showCoins = coinAdd > 0 && !coinsGone;
+
   /** Tap anywhere during the reveal: straight to the finished screen. */
   const skip = useCallback(() => {
     if (done) return;
@@ -408,11 +425,19 @@ export function ClassicRunResults({
           ) : null}
           {final && isBillion ? (
             <div className="cr-win" aria-hidden>
+              <span className="cr-win__bloom" />
+              <span className="cr-win__rays" />
               <span className="cr-win__ring" />
               <span className="cr-win__ring cr-win__ring--late" />
+              <span className="cr-win__ring cr-win__ring--last" />
+              <span className="cr-win__sparks">
+                {WIN_SPARK_ANGLES.map((deg, i) => (
+                  <i key={deg} style={{ '--a': `${deg}deg`, '--sd': `${(i % 3) * 0.04}s` } as CSSProperties} />
+                ))}
+              </span>
             </div>
           ) : null}
-          <p className="cr__title">1B RUN</p>
+          <p className="cr__title">1B RUN APP</p>
           <p className={`cr__eyebrow${totalIn ? ' is-in' : ''}`}>Final five</p>
           <p className={`cr__total${totalIn ? ' is-in' : ''}`} aria-live="polite">
             <span
@@ -475,10 +500,10 @@ export function ClassicRunResults({
                   className="cr-xp"
                 />
               ) : null}
-              {coinAdd > 0 || bankAdd > 0 || showBonusTrivia ? (
+              {showCoins || bankAdd > 0 || showBonusTrivia ? (
                 <ul className="cr-earn" aria-label="Run earnings">
-                  {coinAdd > 0 ? (
-                    <li className="cr-earn__item cr-earn__item--coins">
+                  {showCoins ? (
+                    <li className={`cr-earn__item cr-earn__item--coins${coinsFading ? ' is-leaving' : ''}`}>
                       <i aria-hidden />+{coinAdd.toLocaleString('en-US')} coins
                     </li>
                   ) : null}
@@ -535,7 +560,14 @@ export function ClassicRunResults({
         <span className="cr__bloom" />
         <span className="cr__spot" />
         <span className="cr__dark" />
+        {final && isBillion && !skipped && !reduceMotion ? <span className="cr__winflash" /> : null}
       </div>
+      {!reduceMotion ? (
+        <span className="cr__shutter" aria-hidden>
+          <i />
+          <i />
+        </span>
+      ) : null}
     </div>,
     document.body,
   );

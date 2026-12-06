@@ -9,9 +9,8 @@ import type { BillionRun } from '@/lib/tradeup/billionRuns';
 import { formatCash } from '@/lib/tradeup/bank';
 import { CLASSIC_PROGRESS_EVENT } from '@/lib/tradeup/storage';
 import { teamRowStyle } from '@/lib/tradeup/teamColors';
+import { playWallTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight } from '@/lib/tradeup/haptics';
-import { LeaderboardBackdrop } from './LeaderboardBackdrop';
-
 type SortMode = 'newest' | 'highest';
 
 const COPY = {
@@ -80,19 +79,19 @@ export const MyRunsScreen = memo(function MyRunsScreen() {
 
   const toggle = (run: BillionRun) => {
     hapticLight();
+    playWallTapSound();
     setOpenId((id) => (id === run.id ? null : run.id));
   };
 
   const pickSort = (mode: SortMode) => {
     if (mode === sort) return;
     hapticLight();
+    playWallTapSound();
     setSort(mode);
   };
 
   return (
     <div className="tradeup-shell tradeup-shell--home tradeup-shell--hub oneb-hub myruns wb-screen">
-      <LeaderboardBackdrop />
-
       <header className="oneb-hub__header myruns-head">
         <p className="myruns-head__eyebrow">{t('runs.eyebrow')}</p>
         <h1 className="myruns-head__title">{t('runs.title')}</h1>
@@ -101,13 +100,19 @@ export const MyRunsScreen = memo(function MyRunsScreen() {
             <span className="myruns-stat__label">{t('runs.statBest')}</span>
             <strong className="myruns-stat__value">{best ? formatCash(best.teamValue) : '—'}</strong>
           </div>
+          <span className="myruns-stats__rule" aria-hidden />
           <div className="myruns-stat">
             <span className="myruns-stat__label">{t('runs.statCount')}</span>
             <strong className="myruns-stat__value">{loading ? '—' : runs.length.toLocaleString('en-US')}</strong>
           </div>
         </div>
         {runs.length > 1 ? (
-          <div className="myruns-sort" role="tablist" aria-label={es ? COPY.sort.es : COPY.sort.en}>
+          <div
+            className={`myruns-sort${sort === 'highest' ? ' is-highest' : ''}`}
+            role="tablist"
+            aria-label={es ? COPY.sort.es : COPY.sort.en}
+          >
+            <span className="myruns-sort__thumb" aria-hidden />
             {(['newest', 'highest'] as const).map((mode) => (
               <button
                 key={mode}
@@ -150,12 +155,16 @@ export const MyRunsScreen = memo(function MyRunsScreen() {
           </div>
         ) : (
           <ul className="myruns-list">
-            {sorted.map((run) => {
+            {sorted.map((run, i) => {
               const open = openId === run.id;
               const isBest = run.id === best?.id;
               const above = Math.max(0, run.teamValue - BILLION_GOAL);
               return (
-                <li key={run.id} className={`myrun${open ? ' is-open' : ''}${isBest ? ' is-best' : ''}`}>
+                <li
+                  key={run.id}
+                  className={`myrun${open ? ' is-open' : ''}${isBest ? ' is-best' : ''}`}
+                  style={{ '--i': Math.min(i, 8) } as CSSProperties}
+                >
                   <button
                     type="button"
                     className="myrun__summary"

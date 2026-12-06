@@ -368,46 +368,48 @@ function ensureClickBuffer(id: SoundId): Promise<AudioBuffer | null> {
  * Play a short click from its decoded buffer (own GainNode, so it layers over other game audio
  * and honours the SFX volume on iOS). Before the buffer is warm, the element plays instead.
  */
+function playClickBuffer(audio: AudioContext, id: SoundId, gainScale: number): boolean {
+  const buf = clickBuffers.get(id);
+  if (!buf || audio.state !== 'running') return false;
+  const gain = audio.createGain();
+  gain.gain.value = Math.min(1, SOUND_DEFS[id].volume * masterScale() * gainScale);
+  gain.connect(audio.destination);
+  const src = audio.createBufferSource();
+  src.buffer = buf;
+  src.connect(gain);
+  src.onended = () => {
+    try {
+      src.disconnect();
+      gain.disconnect();
+    } catch {
+      /* ignore */
+    }
+  };
+  try {
+    src.start(0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function playClick(id: SoundId, gainScale = 1): void {
   if (typeof window === 'undefined') return;
   if (getAudioSettings().sfxMuted) return;
 
   unlockGameAudio();
   const audio = getCtx();
-  if (audio?.state === 'suspended') {
-    try {
-      void audio.resume();
-    } catch {
-      /* ignore */
-    }
+  const fire = () => {
+    const ctx = getCtx();
+    if (ctx && playClickBuffer(ctx, id, gainScale)) return;
+    if (gainScale < 1) return;
+    playSound(id, { force: true });
+  };
+  if (audio && (audio.state === 'suspended' || String(audio.state) === 'interrupted')) {
+    void audio.resume().then(fire).catch(fire);
+    return;
   }
-
-  const buf = clickBuffers.get(id);
-  if (buf && audio?.state === 'running') {
-    const gain = audio.createGain();
-    gain.gain.value = Math.min(1, SOUND_DEFS[id].volume * masterScale() * gainScale);
-    gain.connect(audio.destination);
-    const src = audio.createBufferSource();
-    src.buffer = buf;
-    src.connect(gain);
-    src.onended = () => {
-      try {
-        src.disconnect();
-        gain.disconnect();
-      } catch {
-        /* ignore */
-      }
-    };
-    try {
-      src.start(0);
-      return;
-    } catch {
-      /* fall through to the element */
-    }
-  }
-
-  if (gainScale < 1) return;
-  playSound(id, { force: true });
+  fire();
 }
 
 const packSources = new Set<AudioBufferSourceNode>();
@@ -610,6 +612,29 @@ function startCashRegisterBuffer(buf: AudioBuffer): boolean {
   return true;
 }
 
+/**
+ * Resume a suspended AudioContext after backgrounding / app switch.
+ * Safe to call often — never re-decodes samples.
+ */
+export function resumeGameAudio(): void {
+  if (typeof window === 'undefined') return;
+  const audio = getCtx();
+  if (!audio) return;
+  if (audio.state === 'suspended' || String(audio.state) === 'interrupted') {
+    void audio
+      .resume()
+      .then(() => {
+        // iOS may need a silent kick after a long background so buffer sources start again.
+        const ctx = getCtx();
+        if (unlocked && ctx?.state === 'running') {
+          graphPrimed = false;
+          primeAudioContext(ctx);
+        }
+      })
+      .catch(() => undefined);
+  }
+}
+
 /** Resume audio on a tap without decoding samples — that hitch was delaying navigation. */
 export function installPhoneAudioUnlock(): () => void {
   if (typeof document === 'undefined') return () => {};
@@ -617,10 +642,36 @@ export function installPhoneAudioUnlock(): () => void {
     const audio = getCtx();
     if (!audio) return;
     unlocked = true;
-    if (audio.state === 'suspended') void audio.resume();
+    if (audio.state === 'suspended' || String(audio.state) === 'interrupted') void audio.resume();
   };
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') resumeGameAudio();
+  };
+  const onPageShow = () => resumeGameAudio();
   document.addEventListener('pointerdown', onPointerDown, true);
-  return () => document.removeEventListener('pointerdown', onPointerDown, true);
+  document.addEventListener('visibilitychange', onVisible);
+  window.addEventListener('pageshow', onPageShow);
+
+  let removeApp: (() => void) | undefined;
+  if (isNativeCapacitorShell()) {
+    void import('@capacitor/app')
+      .then(({ App }) =>
+        App.addListener('appStateChange', ({ isActive }) => {
+          if (isActive) resumeGameAudio();
+        }),
+      )
+      .then((handle) => {
+        if (handle) removeApp = () => void handle.remove();
+      })
+      .catch(() => undefined);
+  }
+
+  return () => {
+    document.removeEventListener('pointerdown', onPointerDown, true);
+    document.removeEventListener('visibilitychange', onVisible);
+    window.removeEventListener('pageshow', onPageShow);
+    removeApp?.();
+  };
 }
 
 export function unlockGameAudio(): void {
@@ -630,7 +681,7 @@ export function unlockGameAudio(): void {
   // After the first unlock, only resume a suspended context — never re-kick
   // buffer fetches / H2H decode on every nav tap (that was the Shop/Coins hitch).
   if (unlocked) {
-    if (audio.state === 'suspended') void audio.resume();
+    if (audio.state === 'suspended' || String(audio.state) === 'interrupted') void audio.resume();
     return;
   }
 
@@ -1321,8 +1372,6 @@ export function playFinalTotalSettleSound(): void {
 export function warmResultsRevealSounds(): void {
   if (typeof window === 'undefined') return;
   warmFinalTotalSettleSound();
-  void ensureClickBuffer('billion_celebration');
-  void ensureClickBuffer('defeat');
   void ensureClickBuffer('place_click');
   unlockGameAudio();
 }
@@ -1420,184 +1469,263 @@ export function primeGameAudioForDelayedSfx(holdMs = 3200): void {
   hold();
 }
 
-/**
- * Under $1B settle — audible rejection sting (reject.mp3 alone is ~130ms and easy to miss).
- * Resumes AudioContext first so a timer-fired settle still plays on iOS WKWebView.
- */
-export function playResultsDefeatSound(): void {
+/* ---------- Classic evaluation suite ----------
+   Synthesized on the running AudioContext (nothing waits on a decode or a fresh tap): a warm
+   electric-piano voice over sub hits, through a short room, all in D major so the transition,
+   the row steps, the $1B bloom and the miss belong together. */
+
+type EvalCue = { audio: AudioContext; bus: GainNode; now: number };
+
+/** Runs `build` on a running context with a dry + room bus and tears the graph down after `ms`. */
+function evalCue(level: number, ms: number, wet: number, build: (c: EvalCue) => void, onUnavailable?: () => void): void {
   if (typeof window === 'undefined' || getAudioSettings().sfxMuted) return;
   unlockGameAudio();
   const audio = getCtx();
-  const fire = () => {
-    playClick('defeat');
-    const ctx = getCtx();
-    if (ctx?.state === 'running') playResultsDefeatStingNow(ctx);
-  };
-  if (audio?.state === 'suspended') {
-    void audio.resume().then(fire).catch(() => fire());
+  if (!audio) {
+    onUnavailable?.();
     return;
   }
-  fire();
-}
-
-/** Four descending rejection thuds timed with the fail haptic pulses. */
-function playResultsDefeatStingNow(audio: AudioContext): void {
-  const now = audio.currentTime;
-  /* Gen-2: quieter fail sting — still gated by sfxMuted / masterScale. */
-  const level = 0.24 * masterScale();
-  const out = audio.createGain();
-  out.gain.value = level;
-  out.connect(audio.destination);
-
-  const beats = [
-    { at: 0, hz: 155 },
-    { at: 0.15, hz: 118 },
-    { at: 0.3, hz: 88 },
-    { at: 0.5, hz: 62 },
-  ];
-
-  beats.forEach(({ at, hz }) => {
-    const t = now + at;
-    const osc = audio.createOscillator();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(hz, t);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(40, hz * 0.55), t + 0.14);
-
-    const filter = audio.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(900, t);
-    filter.frequency.exponentialRampToValueAtTime(220, t + 0.14);
-
-    const g = audio.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(1, t + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-
-    osc.connect(filter).connect(g).connect(out);
-    osc.start(t);
-    osc.stop(t + 0.18);
-  });
-
-  // Soft noise slap under the first thud so it reads as a reject, not a tone.
-  const noise = audio.createBuffer(1, Math.floor(audio.sampleRate * 0.12), audio.sampleRate);
-  const data = noise.getChannelData(0);
-  for (let i = 0; i < data.length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
-  const slap = audio.createBufferSource();
-  slap.buffer = noise;
-  const slapFilter = audio.createBiquadFilter();
-  slapFilter.type = 'bandpass';
-  slapFilter.frequency.value = 380;
-  slapFilter.Q.value = 0.8;
-  const slapGain = audio.createGain();
-  slapGain.gain.setValueAtTime(0.0001, now);
-  slapGain.gain.exponentialRampToValueAtTime(0.7, now + 0.01);
-  slapGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
-  slap.connect(slapFilter).connect(slapGain).connect(out);
-  slap.start(now);
-  slap.stop(now + 0.14);
-
-  window.setTimeout(() => {
-    try {
-      out.disconnect();
-    } catch {
-      /* ignore */
-    }
-  }, 900);
-}
-
-/** Rising pentatonic steps, one per row (PG → C), so the five reveals build. */
-const REVEAL_STEPS_HZ = [523.25, 587.33, 659.25, 783.99, 880];
-
-/**
- * One player row lighting up: a soft airy swish under a short bell tone, synthesized on the
- * running AudioContext (no file, so it never waits on a decode or a fresh tap).
- */
-export function playResultsRowSound(index: number): void {
-  if (typeof window === 'undefined' || getAudioSettings().sfxMuted) return;
-  unlockGameAudio();
-  const audio = getCtx();
   const fire = () => {
     const ctx = getCtx();
     if (!ctx || ctx.state !== 'running') {
-      // Timer-fired resume can fail on iOS — still give an audible seat tick.
-      playClick('place_click', index >= 4 ? 1 : 0.75);
+      onUnavailable?.();
       return;
     }
-    playResultsRowSoundNow(ctx, index);
+    const nativeBoost = isNativeCapacitorShell() ? 1.6 : 1;
+    const out = ctx.createGain();
+    out.gain.value = level * masterScale() * nativeBoost;
+    out.connect(ctx.destination);
+    const bus = ctx.createGain();
+    bus.connect(out);
+    const nodes: AudioNode[] = [out, bus];
+    if (wet > 0) {
+      // Sub energy stays dry so the room never muddies the hits.
+      const send = ctx.createBiquadFilter();
+      send.type = 'highpass';
+      send.frequency.value = 260;
+      const sendGain = ctx.createGain();
+      sendGain.gain.value = wet;
+      bus.connect(send).connect(sendGain);
+      nodes.push(send, sendGain);
+      [0.083, 0.131, 0.197].forEach((time, i) => {
+        const delay = ctx.createDelay(0.4);
+        delay.delayTime.value = time;
+        const damp = ctx.createBiquadFilter();
+        damp.type = 'lowpass';
+        damp.frequency.value = 2600 - i * 500;
+        const feedback = ctx.createGain();
+        feedback.gain.value = 0.38 - i * 0.05;
+        sendGain.connect(delay);
+        delay.connect(damp);
+        damp.connect(feedback);
+        feedback.connect(delay);
+        damp.connect(out);
+        nodes.push(delay, damp, feedback);
+      });
+    }
+    build({ audio: ctx, bus, now: ctx.currentTime });
+    window.setTimeout(() => {
+      nodes.forEach((node) => {
+        try {
+          node.disconnect();
+        } catch {
+          /* ignore */
+        }
+      });
+    }, ms);
   };
-  if (!audio) {
-    playClick('place_click', index >= 4 ? 1 : 0.75);
-    return;
-  }
   if (audio.state === 'suspended') {
-    void audio.resume().then(fire).catch(() => playClick('place_click', 0.75));
+    void audio.resume().then(fire).catch(() => onUnavailable?.());
     return;
   }
   fire();
 }
 
-function playResultsRowSoundNow(audio: AudioContext, index: number): void {
-  /* Gen-2 row chimes — a touch hotter on native so WKWebView still hears them. */
-  const nativeBoost = isNativeCapacitorShell() ? 1.75 : 1;
-  const level = 0.12 * masterScale() * nativeBoost * (index >= 4 ? 1.2 : 1);
-  const now = audio.currentTime;
-
-  const out = audio.createGain();
-  out.gain.value = level;
-  out.connect(audio.destination);
-
-  // Swish: band-passed noise sweeping up.
-  const noiseLen = 0.22;
-  const noise = audio.createBuffer(1, Math.floor(audio.sampleRate * noiseLen), audio.sampleRate);
-  const data = noise.getChannelData(0);
-  for (let i = 0; i < data.length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
-  const swish = audio.createBufferSource();
-  swish.buffer = noise;
-  const band = audio.createBiquadFilter();
-  band.type = 'bandpass';
-  band.Q.value = 1.2;
-  band.frequency.setValueAtTime(900, now);
-  band.frequency.exponentialRampToValueAtTime(5200, now + noiseLen);
-  const swishGain = audio.createGain();
-  swishGain.gain.setValueAtTime(0.0001, now);
-  swishGain.gain.exponentialRampToValueAtTime(0.5, now + 0.05);
-  swishGain.gain.exponentialRampToValueAtTime(0.0001, now + noiseLen);
-  swish.connect(band).connect(swishGain).connect(out);
-
-  // Bell: fundamental plus a quiet octave, quick attack, gentle decay.
-  const freq = REVEAL_STEPS_HZ[Math.min(index, REVEAL_STEPS_HZ.length - 1)]!;
-  const bellGain = audio.createGain();
-  bellGain.gain.setValueAtTime(0.0001, now + 0.03);
-  bellGain.gain.exponentialRampToValueAtTime(0.9, now + 0.045);
-  bellGain.gain.exponentialRampToValueAtTime(0.0001, now + (index >= 4 ? 0.9 : 0.55));
-  bellGain.connect(out);
-  const tones = [freq, freq * 2].map((hz, i) => {
-    const osc = audio.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.value = hz;
-    const g = audio.createGain();
-    g.gain.value = i === 0 ? 1 : 0.22;
-    osc.connect(g).connect(bellGain);
-    return osc;
+/** Electric-piano key: an FM tine attack that mellows into a pure fundamental. */
+function evalKey(c: EvalCue, hz: number, at: number, decay: number, peak: number, bright = 1): void {
+  const { audio, bus } = c;
+  const t = c.now + at;
+  const carrier = audio.createOscillator();
+  carrier.type = 'sine';
+  carrier.frequency.value = hz;
+  const mod = audio.createOscillator();
+  mod.type = 'sine';
+  mod.frequency.value = hz;
+  const depth = audio.createGain();
+  depth.gain.setValueAtTime(hz * 1.4 * bright, t);
+  depth.gain.exponentialRampToValueAtTime(Math.max(1, hz * 0.06), t + Math.min(0.5, decay * 0.5));
+  mod.connect(depth).connect(carrier.frequency);
+  const tine = audio.createOscillator();
+  tine.type = 'sine';
+  tine.frequency.value = hz * 4.02;
+  const tineGain = audio.createGain();
+  tineGain.gain.setValueAtTime(0.0001, t);
+  tineGain.gain.exponentialRampToValueAtTime(0.22 * bright, t + 0.003);
+  tineGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+  const amp = audio.createGain();
+  amp.gain.setValueAtTime(0.0001, t);
+  amp.gain.exponentialRampToValueAtTime(peak, t + 0.005);
+  amp.gain.exponentialRampToValueAtTime(peak * 0.4, t + 0.12);
+  amp.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+  carrier.connect(amp);
+  tine.connect(tineGain).connect(amp);
+  amp.connect(bus);
+  const end = t + decay + 0.05;
+  [carrier, mod, tine].forEach((osc) => {
+    osc.start(t);
+    osc.stop(end);
   });
+}
 
-  swish.start(now);
-  tones.forEach((osc) => osc.start(now + 0.03));
-  const end = now + 1;
-  swish.stop(end);
-  tones.forEach((osc) => osc.stop(end));
-  window.setTimeout(() => {
-    try {
-      out.disconnect();
-    } catch {
-      /* ignore */
-    }
-  }, 1200);
+/** A pitched drop: sub thumps, booms, and the xenon ping of a flash. */
+function evalDrop(c: EvalCue, at: number, fromHz: number, toHz: number, dur: number, peak: number): void {
+  const t = c.now + at;
+  const osc = c.audio.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(fromHz, t);
+  osc.frequency.exponentialRampToValueAtTime(toHz, t + dur * 0.7);
+  const g = c.audio.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(g).connect(c.bus);
+  osc.start(t);
+  osc.stop(t + dur + 0.02);
+}
+
+/** Filtered noise: clicks, air, cymbals and risers (`attack` near `dur` makes a swell). */
+function evalNoise(
+  c: EvalCue,
+  at: number,
+  dur: number,
+  peak: number,
+  type: BiquadFilterType,
+  hz: number,
+  q = 0.7,
+  toHz?: number,
+  decay = true,
+  attack = 0.003,
+): void {
+  const t = c.now + at;
+  const src = c.audio.createBufferSource();
+  src.buffer = noiseBuffer(c.audio, dur, decay);
+  const filter = c.audio.createBiquadFilter();
+  filter.type = type;
+  filter.Q.value = q;
+  filter.frequency.setValueAtTime(hz, t);
+  if (toHz) filter.frequency.exponentialRampToValueAtTime(toHz, t + dur);
+  const g = c.audio.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(filter).connect(g).connect(c.bus);
+  src.start(t);
+  src.stop(t + dur + 0.02);
+}
+
+/** Detuned saw pair through a sweeping low-pass; `droop` bends the pitch over the note. */
+function evalPad(
+  c: EvalCue,
+  hz: number,
+  at: number,
+  attack: number,
+  dur: number,
+  peak: number,
+  cutFrom: number,
+  cutPeak: number,
+  cutEnd: number,
+  droop = 1,
+): void {
+  const { audio, bus } = c;
+  const t = c.now + at;
+  const filter = audio.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.Q.value = 0.9;
+  filter.frequency.setValueAtTime(cutFrom, t);
+  filter.frequency.exponentialRampToValueAtTime(cutPeak, t + attack + 0.2);
+  filter.frequency.exponentialRampToValueAtTime(cutEnd, t + dur);
+  const g = audio.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  filter.connect(g).connect(bus);
+  [-7, 7].forEach((cents) => {
+    const osc = audio.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(hz, t);
+    if (droop !== 1) osc.frequency.exponentialRampToValueAtTime(hz * droop, t + dur);
+    osc.detune.value = cents;
+    osc.connect(filter);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  });
+}
+
+/** D major 9, one chord tone per row (PG → C), so the five reveals climb. */
+const ROW_NOTES_HZ = [293.66, 369.99, 440, 554.37, 659.25];
+
+/**
+ * Fifth pick → evaluation, timed to .cr-pan (1.38s): shutter and flash, the house lights cut,
+ * then the Final Five slate (position pips tick in, a riser lifts into the shutter opening).
+ */
+export function playEvalCameraFlashSound(): void {
+  evalCue(0.3, 3400, 0.2, (c) => {
+    // Shutter: blade click, mirror slap, second curtain.
+    evalNoise(c, 0, 0.014, 0.8, 'bandpass', 4200, 2.2);
+    evalNoise(c, 0.004, 0.035, 0.5, 'bandpass', 1100, 1.3);
+    evalNoise(c, 0.048, 0.016, 0.55, 'bandpass', 3400, 2.2);
+    // Xenon pop.
+    evalNoise(c, 0.006, 0.16, 0.5, 'highpass', 2400);
+    evalDrop(c, 0.006, 3400, 1100, 0.09, 0.1);
+    // Lights out: the breaker clunks and the rig powers down.
+    evalDrop(c, 0.27, 92, 32, 0.55, 1);
+    evalNoise(c, 0.27, 0.14, 0.45, 'lowpass', 420, 0.8);
+    evalPad(c, 110, 0.28, 0.01, 0.85, 0.08, 700, 700, 120, 0.4);
+    // The slate: pips light in, then the lift into the shutter.
+    [0.84, 0.9, 0.96, 1.02, 1.08].forEach((at, i) => evalKey(c, ROW_NOTES_HZ[i]! * 2, at, 0.32, 0.11, 0.5));
+    evalNoise(c, 0.62, 0.76, 0.22, 'bandpass', 380, 1.1, 3600, false, 0.7);
+    evalNoise(c, 1.36, 0.36, 0.3, 'highpass', 900, 0.7, 4200);
+    evalDrop(c, 1.38, 70, 38, 0.4, 0.55);
+  });
+}
+
+/** Under $1B: a soft low hit, a falling minor third, and a D minor chord that sags and fades. */
+export function playResultsDefeatSound(): void {
+  evalCue(0.24, 3600, 0.26, (c) => {
+    evalDrop(c, 0, 120, 42, 0.55, 0.8);
+    evalNoise(c, 0, 0.2, 0.3, 'lowpass', 600, 0.7);
+    evalKey(c, 440, 0.02, 0.8, 0.32, 0.5);
+    evalKey(c, 349.23, 0.24, 1.5, 0.34, 0.5);
+    [146.83, 174.61, 220].forEach((hz) => evalPad(c, hz, 0.22, 0.1, 1.8, 0.08, 900, 1300, 260, 0.97));
+  });
+}
+
+/** One player row landing: a sub tap and a short air lift under the row's chord tone. */
+export function playResultsRowSound(index: number): void {
+  const last = index >= 4;
+  evalCue(
+    last ? 0.2 : 0.16,
+    2600,
+    0.22,
+    (c) => {
+      const hz = ROW_NOTES_HZ[Math.min(index, ROW_NOTES_HZ.length - 1)]!;
+      evalDrop(c, 0, 160, 50, 0.2, 0.7);
+      evalNoise(c, 0, 0.05, 0.16, 'highpass', 5200);
+      evalNoise(c, 0, 0.16, 0.12, 'bandpass', 1400, 0.9, 4200);
+      evalKey(c, hz, 0.012, last ? 1.6 : 0.95, 0.55);
+      evalKey(c, hz * 2, 0.012, last ? 1 : 0.5, 0.12, 0.6);
+      if (last) {
+        evalKey(c, 440, 0.02, 1.5, 0.28, 0.7);
+        evalKey(c, 293.66, 0.03, 1.6, 0.3, 0.7);
+      }
+    },
+    () => playClick('place_click', 0.7),
+  );
 }
 
 /**
- * The held beat before the fifth row: a low swell and rising air over `holdMs`. Returns a stop
- * that cuts it the instant the row lands (or the reveal is skipped).
+ * The held beat before the fifth row: a low D that pulses faster as its filter opens, under
+ * rising air, over `holdMs`. Returns a stop that cuts it the instant the row lands (or skips).
  */
 export function playResultsSuspenseSound(holdMs: number): () => void {
   const noop = () => {};
@@ -1606,34 +1734,53 @@ export function playResultsSuspenseSound(holdMs: number): () => void {
   if (!audio || audio.state !== 'running') return noop;
   const now = audio.currentTime;
   const dur = Math.max(0.2, holdMs / 1000);
+  const nativeBoost = isNativeCapacitorShell() ? 1.6 : 1;
 
   const out = audio.createGain();
   out.gain.setValueAtTime(0.0001, now);
-  out.gain.exponentialRampToValueAtTime(0.13 * masterScale(), now + dur);
+  out.gain.exponentialRampToValueAtTime(0.16 * masterScale() * nativeBoost, now + dur);
   out.connect(audio.destination);
 
-  const noise = audio.createBuffer(1, Math.floor(audio.sampleRate * (dur + 0.3)), audio.sampleRate);
-  const data = noise.getChannelData(0);
-  for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
+  const pulse = audio.createGain();
+  pulse.gain.value = 0.55;
+  pulse.connect(out);
+  const lfo = audio.createOscillator();
+  lfo.type = 'sine';
+  lfo.frequency.setValueAtTime(3, now);
+  lfo.frequency.exponentialRampToValueAtTime(9, now + dur);
+  const lfoDepth = audio.createGain();
+  lfoDepth.gain.value = 0.45;
+  lfo.connect(lfoDepth).connect(pulse.gain);
+
+  const filter = audio.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.Q.value = 2;
+  filter.frequency.setValueAtTime(180, now);
+  filter.frequency.exponentialRampToValueAtTime(1400, now + dur);
+  filter.connect(pulse);
+
+  const sources: AudioScheduledSourceNode[] = [lfo];
+  [73.42, 73.71, 146.83].forEach((hz, i) => {
+    const osc = audio.createOscillator();
+    osc.type = i < 2 ? 'sawtooth' : 'triangle';
+    osc.frequency.value = hz;
+    osc.connect(filter);
+    sources.push(osc);
+  });
+
   const air = audio.createBufferSource();
-  air.buffer = noise;
+  air.buffer = noiseBuffer(audio, dur + 0.3, false);
   const band = audio.createBiquadFilter();
   band.type = 'bandpass';
-  band.Q.value = 2.4;
-  band.frequency.setValueAtTime(320, now);
-  band.frequency.exponentialRampToValueAtTime(2600, now + dur);
+  band.Q.value = 3;
+  band.frequency.setValueAtTime(500, now);
+  band.frequency.exponentialRampToValueAtTime(3200, now + dur);
   const airGain = audio.createGain();
-  airGain.gain.value = 0.55;
+  airGain.gain.value = 0.35;
   air.connect(band).connect(airGain).connect(out);
+  sources.push(air);
 
-  const swell = audio.createOscillator();
-  swell.type = 'sine';
-  swell.frequency.setValueAtTime(98, now);
-  swell.frequency.exponentialRampToValueAtTime(147, now + dur);
-  swell.connect(out);
-
-  air.start(now);
-  swell.start(now);
+  sources.forEach((src) => src.start(now));
   let stopped = false;
   const stop = () => {
     if (stopped) return;
@@ -1642,8 +1789,7 @@ export function playResultsSuspenseSound(holdMs: number): () => void {
     out.gain.cancelScheduledValues(t);
     out.gain.setValueAtTime(Math.max(0.0001, out.gain.value), t);
     out.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
-    air.stop(t + 0.08);
-    swell.stop(t + 0.08);
+    sources.forEach((src) => src.stop(t + 0.08));
     window.setTimeout(() => {
       try {
         out.disconnect();
@@ -1656,9 +1802,24 @@ export function playResultsSuspenseSound(holdMs: number): () => void {
   return stop;
 }
 
-/** The team crossed $1B: the victory stinger, from its decoded buffer when warm. */
+/**
+ * The team crossed $1B: a sub boom and crack, a D major chord that opens wide under a cymbal
+ * bloom, a bell run up the chord, then a second lift as the sheen crosses the number.
+ */
 export function playResultsVictorySound(): void {
-  playClick('billion_celebration');
+  evalCue(0.3, 5400, 0.3, (c) => {
+    evalDrop(c, 0, 110, 32, 0.9, 1);
+    evalNoise(c, 0, 0.3, 0.5, 'highpass', 1600);
+    evalNoise(c, 0, 0.09, 0.4, 'bandpass', 800, 0.8);
+    evalNoise(c, 0.01, 2.6, 0.16, 'highpass', 6500, 0.7, undefined, true, 0.02);
+    [73.42, 146.83, 220, 293.66, 369.99, 440, 659.25].forEach((hz, i) =>
+      evalPad(c, hz, 0.02, 0.04, 3.2, i < 2 ? 0.14 : 0.075, 280, 4800, 900),
+    );
+    [587.33, 739.99, 880, 1174.66, 1479.98, 1760].forEach((hz, i) => evalKey(c, hz, 0.12 + i * 0.07, 1.4, 0.2, 0.8));
+    evalNoise(c, 0.25, 0.9, 0.12, 'bandpass', 1200, 0.8, 7000, false, 0.8);
+    evalKey(c, 2349.32, 0.95, 1.8, 0.14, 0.5);
+    evalKey(c, 1174.66, 0.95, 2, 0.16, 0.5);
+  });
 }
 
 /** Stop cash-register / results stinger when leaving the reveal screen. */
@@ -1685,34 +1846,43 @@ function playTriviaTone(opts: {
   if (typeof window === 'undefined' || getAudioSettings().sfxMuted) return;
   unlockGameAudio();
   const audio = getCtx();
-  if (!audio || audio.state !== 'running') return;
-  const now = audio.currentTime;
-  const level = (opts.level ?? 0.12) * masterScale();
-  const out = audio.createGain();
-  out.gain.value = level;
-  out.connect(audio.destination);
-  opts.freqs.forEach((hz, i) => {
-    const osc = audio.createOscillator();
-    osc.type = opts.type ?? 'sine';
-    osc.frequency.setValueAtTime(hz, now);
-    if (opts.sweepTo) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(40, opts.sweepTo), now + opts.duration);
-    }
-    const g = audio.createGain();
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(i === 0 ? 1 : 0.35, now + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + opts.duration);
-    osc.connect(g).connect(out);
-    osc.start(now);
-    osc.stop(now + opts.duration + 0.02);
-  });
-  window.setTimeout(() => {
-    try {
-      out.disconnect();
-    } catch {
-      /* ignore */
-    }
-  }, Math.ceil(opts.duration * 1000) + 80);
+  if (!audio) return;
+  const fire = () => {
+    const ctx = getCtx();
+    if (!ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    const level = (opts.level ?? 0.12) * masterScale();
+    const out = ctx.createGain();
+    out.gain.value = level;
+    out.connect(ctx.destination);
+    opts.freqs.forEach((hz, i) => {
+      const osc = ctx.createOscillator();
+      osc.type = opts.type ?? 'sine';
+      osc.frequency.setValueAtTime(hz, now);
+      if (opts.sweepTo) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, opts.sweepTo), now + opts.duration);
+      }
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(i === 0 ? 1 : 0.35, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + opts.duration);
+      osc.connect(g).connect(out);
+      osc.start(now);
+      osc.stop(now + opts.duration + 0.02);
+    });
+    window.setTimeout(() => {
+      try {
+        out.disconnect();
+      } catch {
+        /* ignore */
+      }
+    }, Math.ceil(opts.duration * 1000) + 80);
+  };
+  if (audio.state === 'suspended' || String(audio.state) === 'interrupted') {
+    void audio.resume().then(fire).catch(() => undefined);
+    return;
+  }
+  fire();
 }
 
 export function playTriviaSelectSound(): void {
