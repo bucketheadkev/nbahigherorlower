@@ -2148,63 +2148,208 @@ html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .pkd__
 }
 
 /* =========================================================
-   Fifth pick → evaluation: the camera tilts up off the court to the lit upper bowl
-   (CAMERA_PAN_MS in BillionTradeEngine). The court layers slide down out of frame while the
-   upper-bowl plate (the same art as .cr__bg) comes down into it, so ClassicRunResults takes
-   over on the exact same picture.
+   Fifth pick → evaluation (CAMERA_PAN_MS = 1.38s in BillionTradeEngine):
+   a camera flash pops over the court, the house lights cut to black, the Final Five slate
+   flickers on, then fades to the dark that ClassicRunResults splits open (.cr__shutter).
    ========================================================= */
-
-.billion-shell--arena .cj-arena,
-.billion-shell--arena .cj,
-.billion-shell--arena .draft-hub-court--arena,
-.billion-shell--arena .billion-top {
-  transition: translate 1.05s cubic-bezier(0.66, 0, 0.24, 1);
-}
 
 .billion-shell--arena.is-camera-out .cj-arena,
 .billion-shell--arena.is-camera-out .cj,
 .billion-shell--arena.is-camera-out .draft-hub-court--arena,
 .billion-shell--arena.is-camera-out .billion-top {
-  translate: 0 100dvh !important;
   pointer-events: none;
 }
 
 .cr-pan {
+  --pan-d: 1.38s;
   position: fixed;
   inset: 0;
   /* Above hub XP/account prompts (120) and a stuck splash veil (200), under the results (215). */
   z-index: 210;
   overflow: hidden;
   pointer-events: auto;
+  font-family: "Avenir Next Condensed", "AvenirNextCondensed-Heavy", "Avenir Next", "Helvetica Neue", sans-serif;
 }
 
-.cr-pan__bg {
+.cr-pan__out,
+.cr-pan__flash,
+.cr-pan__slate {
   position: absolute;
   inset: 0;
-  background: #01061f url("/images/classic/arena-eval-v7.webp") no-repeat center bottom / cover;
-  animation: v7-pan-in 1.05s cubic-bezier(0.66, 0, 0.24, 1) both;
-  will-change: transform;
+  pointer-events: none;
 }
 
-/* The bowl is still dim on the way up; the results switch the rig on. */
-.cr-pan__bg::after {
+/* Lights out: the court drops to black under the flash. */
+.cr-pan__out {
+  background: #000418;
+  animation: v7-pan-out var(--pan-d) linear both;
+}
+
+.cr-pan__flash {
+  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #f6f8ff 46%, #dbe5ff 100%);
+  animation: v7-pan-flash var(--pan-d) linear both;
+}
+
+.cr-pan__slate {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  background: radial-gradient(ellipse 85% 55% at 50% 46%, #05186a 0%, #010b3e 48%, #000418 82%);
+  animation: v7-pan-slate var(--pan-d) linear both;
+}
+
+.cr-pan__beam {
+  position: absolute;
+  left: 50%;
+  top: -12%;
+  width: 150vw;
+  height: 92%;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse 30% 100% at 50% 0%, rgba(150, 182, 255, 0.4), rgba(61, 107, 255, 0.12) 52%, transparent 74%);
+  mix-blend-mode: screen;
+}
+
+.cr-pan__kicker,
+.cr-pan__word {
+  position: relative;
+  margin: 0;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.cr-pan__kicker {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.42em;
+  padding-left: 0.42em;
+  color: rgba(190, 210, 255, 0.78);
+  opacity: 0;
+  animation: v7-pan-rise 0.36s ease-out 0.56s both;
+}
+
+.cr-pan__word {
+  margin-top: 12px;
+  font-size: clamp(40px, 12.5vw, 66px);
+  white-space: nowrap;
+  text-align: center;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  filter: drop-shadow(0 3px 0 rgba(0, 10, 74, 0.9)) drop-shadow(0 0 18px rgba(120, 160, 255, 0.35));
+}
+
+.cr-pan__word span {
+  display: block;
+  padding: 0 0.1em;
+  color: transparent;
+  background:
+    linear-gradient(100deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0) 62%) -150% 0 / 250% 100% no-repeat,
+    linear-gradient(180deg, #ffffff 0%, #eef3ff 50%, #b9caff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  clip-path: inset(0 50% 0 50%);
+  animation:
+    v7-pan-wipe 0.42s cubic-bezier(0.16, 1, 0.3, 1) 0.62s forwards,
+    v7-pan-sheen 0.6s ease-in-out 0.86s both;
+}
+
+/* The orange rule under the word, drawn from the centre. */
+.cr-pan__word::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(0, 4, 30, 0.6), rgba(0, 4, 30, 0.35) 70%, rgba(0, 4, 30, 0.7));
+  left: 50%;
+  bottom: -14px;
+  width: 64px;
+  height: 3px;
+  margin-left: -32px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #ff8b4a, #e55622);
+  box-shadow: 0 0 12px rgba(229, 86, 34, 0.6);
+  transform: scaleX(0);
+  animation: v7-pan-rule 0.36s cubic-bezier(0.16, 1, 0.3, 1) 0.8s forwards;
 }
 
-.cr-pan.is-instant .cr-pan__bg {
+.cr-pan__pips {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  margin-top: 30px;
+}
+
+.cr-pan__pips i {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(150, 182, 255, 0.28);
+  color: rgba(190, 210, 255, 0.4);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  animation: v7-pan-pip 0.28s ease-out both;
+}
+
+.cr-pan__pips i:nth-child(1) { animation-delay: 0.84s; }
+.cr-pan__pips i:nth-child(2) { animation-delay: 0.9s; }
+.cr-pan__pips i:nth-child(3) { animation-delay: 0.96s; }
+.cr-pan__pips i:nth-child(4) { animation-delay: 1.02s; }
+.cr-pan__pips i:nth-child(5) { animation-delay: 1.08s; }
+
+.cr-pan.is-instant .cr-pan__flash,
+.cr-pan.is-instant .cr-pan__slate {
+  display: none;
+}
+
+.cr-pan.is-instant .cr-pan__out {
   animation: none;
 }
 
-@keyframes v7-pan-in {
-  from {
-    transform: translate3d(0, -100%, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
+@keyframes v7-pan-out {
+  0%, 8% { opacity: 0; }
+  22%, 100% { opacity: 1; }
+}
+
+@keyframes v7-pan-flash {
+  0% { opacity: 0; }
+  2% { opacity: 1; }
+  7% { opacity: 0.9; }
+  28%, 100% { opacity: 0; }
+}
+
+/* The slate flickers on like house lights, holds, then hands off to the shutter's dark. */
+@keyframes v7-pan-slate {
+  0%, 37% { opacity: 0; }
+  39% { opacity: 0.7; }
+  41% { opacity: 0.2; }
+  44%, 88% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes v7-pan-rise {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes v7-pan-wipe {
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes v7-pan-sheen {
+  from { background-position: -150% 0, 0 0; }
+  to { background-position: 250% 0, 0 0; }
+}
+
+@keyframes v7-pan-rule {
+  to { transform: scaleX(1); }
+}
+
+@keyframes v7-pan-pip {
+  0% { background: transparent; color: rgba(190, 210, 255, 0.4); }
+  40% { background: #6f93ff; color: #ffffff; box-shadow: inset 0 0 0 1px #dfe7ff, 0 0 16px rgba(111, 147, 255, 0.8); }
+  100% { background: #1d46e6; color: #ffffff; box-shadow: inset 0 0 0 1px rgba(190, 210, 255, 0.7), 0 0 10px rgba(61, 107, 255, 0.5); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2213,7 +2358,7 @@ html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .pkd__
   html:not([data-full-motion]) .billion-shell--arena .cj--v7 .cj__headline--hint span,
   html:not([data-full-motion]) .billion-shell--arena .draft-hub-court--arena .draft-hub-court__slot.is-target .aj,
   html:not([data-full-motion]) .billion-shell--arena .draft-sheet.is-docked .ap__footer .perk-card.is-on,
-  html:not([data-full-motion]) .cr-pan__bg,
+  html:not([data-full-motion]) .cr-pan__out,
   html:not([data-full-motion]) .cj--v7 .cjs__bulbs,
   html:not([data-full-motion]) .cj--v7.is-landed .cjs__frame,
   html:not([data-full-motion]) .billion-shell--arena .aj.is-landing .aj__card,

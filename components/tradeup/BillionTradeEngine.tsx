@@ -85,7 +85,7 @@ import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { contrastOnPrimary, getTeamColors, teamGlowColor, teamRingColor } from '@/lib/tradeup/teamColors';
 import { hapticMedium, hapticSelection, hapticSlam, hapticSlotConfirm, hapticTap } from '@/lib/tradeup/haptics';
 import { measureDraftSlam } from '@/lib/tradeup/draftSlamRects';
-import { playPlaceClickSound, playSpinClickSound, preloadGameAudio, startWheelSpinSound, stopWheelSpinSound, unlockGameAudio, WHEEL_SPIN_DURATION_MS } from '@/lib/tradeup/gameAudio';
+import { playEvalCameraFlashSound, playPlaceClickSound, playSpinClickSound, preloadGameAudio, startWheelSpinSound, stopWheelSpinSound, unlockGameAudio, WHEEL_SPIN_DURATION_MS } from '@/lib/tradeup/gameAudio';
 import { useSound } from '@/hooks/useSound';
 import { useLocale } from '@/hooks/useLocale';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
@@ -124,8 +124,8 @@ import { ArenaPicker } from './draft/ArenaPicker';
 const EXPERIMENTAL_DRAFT_HUB_CARDS = true;
 /** Bolt, soft fill, then fade. Class drops only after opacity is already 0. */
 const COURT_COLOR_WASH_MS = 1080;
-/** Arena → evaluation camera tilt (keep in step with .cr-pan in app/classic-arena-v7.css). */
-const CAMERA_PAN_MS = 1050;
+/** Arena → evaluation: flash, lights out, the slate (keep in step with .cr-pan in app/classic-arena-v7.css). */
+const CAMERA_PAN_MS = 1380;
 
 interface BillionTradeEngineProps {
   onExit: () => void;
@@ -1088,10 +1088,11 @@ export function BillionTradeEngine({
               settledTeamValueRef.current = 0;
               setTriviaWaiting(false);
               setTriviaOpen(false);
-              // The fifth jersey lands, then the camera tilts up off the court to the lit upper
-              // bowl (see .cr-pan) where the evaluation plays.
+              // The fifth jersey lands, a camera flash pops and the house lights cut, then the
+              // Final Five slate plays before the evaluation shutters open (see .cr-pan).
               resetTimerRef.current = window.setTimeout(() => {
                 setArenaBlackout(true);
+                if (arenaLayout && !reduceMotion) playEvalCameraFlashSound();
                 resetTimerRef.current = window.setTimeout(
                   () => setPhase('reveal'),
                   reduceMotion ? 0 : arenaLayout ? CAMERA_PAN_MS : 300,
@@ -2222,7 +2223,20 @@ export function BillionTradeEngine({
         ? createPortal(
             arenaDraft ? (
               <div className={`cr-pan${reduceMotion ? ' is-instant' : ''}`} aria-hidden>
-                <span className="cr-pan__bg" />
+                <span className="cr-pan__out" />
+                <div className="cr-pan__slate">
+                  <span className="cr-pan__beam" />
+                  <p className="cr-pan__kicker">1B RUN APP</p>
+                  <p className="cr-pan__word">
+                    <span>Final Five</span>
+                  </p>
+                  <span className="cr-pan__pips">
+                    {LINEUP_POSITIONS.map((pos) => (
+                      <i key={pos}>{pos}</i>
+                    ))}
+                  </span>
+                </div>
+                <span className="cr-pan__flash" />
               </div>
             ) : (
               <div className="cr-blackout" aria-hidden />

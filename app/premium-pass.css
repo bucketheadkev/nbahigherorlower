@@ -681,13 +681,12 @@ html body .h2h-lobby.h2h-lobby--v2 {
    Classic evaluation (cr--v7)
    ========================================================= */
 
-/* The bowl, lifted into Home cobalt. The camera pan uses the same grade so the hand-off is seamless. */
+/* The bowl, lifted into Home cobalt. */
 .cr.cr--v7 {
   background: var(--pp-cb-deep);
 }
 
-.cr.cr--v7 .cr__bg,
-.cr-pan__bg {
+.cr.cr--v7 .cr__bg {
   background:
     linear-gradient(180deg, rgba(0, 57, 226, 0.5) 0%, rgba(0, 45, 200, 0.42) 46%, rgba(1, 27, 150, 0.36) 100%),
     url("/images/classic/arena-eval-v7.webp") no-repeat center bottom / cover,
@@ -720,7 +719,6 @@ html body .h2h-lobby.h2h-lobby--v2 {
   }
 }
 
-.cr-pan__bg::after,
 .cr.cr--v7 .cr__dark {
   background: linear-gradient(180deg, rgba(0, 6, 55, 0.66), rgba(0, 6, 55, 0.42) 70%, rgba(0, 6, 55, 0.74));
 }
@@ -752,9 +750,11 @@ html body .h2h-lobby.h2h-lobby--v2 {
 
 /* Header: upright, lighter. */
 .cr.cr--v7 .cr__title {
+  width: calc(var(--u) * 196);
   transform: translateX(-50%);
   font-style: normal;
   font-size: calc(var(--u) * 20);
+  white-space: nowrap;
 }
 
 .cr.cr--v7 .cr__eyebrow {
@@ -880,15 +880,31 @@ html body .h2h-lobby.h2h-lobby--v2 {
   font-style: normal;
 }
 
-/* A miss reads as information, not a penalty: a small orange note under the white total. */
+/* A miss: the total and the note under it turn red. */
 .cr.cr--v7 .cr__verdict {
   font-style: normal;
   font-size: calc(var(--u) * 15);
   font-weight: 800;
   letter-spacing: 0.08em;
   padding-left: 0.08em;
-  color: var(--pp-orange-hi);
-  text-shadow: 0 calc(var(--u) * 1.5) calc(var(--u) * 4) rgba(0, 6, 55, 0.6);
+  color: #ff5b5b;
+  text-shadow:
+    0 calc(var(--u) * 1.5) calc(var(--u) * 4) rgba(0, 6, 55, 0.6),
+    0 0 calc(var(--u) * 10) rgba(255, 60, 60, 0.28);
+}
+
+.cr.cr--v7.is-final:not(.is-billion) .cr__total-num {
+  filter: drop-shadow(0 0 calc(var(--u) * 12) rgba(255, 56, 56, 0.34));
+}
+
+.cr.cr--v7.is-final:not(.is-billion) .cr__total-num::before {
+  -webkit-text-fill-color: #7a0c14;
+  -webkit-text-stroke: calc(var(--u) * 6) rgba(64, 0, 8, 0.88) !important;
+}
+
+.cr.cr--v7.is-final:not(.is-billion) .cr__total-num::after {
+  background-image: linear-gradient(180deg, #fff0f0 0%, #ffa0a0 24%, #ff4848 56%, #d61e2a 100%) !important;
+  -webkit-text-stroke: calc(var(--u) * 3) #ff6a6a !important;
 }
 
 .cr.cr--v7.is-billion .cr__verdict {
@@ -968,6 +984,46 @@ html body .h2h-lobby.h2h-lobby--v2 {
 .cr.is-done .cr-earn__item:nth-child(2) { transition-delay: 0.08s; }
 .cr.is-done .cr-earn__item:nth-child(3) { transition-delay: 0.16s; }
 
+.cr.is-done .cr-earn__item--coins.is-leaving {
+  opacity: 0;
+  transform: translate3d(0, -4px, 0) scale(0.92);
+  transition: opacity 0.38s ease, transform 0.38s var(--pp-ease);
+  transition-delay: 0s;
+}
+
+/* The level / XP strip above BUILD ANOTHER, kept compact. */
+.cr .xgm.cr-xp {
+  gap: 9px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 13px;
+}
+
+.cr .xgm.cr-xp .xgm__badge {
+  width: 32px;
+  height: 32px;
+}
+
+.cr .xgm.cr-xp .xgm__badge small {
+  font-size: 6.5px;
+}
+
+.cr .xgm.cr-xp .xgm__badge b {
+  margin-top: 0;
+  font-size: 16px;
+}
+
+.cr .xgm.cr-xp .xgm__body {
+  gap: 3px;
+}
+
+.cr .xgm.cr-xp .xgm__track {
+  height: 7px;
+}
+
+.cr .xgm.cr-xp .xgm__parts {
+  margin-top: 3px;
+}
+
 .cr-earn__item--coins i {
   width: 12px;
   height: 12px;
@@ -1029,10 +1085,264 @@ html body .h2h-lobby.h2h-lobby--v2 {
   border-color: var(--pp-hair-strong);
 }
 
+/* =========================================================
+   $1B or more: the house flashes, light bursts off the total (bloom, rays, streaks, three
+   shockwaves), the number slams and a sheen runs across it. Centred on the total, (290, 148).
+   ========================================================= */
+
+.cr.cr--v7 .cr-win__bloom,
+.cr.cr--v7 .cr-win__rays,
+.cr.cr--v7 .cr-win__sparks {
+  left: calc(var(--u) * 290);
+  top: calc(var(--u) * 148);
+}
+
+.cr.cr--v7 .cr-win__bloom {
+  width: calc(var(--u) * 560);
+  height: calc(var(--u) * 300);
+  margin: calc(var(--u) * -150) 0 0 calc(var(--u) * -280);
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgba(var(--pp-green-rgb), 0.46),
+    rgba(var(--pp-green-rgb), 0.14) 56%,
+    rgba(var(--pp-green-rgb), 0)
+  );
+  opacity: 0;
+  animation: pw-bloom 2.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.cr.cr--v7 .cr-win__rays {
+  width: calc(var(--u) * 1000);
+  height: calc(var(--u) * 1000);
+  margin: calc(var(--u) * -500) 0 0 calc(var(--u) * -500);
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 4deg,
+    rgba(255, 236, 170, 0) 0deg 6deg,
+    rgba(255, 236, 170, 0.28) 8.5deg 10deg,
+    rgba(255, 236, 170, 0) 12.5deg 20deg
+  );
+  -webkit-mask-image: radial-gradient(closest-side, #000 6%, rgba(0, 0, 0, 0.5) 32%, transparent 68%);
+  mask-image: radial-gradient(closest-side, #000 6%, rgba(0, 0, 0, 0.5) 32%, transparent 68%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation:
+    pw-rays-in 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards,
+    pw-rays-spin 22s linear forwards;
+}
+
+.cr.cr--v7 .cr-win__ring--last {
+  box-shadow:
+    0 0 0 calc(var(--u) * 1.4) rgba(255, 246, 214, 0.85),
+    0 0 calc(var(--u) * 12) calc(var(--u) * 1.5) rgba(255, 226, 140, 0.4);
+  animation-delay: 0.4s;
+  animation-duration: 1.35s;
+}
+
+.cr.cr--v7 .cr-win__sparks {
+  width: 0;
+  height: 0;
+}
+
+.cr.cr--v7 .cr-win__sparks i {
+  position: absolute;
+  left: calc(var(--u) * -1.6);
+  top: 0;
+  width: calc(var(--u) * 3.2);
+  height: calc(var(--u) * 50);
+  border-radius: calc(var(--u) * 2);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0), #fff8dc 45%, #ffd56a);
+  transform-origin: 50% 0;
+  opacity: 0;
+  animation: pw-spark 0.85s cubic-bezier(0.12, 0.7, 0.3, 1) calc(0.06s + var(--sd, 0s)) both;
+}
+
+.cr.cr--v7 .cr__winflash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 95% 52% at 50% 24%,
+    rgba(255, 255, 255, 0.95),
+    rgba(196, 255, 226, 0.5) 42%,
+    rgba(41, 228, 144, 0) 76%
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: pw-flash 0.8s ease-out both;
+}
+
+/* The number slams, then a sheen crosses its lit face. */
+.cr.cr--v7.is-billion:not(.is-skipped) .cr__total-num {
+  animation: pw-slam 1.05s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+.cr.cr--v7.is-billion .cr__total-num::after {
+  background-image:
+    linear-gradient(100deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0) 62%),
+    linear-gradient(180deg, #effff6 0%, #97ffcb 26%, var(--pp-green) 58%, #14b86d 100%) !important;
+  background-size: 250% 100%, 100% 100% !important;
+  background-repeat: no-repeat !important;
+  background-position: -150% 0, 0 0;
+}
+
+.cr.cr--v7.is-billion:not(.is-skipped) .cr__total-num::after {
+  animation: pw-sheen 1.15s ease-in-out 0.4s both;
+}
+
+.cr.cr--v7.is-billion:not(.is-skipped) .cr__total::before {
+  animation: pw-plate 1.6s ease-out;
+}
+
+@keyframes pw-bloom {
+  0% { opacity: 0; transform: scale(0.5); }
+  16% { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 0.5; transform: scale(1); }
+}
+
+@keyframes pw-rays-in {
+  0% { opacity: 0; transform: scale(0.3); }
+  28% { opacity: 1; }
+  100% { opacity: 0.45; transform: scale(1); }
+}
+
+@keyframes pw-rays-spin {
+  to { rotate: 90deg; }
+}
+
+@keyframes pw-spark {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(calc(var(--u) * 40)) scaleY(0.2);
+  }
+  12% { opacity: 1; }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(calc(var(--u) * 270)) scaleY(0.55);
+  }
+}
+
+@keyframes pw-flash {
+  0% { opacity: 0; }
+  7% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+@keyframes pw-slam {
+  0% { transform: scale(1); }
+  14% { transform: scale(1.12); }
+  32% { transform: scale(0.97); }
+  52% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+@keyframes pw-sheen {
+  from { background-position: -150% 0, 0 0; }
+  to { background-position: 250% 0, 0 0; }
+}
+
+@keyframes pw-plate {
+  0% {
+    box-shadow:
+      inset 0 calc(var(--u) * 1.2) 0 rgba(200, 255, 225, 0.45),
+      inset 0 0 0 calc(var(--u) * 2.4) rgba(220, 255, 238, 1),
+      0 calc(var(--u) * 4) 0 var(--pp-cb-ink),
+      0 0 calc(var(--u) * 70) rgba(var(--pp-green-rgb), 0.9);
+  }
+  100% {
+    box-shadow:
+      inset 0 calc(var(--u) * 1.2) 0 rgba(200, 255, 225, 0.45),
+      inset 0 0 0 calc(var(--u) * 1.6) rgba(var(--pp-green-rgb), 0.6),
+      0 calc(var(--u) * 4) 0 var(--pp-cb-ink),
+      0 0 calc(var(--u) * 30) rgba(var(--pp-green-rgb), 0.28);
+  }
+}
+
+.cr.cr--v7.is-skipped .cr-win__sparks,
+.cr.cr--v7.is-skipped .cr-win__ring--last {
+  display: none;
+}
+
+.cr.cr--v7.is-skipped .cr-win__bloom,
+.cr.cr--v7.is-skipped .cr-win__rays {
+  animation-duration: 0.01s, 22s;
+}
+
+/* Arrival from the Final Five slate: the dark splits open on a light seam. */
+.cr.cr--v7 .cr__shutter {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.cr.cr--v7 .cr__shutter i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50.5%;
+  background: #000418;
+  animation: pw-shutter-top 0.56s cubic-bezier(0.76, 0, 0.18, 1) 0.06s forwards;
+}
+
+.cr.cr--v7 .cr__shutter i:first-child {
+  top: 0;
+}
+
+.cr.cr--v7 .cr__shutter i:last-child {
+  bottom: 0;
+  animation-name: pw-shutter-bottom;
+}
+
+.cr.cr--v7 .cr__shutter::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: linear-gradient(90deg, transparent, rgba(190, 215, 255, 0.95) 28%, #fff 50%, rgba(190, 215, 255, 0.95) 72%, transparent);
+  box-shadow: 0 0 18px 4px rgba(120, 160, 255, 0.55);
+  transform: scaleX(0);
+  animation: pw-seam 0.6s ease-out forwards;
+}
+
+@keyframes pw-shutter-top {
+  to { transform: translate3d(0, -101%, 0); }
+}
+
+@keyframes pw-shutter-bottom {
+  to { transform: translate3d(0, 101%, 0); }
+}
+
+@keyframes pw-seam {
+  0% { transform: scaleX(0); opacity: 1; }
+  24% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html:not([data-full-motion]) .cr.cr--v7 .cr__spot,
-  html:not([data-full-motion]) .cr.cr--v7 .cr__total-num {
+  html:not([data-full-motion]) .cr.cr--v7 .cr__total-num,
+  html:not([data-full-motion]) .cr.cr--v7 .cr__total-num::after,
+  html:not([data-full-motion]) .cr.cr--v7 .cr__total::before,
+  html:not([data-full-motion]) .cr.cr--v7 .cr-win__bloom,
+  html:not([data-full-motion]) .cr.cr--v7 .cr-win__rays {
     animation: none !important;
+  }
+
+  html:not([data-full-motion]) .cr.cr--v7 .cr-win__bloom {
+    opacity: 0.5;
+  }
+
+  html:not([data-full-motion]) .cr.cr--v7 .cr-win__rays {
+    opacity: 0.4;
+  }
+
+  html:not([data-full-motion]) .cr.cr--v7 .cr-win__sparks,
+  html:not([data-full-motion]) .cr.cr--v7 .cr__shutter {
+    display: none;
   }
 
   html:not([data-full-motion]) .cr-earn__item,
