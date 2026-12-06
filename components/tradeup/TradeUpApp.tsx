@@ -30,8 +30,6 @@ import { RunResultsPreview } from './dev/RunResultsPreview';
 import type { CircuitRunConfig } from '@/lib/account/circuitCloud';
 import { LeaderboardScreen } from './LeaderboardScreen';
 import { MobileBottomNav, type HubTab } from './MobileBottomNav';
-import { MyRunsScreen } from './MyRunsScreen';
-import { WallOfFameHub } from './WallOfFameHub';
 import { HomeHubChromeHost } from './home/HomeHubChromeHost';
 import { ShopScreen } from './ShopScreen';
 import { TradeUpHome } from './TradeUpHome';
@@ -380,18 +378,6 @@ export function TradeUpApp() {
           {!showSplash ? (
             <>
               <div
-                className={`hub-pane${hubTab === 'wall' ? ' is-active' : ''}`}
-                aria-hidden={hubTab !== 'wall'}
-              >
-                <WallOfFameHub />
-              </div>
-              <div
-                className={`hub-pane${hubTab === 'runs' ? ' is-active' : ''}`}
-                aria-hidden={hubTab !== 'runs'}
-              >
-                <MyRunsScreen />
-              </div>
-              <div
                 className={`hub-pane${hubTab === 'board' ? ' is-active' : ''}`}
                 aria-hidden={hubTab !== 'board'}
               >
@@ -412,11 +398,7 @@ export function TradeUpApp() {
       {/* One shared top chrome for Home · Leaderboard · Shop — same look + place. */}
       {screen === 'hub' &&
       !showSplash &&
-      (hubTab === 'home' ||
-        hubTab === 'board' ||
-        hubTab === 'shop' ||
-        hubTab === 'runs' ||
-        hubTab === 'wall') ? (
+      (hubTab === 'home' || hubTab === 'board' || hubTab === 'shop') ? (
         <HomeHubChromeHost onOpenShop={handleOpenShop} />
       ) : null}
 

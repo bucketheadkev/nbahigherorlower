@@ -30,8 +30,6 @@ import './theme-navy.css';
 import './home-rh7.css';
 import './home-rh9.css';
 import './rh10-system.css';
-import './my-runs.css';
-import './wall-hub.css';
 import './settings-guides.css';
 import './settings-menu.css';
 import './franchise-opening.css';

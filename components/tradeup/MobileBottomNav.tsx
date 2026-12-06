@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import {
   useCallback,
@@ -15,8 +15,8 @@ import { isNativeApp } from '@/lib/platform/isNativeApp';
 import { playUiTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight } from '@/lib/tradeup/haptics';
 
-/** Hub nav: Wall · Runs · Leaderboard · Home · Shop (app-first). */
-export type HubTab = 'wall' | 'runs' | 'home' | 'board' | 'shop' | 'rank' | 'challenges';
+/** Official hub nav: Leaderboard · Home · Shop. */
+export type HubTab = 'home' | 'board' | 'shop' | 'rank' | 'runs' | 'challenges';
 
 interface MobileBottomNavProps {
   active: HubTab;
@@ -24,31 +24,6 @@ interface MobileBottomNavProps {
 }
 
 const TABS: { id: HubTab; label: MessageKey; icon: ReactNode }[] = [
-  {
-    id: 'wall',
-    label: 'nav.wall',
-    icon: (
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden>
-        <path
-          d="M4.5 19.2V6.4c0-.5.4-.9.9-.9h3.2c.5 0 .9.4.9.9v12.8M10 19.2V9.2c0-.5.4-.9.9-.9h2.2c.5 0 .9.4.9.9v10M15.5 19.2V7.6c0-.5.4-.9.9-.9h2.2c.5 0 .9.4.9.9v12.6"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-        />
-        <path d="M3.5 19.5h17" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
-    id: 'runs',
-    label: 'nav.myRuns',
-    icon: (
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden>
-        <rect x="4.2" y="4.2" width="15.6" height="15.6" rx="2.2" stroke="currentColor" strokeWidth="1.7" />
-        <path d="M7.5 9h9M7.5 12.5h9M7.5 16h6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-      </svg>
-    ),
-  },
   {
     id: 'board',
     label: 'nav.leaderboard',
@@ -89,22 +64,23 @@ const TABS: { id: HubTab; label: MessageKey; icon: ReactNode }[] = [
 ];
 
 const TAB_INDEX: Partial<Record<HubTab, number>> = {
-  wall: 0,
-  runs: 1,
-  board: 2,
-  home: 3,
-  shop: 4,
+  board: 0,
+  home: 1,
+  shop: 2,
 };
 
 /**
- * Hub bottom nav (5 tabs).
+ * Hub bottom nav.
  * - Web: floating midnight pill
- * - iOS: flush bar + sliding orange glider (prioritized)
+ * - iOS: flush bar + sliding orange glider
+ * Glider is CSS-only (transform + --tab-index) so it stays smooth when Shop paints.
  */
 export function MobileBottomNav({ active, onChange }: MobileBottomNavProps) {
   const { t } = useLocale();
   const native = isNativeApp();
+  /** Ignore the synthetic click that follows an already-handled pointerdown. */
   const handledAt = useRef(0);
+  /** Instant highlight / glider — updates before hub content catches up. */
   const [visual, setVisual] = useState(active);
 
   useEffect(() => {
@@ -117,6 +93,7 @@ export function MobileBottomNav({ active, onChange }: MobileBottomNavProps) {
       playUiTapSound();
       hapticLight();
       setVisual(tab);
+      // Defer the pane swap one frame so the glider CSS transition starts first.
       requestAnimationFrame(() => onChange(tab));
     },
     [visual, onChange],
@@ -140,11 +117,11 @@ export function MobileBottomNav({ active, onChange }: MobileBottomNavProps) {
     [activate],
   );
 
-  const tabIndex = TAB_INDEX[visual] ?? 3;
+  const tabIndex = TAB_INDEX[visual] ?? 1;
 
   return (
     <nav
-      className={`oneb-tabbar oneb-tabbar--tri oneb-tabbar--penta ${native ? 'oneb-tabbar--ios' : 'oneb-tabbar--pill'}`}
+      className={`oneb-tabbar oneb-tabbar--tri ${native ? 'oneb-tabbar--ios' : 'oneb-tabbar--pill'}`}
       aria-label={t('nav.main')}
       style={{ ['--tab-index' as string]: tabIndex } as CSSProperties}
     >

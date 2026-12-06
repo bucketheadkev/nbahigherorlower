@@ -2,7 +2,6 @@ export type Locale = 'en' | 'es';
 
 export type MessageKey =
   | 'nav.myRuns'
-  | 'nav.wall'
   | 'nav.play'
   | 'nav.home'
   | 'nav.challenges'
@@ -266,12 +265,11 @@ export type MessageKey =
   | 'challenge.h2h-three-wins.blurb';
 
 const EN: Record<MessageKey, string> = {
-  'nav.myRuns': 'Runs',
-  'nav.wall': 'Wall',
+  'nav.myRuns': 'My Runs',
   'nav.play': 'Play',
   'nav.home': 'Home',
   'nav.challenges': 'Achievements',
-  'nav.leaderboard': 'Board',
+  'nav.leaderboard': 'Leaderboard',
   'nav.shop': 'Shop',
   'shop.comingSoon': 'Coming Soon',
   'shop.comingSoonCopy': 'The Shop opens soon. Your coins stay safe.',
@@ -558,12 +556,11 @@ const EN: Record<MessageKey, string> = {
 };
 
 const ES: Record<MessageKey, string> = {
-  'nav.myRuns': 'Runs',
-  'nav.wall': 'Muro',
+  'nav.myRuns': 'Mis Partidas',
   'nav.play': 'Jugar',
   'nav.home': 'Inicio',
   'nav.challenges': 'Logros',
-  'nav.leaderboard': 'Board',
+  'nav.leaderboard': 'Clasificación',
   'nav.shop': 'Tienda',
   'shop.comingSoon': 'Próximamente',
   'shop.comingSoonCopy': 'La tienda abre pronto. Tus monedas están seguras.',
