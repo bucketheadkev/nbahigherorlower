@@ -106,17 +106,18 @@ export function HomeVault({
   const hasFill = !pending && fill > 0.004;
   const pct = pending ? null : Math.min(100, Math.max(0, Math.round(fill * 100)));
 
-  /** Next unclaimed $250M Bank step — prefer claimable, else first step after live peak. */
+  /**
+   * Forward $250M target from live Bank (e.g. $786M → Next $1B).
+   * Never fall back to an older unclaimed step like $250M — those stay on the board.
+   */
   const nextReward = (() => {
-    const readyBank = progression.claimable.find((r) => r.kind === 'bank');
-    if (readyBank) {
-      return { label: formatBankStepLabel(readyBank), coins: readyBank.coins, ready: true };
-    }
     const livePeak = Math.max(progression.bankPeak, balance ?? 0);
     let nextIdx = Math.max(progression.bankBaseline, bankStepsForPeak(livePeak)) + 1;
     while (progression.claimed.has(`bank:${nextIdx}`)) nextIdx += 1;
     const def = bankMilestoneDef(nextIdx) ?? progression.nextBankMilestone;
-    return def ? { label: formatBankStepLabel(def), coins: def.coins, ready: false } : null;
+    if (!def) return null;
+    const ready = progression.claimable.some((r) => r.kind === 'bank' && r.index === def.index);
+    return { label: formatBankStepLabel(def), coins: def.coins, ready };
   })();
 
   const rootRef = useRef<HTMLDivElement>(null);
