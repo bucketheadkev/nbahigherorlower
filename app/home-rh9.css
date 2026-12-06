@@ -43,11 +43,11 @@
 .rh9-plate__floor {
   inset: 0;
   background-color: var(--cb-royal);
-  background-image: url('/images/home-v10/rh10-court-clean@2x.jpg');
+  background-image: url('/images/home-v10/rh10-court@2x.jpg');
   background-image: image-set(
-    url('/images/home-v10/rh10-court-clean@2x.webp') type('image/webp') 2x,
-    url('/images/home-v10/rh10-court-clean.webp') type('image/webp') 1x,
-    url('/images/home-v10/rh10-court-clean@2x.jpg') 2x
+    url('/images/home-v10/rh10-court@2x.webp') type('image/webp') 2x,
+    url('/images/home-v10/rh10-court.webp') type('image/webp') 1x,
+    url('/images/home-v10/rh10-court@2x.jpg') 2x
   );
   background-size: 100% 100%;
 }
