@@ -27,7 +27,7 @@ interface H2HHubProps {
 
 /** Thumbnail per mode. New modes only need an entry here (falls back to a cobalt plate). */
 const MODE_ART: Partial<Record<H2HGameMode, { src: string; fit: 'contain' | 'cover' }>> = {
-  classic: { src: '/images/home-v4/home-jersey-stage@3x.webp', fit: 'contain' },
+  classic: { src: '/images/h2h/mode-classic.jpg', fit: 'cover' },
   trivia: { src: '/images/h2h/mode-trivia.jpg', fit: 'cover' },
 };
 

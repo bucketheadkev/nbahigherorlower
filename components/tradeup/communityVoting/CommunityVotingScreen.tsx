@@ -39,8 +39,8 @@ import { AccountAuthSheet } from '../AccountAuthSheet';
 
 const PAGE = 60;
 
-/** Mon → Sun labels under the week strip. */
-const DAY_LABEL = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const;
+/** Abbreviated basketball eras for the week strip (Mon→Sun order). */
+const ERA_ABBREV = ['60s', '70s', '80s', '90s', '00s', '10s', '20s'] as const;
 
 const TIER_LABEL: Record<VotingTier, string> = { GOAT: 'GOAT', S: 'S TIER', A: 'A TIER' };
 
@@ -315,13 +315,13 @@ export function CommunityVotingScreen({ onExit }: Props) {
                 era === activeEra ? 'is-live' : i < rotation.dayIndex ? 'is-done' : undefined
               }
             >
-              <span>{DAY_LABEL[i]}</span>
-              <b>{era.replace('0s', '')}</b>
+              <span>{ERA_ABBREV[i]}</span>
+              <b>{ERA_ABBREV[i]}</b>
             </li>
           ))}
         </ol>
         <p className="cv-era__next">
-          Next <b>{rotation.nextEra}</b> · Mon–Sun UTC, then the week repeats
+          Next <b>{rotation.nextEra}</b> · one decade per day UTC, then the week repeats
         </p>
       </div>
 

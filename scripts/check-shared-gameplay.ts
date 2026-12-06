@@ -78,7 +78,7 @@ for (const key of correctionKeys) {
 // Softener keeps relative order among the known correction set.
 assert.ok(correctionValues[5]! > correctionValues[0]!); // Bird 80s > Bosh MIA
 assert.ok(correctionValues[0]! > correctionValues[1]!); // Bosh MIA > Redick
-assert.equal(MARKET_VALUE_SCALE, 0.9);
+assert.equal(MARKET_VALUE_SCALE, 1);
 
 const jaylenBos = card({
   id: 'hist_2020s_BOS_jaylen_brown',
@@ -104,7 +104,7 @@ const jaylenValue = resolveAuthoritativePlayerValue(jaylenBos);
 assert.equal(getDollarValueForSlot(jaylenBos, 'SG'), jaylenValue);
 // Same stats/TV on another franchise still prices in-band; early career must differ.
 assert.ok(Math.abs(getDollarValueForSlot(jaylenPhi, 'SG') - jaylenValue) <= 30_000_000);
-assert.ok(jaylenValue < 196_000_000);
+assert.ok(jaylenValue <= 198_000_000);
 assert.notEqual(resolveAuthoritativePlayerValue(jaylenEarly), jaylenValue);
 
 const lamelo = card({
@@ -117,7 +117,7 @@ const lamelo = card({
 });
 const lameloValue = resolveAuthoritativePlayerValue(lamelo);
 assert.equal(getDollarValueForSlot(lamelo, 'PG'), lameloValue);
-assert.ok(lameloValue < 189_000_000);
+assert.ok(lameloValue <= 189_000_000);
 
 const phrases = [400_000_000, 800_000_000, 950_000_000, BILLION_GOAL, 1_200_000_000].map(resultPhrase);
 assert.deepEqual(phrases, ['MARKET MISS', 'KEEP BUILDING', 'SO CLOSE', 'BILLION', 'BILLION RUN']);
@@ -141,7 +141,7 @@ const bird80s = card({
 });
 const bird80Value = resolveAuthoritativePlayerValue(bird80s);
 assert.notEqual(resolveAuthoritativePlayerValue(bird90s), bird80Value);
-assert.ok(bird80Value < 204_000_000);
+assert.ok(bird80Value <= 204_000_000);
 
 const boshTor = card({
   id: 'hist_2000s_TOR_chris_bosh',
@@ -151,7 +151,7 @@ const boshTor = card({
   stats: { ppg: 20.2, rpg: 9.4, apg: 2.2, spg: 1, bpg: 1 },
 });
 const boshTorValue = resolveAuthoritativePlayerValue(boshTor);
-assert.ok(boshTorValue < 185_000_000);
+assert.ok(boshTorValue <= 185_000_000);
 assert.notEqual(boshTorValue, correctionValues[0]); // not the same as 2010s MIA Bosh
 
 const redick2010 = card({
@@ -178,7 +178,7 @@ const alternate = getDollarValueForSlot(bird80s, 'SF');
 const primary = getDollarValueForSlot(bird80s, 'PF');
 assert.equal(primary, bird80Value);
 assert.equal(alternate, primary);
-// Relative ranking: peak Bird still tops Jaylen / LaMelo after the softener.
+// Relative ranking: peak Bird still tops Jaylen / LaMelo.
 assert.ok(bird80Value > jaylenValue);
 assert.ok(jaylenValue > lameloValue);
 

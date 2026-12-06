@@ -1,5 +1,8 @@
 /**
  * Account profile stats + recent Classic lineups for the Home profile screen.
+ *
+ * Permanent accounts: cloud rows for that user_id only (never local guest cache).
+ * Guests: on-device Classic history only.
  */
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
@@ -102,23 +105,28 @@ function normalizeRecent(runs: BillionRun[]): BillionRun[] {
   });
 }
 
-async function fetchLeaderboardRuns(): Promise<{
+function emptyStats(): AccountProfileStats {
+  return {
+    gamesPlayed: 0,
+    wins: 0,
+    winPct: 0,
+    bestTeamValue: 0,
+    recentRuns: [],
+  };
+}
+
+async function fetchLeaderboardRuns(userId: string): Promise<{
   gamesPlayed: number;
   runs: BillionRun[];
   best: number;
 }> {
   try {
     const supabase = getSupabaseBrowserClient();
-    const { data: sessionData } = await supabase.auth.getSession();
-    const user = sessionData.session?.user ?? null;
-    if (!user || isAnonymousUser(user)) {
-      return { gamesPlayed: 0, runs: [], best: 0 };
-    }
 
     const { count, error: countError } = await supabase
       .from('user_leaderboard_runs')
       .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id);
+      .eq('user_id', userId);
     if (countError) {
       console.warn('[profile] games count', countError.message);
     }
@@ -126,7 +134,7 @@ async function fetchLeaderboardRuns(): Promise<{
     const { data, error } = await supabase
       .from('user_leaderboard_runs')
       .select('id, verified_value, lineup, achieved_at, client_run_id')
-      .eq('user_id', user.id)
+      .eq('user_id', userId)
       .order('achieved_at', { ascending: false })
       .limit(40);
     if (error) {
@@ -166,33 +174,52 @@ async function fetchLeaderboardRuns(): Promise<{
   }
 }
 
+function statsFromRuns(
+  runs: BillionRun[],
+  gamesPlayed: number,
+  wins: number,
+  bestTeamValue: number,
+): AccountProfileStats {
+  const played = Math.max(0, gamesPlayed);
+  const winCount = Math.max(0, wins);
+  const winPct = played > 0 ? Math.round((winCount / played) * 1000) / 10 : 0;
+  return {
+    gamesPlayed: played,
+    wins: winCount,
+    winPct: Math.min(100, winPct),
+    bestTeamValue: Math.max(0, bestTeamValue),
+    recentRuns: normalizeRecent(runs),
+  };
+}
+
 /** Load games played, wins / win%, PB, and recent expandable lineups. */
 export async function loadAccountProfileStats(): Promise<AccountProfileStats> {
-  const localRuns = getBillionRuns();
-  const localBest = getBestRosterValue();
-  const [cloud, winsRank] = await Promise.all([
-    fetchLeaderboardRuns(),
-    fetchMyWinsRank('allTime'),
-  ]);
+  try {
+    const supabase = getSupabaseBrowserClient();
+    const { data: sessionData } = await supabase.auth.getSession();
+    const user = sessionData.session?.user ?? null;
+    const permanent = Boolean(user && !isAnonymousUser(user));
 
-  const merged = [...cloud.runs];
-  for (const run of localRuns) {
-    if (!merged.some((r) => r.id === run.id)) merged.push(run);
+    if (permanent && user) {
+      // Cloud for this user_id only — never blend guest/device cache into the card.
+      const [cloud, winsRank] = await Promise.all([
+        fetchLeaderboardRuns(user.id),
+        fetchMyWinsRank('allTime'),
+      ]);
+      const cloudWins =
+        winsRank.ok && winsRank.standing
+          ? Math.max(0, winsRank.standing.wins)
+          : cloud.runs.filter(isSuccessfulRun).length;
+      return statsFromRuns(cloud.runs, cloud.gamesPlayed, cloudWins, cloud.best);
+    }
+
+    // Guest / anonymous: on-device Classic history only.
+    const localRuns = getBillionRuns();
+    const localBest = Math.max(getBestRosterValue(), ...localRuns.map((r) => r.teamValue), 0);
+    const localWins = localRuns.filter(isSuccessfulRun).length;
+    return statsFromRuns(localRuns, localRuns.length, localWins, localBest);
+  } catch (err) {
+    console.warn('[profile] load failed', err);
+    return emptyStats();
   }
-
-  const gamesPlayed = Math.max(cloud.gamesPlayed, localRuns.length, merged.length);
-  const localWins = merged.filter(isSuccessfulRun).length;
-  const cloudWins =
-    winsRank.ok && winsRank.standing ? Math.max(0, winsRank.standing.wins) : 0;
-  const wins = Math.max(cloudWins, localWins);
-  const winPct = gamesPlayed > 0 ? Math.round((wins / gamesPlayed) * 1000) / 10 : 0;
-  const bestTeamValue = Math.max(localBest, cloud.best, ...merged.map((r) => r.teamValue), 0);
-
-  return {
-    gamesPlayed,
-    wins,
-    winPct: Math.min(100, winPct),
-    bestTeamValue,
-    recentRuns: normalizeRecent(merged),
-  };
 }

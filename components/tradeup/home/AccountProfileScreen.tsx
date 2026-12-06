@@ -116,8 +116,13 @@ export function AccountProfileScreen({
       setEditingName(false);
       setNameError(null);
       setNameBusy(false);
+      setStats(EMPTY_STATS);
+      setOpenId(null);
       return;
     }
+    // Clear immediately so a prior session never flashes on another account.
+    setStats(EMPTY_STATS);
+    setOpenId(null);
     void refreshProgression();
     void reload();
     closeRef.current?.focus({ preventScroll: true });
