@@ -56,7 +56,7 @@ export function HomeHubTopChrome({
         <button
           type="button"
           className="rh5-player__meta rh5-player__meta--btn"
-          aria-label={`${username} · Level ${progress.level} · Player card`}
+          aria-label={`${username} · Level ${progress.level} · Open progression`}
           aria-expanded={profileOpen}
           onClick={onProfile}
           onPointerDown={onProfilePointerDown}
@@ -64,7 +64,7 @@ export function HomeHubTopChrome({
           <span className="rh5-player__name" title={username}>
             {username}
           </span>
-          <HomeProfileXp progress={progress} nextReward={progression.nextLevelReward} ready={ready} />
+          <HomeProfileXp progress={progress} ready={ready} />
         </button>
       </div>
       <div className="rh5-toolbar">

@@ -267,17 +267,14 @@ export function HeadToHeadFlow({
     })();
   }, [auth.status, enterRoom, inviteJoinCode, restoring]);
 
-  const handleHostMode = useCallback(
-    (mode: H2HGameMode) => {
-      clearPendingH2HJoinCode();
-      setInviteJoinCode(null);
-      setInviteJoinError(null);
-      setSelectedMode(mode);
-      setCreateFee(mode === 'classic' ? effectiveFee : undefined);
-      setScreen('create');
-    },
-    [effectiveFee],
-  );
+  const handleHostMode = useCallback((mode: H2HGameMode) => {
+    clearPendingH2HJoinCode();
+    setInviteJoinCode(null);
+    setInviteJoinError(null);
+    setSelectedMode(mode);
+    setCreateFee(mode === 'classic' ? 0 : undefined);
+    setScreen('create');
+  }, []);
 
   const enterMatch = useCallback((nextRoomId: string, nextCode: string) => {
     clearPendingH2HJoinCode();
@@ -364,31 +361,15 @@ export function HeadToHeadFlow({
 
   const hub = (
     <H2HHub
-      fee={effectiveFee}
-      onFeeChange={changeFee}
       playerName={playerName}
       onNameChange={changeName}
-      coins={coins}
-      canUseCoins={canUseCoins}
       notice={hubNotice ?? (auth.status === 'error' ? auth.message : null)}
-      onFindMatch={() => {
+      onSelectMode={(mode) => {
         resetInviteState();
         setHubNotice(null);
-        if (H2H_PUBLIC_MATCHMAKING_ENABLED && auth.status === 'ready') {
-          setScreen('matchmaking');
-          return;
-        }
-        if (H2H_AI_OPPONENTS_ENABLED) {
-          setScreen('ai');
-          return;
-        }
-        setHubNotice('Private matches only — challenge a friend or join with a code.');
-      }}
-      onChallengeFriend={() => {
-        resetInviteState();
-        setHubNotice(null);
-        setSelectedMode('classic');
-        setCreateFee(effectiveFee);
+        setSelectedMode(mode);
+        // Classic friend rooms keep the free v2 path; Trivia uses mode-aware create_room.
+        setCreateFee(mode === 'classic' ? 0 : undefined);
         setScreen('create');
       }}
       onJoinCode={() => {
@@ -513,6 +494,7 @@ export function HeadToHeadFlow({
       <H2HMatchRouter
         roomId={roomId}
         userId={auth.user.id}
+        preferredMode={selectedMode}
         onLeft={handleLeftLobby}
         onFindAnother={H2H_PUBLIC_MATCHMAKING_ENABLED ? findAnother : undefined}
       />

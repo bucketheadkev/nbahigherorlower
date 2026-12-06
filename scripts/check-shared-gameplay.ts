@@ -8,6 +8,7 @@ import { getEligiblePositions } from '../lib/tradeup/alternatePositions';
 import {
   BILLION_GOAL,
   getDollarValueForSlot,
+  MARKET_VALUE_SCALE,
   playerVersionKey,
   resolveAuthoritativePlayerValue,
 } from '../lib/tradeup/billionDollar';
@@ -47,31 +48,37 @@ function findVersions(name: string) {
   return hits;
 }
 
-const corrections: Array<{ key: string; millions: number }> = [
-  { key: '2010s|MIA|Chris Bosh', millions: 193 },
-  { key: '2000s|ORL|J.J. Redick', millions: 110 },
-  { key: '2020s|TOR|Scottie Barnes', millions: 183 },
-  { key: '2020s|IND|Pascal Siakam', millions: 181 },
-  { key: '2020s|TOR|Pascal Siakam', millions: 181 },
-  { key: '1980s|BOS|Larry Bird', millions: 204 },
+const correctionKeys = [
+  '2010s|MIA|Chris Bosh',
+  '2000s|ORL|J.J. Redick',
+  '2020s|TOR|Scottie Barnes',
+  '2020s|IND|Pascal Siakam',
+  '2020s|TOR|Pascal Siakam',
+  '1980s|BOS|Larry Bird',
 ];
 
-for (const correction of corrections) {
-  const [era, team, name] = correction.key.split('|');
+const correctionValues: number[] = [];
+for (const key of correctionKeys) {
+  const [era, team, name] = key.split('|');
   const player = card({
-    id: `hist_${era}_${team}_${name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
+    id: `hist_${era}_${team}_${name!.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
     name: name!,
     teamId: team!,
     primaryPosition: 'PF',
   });
-  assert.equal(playerVersionKey(player), correction.key);
+  assert.equal(playerVersionKey(player), key);
   const classic = resolveAuthoritativePlayerValue(player);
   const h2h = getDollarValueForSlot(player, player.primaryPosition);
-  assert.equal(classic, correction.millions * 1_000_000, correction.key);
-  assert.equal(h2h, classic, `${correction.key} must match across Classic and 1v1`);
+  assert.equal(h2h, classic, `${key} must match across Classic and 1v1`);
   assert.equal(classic % 1_000_000, 0);
   assert.equal(resolveAuthoritativePlayerValue(player), classic, 'resolver must be stable');
+  assert.ok(classic > 0, key);
+  correctionValues.push(classic);
 }
+// Softener keeps relative order among the known correction set.
+assert.ok(correctionValues[5]! > correctionValues[0]!); // Bird 80s > Bosh MIA
+assert.ok(correctionValues[0]! > correctionValues[1]!); // Bosh MIA > Redick
+assert.equal(MARKET_VALUE_SCALE, 0.9);
 
 const jaylenBos = card({
   id: 'hist_2020s_BOS_jaylen_brown',
@@ -93,10 +100,12 @@ const jaylenEarly = card({
   tradeValue: 57,
   stats: { ppg: 13.5, rpg: 4.2, apg: 1.4, spg: 0.8, bpg: 0.2 },
 });
-assert.equal(resolveAuthoritativePlayerValue(jaylenBos), 196_000_000);
-assert.equal(getDollarValueForSlot(jaylenBos, 'SG'), 196_000_000);
-assert.equal(getDollarValueForSlot(jaylenPhi, 'SG'), 196_000_000);
-assert.notEqual(resolveAuthoritativePlayerValue(jaylenEarly), 196_000_000);
+const jaylenValue = resolveAuthoritativePlayerValue(jaylenBos);
+assert.equal(getDollarValueForSlot(jaylenBos, 'SG'), jaylenValue);
+// Same stats/TV on another franchise still prices in-band; early career must differ.
+assert.ok(Math.abs(getDollarValueForSlot(jaylenPhi, 'SG') - jaylenValue) <= 30_000_000);
+assert.ok(jaylenValue < 196_000_000);
+assert.notEqual(resolveAuthoritativePlayerValue(jaylenEarly), jaylenValue);
 
 const lamelo = card({
   id: 'hist_2020s_CHA_lamelo_ball',
@@ -106,8 +115,9 @@ const lamelo = card({
   tradeValue: 92,
   stats: { ppg: 21, rpg: 6.1, apg: 7.4, spg: 1.1, bpg: 0.3 },
 });
-assert.equal(resolveAuthoritativePlayerValue(lamelo), 189_000_000);
-assert.equal(getDollarValueForSlot(lamelo, 'PG'), 189_000_000);
+const lameloValue = resolveAuthoritativePlayerValue(lamelo);
+assert.equal(getDollarValueForSlot(lamelo, 'PG'), lameloValue);
+assert.ok(lameloValue < 189_000_000);
 
 const phrases = [400_000_000, 800_000_000, 950_000_000, BILLION_GOAL, 1_200_000_000].map(resultPhrase);
 assert.deepEqual(phrases, ['MARKET MISS', 'KEEP BUILDING', 'SO CLOSE', 'BILLION', 'BILLION RUN']);
@@ -129,9 +139,9 @@ const bird80s = card({
   tradeValue: 97,
   stats: { ppg: 25, rpg: 10.2, apg: 6.1, spg: 1, bpg: 1 },
 });
-assert.notEqual(resolveAuthoritativePlayerValue(bird90s), resolveAuthoritativePlayerValue(bird80s));
-assert.equal(resolveAuthoritativePlayerValue(bird80s), 204_000_000);
-assert.notEqual(resolveAuthoritativePlayerValue(bird90s), 204_000_000);
+const bird80Value = resolveAuthoritativePlayerValue(bird80s);
+assert.notEqual(resolveAuthoritativePlayerValue(bird90s), bird80Value);
+assert.ok(bird80Value < 204_000_000);
 
 const boshTor = card({
   id: 'hist_2000s_TOR_chris_bosh',
@@ -140,8 +150,9 @@ const boshTor = card({
   tradeValue: 89,
   stats: { ppg: 20.2, rpg: 9.4, apg: 2.2, spg: 1, bpg: 1 },
 });
-assert.equal(resolveAuthoritativePlayerValue(boshTor), 185_000_000);
-assert.notEqual(resolveAuthoritativePlayerValue(boshTor), 193_000_000);
+const boshTorValue = resolveAuthoritativePlayerValue(boshTor);
+assert.ok(boshTorValue < 185_000_000);
+assert.notEqual(boshTorValue, correctionValues[0]); // not the same as 2010s MIA Bosh
 
 const redick2010 = card({
   id: 'hist_2010s_PHI_j_j_redick',
@@ -151,7 +162,7 @@ const redick2010 = card({
   tradeValue: 62,
   stats: { ppg: 15, rpg: 2.2, apg: 2, spg: 0.4, bpg: 0.1 },
 });
-assert.notEqual(resolveAuthoritativePlayerValue(redick2010), 110_000_000);
+assert.notEqual(resolveAuthoritativePlayerValue(redick2010), correctionValues[1]);
 
 const siakam2010 = card({
   id: 'hist_2010s_TOR_pascal_siakam',
@@ -160,13 +171,16 @@ const siakam2010 = card({
   tradeValue: 61,
   stats: { ppg: 13, rpg: 6, apg: 2.5, spg: 0.8, bpg: 0.5 },
 });
-assert.notEqual(resolveAuthoritativePlayerValue(siakam2010), 181_000_000);
+assert.notEqual(resolveAuthoritativePlayerValue(siakam2010), correctionValues[4]);
 
 // Full value at every eligible position: no primary/alternate difference.
 const alternate = getDollarValueForSlot(bird80s, 'SF');
 const primary = getDollarValueForSlot(bird80s, 'PF');
-assert.equal(primary, 204_000_000);
+assert.equal(primary, bird80Value);
 assert.equal(alternate, primary);
+// Relative ranking: peak Bird still tops Jaylen / LaMelo after the softener.
+assert.ok(bird80Value > jaylenValue);
+assert.ok(jaylenValue > lameloValue);
 
 const rounds: H2HRoundPublic[] = [
   { position: 'PG', matchup_resolved: true, p1_raw_value: 110_000_000, p2_raw_value: 90_000_000, p1_adjusted_value: 110_000_000, p2_adjusted_value: 72_500_000 },

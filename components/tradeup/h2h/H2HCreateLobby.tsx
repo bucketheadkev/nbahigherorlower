@@ -10,7 +10,7 @@ import {
   type H2HEntryFee,
 } from '@/lib/multiplayer/h2hV2';
 import { MultiplayerApiError } from '@/lib/multiplayer/types';
-import type { H2HGameMode } from '@/lib/multiplayer/gameModes';
+import { modeDef, type H2HGameMode } from '@/lib/multiplayer/gameModes';
 import {
   getH2HUsername,
   isValidH2HUsername,
@@ -53,7 +53,9 @@ export function H2HCreateLobby({ gameMode, onCreated, onBack, entryFee }: H2HCre
     setError(null);
     try {
       setH2HUsername(name);
-      if (entryFee != null) {
+      // Classic free friend rooms use the v2 create path. Trivia (and other modes)
+      // must go through create_room so game_mode sticks on the invite code.
+      if (entryFee != null && gameMode === 'classic') {
         const fee = H2H_COIN_WAGERS_ENABLED ? entryFee : 0;
         try {
           const room = await createFriendRoom(name, fee);
@@ -89,14 +91,22 @@ export function H2HCreateLobby({ gameMode, onCreated, onBack, entryFee }: H2HCre
       backDisabled={busy}
     >
       <header className="h2h-lobby__titles">
-        <p className="h2h-lobby__kicker">{entryFee != null ? 'CHALLENGE A FRIEND' : 'CREATE LOBBY'}</p>
+        <p className="h2h-lobby__kicker">
+          {gameMode === 'trivia'
+            ? '1V1 TRIVIA'
+            : entryFee != null
+              ? 'CHALLENGE A FRIEND'
+              : 'CREATE LOBBY'}
+        </p>
         <h1 className="h2h-lobby__title">Open a room</h1>
         <p className="h2h-lobby__tagline">
-          {entryFee != null && H2H_COIN_WAGERS_ENABLED && entryFee > 0
-            ? `${entryFeeLabel(entryFee)} coin entry · winner takes ${entryFeeLabel(entryFee * 2)}`
-            : entryFee != null
-              ? 'Private match. Only friends with your link or code can join.'
-              : 'What your opponent will see.'}
+          {gameMode === 'trivia'
+            ? modeDef('trivia').tagline
+            : entryFee != null && H2H_COIN_WAGERS_ENABLED && entryFee > 0
+              ? `${entryFeeLabel(entryFee)} coin entry · winner takes ${entryFeeLabel(entryFee * 2)}`
+              : entryFee != null
+                ? 'Private Classic Run. Only friends with your link or code can join.'
+                : 'What your opponent will see.'}
         </p>
       </header>
 

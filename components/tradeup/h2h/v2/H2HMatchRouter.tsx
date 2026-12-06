@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { fetchRoomLobby } from '@/lib/multiplayer/rooms';
 import { H2HV2UnavailableError, probeH2HV2State } from '@/lib/multiplayer/h2hV2';
 import { H2HLoadingScreen } from '../H2HLobbyChrome';
 import { H2HMatchScreen } from '../H2HMatchScreen';
+import { H2HTriviaMatch } from '../trivia/H2HTriviaMatch';
 import { H2HV2Match } from './H2HV2Match';
 
 interface H2HMatchRouterProps {
@@ -11,26 +13,44 @@ interface H2HMatchRouterProps {
   userId: string;
   onLeft: () => void;
   onFindAnother?: (entryFee: number) => void;
+  /** Hint from lobby create — still rechecked against the room row. */
+  preferredMode?: string | null;
 }
 
-/** Turn-based rooms get the v2 match; legacy rooms (and pre-v2 servers) keep the original screen. */
-export function H2HMatchRouter({ roomId, userId, onLeft, onFindAnother }: H2HMatchRouterProps) {
-  const [kind, setKind] = useState<'probing' | 'v2' | 'legacy'>('probing');
+/** Routes Classic draft (v2/legacy) vs Trivia based on the room's game_mode. */
+export function H2HMatchRouter({
+  roomId,
+  userId,
+  onLeft,
+  onFindAnother,
+  preferredMode = null,
+}: H2HMatchRouterProps) {
+  const [kind, setKind] = useState<'probing' | 'trivia' | 'v2' | 'legacy'>(() =>
+    preferredMode === 'trivia' ? 'trivia' : 'probing',
+  );
 
   useEffect(() => {
     let alive = true;
     let timer = 0;
+    if (preferredMode === 'trivia') {
+      setKind('trivia');
+      return;
+    }
     setKind('probing');
 
     const probe = async (attempt: number): Promise<void> => {
       try {
+        const lobby = await fetchRoomLobby(roomId);
+        if (!alive) return;
+        if (lobby.room.game_mode === 'trivia') {
+          setKind('trivia');
+          return;
+        }
         const state = await probeH2HV2State(roomId);
         if (!alive) return;
-        // null = server has no v2 RPC; turn_seconds 0 = legacy room. Never treat transport noise as legacy.
         setKind(state && state.turn_seconds > 0 ? 'v2' : 'legacy');
       } catch (err) {
         if (!alive) return;
-        // Explicit "v2 missing" from deeper call sites — same as a null probe.
         if (err instanceof H2HV2UnavailableError) {
           setKind('legacy');
           return;
@@ -47,10 +67,13 @@ export function H2HMatchRouter({ roomId, userId, onLeft, onFindAnother }: H2HMat
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [roomId]);
+  }, [preferredMode, roomId]);
 
   if (kind === 'probing') {
     return <H2HLoadingScreen status="Entering the arena…" onBack={onLeft} />;
+  }
+  if (kind === 'trivia') {
+    return <H2HTriviaMatch roomId={roomId} userId={userId} onLeft={onLeft} />;
   }
   if (kind === 'v2') {
     return <H2HV2Match roomId={roomId} userId={userId} onLeft={onLeft} onFindAnother={onFindAnother} />;

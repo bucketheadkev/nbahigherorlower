@@ -11,6 +11,8 @@ const APP_LOCAL_STORAGE_KEYS = [
   'oneb_challenges_migrate_source_v1',
   'oneb_bank_paid_seen_v1',
   'oneb_bank_ledger_v1',
+  'oneb_bank_ledger_by_user_v1',
+  'oneb_bank_server_cache_v2',
   'oneb_trivia_paid_v1',
   'oneb_cash_table_wager_v1',
   'oneb_wager_draft_v1',

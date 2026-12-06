@@ -1,0 +1,105 @@
+'use client';
+
+import { type ReactNode, useEffect } from 'react';
+import {
+  playResultsDefeatSound,
+  playResultsVictorySound,
+  playTriviaVictorySound,
+} from '@/lib/tradeup/gameAudio';
+import { holdInterruptions } from '@/lib/tradeup/interruptions';
+import type { XpGain } from '@/lib/tradeup/xp/gain';
+import { MoneyRain } from '../../MoneyRain';
+import { XpGainMeter } from '../../xp/XpGainMeter';
+import { GameBackground } from '../../game/GameBackground';
+
+interface H2HTriviaResultsProps {
+  myName: string;
+  oppName: string;
+  myScore: number;
+  oppScore: number;
+  questionCount: number;
+  outcome: 'win' | 'loss' | 'tie';
+  forfeit: 'me' | 'opponent' | null;
+  xpAwarded?: number;
+  xpGain?: XpGain | null;
+  xpKey?: string | null;
+  actions: ReactNode;
+}
+
+export function H2HTriviaResults({
+  myName,
+  oppName,
+  myScore,
+  oppScore,
+  questionCount,
+  outcome,
+  forfeit,
+  xpAwarded = 0,
+  xpGain = null,
+  xpKey = null,
+  actions,
+}: H2HTriviaResultsProps) {
+  useEffect(() => holdInterruptions(), []);
+
+  useEffect(() => {
+    if (outcome === 'win') {
+      playResultsVictorySound();
+      playTriviaVictorySound();
+    } else if (outcome === 'loss') {
+      playResultsDefeatSound();
+    }
+  }, [outcome]);
+
+  const verdict =
+    forfeit === 'me'
+      ? 'You left'
+      : forfeit === 'opponent'
+        ? 'Opponent left'
+        : outcome === 'win'
+          ? 'You win'
+          : outcome === 'loss'
+            ? 'Defeat'
+            : 'Draw';
+
+  return (
+    <div className={`h2h-triv-results is-${outcome}`} aria-label="Trivia results">
+      <GameBackground />
+      <span className="h2h-triv-results__wash" aria-hidden />
+      {outcome === 'win' ? <MoneyRain mega /> : null}
+
+      <header className="h2h-triv-results__head">
+        <p className="h2h-triv-results__kicker">1V1 TRIVIA</p>
+        <h1 className="h2h-triv-results__verdict">{verdict}</h1>
+      </header>
+
+      <section className="h2h-triv-results__board" aria-label="Final scores">
+        <div className={`h2h-triv-results__side${outcome === 'win' ? ' is-win' : ''}`}>
+          <span className="h2h-triv-results__name">{myName}</span>
+          <strong className="h2h-triv-results__score">{myScore}</strong>
+          <em>You</em>
+        </div>
+        <span className="h2h-triv-results__dash" aria-hidden>
+          —
+        </span>
+        <div className={`h2h-triv-results__side${outcome === 'loss' ? ' is-win' : ''}`}>
+          <span className="h2h-triv-results__name">{oppName}</span>
+          <strong className="h2h-triv-results__score">{oppScore}</strong>
+          <em>Opponent</em>
+        </div>
+      </section>
+
+      <p className="h2h-triv-results__meta">
+        {myScore}–{oppScore} of {questionCount}
+        {xpAwarded > 0 ? ` · +${xpAwarded} XP` : ''}
+      </p>
+
+      {xpGain && xpKey ? (
+        <div className="h2h-triv-results__xp">
+          <XpGainMeter gain={xpGain} playKey={xpKey} active presentOnLevelUp />
+        </div>
+      ) : null}
+
+      <div className="h2h-triv-results__actions">{actions}</div>
+    </div>
+  );
+}

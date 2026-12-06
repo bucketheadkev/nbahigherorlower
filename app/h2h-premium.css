@@ -916,6 +916,8 @@
   overflow-x: hidden;
   overflow-y: auto;
   padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  /* Home arena navy — never a black void under the court plate. */
+  background: var(--brand-navy-deep, #010814);
   color: #fff;
   font-family: var(--h2-font);
   isolation: isolate;

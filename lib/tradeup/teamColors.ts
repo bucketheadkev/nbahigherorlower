@@ -4,7 +4,8 @@ export type TeamColorPair = { primary: string; accent: string };
 export const TEAM_COLORS: Record<string, TeamColorPair> = {
   ATL: { primary: '#E03A3E', accent: '#C1D32F' },
   BOS: { primary: '#007A33', accent: '#BA9653' },
-  BKN: { primary: '#000000', accent: '#FFFFFF' },
+  // Charcoal (not pure black) so Nets cards / jerseys still read on navy UI.
+  BKN: { primary: '#1D1D1D', accent: '#FFFFFF' },
   CHA: { primary: '#1D1160', accent: '#00788C' },
   CHI: { primary: '#CE1141', accent: '#000000' },
   CLE: { primary: '#860038', accent: '#FDBB30' },
@@ -30,7 +31,8 @@ export const TEAM_COLORS: Record<string, TeamColorPair> = {
   PHX: { primary: '#1D1160', accent: '#E56020' },
   POR: { primary: '#E03A3E', accent: '#000000' },
   SAC: { primary: '#5A2D81', accent: '#63727A' },
-  SAS: { primary: '#000000', accent: '#C4CED4' },
+  // Spurs charcoal — pure #000 reads as an empty / uncolored card.
+  SAS: { primary: '#1C252C', accent: '#C4CED4' },
   UTA: { primary: '#002B5C', accent: '#F9A01B' },
 
   // Historical franchises / prior abbreviations (when a card id uses them)

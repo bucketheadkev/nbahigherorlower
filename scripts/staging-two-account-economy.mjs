@@ -96,16 +96,18 @@ try {
 
   let credited = false;
   try {
+    // Must use a kind allowed by bank_ledger_kind_check (never invent test-only kinds).
     await pgClient.query(
-      `select public.bank_post($1::uuid, $2::bigint, 'test_credit', $3, '{}'::jsonb)`,
+      `select public.bank_post($1::uuid, $2::bigint, 'admin_adjustment', $3, '{}'::jsonb)`,
       [a.userId, 125000, `twoacct-${randomUUID()}`],
     );
     credited = true;
-  } catch {
+    check('bank credit setup', true);
+  } catch (e1) {
     try {
       await pgClient.query(
         `insert into public.bank_ledger (user_id, amount, kind, source_ref)
-         values ($1, 125000, 'test_credit', $2)`,
+         values ($1, 125000, 'admin_adjustment', $2)`,
         [a.userId, `twoacct-${randomUUID()}`],
       );
       await pgClient.query(
@@ -115,8 +117,13 @@ try {
         [a.userId],
       );
       credited = true;
+      check('bank credit setup', true);
     } catch (e2) {
-      check('bank credit setup', false, e2 instanceof Error ? e2.message : String(e2));
+      check(
+        'bank credit setup',
+        false,
+        e2 instanceof Error ? e2.message : e1 instanceof Error ? e1.message : String(e2),
+      );
     }
   }
 

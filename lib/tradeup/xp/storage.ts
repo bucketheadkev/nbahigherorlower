@@ -141,6 +141,12 @@ export function bindXpProfileOwner(userId: string | null): void {
   writeJson(XP_PROFILE_KEY, nextProfile);
   clearPendingXpReveals();
   emitChanged();
+  // Bank ledgers are owner-scoped too — refresh Home / Road to $1B after a switch.
+  try {
+    window.dispatchEvent(new Event('oneb-achievement-unlocked'));
+  } catch {
+    /* ignore */
+  }
 }
 
 /** Before signup/login: park guest XP in the guest bucket; do not carry it into the new account. */

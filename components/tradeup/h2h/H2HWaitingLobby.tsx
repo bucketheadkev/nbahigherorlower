@@ -62,6 +62,7 @@ export function H2HWaitingLobby({
   userId,
   onLeft,
   onPlaying,
+  preferredMode = 'classic',
 }: H2HWaitingLobbyProps) {
   const { snapshot, loading, error, setReady, readyBusy, startGame, startBusy } = useRoomLobby({
     roomId,
@@ -80,6 +81,8 @@ export function H2HWaitingLobby({
   onPlayingRef.current = onPlaying;
 
   const room = snapshot?.room ?? null;
+  const lobbyMode: H2HGameMode = room?.game_mode ?? preferredMode;
+  const inviteMode = lobbyMode === 'trivia' || lobbyMode === 'classic' ? lobbyMode : null;
   const players = snapshot?.players ?? [];
   const p1 = slotFor(players, 1);
   const p2 = slotFor(players, 2);
@@ -194,7 +197,7 @@ export function H2HWaitingLobby({
     setInviteBusy(true);
     setActionError(null);
     try {
-      const result = await shareH2HInvite(room.room_code);
+      const result = await shareH2HInvite(room.room_code, inviteMode);
       if (result.ok === false && !result.cancelled) {
         setActionError(result.message);
         return;
@@ -210,7 +213,7 @@ export function H2HWaitingLobby({
     } finally {
       setInviteBusy(false);
     }
-  }, [inviteBusy, leaving, room?.room_code]);
+  }, [inviteBusy, inviteMode, leaving, room?.room_code]);
 
   const handleReadyToggle = useCallback(async () => {
     if (!me || readyBusy || leaving || room?.status !== 'waiting') return;
@@ -299,7 +302,9 @@ export function H2HWaitingLobby({
           ))}
         </button>
         <h1 className="h2h-lobby__code h2h-lobby__code-sr">{code}</h1>
-        {room?.turn_seconds ? (
+        {lobbyMode === 'trivia' ? (
+          <p className="h2h-lobby__stakes">10 questions · 15s each · XP on finish</p>
+        ) : room?.turn_seconds ? (
           <p
             className={`h2h-lobby__stakes${
               H2H_COIN_WAGERS_ENABLED && room.entry_fee && room.entry_fee > 0 ? ' is-coins' : ''
@@ -315,7 +320,9 @@ export function H2HWaitingLobby({
               `5 picks each · ${room.turn_seconds}s turns · XP on finish`
             )}
           </p>
-        ) : null}
+        ) : (
+          <p className="h2h-lobby__stakes">Private Classic Run · XP on finish</p>
+        )}
       </header>
 
       <div className="h2h-lobby__share-row">

@@ -196,6 +196,11 @@ export function H2HOpponentLive({
     return () => window.clearInterval(id);
   }, [deadline, theirClock]);
 
+  // Clear stale Team / Era the moment they start a new spin — don't leave the last land up.
+  useEffect(() => {
+    if (theirClock && phase === 'spin') setHeldSpin(null);
+  }, [theirClock, phase]);
+
   // Reels show only the opponent's own results: their live spin, then that spin held until
   // the pick reveal lands, then their latest pick. Never the local player's board.
   const liveSpin = theirClock && phase === 'pick' ? opponentSpin : null;
@@ -203,11 +208,15 @@ export function H2HOpponentLive({
     if (liveSpin) setHeldSpin(liveSpin);
   }, [liveSpin]);
   const shownSpin = liveSpin ?? heldSpin;
-  const teamSource = shownSpin
-    ? { teamId: shownSpin.teamId, name: shownSpin.teamName, era: shownSpin.era }
-    : lastPick
-      ? { teamId: lastPick.teamId, name: lastPick.teamName, era: lastPick.era }
-      : null;
+  // While they are spinning, hold blank TEAM / ERA faces — never the previous pick.
+  const teamSource =
+    theirClock && phase === 'spin'
+      ? null
+      : shownSpin
+        ? { teamId: shownSpin.teamId, name: shownSpin.teamName, era: shownSpin.era }
+        : !theirClock && lastPick
+          ? { teamId: lastPick.teamId, name: lastPick.teamName, era: lastPick.era }
+          : null;
   const teamKey = liveSpin ? liveSpin.teamId : null;
   const eraKey = liveSpin ? liveSpin.era : null;
   const teamFaceNow = teamSource ? teamFace(teamSource.teamId, teamSource.name) : null;
