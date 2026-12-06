@@ -1490,6 +1490,12 @@ export function BillionTradeEngine({
         classicSubmitStatusRef.current = 'pending';
         classicVerifiedValueRef.current = null;
         setClassicSubmitUi('pending');
+        // Guest clipboard: count the local finish immediately (no leaderboard verify).
+        if (account.status !== 'permanent') {
+          void import('@/lib/tradeup/triviaRun/api')
+            .then((m) => m.noteClassicDailyProgress())
+            .catch(() => {});
+        }
         // Do not set triviaWaiting here — only after the player taps CONTINUE and the
         // gate says wait. Clearing a premature waiting flag used to skip Trivia resume.
         // Prefer session submit; always fall back to lineup RPC so Bank can post.
@@ -1610,7 +1616,7 @@ export function BillionTradeEngine({
 
       return { personalBest: best, isNewPersonalBest: isNewBest, worldRank: rank };
     },
-    [circuit, isClassicRun, onWin, recordClassicRun, runPayoutRef],
+    [account.status, circuit, isClassicRun, onWin, recordClassicRun, runPayoutRef],
   );
 
   const handleCourtAnalyzeComplete = useCallback(() => {

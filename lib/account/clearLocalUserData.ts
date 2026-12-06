@@ -38,6 +38,7 @@ const APP_LOCAL_STORAGE_KEYS = [
   'oneb_coin_catchup_v1',
   'oneb_bank_server_cache_v1',
   'oneb_shop_entitlements_v1',
+  'oneb:perk-inventory:v1',
   '1brun_account_prompt_seen_v1',
   '1brun_onboarding_seen_v2',
   'tradeup_muted',
@@ -96,6 +97,12 @@ export function clearLocalUserData(): void {
         keysToRemove.push(key);
       }
       if (key.startsWith('nba-higher-lower-mode-best-')) {
+        keysToRemove.push(key);
+      }
+      if (key.startsWith('oneb:perk-inventory:v1')) {
+        keysToRemove.push(key);
+      }
+      if (key.startsWith('oneb:daily_engagement:v1')) {
         keysToRemove.push(key);
       }
     }

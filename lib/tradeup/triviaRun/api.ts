@@ -279,12 +279,20 @@ function broadcastDailyState(state: DailyEngagementState | null) {
 }
 
 export async function fetchDailyEngagement(): Promise<DailyEngagementState | null> {
+  const uid = await permanentUid();
+  if (!uid) {
+    const { guestDailyState } = await import('./guestDaily');
+    return guestDailyState();
+  }
   const res = await rpc<DailyEngagementState>('daily_engagement_state');
-  if ('ok' in res) return null;
+  if ('ok' in res) {
+    // Permanent session but RPC unavailable — never fall back to guest mint.
+    return null;
+  }
   return res.data && Array.isArray(res.data.challenges) ? res.data : null;
 }
 
-/** Pull server daily state and notify open clipboard / Home attention dot. */
+/** Pull daily state (server for permanent, local for guest) and notify Home / clipboard. */
 export async function refreshAndBroadcastDailyEngagement(): Promise<DailyEngagementState | null> {
   const next = await fetchDailyEngagement();
   broadcastDailyState(next);
@@ -295,6 +303,11 @@ export async function claimDailyLogin(): Promise<
   | { ok: true; coins: number; xp: number; day: number; state: DailyEngagementState }
   | (Failure & { state?: DailyEngagementState })
 > {
+  const uid = await permanentUid();
+  if (!uid) {
+    const { guestClaimLogin } = await import('./guestDaily');
+    return guestClaimLogin();
+  }
   const res = await rpc<Record<string, unknown>>('daily_claim_login');
   if ('ok' in res) return res;
   const row = res.data ?? {};
@@ -302,6 +315,10 @@ export async function claimDailyLogin(): Promise<
   if (row.coin_balance != null) applyBalance(row.coin_balance);
   if (!row.ok) return { ok: false, error: String(row.reason || 'claim_failed'), state };
   applyServerXp(row.xp_ref, row.xp_granted);
+  // Server returned ok but minted 0 coins (ledger reject) — treat as failure so UI retries cleanly.
+  if ((Number(row.coins) || 0) <= 0 && (Number(row.xp_granted) || 0) <= 0) {
+    return { ok: false, error: 'claim_failed', state };
+  }
   return {
     ok: true,
     coins: Number(row.coins) || 0,
@@ -317,6 +334,11 @@ export async function claimDailyChallenge(
   | { ok: true; coins: number; xp: number; state: DailyEngagementState }
   | (Failure & { state?: DailyEngagementState })
 > {
+  const uid = await permanentUid();
+  if (!uid) {
+    const { guestClaimChallenge } = await import('./guestDaily');
+    return guestClaimChallenge(kind);
+  }
   const res = await rpc<Record<string, unknown>>('daily_claim_challenge', { p_kind: kind });
   if ('ok' in res) return res;
   const row = res.data ?? {};
@@ -324,6 +346,9 @@ export async function claimDailyChallenge(
   if (row.coin_balance != null) applyBalance(row.coin_balance);
   if (!row.ok) return { ok: false, error: String(row.reason || 'claim_failed'), state };
   applyServerXp(row.xp_ref, row.xp_granted);
+  if ((Number(row.coins) || 0) <= 0 && (Number(row.xp_granted) || 0) <= 0) {
+    return { ok: false, error: 'claim_failed', state };
+  }
   return {
     ok: true,
     coins: Number(row.coins) || 0,
@@ -333,11 +358,26 @@ export async function claimDailyChallenge(
 }
 
 /**
- * After a verified Classic submit: refresh Coach clipboard from the server
- * (progress is derived from today's user_leaderboard_runs — Pacific day).
+ * After a verified Classic submit: bump guest local progress or refresh server state.
  */
 export async function noteClassicDailyProgress(): Promise<void> {
+  const uid = await permanentUid();
+  if (!uid) {
+    const { guestNoteClassicComplete } = await import('./guestDaily');
+    broadcastDailyState(guestNoteClassicComplete());
+    return;
+  }
   await refreshAndBroadcastDailyEngagement();
+}
+
+/** Guest Trivia Run progress toward clipboard challenges (no-op for permanent — server tracks). */
+export async function noteGuestTriviaDailyProgress(opts: {
+  clears?: number;
+  correct?: number;
+}): Promise<void> {
+  if (await permanentUid()) return;
+  const { guestNoteTriviaProgress } = await import('./guestDaily');
+  broadcastDailyState(guestNoteTriviaProgress(opts));
 }
 
 /** Starts today's single timed attempt (or returns the existing one). */

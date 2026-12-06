@@ -20,6 +20,9 @@
 -- Safe to re-run.
 
 -- ── Ledger kinds ─────────────────────────────────────────────────────────────
+-- Merge from (1) existing ledger rows, (2) constraint text (quoted IN or ANY),
+-- (3) required kinds. Never rebuild from constraint-only regex — ANY('{a,b}')
+-- has no per-kind quotes and would wipe spend/welcome on re-run.
 DO $$
 DECLARE
   def text;
@@ -28,10 +31,25 @@ BEGIN
   SELECT pg_get_constraintdef(c.oid) INTO def
   FROM pg_constraint c
   WHERE c.conname = 'coin_ledger_kind_check';
-  SELECT coalesce(array_agg(DISTINCT m[1]), ARRAY[]::text[]) INTO vals
-  FROM regexp_matches(coalesce(def, ''), '''([a-z0-9_]+)''', 'g') AS m;
   SELECT array_agg(DISTINCT v ORDER BY v) INTO vals
-  FROM unnest(vals || ARRAY['level_reward', 'bank_milestone']) AS v;
+  FROM (
+    SELECT kind AS v FROM public.coin_ledger
+    UNION
+    SELECT m[1] FROM regexp_matches(coalesce(def, ''), '''([a-z0-9_]+)''', 'g') AS m
+    UNION
+    SELECT unnest(regexp_split_to_array(
+      trim(both '{}' from (regexp_match(coalesce(def, ''), '\{([a-z0-9_,]+)\}'))[1]),
+      ','
+    ))
+    WHERE def IS NOT NULL AND def ~ '\{[a-z0-9_,]+\}'
+    UNION
+    SELECT unnest(ARRAY[
+      'admin_adjustment', 'iap_grant', 'iap_refund', 'welcome', 'run_award', 'spend',
+      'trivia_run', 'daily_login', 'daily_challenge', 'daily_trivia',
+      'level_reward', 'bank_milestone', 'h2h_entry', 'h2h_payout', 'h2h_refund'
+    ])
+  ) s
+  WHERE nullif(trim(v), '') IS NOT NULL;
   ALTER TABLE public.coin_ledger DROP CONSTRAINT IF EXISTS coin_ledger_kind_check;
   EXECUTE format(
     'ALTER TABLE public.coin_ledger ADD CONSTRAINT coin_ledger_kind_check CHECK (kind = ANY (%L::text[])) NOT VALID',
@@ -41,10 +59,21 @@ BEGIN
   SELECT pg_get_constraintdef(c.oid) INTO def
   FROM pg_constraint c
   WHERE c.conname = 'bank_ledger_kind_check';
-  SELECT coalesce(array_agg(DISTINCT m[1]), ARRAY[]::text[]) INTO vals
-  FROM regexp_matches(coalesce(def, ''), '''([a-z0-9_]+)''', 'g') AS m;
   SELECT array_agg(DISTINCT v ORDER BY v) INTO vals
-  FROM unnest(vals || ARRAY['level_reward']) AS v;
+  FROM (
+    SELECT kind AS v FROM public.bank_ledger
+    UNION
+    SELECT m[1] FROM regexp_matches(coalesce(def, ''), '''([a-z0-9_]+)''', 'g') AS m
+    UNION
+    SELECT unnest(regexp_split_to_array(
+      trim(both '{}' from (regexp_match(coalesce(def, ''), '\{([a-z0-9_,]+)\}'))[1]),
+      ','
+    ))
+    WHERE def IS NOT NULL AND def ~ '\{[a-z0-9_,]+\}'
+    UNION
+    SELECT unnest(ARRAY['level_reward', 'bank_milestone', 'admin_adjustment'])
+  ) s
+  WHERE nullif(trim(v), '') IS NOT NULL;
   ALTER TABLE public.bank_ledger DROP CONSTRAINT IF EXISTS bank_ledger_kind_check;
   EXECUTE format(
     'ALTER TABLE public.bank_ledger ADD CONSTRAINT bank_ledger_kind_check CHECK (kind = ANY (%L::text[])) NOT VALID',

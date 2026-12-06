@@ -21,6 +21,15 @@ import type { Position } from '@/lib/tradeup/types';
 import { fetchMyWinsRank } from '@/lib/account/winsLeaderboardCloud';
 
 const RECENT_LIMIT = 10;
+/** My Runs hub — full account history window (newest first). */
+const HISTORY_LIMIT = 100;
+
+export interface AccountRunHistory {
+  gamesPlayed: number;
+  wins: number;
+  bestTeamValue: number;
+  runs: BillionRun[];
+}
 
 export interface AccountProfileStats {
   gamesPlayed: number;
@@ -136,7 +145,7 @@ async function fetchLeaderboardRuns(userId: string): Promise<{
       .select('id, verified_value, lineup, achieved_at, client_run_id')
       .eq('user_id', userId)
       .order('achieved_at', { ascending: false })
-      .limit(40);
+      .limit(HISTORY_LIMIT);
     if (error) {
       console.warn('[profile] recent runs', error.message);
       return {
@@ -190,6 +199,51 @@ function statsFromRuns(
     bestTeamValue: Math.max(0, bestTeamValue),
     recentRuns: normalizeRecent(runs),
   };
+}
+
+/** All Classic runs for the My Runs hub (cloud for permanent, local for guest). */
+export async function loadAccountRunHistory(): Promise<AccountRunHistory> {
+  try {
+    const supabase = getSupabaseBrowserClient();
+    const { data: sessionData } = await supabase.auth.getSession();
+    const user = sessionData.session?.user ?? null;
+    const permanent = Boolean(user && !isAnonymousUser(user));
+
+    if (permanent && user) {
+      const [cloud, winsRank] = await Promise.all([
+        fetchLeaderboardRuns(user.id),
+        fetchMyWinsRank('allTime'),
+      ]);
+      const cloudWins =
+        winsRank.ok && winsRank.standing
+          ? Math.max(0, winsRank.standing.wins)
+          : cloud.runs.filter(isSuccessfulRun).length;
+      const runs = [...cloud.runs].sort((a, b) => {
+        if (b.completedAt !== a.completedAt) return b.completedAt - a.completedAt;
+        return b.teamValue - a.teamValue;
+      });
+      return {
+        gamesPlayed: cloud.gamesPlayed,
+        wins: cloudWins,
+        bestTeamValue: cloud.best,
+        runs,
+      };
+    }
+
+    const localRuns = [...getBillionRuns()].sort((a, b) => {
+      if (b.completedAt !== a.completedAt) return b.completedAt - a.completedAt;
+      return b.teamValue - a.teamValue;
+    });
+    return {
+      gamesPlayed: localRuns.length,
+      wins: localRuns.filter(isSuccessfulRun).length,
+      bestTeamValue: Math.max(getBestRosterValue(), ...localRuns.map((r) => r.teamValue), 0),
+      runs: localRuns,
+    };
+  } catch (err) {
+    console.warn('[profile] run history failed', err);
+    return { gamesPlayed: 0, wins: 0, bestTeamValue: 0, runs: [] };
+  }
 }
 
 /** Load games played, wins / win%, PB, and recent expandable lineups. */

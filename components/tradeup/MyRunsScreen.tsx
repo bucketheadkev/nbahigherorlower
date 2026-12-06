@@ -1,14 +1,20 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { memo, useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { useLocale } from '@/hooks/useLocale';
 import { USER_DATA_CLEARED_EVENT } from '@/lib/account/clearLocalUserData';
+import {
+  isSuccessfulRun,
+  loadAccountRunHistory,
+  type AccountRunHistory,
+} from '@/lib/account/profileHistory';
 import { BILLION_GOAL, formatDollars } from '@/lib/tradeup/billionDollar';
-import { getBillionRuns, type BillionRun } from '@/lib/tradeup/billionRuns';
+import type { BillionRun } from '@/lib/tradeup/billionRuns';
 import { formatCash } from '@/lib/tradeup/bank';
 import { CLASSIC_PROGRESS_EVENT } from '@/lib/tradeup/storage';
 import { teamRowStyle } from '@/lib/tradeup/teamColors';
 import { hapticLight } from '@/lib/tradeup/haptics';
+import { LeaderboardBackdrop } from './LeaderboardBackdrop';
 
 function formatRunDate(ts: number, locale: string): string {
   try {
@@ -22,77 +28,93 @@ function formatRunDate(ts: number, locale: string): string {
   }
 }
 
-function loadSortedRuns(): BillionRun[] {
-  return [...getBillionRuns()].sort((a, b) => {
-    if (b.teamValue !== a.teamValue) return b.teamValue - a.teamValue;
-    return b.completedAt - a.completedAt;
-  });
-}
-
 function teamStyle(teamId: string | undefined): CSSProperties {
   return teamRowStyle(teamId) as CSSProperties;
 }
 
-export function MyRunsScreen() {
+const EMPTY: AccountRunHistory = {
+  gamesPlayed: 0,
+  wins: 0,
+  bestTeamValue: 0,
+  runs: [],
+};
+
+/** Hub tab — full Classic run history for the active account (guest local / permanent cloud). */
+export const MyRunsScreen = memo(function MyRunsScreen() {
   const { locale, t } = useLocale();
-  const [runs, setRuns] = useState<BillionRun[]>(() => loadSortedRuns());
-  const [openId, setOpenId] = useState<string | null>(() => loadSortedRuns()[0]?.id ?? null);
+  const [history, setHistory] = useState<AccountRunHistory>(EMPTY);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const refresh = useCallback(async () => {
+    const next = await loadAccountRunHistory();
+    setHistory(next);
+    setOpenId((id) => (id && next.runs.some((run) => run.id === id) ? id : next.runs[0]?.id ?? null));
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
-    const refresh = () => {
-      const next = loadSortedRuns();
-      setRuns(next);
-      setOpenId((id) => (id && next.some((run) => run.id === id) ? id : next[0]?.id ?? null));
+    void refresh();
+    const onRefresh = () => {
+      void refresh();
     };
-    refresh();
-    window.addEventListener(CLASSIC_PROGRESS_EVENT, refresh);
-    window.addEventListener(USER_DATA_CLEARED_EVENT, refresh);
+    window.addEventListener(CLASSIC_PROGRESS_EVENT, onRefresh);
+    window.addEventListener(USER_DATA_CLEARED_EVENT, onRefresh);
     return () => {
-      window.removeEventListener(CLASSIC_PROGRESS_EVENT, refresh);
-      window.removeEventListener(USER_DATA_CLEARED_EVENT, refresh);
+      window.removeEventListener(CLASSIC_PROGRESS_EVENT, onRefresh);
+      window.removeEventListener(USER_DATA_CLEARED_EVENT, onRefresh);
     };
-  }, []);
+  }, [refresh]);
 
   const toggle = (run: BillionRun) => {
     hapticLight();
     setOpenId((id) => (id === run.id ? null : run.id));
   };
 
-  const best = runs[0];
+  const bestId =
+    history.runs.length > 0
+      ? history.runs.reduce((a, b) => (b.teamValue > a.teamValue ? b : a)).id
+      : null;
 
   return (
-    <div className="tradeup-shell tradeup-shell--home tradeup-shell--hub oneb-hub myruns">
-      <div className="myruns-bg" aria-hidden>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="myruns-bg__court" src="/images/arena/draft-court.jpg" alt="" decoding="async" />
-        <span className="myruns-bg__shade" />
-      </div>
+    <div className="tradeup-shell tradeup-shell--home tradeup-shell--hub oneb-hub myruns wb-screen">
+      <LeaderboardBackdrop />
 
       <header className="oneb-hub__header myruns-head">
         <p className="myruns-head__eyebrow">{t('runs.eyebrow')}</p>
         <h1 className="myruns-head__title">{t('runs.title')}</h1>
-        {best ? (
-          <div className="myruns-stats">
-            <div className="myruns-stat myruns-stat--best">
-              <span className="myruns-stat__label">{t('runs.statBest')}</span>
-              <strong className="myruns-stat__value">{formatCash(best.teamValue)}</strong>
-            </div>
-            <div className="myruns-stat">
-              <span className="myruns-stat__label">{t('runs.statCount')}</span>
-              <strong className="myruns-stat__value">{runs.length}</strong>
-            </div>
+        <div className="myruns-stats">
+          <div className="myruns-stat myruns-stat--best">
+            <span className="myruns-stat__label">{t('runs.statBest')}</span>
+            <strong className="myruns-stat__value">
+              {history.bestTeamValue > 0 ? formatCash(history.bestTeamValue) : '—'}
+            </strong>
           </div>
-        ) : null}
+          <div className="myruns-stat">
+            <span className="myruns-stat__label">{t('runs.statCount')}</span>
+            <strong className="myruns-stat__value">{history.gamesPlayed}</strong>
+          </div>
+          <div className="myruns-stat">
+            <span className="myruns-stat__label">{t('runs.statWins')}</span>
+            <strong className="myruns-stat__value">{history.wins}</strong>
+          </div>
+        </div>
       </header>
 
       <main className="oneb-hub__scroll myruns-scroll">
-        {runs.length === 0 ? (
+        {loading ? (
+          <ul className="myruns-skeleton" aria-label={t('runs.waiting')}>
+            {Array.from({ length: 5 }, (_, i) => (
+              <li key={i} />
+            ))}
+          </ul>
+        ) : history.runs.length === 0 ? (
           <div className="myruns-empty">
             <span className="myruns-empty__ring" aria-hidden>
               <svg viewBox="0 0 24 24" width="26" height="26" fill="none">
                 <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" />
                 <path
-                  d="M3 12h18M12 3c-2.6 2.4-2.6 15.6 0 18M12 3c2.6 2.4 2.6 15.6 0 18M5.4 5.6c3.4 2 9.8 2 13.2 0M5.4 18.4c3.4-2 9.8-2 13.2 0"
+                  d="M3 12h18M12 3c-2.6 2.4-2.6 15.6 0 18M12 3c2.6 2.4 2.6 15.6 0 18"
                   stroke="currentColor"
                   strokeWidth="1.3"
                   strokeLinecap="round"
@@ -104,12 +126,18 @@ export function MyRunsScreen() {
           </div>
         ) : (
           <ul className="myruns-list">
-            {runs.map((run) => {
+            {history.runs.map((run) => {
               const open = openId === run.id;
-              const isBest = run === best;
+              const isBest = run.id === bestId;
+              const win = isSuccessfulRun(run);
               const above = Math.max(0, run.teamValue - BILLION_GOAL);
               return (
-                <li key={run.id} className={`myrun${open ? ' is-open' : ''}${isBest ? ' is-best' : ''}`}>
+                <li
+                  key={run.id}
+                  className={`myrun${open ? ' is-open' : ''}${isBest ? ' is-best' : ''}${
+                    win ? ' is-win' : ''
+                  }`}
+                >
                   <button
                     type="button"
                     className="myrun__summary"
@@ -120,6 +148,7 @@ export function MyRunsScreen() {
                       <span className="myrun__kicker">
                         {t('runs.valueLabel')}
                         {isBest ? <span className="myrun__badge">{t('runs.bestBadge')}</span> : null}
+                        {win ? <span className="myrun__badge myrun__badge--win">$1B</span> : null}
                       </span>
                       <strong className="myrun__value">{formatCash(run.teamValue)}</strong>
                       <span className="myrun__sub">
@@ -167,11 +196,7 @@ export function MyRunsScreen() {
                   ) : (
                     <span className="myrun__roster" aria-hidden>
                       {run.players.map((player) => (
-                        <span
-                          key={player.position}
-                          className="myrun__chip"
-                          style={teamStyle(player.teamId)}
-                        >
+                        <span key={player.position} className="myrun__chip" style={teamStyle(player.teamId)}>
                           {player.position}
                         </span>
                       ))}
@@ -185,4 +210,4 @@ export function MyRunsScreen() {
       </main>
     </div>
   );
-}
+});

@@ -2,6 +2,7 @@ export type Locale = 'en' | 'es';
 
 export type MessageKey =
   | 'nav.myRuns'
+  | 'nav.wall'
   | 'nav.play'
   | 'nav.home'
   | 'nav.challenges'
@@ -124,6 +125,7 @@ export type MessageKey =
   | 'runs.valueLabel'
   | 'runs.statBest'
   | 'runs.statCount'
+  | 'runs.statWins'
   | 'runs.aboveGoal'
   | 'runs.emptyTitle'
   | 'settings.language'
@@ -264,11 +266,12 @@ export type MessageKey =
   | 'challenge.h2h-three-wins.blurb';
 
 const EN: Record<MessageKey, string> = {
-  'nav.myRuns': 'My Runs',
+  'nav.myRuns': 'Runs',
+  'nav.wall': 'Wall',
   'nav.play': 'Play',
   'nav.home': 'Home',
   'nav.challenges': 'Achievements',
-  'nav.leaderboard': 'Leaderboard',
+  'nav.leaderboard': 'Board',
   'nav.shop': 'Shop',
   'shop.comingSoon': 'Coming Soon',
   'shop.comingSoonCopy': 'The Shop opens soon. Your coins stay safe.',
@@ -381,17 +384,18 @@ const EN: Record<MessageKey, string> = {
   'h2h.tiePosition': 'Tie — {position}',
   'runs.eyebrow': 'HISTORY',
   'runs.title': 'My Runs',
-  'runs.emptyMeta': 'No billion runs yet',
-  'runs.metaOne': '1 billion+ squad',
-  'runs.metaMany': '{count} billion+ squads',
-  'runs.waiting': 'WAITING',
-  'runs.emptyCopy': 'Hit $1,000,000,000 or more to bank a squad here.',
+  'runs.emptyMeta': 'No runs yet',
+  'runs.metaOne': '1 run',
+  'runs.metaMany': '{count} runs',
+  'runs.waiting': 'LOADING',
+  'runs.emptyCopy': 'Finish a Classic Run to build your account history here.',
   'runs.bestBadge': 'Best',
   'runs.valueLabel': 'Team value',
   'runs.statBest': 'Best run',
-  'runs.statCount': 'Billion runs',
+  'runs.statCount': 'Runs',
+  'runs.statWins': '$1B wins',
   'runs.aboveGoal': '{amount} above goal',
-  'runs.emptyTitle': 'No billion runs yet',
+  'runs.emptyTitle': 'No runs yet',
   'settings.language': 'Language',
   'settings.languageHint': 'Game text and guides',
   'settings.title': 'Settings',
@@ -554,11 +558,12 @@ const EN: Record<MessageKey, string> = {
 };
 
 const ES: Record<MessageKey, string> = {
-  'nav.myRuns': 'Mis Partidas',
+  'nav.myRuns': 'Runs',
+  'nav.wall': 'Muro',
   'nav.play': 'Jugar',
   'nav.home': 'Inicio',
   'nav.challenges': 'Logros',
-  'nav.leaderboard': 'Clasificación',
+  'nav.leaderboard': 'Board',
   'nav.shop': 'Tienda',
   'shop.comingSoon': 'Próximamente',
   'shop.comingSoonCopy': 'La tienda abre pronto. Tus monedas están seguras.',
@@ -671,18 +676,18 @@ const ES: Record<MessageKey, string> = {
   'h2h.tiePosition': 'Empate — {position}',
   'runs.eyebrow': 'HISTORIAL',
   'runs.title': 'Mis Partidas',
-  'runs.emptyMeta': 'Aún no hay partidas de mil millones',
-  'runs.metaOne': '1 quinteto de mil millones+',
-  'runs.metaMany': '{count} quintetos de mil millones+',
-  'runs.waiting': 'ESPERANDO',
-  'runs.emptyCopy':
-    'Alcanza $1,000,000,000 o más para guardar un quinteto aquí.',
+  'runs.emptyMeta': 'Aún no hay partidas',
+  'runs.metaOne': '1 partida',
+  'runs.metaMany': '{count} partidas',
+  'runs.waiting': 'CARGANDO',
+  'runs.emptyCopy': 'Termina una Classic Run para llenar tu historial aquí.',
   'runs.bestBadge': 'Mejor',
   'runs.valueLabel': 'Valor del equipo',
   'runs.statBest': 'Mejor partida',
-  'runs.statCount': 'Partidas de mil millones',
+  'runs.statCount': 'Partidas',
+  'runs.statWins': 'Victorias $1B',
   'runs.aboveGoal': '{amount} sobre la meta',
-  'runs.emptyTitle': 'Aún no hay partidas de mil millones',
+  'runs.emptyTitle': 'Aún no hay partidas',
   'settings.language': 'Idioma',
   'settings.languageHint': 'Textos del juego y guías',
   'settings.title': 'Ajustes',

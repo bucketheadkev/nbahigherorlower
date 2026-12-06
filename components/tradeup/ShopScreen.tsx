@@ -347,35 +347,43 @@ export const ShopScreen = memo(function ShopScreen() {
     [accountId, configured],
   );
 
-  const buyPerk = useCallback((id: PerkId) => {
+  const buyPerk = useCallback(async (id: PerkId) => {
     if (busyRef.current) return;
     busyRef.current = true;
     setMessage(null);
     setBusyId(`perk:${id}`);
-    const ok = buyPerkPack(id);
-    if (ok) {
-      hapticSuccess();
-    } else {
-      setMessage('Not enough coins.');
+    const hadCoins = coins >= PERK_PACK_PRICE[id];
+    try {
+      const ok = await buyPerkPack(id);
+      if (ok) {
+        hapticSuccess();
+      } else {
+        setMessage(hadCoins ? 'Purchase failed. Try again.' : 'Not enough coins.');
+      }
+    } finally {
+      busyRef.current = false;
+      setBusyId(null);
     }
-    busyRef.current = false;
-    setBusyId(null);
-  }, []);
+  }, [coins]);
 
-  const buyBundle = useCallback(() => {
+  const buyBundle = useCallback(async () => {
     if (busyRef.current) return;
     busyRef.current = true;
     setMessage(null);
     setBusyId('perk:bundle');
-    const ok = buyUltimatePerkBundle();
-    if (ok) {
-      hapticSuccess();
-    } else {
-      setMessage('Not enough coins.');
+    const hadCoins = coins >= PERK_BUNDLE_PRICE;
+    try {
+      const ok = await buyUltimatePerkBundle();
+      if (ok) {
+        hapticSuccess();
+      } else {
+        setMessage(hadCoins ? 'Purchase failed. Try again.' : 'Not enough coins.');
+      }
+    } finally {
+      busyRef.current = false;
+      setBusyId(null);
     }
-    busyRef.current = false;
-    setBusyId(null);
-  }, []);
+  }, [coins]);
 
   const askBuyPerk = useCallback((id: PerkId) => {
     if (busyRef.current) return;

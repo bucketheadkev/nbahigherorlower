@@ -16,6 +16,7 @@ import {
   detachXpProfileToGuest,
   syncCloudCoinsIntoLocal,
 } from '@/lib/tradeup/xp';
+import { syncPerkInventoryFromCloud } from '@/lib/tradeup/perkInventory';
 import { refreshProgression } from '@/lib/tradeup/progression/state';
 
 /**
@@ -48,6 +49,7 @@ export function useAchievementCloudSync(accountState: AccountAuthState): void {
           // Challenges/achievements are retired — never upsert progress that could mint Bank cash.
           detachAchievementCloudCache();
           await syncCloudCoinsIntoLocal();
+          await syncPerkInventoryFromCloud();
           await refreshProgression();
         })();
       }

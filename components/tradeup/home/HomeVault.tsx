@@ -26,6 +26,12 @@ const TIP_DISTANCE = 64;
 const TIP_SPEED = 0.55;
 const TAP_SLOP = 8;
 
+/**
+ * Temporary: hide Wall of Fame + next-reward strip so enlarged PLAY / MODES have room.
+ * Flip to false to restore both without other layout changes.
+ */
+const TEMP_HIDE_WOF_AND_NEXT_REWARD = true;
+
 interface HomeVaultProps {
   /** Splash is gone — counter + rail run once the hero has landed. */
   revealed?: boolean;
@@ -314,7 +320,7 @@ export function HomeVault({
         <span className="rh9-vault__rail" aria-hidden>
           <span className="rh9-vault__rail-fill" />
         </span>
-        {nextReward ? (
+        {!TEMP_HIDE_WOF_AND_NEXT_REWARD && nextReward ? (
           <span className={`rh9-vault__next${nextReward.ready ? ' is-ready' : ''}`}>
             <span className="rh9-vault__next-kicker">
               {nextReward.ready ? 'Reward ready' : t('home.nextReward', { label: nextReward.label })}
@@ -324,22 +330,24 @@ export function HomeVault({
         ) : null}
       </button>
 
-      <div className="rh9-vault__wof-wrap">
-        <button
-          type="button"
-          className="rh9-vault__wof rh9-press"
-          aria-label={`${t('home.wallOfFame')}. ${t('home.wallOfFameBlurb')}`}
-          onClick={onOpenWall}
-          onPointerDown={onPressIn}
-          onPointerUp={onPressOut}
-          onPointerLeave={onPressOut}
-          onPointerCancel={onPressOut}
-        >
-          <span className="rh9-vault__wof-face" aria-hidden />
-          <span className="rh9-vault__wof-label">{t('home.wallOfFame')}</span>
-        </button>
-        <span className="rh9-vault__wof-blurb">{t('home.wallOfFameBlurb')}</span>
-      </div>
+      {!TEMP_HIDE_WOF_AND_NEXT_REWARD ? (
+        <div className="rh9-vault__wof-wrap">
+          <button
+            type="button"
+            className="rh9-vault__wof rh9-press"
+            aria-label={`${t('home.wallOfFame')}. ${t('home.wallOfFameBlurb')}`}
+            onClick={onOpenWall}
+            onPointerDown={onPressIn}
+            onPointerUp={onPressOut}
+            onPointerLeave={onPressOut}
+            onPointerCancel={onPressOut}
+          >
+            <span className="rh9-vault__wof-face" aria-hidden />
+            <span className="rh9-vault__wof-label">{t('home.wallOfFame')}</span>
+          </button>
+          <span className="rh9-vault__wof-blurb">{t('home.wallOfFameBlurb')}</span>
+        </div>
+      ) : null}
     </div>
   );
 }
