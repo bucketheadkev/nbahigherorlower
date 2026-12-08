@@ -180,6 +180,19 @@ async function pull(): Promise<void> {
   if (store.userId !== userId) return;
   store.applied = seq;
 
+  if (
+    store.server != null &&
+    result.balance < store.server &&
+    store.floor != null &&
+    store.floor > result.balance
+  ) {
+    // Diagnostic only — no PII. Helps catch phantom optimistic floors vs ledger.
+    console.info('[bank] ledger below optimistic floor', {
+      server: result.balance,
+      floor: store.floor,
+      delta: store.floor - result.balance,
+    });
+  }
   store.server = result.balance;
   maybeClearFloor(result.balance);
   writeCache(userId, result.balance);

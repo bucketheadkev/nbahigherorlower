@@ -374,7 +374,6 @@ export function TradeUpApp() {
               onHeadToHead={handleHeadToHead}
               onTrivia={handleTrivia}
               onVoting={COMMUNITY_VOTING_ENABLED ? handleVoting : undefined}
-              onOpenShop={handleOpenShop}
               onOpenBoard={handleOpenBoard}
               onOpenWall={handleOpenWall}
               allowAccountPrompt={!showSplash && !showGuide && hubTab === 'home'}

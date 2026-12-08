@@ -252,13 +252,43 @@ export function bindOptimisticBankCredit(handler: OptimisticBankHandler | null):
 
 /** Ask the Bank display to credit Cash immediately (signed-in optimistic path). */
 export function announceOptimisticBankCredit(amount: number): void {
-  if (typeof window === 'undefined' || !(amount > 0)) return;
+  if (!(amount > 0)) return;
+  // SSR with no handler: no-op. Tests / early credits may bind a handler without `window`.
+  if (typeof window === 'undefined' && !optimisticBankHandler) return;
   const n = Math.round(amount);
   if (optimisticBankHandler) {
     optimisticBankHandler(n);
   } else {
     pendingOptimisticBank += n;
   }
+}
+
+/** Run refs that already received an in-session optimistic Bank bump (dedupe idempotent replays). */
+const optimisticBankRunRefs = new Set<string>();
+
+/**
+ * Optimistic Bank credit once per client run ref. A second "ok" for the same
+ * client_run_id (idempotent leaderboard replay) must not raise the floor again —
+ * that phantom bump is what later snaps Home back to the real ledger.
+ */
+export function announceOptimisticBankCreditForRun(runRef: string, amount: number): boolean {
+  const ref = runRef.trim();
+  if (!ref || !(amount > 0)) return false;
+  if (optimisticBankRunRefs.has(ref)) return false;
+  optimisticBankRunRefs.add(ref);
+  // Bound memory across a long session.
+  if (optimisticBankRunRefs.size > 80) {
+    const first = optimisticBankRunRefs.values().next().value;
+    if (typeof first === 'string') optimisticBankRunRefs.delete(first);
+  }
+  announceOptimisticBankCredit(amount);
+  return true;
+}
+
+/** Test helper — clear optimistic run-ref dedupe. */
+export function resetOptimisticBankCreditRunsForTests(): void {
+  optimisticBankRunRefs.clear();
+  pendingOptimisticBank = 0;
 }
 
 /** Classic runs over this goal earn their surplus (see surplusSpin). */

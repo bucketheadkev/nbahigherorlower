@@ -802,7 +802,7 @@ body:has(.rh7) .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--tri.oneb-tabbar--pill
 }
 
 body:has(.rh7) .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--penta.oneb-tabbar--pill .oneb-tabbar__glider {
-  width: calc((100% - 0.64rem) / 5) !important;
+  width: calc((100% - 0.64rem) / var(--tab-count, 5)) !important;
 }
 
 /* Five-tab labels must stay readable (beat tri 0.12em tracking). */

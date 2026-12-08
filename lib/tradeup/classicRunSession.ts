@@ -2,6 +2,11 @@
  * Server Classic run session helpers (permanent accounts).
  * Canonical id is the UUID from classic_run_begin.
  * Spins are server-authored (classic_spin) — client only animates the result.
+ *
+ * The active session id is module-scoped so pick/spin helpers stay sync-friendly,
+ * but every begin is generation-gated: a late RPC from an unmounted engine cannot
+ * overwrite the live run. Successful submit clears the id so Build Another cannot
+ * reuse a completed session as its client_run_id (idempotent "ok" with no Bank pay).
  */
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
@@ -11,6 +16,8 @@ import { listValidSpinPairs, type SpinPair } from '@/lib/tradeup/billionDollar';
 const MISSING_RPC = new Set(['PGRST202', '42883']);
 
 let activeSessionId: string | null = null;
+/** Bumps on clear / new begin intent — stale beginClassicRunSession results must not apply. */
+let sessionGeneration = 0;
 /** In-flight pick/swap commits — must settle before classic_run_submit. */
 const pendingCommits = new Set<Promise<unknown>>();
 
@@ -18,8 +25,28 @@ export function getActiveClassicRunId(): string | null {
   return activeSessionId;
 }
 
+export function getClassicSessionGeneration(): number {
+  return sessionGeneration;
+}
+
 export function setActiveClassicRunId(id: string | null): void {
   activeSessionId = id && id.trim() ? id.trim().slice(0, 120) : null;
+}
+
+/** Drop the live session (engine unmount, successful submit, failed begin). */
+export function clearClassicRunSession(): void {
+  sessionGeneration += 1;
+  activeSessionId = null;
+}
+
+/**
+ * Start a new generation and clear any prior id before `classic_run_begin` returns.
+ * Call this when the engine mounts / first spin so a late prior begin cannot win the race.
+ */
+export function prepareClassicRunSessionBegin(): number {
+  sessionGeneration += 1;
+  activeSessionId = null;
+  return sessionGeneration;
 }
 
 function trackCommit<T>(p: Promise<T>): Promise<T> {
@@ -61,9 +88,11 @@ function pairFromServer(teamId: string, era: string): SpinPair | null {
 }
 
 export async function beginClassicRunSession(_clientHint?: string): Promise<string | null> {
+  const gen = prepareClassicRunSessionBegin();
   try {
     if (!(await permanentReady())) return null;
     const { data, error } = await getSupabaseBrowserClient().rpc('classic_run_begin');
+    if (gen !== sessionGeneration) return null;
     if (error) {
       if (error.code && MISSING_RPC.has(error.code)) return null;
       console.warn('[classic-session] begin', error.message);
@@ -71,6 +100,7 @@ export async function beginClassicRunSession(_clientHint?: string): Promise<stri
     }
     const id = typeof data === 'string' ? data : String(data ?? '');
     if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+    if (gen !== sessionGeneration) return null;
     setActiveClassicRunId(id);
     return id;
   } catch {
@@ -164,6 +194,8 @@ export async function completeClassicRunSession(_ignored?: string): Promise<{
   ok: boolean;
   verifiedValue?: number;
   coinsBalance?: number;
+  /** True when this call owned the session submit (not a missing/stale session). */
+  submitted?: boolean;
 }> {
   const session = activeSessionId;
   if (!session) return { ok: false };
@@ -171,6 +203,7 @@ export async function completeClassicRunSession(_ignored?: string): Promise<{
     if (!(await permanentReady())) return { ok: false };
     // Fifth pick is fire-and-forget in the engine — wait so submit sees 5 picks.
     await flushClassicPickCommits();
+    if (activeSessionId !== session) return { ok: false };
     const { data, error } = await getSupabaseBrowserClient().rpc('classic_run_submit', {
       p_session: session,
     });
@@ -180,8 +213,14 @@ export async function completeClassicRunSession(_ignored?: string): Promise<{
       return { ok: false };
     }
     const row = (data ?? {}) as Record<string, unknown>;
+    const ok = row.ok === true;
+    if (ok && activeSessionId === session) {
+      // Session is spent — clear so a later fallback cannot reuse this UUID.
+      clearClassicRunSession();
+    }
     return {
-      ok: row.ok === true,
+      ok,
+      submitted: ok,
       verifiedValue: Math.max(0, Math.floor(Number(row.verified_value) || 0)),
       coinsBalance:
         row.coins_balance == null ? undefined : Math.max(0, Math.floor(Number(row.coins_balance) || 0)),
