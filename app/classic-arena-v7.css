@@ -1080,6 +1080,8 @@ html[data-platform="native"] .billion-shell.billion-shell--arena .billion-top {
 .billion-shell--arena .draft-sheet.is-docked {
   border: 0;
   border-radius: 24px 24px 0 0;
+  /* Perks tray is absolute and grows upward out of the footer — allow it. */
+  overflow: visible;
   background:
     radial-gradient(90% 90px at 50% 0, rgba(61, 107, 255, 0.28), rgba(61, 107, 255, 0) 100%),
     linear-gradient(180deg, #0a1a5c 0%, #061244 120px, #040c33 60%, #030926 100%) !important;
@@ -1228,11 +1230,20 @@ html[data-platform="native"] .billion-shell.billion-shell--arena .billion-top {
 
 .billion-shell--arena .draft-sheet.is-docked .ap__footer {
   --pkd-toggle-h: 56px;
+  position: relative;
+  z-index: 5;
   flex: 0 0 auto;
   margin: 0 -14px;
   padding: 10px 14px;
   border-top: 1px solid rgba(150, 182, 255, 0.14);
   background: rgba(1, 5, 26, 0.6);
+  /* Tray is absolute and grows upward — never clip Player Swap (3rd perk). */
+  overflow: visible;
+}
+
+.billion-shell--arena .draft-sheet.is-docked .pkd {
+  position: relative;
+  overflow: visible;
 }
 
 /* iPhone: lift the PERKS bar clear of the home indicator; the footer band runs to the edge. */
@@ -1243,6 +1254,10 @@ html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .ap__f
 
 html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .pkd__tray {
   bottom: calc(var(--pkd-toggle-h) + 32px + max(16px, env(safe-area-inset-bottom, 0px) * 0.9));
+  max-height: min(70vh, 420px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .billion-shell--arena .draft-sheet.is-docked .pkd__toggle {
@@ -1505,8 +1520,10 @@ html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .pkd__
 .billion-shell--arena .draft-sheet.is-docked .pkd__grid {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  /* Three run perks (Double Draft / X-Ray / Player Swap) — one row so Swap isn't
+     buried under a clipped second row on short iPhone viewports. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
   margin-top: 12px;
 }
 
@@ -1517,9 +1534,9 @@ html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .pkd__
   align-items: center;
   gap: 8px;
   min-width: 0;
-  min-height: 178px;
+  min-height: 168px;
   margin: 0;
-  padding: 14px 10px 12px;
+  padding: 12px 6px 10px;
   border: 0;
   border-radius: 16px;
   background:

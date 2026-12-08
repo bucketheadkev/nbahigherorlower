@@ -254,6 +254,16 @@ html[data-platform="native"] body:has(.oneb-tabbar-host)::after {
 }
 
 /*
+ * Native WKWebView: skip painting inactive hub panes. Website keeps layers warm;
+ * iPhone was paying for three full hub trees under opacity:0 (lag / dropped frames).
+ */
+html[data-platform='native'] .hub-pane:not(.is-active) {
+  visibility: hidden;
+  content-visibility: hidden;
+  contain: strict;
+}
+
+/*
  * Pause ALL CSS animations in inactive hub panes (Home / Board / Shop stay mounted).
  * Incomplete selector lists left Shop pile/spark/motess running on Home — expensive on iPhone.
  */
@@ -261,6 +271,13 @@ html[data-platform="native"] body:has(.oneb-tabbar-host)::after {
 .hub-pane:not(.is-active) *::before,
 .hub-pane:not(.is-active) *::after {
   animation-play-state: paused !important;
+}
+
+/* Native: fewer permanent layer promotions on Home idle chrome. */
+html[data-platform='native'] .rh9-plate,
+html[data-platform='native'] .rh9-cta,
+html[data-platform='native'] .rh9-vault__orb {
+  will-change: auto;
 }
 
 /* Legacy attr — never collapse mounted hub panes. */

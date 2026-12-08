@@ -112,14 +112,13 @@ const PLACE_CLICK_VOLUME = 0.5;
 
 /**
  * Wheel spin loudness.
- * Baseline (pre-quiet) was 0.42; web uses 0.42 * 0.55 ≈ 0.23 via GainNode.
+ * Baseline (pre-quiet) was 0.42; web + native GainNode use 0.42 * 0.55 ≈ 0.23.
  * iOS must NEVER use HTMLAudioElement for this sample — WKWebView ignores
  * element.volume, so the HTML fallback was blasting at full device level.
+ * Do not re-add a native GainNode attenuator: that made the spinner inaudible.
  */
 const WHEEL_SPIN_VOLUME_BASE = 0.42;
 const WHEEL_SPIN_VOLUME = WHEEL_SPIN_VOLUME_BASE * 0.55;
-/** Extra attenuation for Capacitor WKWebView (GainNode path only). */
-const WHEEL_SPIN_NATIVE_SCALE = 0.45;
 
 /*
  * Loudness targets (QC): one-shots sit in a ~0.34–0.60 band, with ui_tap (0.48) as the reference.
@@ -220,6 +219,22 @@ let cashRegisterToken = 0;
 /** Decoded short UI samples (clicks), keyed by sound id. */
 const clickBuffers = new Map<SoundId, AudioBuffer>();
 const clickBufferPromises = new Map<SoundId, Promise<AudioBuffer | null>>();
+/**
+ * Capacitor WKWebView: element.volume is ignored, but MediaElementSourceNode + GainNode
+ * does honour loudness. Wire once per element (createMediaElementSource is one-shot).
+ */
+let wheelMediaWired = false;
+let wheelMediaGain: GainNode | null = null;
+
+/** Resolve `/sounds/...` against the Capacitor document base (not a bare root guess). */
+function resolveSoundUrl(path: string): string {
+  if (typeof window === 'undefined') return path;
+  try {
+    return new URL(path, document.baseURI).href;
+  } catch {
+    return path;
+  }
+}
 
 /** Phone browsers block HTMLAudioElement.play() once the tap's task has ended. */
 function isPhoneBrowser(): boolean {
@@ -286,8 +301,7 @@ function masterScale(): number {
 }
 
 function wheelSpinGainValue(): number {
-  const native = isNativeCapacitorShell() ? WHEEL_SPIN_NATIVE_SCALE : 1;
-  return Math.min(1, Math.max(0, WHEEL_SPIN_VOLUME * native * masterScale()));
+  return Math.min(1, Math.max(0, WHEEL_SPIN_VOLUME * masterScale()));
 }
 
 function stopWheelSpinBufferSource(): void {
@@ -323,8 +337,11 @@ function ensureWheelSpinBuffer(): Promise<AudioBuffer | null> {
 
   wheelSpinBufferPromise = (async () => {
     try {
-      const res = await fetch(WHEEL_SPIN_SOUND_PATH);
-      if (!res.ok) return null;
+      const res = await fetch(resolveSoundUrl(WHEEL_SPIN_SOUND_PATH));
+      if (!res.ok) {
+        wheelSpinBufferPromise = null;
+        return null;
+      }
       const raw = await res.arrayBuffer();
       // decodeAudioData may detach the buffer — copy first.
       const copy = raw.slice(0);
@@ -332,6 +349,7 @@ function ensureWheelSpinBuffer(): Promise<AudioBuffer | null> {
       wheelSpinBuffer = decoded;
       return decoded;
     } catch {
+      wheelSpinBufferPromise = null;
       return null;
     }
   })();
@@ -350,13 +368,17 @@ function ensureClickBuffer(id: SoundId): Promise<AudioBuffer | null> {
 
   const promise = (async () => {
     try {
-      const res = await fetch(SOUND_DEFS[id].path);
-      if (!res.ok) return null;
+      const res = await fetch(resolveSoundUrl(SOUND_DEFS[id].path));
+      if (!res.ok) {
+        clickBufferPromises.delete(id);
+        return null;
+      }
       const raw = await res.arrayBuffer();
       const decoded = await audio.decodeAudioData(raw.slice(0));
       clickBuffers.set(id, decoded);
       return decoded;
     } catch {
+      clickBufferPromises.delete(id);
       return null;
     }
   })();
@@ -398,10 +420,17 @@ function playClick(id: SoundId, gainScale = 1): void {
   if (getAudioSettings().sfxMuted) return;
 
   unlockGameAudio();
+  void ensureClickBuffer(id);
   const audio = getCtx();
   const fire = () => {
     const ctx = getCtx();
     if (ctx && playClickBuffer(ctx, id, gainScale)) return;
+    // Scaled synth fallbacks still need an audible tick when the buffer is cold.
+    // On Capacitor, element.volume is ignored — keep gainScale at 1 for HTML only.
+    if (gainScale < 1 && isNativeCapacitorShell()) {
+      playSound(id, { force: true });
+      return;
+    }
     if (gainScale < 1) return;
     playSound(id, { force: true });
   };
@@ -447,7 +476,7 @@ function startPackBuffer(audio: AudioContext, id: PackSoundId, buf: AudioBuffer,
 
 /** Last resort (no Web Audio): a plain element, still trimmed and still stoppable. */
 function startPackElement(id: PackSoundId, offsetSec: number): void {
-  const el = new Audio(SOUND_DEFS[id].path);
+  const el = new Audio(resolveSoundUrl(SOUND_DEFS[id].path));
   el.volume = Math.min(1, SOUND_DEFS[id].volume * masterScale());
   const seek = () => {
     try {
@@ -571,14 +600,18 @@ function ensureCashRegisterBuffer(): Promise<AudioBuffer | null> {
           /* decode can still succeed */
         }
       }
-      const res = await fetch(CASH_REGISTER_SOUND_PATH);
-      if (!res.ok) return null;
+      const res = await fetch(resolveSoundUrl(CASH_REGISTER_SOUND_PATH));
+      if (!res.ok) {
+        cashRegisterBufferPromise = null;
+        return null;
+      }
       const raw = await res.arrayBuffer();
       const copy = raw.slice(0);
       const decoded = await audio.decodeAudioData(copy);
       cashRegisterBuffer = decoded;
       return decoded;
     } catch {
+      cashRegisterBufferPromise = null;
       return null;
     }
   })();
@@ -620,19 +653,30 @@ export function resumeGameAudio(): void {
   if (typeof window === 'undefined') return;
   const audio = getCtx();
   if (!audio) return;
-  if (audio.state === 'suspended' || String(audio.state) === 'interrupted') {
-    void audio
-      .resume()
-      .then(() => {
-        // iOS may need a silent kick after a long background so buffer sources start again.
-        const ctx = getCtx();
-        if (unlocked && ctx?.state === 'running') {
-          graphPrimed = false;
-          primeAudioContext(ctx);
-        }
-      })
-      .catch(() => undefined);
+  if (audio.state !== 'suspended' && String(audio.state) !== 'interrupted') {
+    if (unlocked && audio.state === 'running') {
+      graphPrimed = false;
+      primeAudioContext(audio);
+    }
+    return;
   }
+  void audio
+    .resume()
+    .then(() => {
+      // iOS may need a silent kick after a long background so buffer sources start again.
+      const ctx = getCtx();
+      if (unlocked && ctx?.state === 'running') {
+        graphPrimed = false;
+        primeAudioContext(ctx);
+        // Keep decoded spin / click buffers warm — after interrupt iOS can drop the graph.
+        void ensureWheelSpinBuffer();
+        void ensureClickBuffer('spin_click');
+        void ensureClickBuffer('place_click');
+        void ensureClickBuffer('ui_tap');
+        void ensureCashRegisterBuffer();
+      }
+    })
+    .catch(() => undefined);
 }
 
 /** Resume audio on a tap without decoding samples — that hitch was delaying navigation. */
@@ -644,10 +688,32 @@ export function installPhoneAudioUnlock(): () => void {
     unlocked = true;
     if (audio.state === 'suspended' || String(audio.state) === 'interrupted') void audio.resume();
   };
-  const onVisible = () => {
-    if (document.visibilityState === 'visible') resumeGameAudio();
+  const wakeMotion = () => {
+    void import('gsap')
+      .then(({ gsap }) => {
+        gsap.ticker.wake();
+      })
+      .catch(() => undefined);
   };
-  const onPageShow = () => resumeGameAudio();
+  const sleepMotion = () => {
+    void import('gsap')
+      .then(({ gsap }) => {
+        gsap.ticker.sleep();
+      })
+      .catch(() => undefined);
+  };
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') {
+      resumeGameAudio();
+      wakeMotion();
+    } else {
+      sleepMotion();
+    }
+  };
+  const onPageShow = () => {
+    resumeGameAudio();
+    wakeMotion();
+  };
   document.addEventListener('pointerdown', onPointerDown, true);
   document.addEventListener('visibilitychange', onVisible);
   window.addEventListener('pageshow', onPageShow);
@@ -657,7 +723,12 @@ export function installPhoneAudioUnlock(): () => void {
     void import('@capacitor/app')
       .then(({ App }) =>
         App.addListener('appStateChange', ({ isActive }) => {
-          if (isActive) resumeGameAudio();
+          if (isActive) {
+            resumeGameAudio();
+            wakeMotion();
+          } else {
+            sleepMotion();
+          }
         }),
       )
       .then((handle) => {
@@ -729,7 +800,7 @@ function ensurePlayer(id: SoundId): HTMLAudioElement | null {
   if (existing) return existing;
 
   const def = SOUND_DEFS[id];
-  const el = new Audio(def.path);
+  const el = new Audio(resolveSoundUrl(def.path));
   el.preload = 'auto';
   el.loop = Boolean(def.loop);
   el.muted = false;
@@ -893,16 +964,50 @@ function startWheelSpinBufferNow(buf: AudioBuffer, targetMs: number, token: numb
 }
 
 /**
+ * Route the wheel HTML element through Web Audio GainNode (volume works on
+ * Capacitor WKWebView). createMediaElementSource may only run once per element.
+ */
+function ensureWheelMediaGraph(audio: AudioContext, el: HTMLAudioElement): GainNode | null {
+  if (wheelMediaWired && wheelMediaGain) {
+    wheelMediaGain.gain.value = wheelSpinGainValue();
+    return wheelMediaGain;
+  }
+  try {
+    const src = audio.createMediaElementSource(el);
+    const gain = audio.createGain();
+    gain.gain.value = wheelSpinGainValue();
+    src.connect(gain);
+    gain.connect(audio.destination);
+    wheelMediaGain = gain;
+    wheelMediaWired = true;
+    return gain;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * HTML fallback for the same tap. Never calls load() — that aborts play() on
  * mobile Safari and the retry happens after the gesture is gone.
+ * On Capacitor, always wire MediaElementSource so loudness matches the website
+ * (raw element.volume is ignored and used to blast at full device level).
  */
-function startElementWheelSpin(targetMs: number, token: number): void {
+function startElementWheelSpin(targetMs: number, token: number, opts?: { throughGraph?: boolean }): void {
   const el = ensurePlayer('wheel_spin');
   if (!el) return;
+  const throughGraph = Boolean(opts?.throughGraph);
+  const audio = throughGraph ? getCtx() : null;
+  if (throughGraph) {
+    if (!audio || audio.state !== 'running') return;
+    if (!ensureWheelMediaGraph(audio, el)) return;
+    // GainNode owns loudness — leave element at unity.
+    el.volume = 1;
+  } else {
+    el.volume = wheelSpinGainValue();
+  }
 
   el.loop = false;
   el.muted = false;
-  el.volume = wheelSpinGainValue();
   const applyRate = () => {
     el.playbackRate = fitSpinRate(el.duration, targetMs);
   };
@@ -952,9 +1057,9 @@ function isNativeCapacitorShell(): boolean {
 /**
  * Play the bundled wheel-spin sample once, rate-fitted so it ends with the reel
  * (default 2940 ms). Stops any prior spin before starting — no overlap.
- * Prefer the decoded buffer + GainNode so volume is identical on every spin
- * (including phone rerolls that start after the tap). HTML is only a same-gesture
- * fallback until the buffer is warm.
+ * Prefer decoded buffer + GainNode. On Capacitor, if the buffer isn't warm yet,
+ * play the HTML element through MediaElementSourceNode + GainNode in this tap
+ * (raw element.volume is ignored / used to blast — never do that).
  */
 export function startWheelSpinSound(
   expectedDurationMs: number = WHEEL_SPIN_DURATION_MS,
@@ -969,15 +1074,6 @@ export function startWheelSpinSound(
   if (performance.now() - wheelSpinArmedAt < 700) return;
 
   unlockGameAudio();
-  const audio = getCtx();
-  if (audio?.state === 'suspended') {
-    try {
-      void audio.resume();
-    } catch {
-      /* ignore */
-    }
-  }
-
   stopWheelSpinSound();
 
   // Claim this spin immediately so a follow-up beginSpin in the same gesture
@@ -999,35 +1095,61 @@ export function startWheelSpinSound(
     return;
   }
 
-  // Capacitor: never start the HTML element — WKWebView ignores element.volume and
-  // the spin was blasting at full device level. Warm the buffer and start GainNode only.
-  if (!nativeShell && (gesture || !isPhoneBrowser())) {
+  const armNativeElement = (): void => {
+    if (token !== wheelSpinToken) return;
+    if (tryStartBuffer()) return;
+    if (wheelSpinIsLive()) return;
+    startElementWheelSpin(targetMs, token, { throughGraph: true });
+  };
+
+  if (nativeShell) {
+    const ctxNow = getCtx();
+    if (ctxNow && (ctxNow.state === 'suspended' || String(ctxNow.state) === 'interrupted')) {
+      void ctxNow
+        .resume()
+        .then(() => {
+          graphPrimed = false;
+          const live = getCtx();
+          if (live?.state === 'running') primeAudioContext(live);
+          armNativeElement();
+        })
+        .catch(() => undefined);
+    } else {
+      armNativeElement();
+    }
+  } else if (gesture || !isPhoneBrowser()) {
     startElementWheelSpin(targetMs, token);
   }
 
-  // When the buffer finishes decoding / context resumes, prefer GainNode playback
-  // for consistent volume — but only if this spin is still current and silent.
-  void ensureWheelSpinBuffer().then(async (buf) => {
-    if (!buf || token !== wheelSpinToken) return;
+  // Warm / upgrade to the buffer path for consistent follow-up spins.
+  void (async () => {
+    if (token !== wheelSpinToken) return;
     const ctxNow = getCtx();
     if (!ctxNow) return;
-    if (ctxNow.state === 'suspended') {
+    if (ctxNow.state === 'suspended' || String(ctxNow.state) === 'interrupted') {
       try {
         await ctxNow.resume();
       } catch {
         return;
       }
     }
-    if (token !== wheelSpinToken || ctxNow.state !== 'running') return;
-    // Already on the buffer path.
+    if (token !== wheelSpinToken) return;
+    if (ctxNow.state === 'running') {
+      graphPrimed = false;
+      primeAudioContext(ctxNow);
+    }
+    const buf = wheelSpinBuffer ?? (await ensureWheelSpinBuffer());
+    if (!buf || token !== wheelSpinToken) return;
+    const live = getCtx();
+    if (!live || live.state !== 'running') return;
+    // Native already playing via MediaElementSource — don't restart mid-spin.
+    if (nativeShell && wheelSpinIsLive()) return;
     if (wheelSpinSource) return;
-    // Web HTML already carrying this spin — leave it (restart would click).
-    // Native never uses HTML, so always take the GainNode path there.
     if (!nativeShell && wheelSpinIsLive()) return;
     if (startWheelSpinBufferNow(buf, targetMs, token)) {
       stopSound('wheel_spin');
     }
-  });
+  })();
 }
 
 /** Digital click for the SPIN, Reroll Team and Reroll Era presses. Call from the tap. */
@@ -1385,30 +1507,39 @@ let audioKeepAlive: { osc: OscillatorNode; gain: GainNode } | null = null;
 export function holdGameAudioAlive(): () => void {
   if (typeof window === 'undefined') return () => undefined;
   unlockGameAudio();
-  const audio = getCtx();
-  if (!audio) return () => undefined;
-  if (audio.state === 'suspended') {
+  let cancelled = false;
+
+  const arm = (ctx: AudioContext) => {
+    if (cancelled || audioKeepAlive || ctx.state !== 'running') return;
     try {
-      void audio.resume();
-    } catch {
-      /* ignore */
-    }
-  }
-  if (!audioKeepAlive && audio.state === 'running') {
-    try {
-      const gain = audio.createGain();
+      const gain = ctx.createGain();
       gain.gain.value = 0.00008;
-      const osc = audio.createOscillator();
+      const osc = ctx.createOscillator();
       osc.frequency.value = 20;
       osc.connect(gain);
-      gain.connect(audio.destination);
+      gain.connect(ctx.destination);
       osc.start();
       audioKeepAlive = { osc, gain };
     } catch {
       audioKeepAlive = null;
     }
+  };
+
+  const audio = getCtx();
+  if (!audio) return () => undefined;
+  if (audio.state === 'suspended' || String(audio.state) === 'interrupted') {
+    void audio
+      .resume()
+      .then(() => {
+        const ctx = getCtx();
+        if (ctx) arm(ctx);
+      })
+      .catch(() => undefined);
+  } else {
+    arm(audio);
   }
   return () => {
+    cancelled = true;
     if (!audioKeepAlive) return;
     try {
       audioKeepAlive.osc.stop();
@@ -1491,6 +1622,8 @@ function evalCue(level: number, ms: number, wet: number, build: (c: EvalCue) => 
       onUnavailable?.();
       return;
     }
+    /* keep graph hot across staggered evaluation timers on WKWebView */
+    primeAudioContext(ctx);
     const nativeBoost = isNativeCapacitorShell() ? 1.6 : 1;
     const out = ctx.createGain();
     out.gain.value = level * masterScale() * nativeBoost;
