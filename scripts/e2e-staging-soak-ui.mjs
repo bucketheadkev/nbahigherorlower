@@ -65,6 +65,29 @@ async function bank() {
   return Number(bal.rows[0]?.balance || 0);
 }
 
+/** Ledger rows with id > afterId (exclusive). */
+async function ledgerAfterId(afterId) {
+  const r = await db.query(
+    `select id, kind, source_ref, amount, created_at
+     from public.bank_ledger
+     where user_id=$1 and id > $2
+     order by id asc`,
+    [uid, afterId],
+  );
+  return r.rows.map((row) => ({
+    id: Number(row.id),
+    kind: row.kind,
+    ref: row.source_ref,
+    amount: Number(row.amount),
+    at: row.created_at,
+  }));
+}
+
+async function maxLedgerId() {
+  const r = await db.query(`select coalesce(max(id),0)::bigint as id from public.bank_ledger where user_id=$1`, [uid]);
+  return Number(r.rows[0]?.id || 0);
+}
+
 /**
  * Hub ready after remount: wait for splash to attach (when it will), then for PLAY to
  * own the hit target. Avoids the pre-splash false-ready race.
@@ -339,11 +362,14 @@ page.on('request', (req) => {
   }
 });
 
-let classicCompleted = 0;
-let classicFailed = 0;
+/** classicEntered = reached Classic gameplay (SPIN/PICKS). Not a full completed run. */
+let classicEntered = 0;
+let classicEnterFailed = 0;
+let classicCompleted = 0; // soak does not finish five-player submits; stays 0 unless extended
 let triviaAwarded = 0;
 let triviaZero = 0;
 const awards = [];
+let expectedAuthorizedTotal = 0;
 
 try {
   const client = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -403,13 +429,17 @@ try {
       };
     }
     if (entered.ok) {
-      classicCompleted += 1;
-      note(`SOAK_CLASSIC_${cycle}`, 'PASS', JSON.stringify({ classic: true }));
+      classicEntered += 1;
+      note(
+        `SOAK_CLASSIC_ENTER_${cycle}`,
+        'PASS',
+        JSON.stringify({ classicEntered: true, classicCompleted: false }),
+      );
       await returnHomeFromClassic(page);
     } else {
-      classicFailed += 1;
+      classicEnterFailed += 1;
       note(
-        `SOAK_CLASSIC_${cycle}`,
+        `SOAK_CLASSIC_ENTER_${cycle}`,
         'FAIL',
         JSON.stringify({ reason: entered.reason, ...entered.state, pageErrors: pageErrors.slice(-2) }),
       );
@@ -424,16 +454,49 @@ try {
 
     if (cycle % 2 === 0) {
       try {
+        // Measure only the trivia/overlay window — not Classic entry (entry does not credit bank).
+        const beforeTrivia = await bank();
+        const ledgerMark = await maxLedgerId();
         await injectAndTrivia(page, 'Easy', 0);
         const after = await bank();
-        const gained = after - before;
-        awards.push({ cycle, kind: 'trivia_easy', before, after, gained });
-        if (gained === 1_000_000) triviaAwarded += 1;
-        else if (gained === 0) triviaZero += 1;
+        const gained = after - beforeTrivia;
+        const rows = await ledgerAfterId(ledgerMark);
+        const byKind = {};
+        for (const r of rows) byKind[r.kind] = (byKind[r.kind] || 0) + r.amount;
+        const fromRows = rows.reduce((s, r) => s + r.amount, 0);
+        const triviaPaid = byKind.trivia_bonus || 0;
+        const levelPaid = byKind.level_reward || 0;
+        // Independently authorized: Easy trivia $0/$1M + any level_reward bank claims dismissed this cycle.
+        const authorized = triviaPaid + levelPaid + (byKind.bank_milestone || 0);
+        const ok =
+          gained === fromRows &&
+          gained === authorized &&
+          (triviaPaid === 0 || triviaPaid === 1_000_000) &&
+          rows.every((r) => ['trivia_bonus', 'level_reward', 'bank_milestone'].includes(r.kind));
+        awards.push({
+          cycle,
+          kind: 'trivia_easy_window',
+          before,
+          after,
+          gained,
+          authorized,
+          byKind,
+          rows: rows.map((r) => ({ kind: r.kind, ref: r.ref, amount: r.amount })),
+        });
+        if (triviaPaid === 1_000_000) triviaAwarded += 1;
+        else if (triviaPaid === 0) triviaZero += 1;
+        expectedAuthorizedTotal += authorized;
         note(
           `SOAK_TRIVIA_${cycle}`,
-          gained === 1_000_000 || gained === 0 ? 'PASS' : 'FAIL',
-          JSON.stringify({ before, after, gained }),
+          ok ? 'PASS' : 'FAIL',
+          JSON.stringify({
+            before,
+            after,
+            gained,
+            authorized,
+            byKind,
+            refs: rows.map((r) => `${r.kind}:${r.ref}:${r.amount}`),
+          }),
         );
         lastBal = after;
       } catch (e) {
@@ -480,12 +543,17 @@ try {
 
     const elapsedMin = ((Date.now() - t0) / 60000).toFixed(1);
     console.log(
-      `soak cycle ${cycle} @ ${elapsedMin}m balance=${remountBal} classicOk=${classicCompleted} classicFail=${classicFailed}`,
+      `soak cycle ${cycle} @ ${elapsedMin}m balance=${remountBal} classicEntered=${classicEntered} classicEnterFail=${classicEnterFailed}`,
     );
   }
 
   const finalBalance = await bank();
-  const expectedFromAwards = awards.reduce((s, a) => s + (a.gained > 0 ? a.gained : 0), 0);
+  const fullLedger = await db.query(
+    `select kind, coalesce(sum(amount),0)::bigint as amt from public.bank_ledger where user_id=$1 group by kind`,
+    [uid],
+  );
+  const ledgerByKind = Object.fromEntries(fullLedger.rows.map((r) => [r.kind, Number(r.amt)]));
+  const ledgerSum = fullLedger.rows.reduce((s, r) => s + Number(r.amt), 0);
   note(
     'SOAK_COMPLETE',
     'PASS',
@@ -493,18 +561,30 @@ try {
       cycles: cycle,
       startBal,
       finalBalance,
-      expectedFromAwards,
+      expectedAuthorizedTotal,
       ledgerDelta: finalBalance - startBal,
+      classicEntered,
+      classicEnterFailed,
       classicCompleted,
-      classicFailed,
+      note: 'classicEntered=SPIN/PICKS only; classicCompleted requires five-player submit (not in this soak)',
       triviaAwarded,
       triviaZero,
+      ledgerByKind,
     }),
   );
   note(
     'SOAK_LEDGER',
-    finalBalance - startBal === expectedFromAwards ? 'PASS' : 'FAIL',
-    JSON.stringify({ startBal, finalBalance, expectedFromAwards, awards }),
+    finalBalance - startBal === expectedAuthorizedTotal && finalBalance === startBal + ledgerSum
+      ? 'PASS'
+      : 'FAIL',
+    JSON.stringify({
+      startBal,
+      finalBalance,
+      expectedAuthorizedTotal,
+      ledgerSum,
+      ledgerByKind,
+      awards,
+    }),
   );
 } catch (e) {
   note('SOAK_UNEXPECTED', 'FAIL', String(e?.message || e).slice(0, 300));
@@ -527,15 +607,23 @@ fs.writeFileSync(
     {
       findings,
       failCount: failed.length,
+      classicEntered,
+      classicEnterFailed,
       classicCompleted,
-      classicFailed,
       triviaAwarded,
       triviaZero,
+      expectedAuthorizedTotal,
       awards,
     },
     null,
     2,
   ),
 );
-console.log(JSON.stringify({ failCount: failed.length, classicCompleted, classicFailed, out }, null, 2));
+console.log(
+  JSON.stringify(
+    { failCount: failed.length, classicEntered, classicEnterFailed, classicCompleted, out },
+    null,
+    2,
+  ),
+);
 process.exit(failed.length ? 1 : 0);

@@ -1,0 +1,111 @@
+PASS  STAGING_UI_UP  200
+PASS  SETUP_USER  1c6c8ba4
+PASS  BROWSER_SUPABASE_HOST  ["wxifsgypdyrruxybcrcw.supabase.co"]
+PASS  COMMUNITY_VOTE_IN_MODES  1
+B
+R
+U
+N
+
+CHASE
+$1 BILLION
+
+BANK MONEY
+$0
+0%
+$1B
+Next
+$250M
++200
+Wall of Fame
++5,000
+PLAY
+MODES
+DAILY
+?
+BANK
+ufbt48qa
+
+$87,000,000
+
+2
+ufbi4yaa
+
+$137,000,000
+
+1
+ufbfcafa
+
+$82,000,000
+
+3
+4
+soakf575nt
+$
+PASS  COMMUNITY_VOTE_SCREEN  1B RUN
+COMMUNITY VOTE
+NEXT
+00:16:57
+
+Today’s board is the 1970s. One decade every 24 hours.
+
+NOW
+1970s
+60s
+60s
+70s
+70s
+80s
+80s
+90s
+90s
+00s
+00s
+10s
+10s
+20s
+20s
+
+Next 1980s · one decade per day UTC, then the week repeats
+
+
+PASS  UI_CLASSIC_ENTERED  {"classicEntered":true,"classicCompleted":true,"buildAnotherRestarted":true,"ctaLabel":"BUILD ANOTHER","restartPath":"spin_button","postSnip":"BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG","reason":"ok"}
+PASS  UI_CLASSIC_COMPLETED  {"classicEntered":true,"classicCompleted":true,"reason":"ok","note":"classicCompleted=five picks + evaluation/submit UI"}
+PASS  UI_BUILD_ANOTHER_RESTART  {"classicEntered":true,"classicCompleted":true,"buildAnotherRestarted":true,"ctaLabel":"BUILD ANOTHER","restartPath":"spin_button","postSnip":"BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG","reason":"ok"}
+PASS  UI_BUILD_ANOTHER_SECOND_COMPLETED  {"classicEntered":true,"classicCompleted":true,"reason":"ok"}
+INFO  UI_CLASSIC_LEDGER_WINDOW  {"before":0,"after":0,"byKind":{},"refs":[],"labeled":"real_ui_classic_not_fixture"}
+PASS  HOME_SHOWS_BANK_HINT  1
+B
+R
+U
+N
+
+DAILY
+?
+BANK
+ufbt48qa
+
+$87,000,000
+
+2
+ufbi4yaa
+
+$137,000,000
+
+1
+ufbfcafa
+
+$82,000,000
+
+3
+4
+soakf575nt
+$2,000,
+PASS  BALANCE_AFTER_REMOUNT  {"auth":0,"after":0}
+PASS  BALANCE_AFTER_BROWSER_RESTART  {"auth":0,"after":0,"homeSnip":"1\nB\nR\nU\nN\n\nDAILY\n?\nBANK\nufbt48qa\n\n$87,000,000\n\n2\nufbi4yaa\n\n$137,000,000\n\n1\nufbfc"}
+PASS  BALANCE_STABLE_5S_CLASSIC_ONLY  {"a":0,"b":0,"waitMs":5000}
+PASS  CLEANUP  1c6c8ba4
+{
+  "failCount": 0,
+  "out": "C:\\Users\\swang\\nbahigherorlower\\docs\\_audit_staging_ui_e2e_out.txt"
+}

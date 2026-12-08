@@ -1,0 +1,78 @@
+{
+  "uid": "6014346f",
+  "events": [
+    {
+      "label": "L5",
+      "setup": "xp_grant_ledger seed to ~level L5",
+      "sessionId": "c0ce109b-365d-40a7-b212-7d4503085fa9",
+      "before": 0,
+      "after": 6000000,
+      "gained": 6000000,
+      "expectedFromRows": 6000000,
+      "match": true,
+      "byKind": {
+        "trivia_bonus": 1000000,
+        "level_reward": 5000000
+      },
+      "rows": [
+        {
+          "kind": "trivia_bonus",
+          "ref": "trivia:c0ce109b-365d-40a7-b212-7d4503085fa9:easy",
+          "amount": 1000000
+        },
+        {
+          "kind": "level_reward",
+          "ref": "level:5",
+          "amount": 5000000
+        }
+      ],
+      "triviaPaid": 1000000,
+      "levelBankPaid": 5000000,
+      "shaped": "easy_1m_plus_l5_5000000"
+    },
+    {
+      "label": "L15",
+      "setup": "xp_grant_ledger seed to ~level L15",
+      "sessionId": "351807c6-8f43-4e3b-8121-5f01940f7d59",
+      "before": 6000000,
+      "after": 17000000,
+      "gained": 11000000,
+      "expectedFromRows": 17000000,
+      "match": false,
+      "byKind": {
+        "trivia_bonus": 2000000,
+        "level_reward": 15000000
+      },
+      "rows": [
+        {
+          "kind": "trivia_bonus",
+          "ref": "trivia:c0ce109b-365d-40a7-b212-7d4503085fa9:easy",
+          "amount": 1000000
+        },
+        {
+          "kind": "level_reward",
+          "ref": "level:5",
+          "amount": 5000000
+        },
+        {
+          "kind": "trivia_bonus",
+          "ref": "trivia:351807c6-8f43-4e3b-8121-5f01940f7d59:easy",
+          "amount": 1000000
+        },
+        {
+          "kind": "level_reward",
+          "ref": "level:15",
+          "amount": 10000000
+        }
+      ],
+      "triviaPaid": 2000000,
+      "levelBankPaid": 15000000,
+      "shaped": "other"
+    }
+  ],
+  "soakAnalogy": {
+    "plus6m": true,
+    "plus10mFamily": false
+  },
+  "result": "FAIL_mismatch"
+}

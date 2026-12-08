@@ -10,5 +10,8 @@ Staging UI `:3002`. Browser ≠ iPhone.
 | H05 | Community Vote UI | PASS | Modes + 1970s board |
 | F02 | Two-account 1v1 UI | PASS | `PASS_match_entered` |
 | Vote→Back→PLAY | Focused regression ×6 | PASS | `_audit_vote_home_play_repro.json` |
-| Soak 32m | Classic enter + remount | PASS Classic 46/46 | Normal nav; 2 trivia over-credit fails only |
+| Soak (entry) | classicEntered + remount | classicEntered 46/46 | Not classicCompleted; +$6M/+$10M = Easy+L5/L15 level_reward (harness fixed) |
+| Level-bank regression | Easy + L5/L15 ledger | PASS_legitimate_level_bank | Isolated account; id-window ledger |
+| Permanent UI | Below/exact/above $1B trivia + 60s | Trivia/ledger PASS | Fixture inject labeled |
+| Classic UI | classicCompleted + Build Another×2 | PASS failCount 0 | Real SPIN/jersey; not fixture |
 | StoreKit / AVAudio | — | BLOCKED | physical only |
