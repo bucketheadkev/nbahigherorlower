@@ -96,6 +96,8 @@ const TABS: { id: HubTab; label: MessageKey; icon: ReactNode }[] = [
   },
 ];
 
+const TAB_IDS = new Set<string>(TABS.map((t) => t.id));
+
 const TAB_INDEX: Partial<Record<HubTab, number>> = {
   runs: 0,
   board: 1,
@@ -104,40 +106,54 @@ const TAB_INDEX: Partial<Record<HubTab, number>> = {
   shop: 4,
 };
 
+function parseTabId(raw: string | null | undefined): HubTab | null {
+  if (!raw || !TAB_IDS.has(raw)) return null;
+  return raw as HubTab;
+}
+
 /**
  * Hub bottom nav.
  * - Web: floating midnight pill
  * - iOS: flush bar + sliding orange glider
- * Glider is CSS-only (transform + --tab-index) so it stays smooth when Shop paints.
+ * Destinations come from each button's data-tab id (never from visual index / closure order).
  */
 export function MobileBottomNav({ active, onChange }: MobileBottomNavProps) {
   const { t } = useLocale();
   const native = isNativeApp();
   /** Ignore the synthetic click that follows an already-handled pointerdown. */
   const handledAt = useRef(0);
+  /** Pending destination — wins over a stale `active` prop sync mid-gesture. */
+  const pendingRef = useRef<HubTab | null>(null);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
   /** Instant highlight / glider — updates before hub content catches up. */
   const [visual, setVisual] = useState(active);
 
   useEffect(() => {
+    if (pendingRef.current) {
+      if (active === pendingRef.current) pendingRef.current = null;
+      else return;
+    }
     setVisual(active);
   }, [active]);
 
-  const activate = useCallback(
-    (tab: HubTab) => {
-      if (tab === visual) return;
-      playUiTapSound();
-      hapticLight();
-      setVisual(tab);
-      // Defer the pane swap one frame so the glider CSS transition starts first.
-      requestAnimationFrame(() => onChange(tab));
-    },
-    [visual, onChange],
-  );
+  const activate = useCallback((tab: HubTab) => {
+    if (tab === visual && tab === (pendingRef.current ?? active)) return;
+    playUiTapSound();
+    hapticLight();
+    pendingRef.current = tab;
+    setVisual(tab);
+    // Apply the named destination immediately — deferred rAF let a later tap's
+    // visual state and an earlier onChange race on iPhone (Shop ↔ Leaderboard).
+    onChangeRef.current(tab);
+  }, [active, visual]);
 
   const onPointerDown = useCallback(
-    (tab: HubTab) => (e: ReactPointerEvent<HTMLButtonElement>) => {
+    (e: ReactPointerEvent<HTMLButtonElement>) => {
       if (e.button !== 0) return;
       if (!native && e.pointerType === 'mouse') return;
+      const tab = parseTabId(e.currentTarget.dataset.tab);
+      if (!tab) return;
       handledAt.current = performance.now();
       activate(tab);
     },
@@ -145,20 +161,23 @@ export function MobileBottomNav({ active, onChange }: MobileBottomNavProps) {
   );
 
   const onClick = useCallback(
-    (tab: HubTab) => () => {
+    (e: React.MouseEvent<HTMLButtonElement>) => {
       if (performance.now() - handledAt.current < 450) return;
+      const tab = parseTabId(e.currentTarget.dataset.tab);
+      if (!tab) return;
       activate(tab);
     },
     [activate],
   );
 
-  const tabIndex = TAB_INDEX[visual] ?? 2;
+  const tabIndex = TAB_INDEX[visual] ?? TAB_INDEX.home ?? 2;
 
   return (
     <nav
       className={`oneb-tabbar oneb-tabbar--tri oneb-tabbar--penta ${native ? 'oneb-tabbar--ios' : 'oneb-tabbar--pill'}`}
       aria-label={t('nav.main')}
-      style={{ ['--tab-index' as string]: tabIndex } as CSSProperties}
+      data-tab-count={TABS.length}
+      style={{ ['--tab-index' as string]: tabIndex, ['--tab-count' as string]: TABS.length } as CSSProperties}
     >
       <span className="oneb-tabbar__glider" aria-hidden />
       {TABS.map((tab) => {
@@ -167,11 +186,12 @@ export function MobileBottomNav({ active, onChange }: MobileBottomNavProps) {
           <button
             key={tab.id}
             type="button"
+            data-tab={tab.id}
             className={`oneb-tabbar__item oneb-tabbar__item--${tab.id}${on ? ' is-active' : ''}`}
             aria-current={on ? 'page' : undefined}
             aria-label={t(tab.label)}
-            onPointerDown={onPointerDown(tab.id)}
-            onClick={onClick(tab.id)}
+            onPointerDown={onPointerDown}
+            onClick={onClick}
           >
             <span className="oneb-tabbar__icon" aria-hidden>
               {tab.icon}

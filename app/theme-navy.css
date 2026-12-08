@@ -225,6 +225,9 @@ html[data-platform="native"] body:has(.oneb-tabbar-host)::after {
 .hub-shell {
   position: relative;
   min-height: 100%;
+  /* Panes must stay under the fixed dock (z-index) — do not pad here (Home already clears it). */
+  isolation: isolate;
+  z-index: 0;
 }
 
 .hub-pane {
@@ -247,7 +250,7 @@ html[data-platform="native"] body:has(.oneb-tabbar-host)::after {
      compositor layer warm on web so opening Shop/Coins doesn't hitch. */
   opacity: 0;
   visibility: visible;
-  pointer-events: none;
+  pointer-events: none !important;
 }
 
 /*

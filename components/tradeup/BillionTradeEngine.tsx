@@ -35,7 +35,7 @@ import {
 } from '@/lib/tradeup/worldLeaderboard';
 import { submitVerifiedClassicLineup } from '@/lib/account/leaderboardCloud';
 import { isDynastyPreview, previewRecordRun } from '@/lib/account/dynastyPreview';
-import { announceOptimisticBankCredit, BANK_CHANGED_EVENT } from '@/lib/tradeup/bank';
+import { announceOptimisticBankCreditForRun, BANK_CHANGED_EVENT } from '@/lib/tradeup/bank';
 import { payLocalRollover, rolloverFor } from '@/lib/tradeup/rollover';
 import { runBonusFacts } from '@/lib/tradeup/runBonuses';
 import { settleLocalRunBonus } from '@/lib/tradeup/runBonusLocal';
@@ -54,6 +54,7 @@ import {
 import { watchRewardedRerollAd } from '@/lib/tradeup/rewardedRerollAd';
 import {
   beginClassicRunSession,
+  clearClassicRunSession,
   commitClassicPick,
   commitClassicSwap,
   completeClassicRunSession,
@@ -61,7 +62,6 @@ import {
   flushClassicPickCommits,
   getActiveClassicRunId,
   requestClassicSpin,
-  setActiveClassicRunId,
 } from '@/lib/tradeup/classicRunSession';
 import { useXpProfile } from '@/hooks/useXpProfile';
 import { holdInterruptions } from '@/lib/tradeup/interruptions';
@@ -432,6 +432,13 @@ export function BillionTradeEngine({
   const runRefRef = useRef<string | null>(circuit?.attemptId ?? null);
   const runRecordedRef = useRef(false);
   const [runStarted, setRunStarted] = useState(false);
+  // Drop any module session owned by a prior engine instance (Build Another remount race).
+  useEffect(() => {
+    if (!isClassicRun || circuit) return;
+    return () => {
+      clearClassicRunSession();
+    };
+  }, [circuit, isClassicRun]);
   /** This run's payouts and verification (recorded server-side; the results screen stays clean). */
   const [, setEarnings] = useState<RunEarningsData | null>(null);
   const { state: account } = useAccountAuth();
@@ -637,13 +644,12 @@ export function BillionTradeEngine({
       startSpinUi();
       void beginClassicRunSession().then((serverId) => {
         if (serverId) {
+          // Module session is generation-gated inside beginClassicRunSession.
           runRefRef.current = serverId;
-          setActiveClassicRunId(serverId);
         } else {
           // Local payout ref only — never pretend a local id is a secure session.
           // Legacy submit remains available when secure RPCs are absent (prod dual-compat).
           runRefRef.current ??= newRunRef();
-          setActiveClassicRunId(null);
         }
       });
       return;
@@ -1501,7 +1507,9 @@ export function BillionTradeEngine({
 
       if (isClassicRun) {
         recordClassicRun(total, [], nextSlots);
-        const runRef = getActiveClassicRunId() ?? runPayoutRef();
+        // Mount-local payout key — never fall back to a stale module session UUID after
+        // classic_run_submit already cleared it (idempotent replay pays $0 Bank).
+        const runRef = runPayoutRef();
         classicSubmitStatusRef.current = 'pending';
         classicVerifiedValueRef.current = null;
         setClassicSubmitUi('pending');
@@ -1519,7 +1527,10 @@ export function BillionTradeEngine({
           (async () => {
             const attempt = async () => {
               await flushClassicPickCommits();
-              if (getActiveClassicRunId()) {
+              const sessionId = getActiveClassicRunId();
+              if (sessionId) {
+                // Keep the mount ref aligned with the live session before submit.
+                runRefRef.current = sessionId;
                 const submitted = await completeClassicRunSession();
                 if (submitted.ok) {
                   if (typeof submitted.coinsBalance === 'number') {
@@ -1531,10 +1542,15 @@ export function BillionTradeEngine({
                     verifiedValue: submitted.verifiedValue ?? total,
                     isNewBest: false,
                     verifiedBest: submitted.verifiedValue ?? total,
+                    clientRunId: sessionId,
                   };
                 }
               }
-              return submitVerifiedClassicLineup(lineup, runRef);
+              // Fallback must use this mount's payout ref — not a completed session id.
+              const fallbackRef = runRefRef.current ?? runRef;
+              return submitVerifiedClassicLineup(lineup, fallbackRef).then((r) =>
+                r.ok ? { ...r, clientRunId: fallbackRef } : r,
+              );
             };
             let result = await attempt();
             if (!result.ok && !('skipped' in result && result.skipped)) {
@@ -1570,13 +1586,17 @@ export function BillionTradeEngine({
                 }
               : current,
           );
+          const creditedRef =
+            result.ok && 'clientRunId' in result && typeof result.clientRunId === 'string' && result.clientRunId
+              ? result.clientRunId
+              : runRefRef.current ?? runRef;
           if (!circuit && runBonusRef.current?.mode === 'server') {
-            const verdict = result.ok ? settleRunBonus(runRef, rerollsUsed()) : Promise.resolve(null);
+            const verdict = result.ok ? settleRunBonus(creditedRef, rerollsUsed()) : Promise.resolve(null);
             void verdict.then((res) =>
               setEarnings((current) => {
                 if (!current) return current;
                 const a = res && res.ok ? res.assignment : null;
-                const mine = a && a.clientRunId === runRef && a.status !== 'open';
+                const mine = a && a.clientRunId === creditedRef && a.status !== 'open';
                 return {
                   ...current,
                   runBonus: mine
@@ -1587,7 +1607,7 @@ export function BillionTradeEngine({
             );
           }
           if (result.ok) {
-            void awardClassicRunCoins(runRef);
+            void awardClassicRunCoins(creditedRef);
             // Prefer server verified surplus; fall back to settled total when catalog lag
             // returns a sub-$1B verify on a client $1B+ finish (still after accept).
             const surplus = Math.max(
@@ -1595,8 +1615,12 @@ export function BillionTradeEngine({
               rolloverFor(settledTeamValueRef.current),
             );
             if (surplus > 0) {
-              // Floor only after the server accepted the run (trigger posts bank_post).
-              announceOptimisticBankCredit(surplus);
+              // Floor only after accept — once per run ref so idempotent replays cannot
+              // inflate Home above the ledger (then snap back on the next pull).
+              const credited = announceOptimisticBankCreditForRun(creditedRef, surplus);
+              if (!credited) {
+                console.info('[classic] bank optimistic skipped (duplicate run ref)');
+              }
             }
             if (typeof window !== 'undefined') {
               window.dispatchEvent(new Event(BANK_CHANGED_EVENT));
