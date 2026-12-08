@@ -41,6 +41,21 @@ assert.match(
   /allowLocalTriviaBankCredit\(permanent\)/,
   'Trivia gates local Bank credit for permanent accounts',
 );
+assert.match(
+  triviaSrc,
+  /Never present an unpaid local question as reward-bearing/,
+  'Permanent trivia_issue failure must not open unpaid local pack',
+);
+assert.match(
+  triviaSrc,
+  /if \(permanent\) \{\s*[\s\S]*?setPhase\('error'\)/,
+  'Permanent issue failure lands on error/retry phase',
+);
+assert.match(
+  triviaSrc,
+  /Permanent must never settle a reward-bearing result without a challenge/,
+  'finish() without challengeId cannot fake a permanent win',
+);
 
 assert.equal(BANK_CHANGE_RECHECK_MS[BANK_CHANGE_RECHECK_MS.length - 1], 10_000);
 

@@ -132,7 +132,7 @@ const pending = {
   assert.equal(whileOpen.action, 'ignore');
 }
 
-// --- Permanent: open immediately on settled eligibility (do not wait on submit) ---
+// --- Permanent: wait while Classic submit is pending (trivia_issue needs the session) ---
 {
   const total = ROLLOVER_GOAL + 25_000_000;
   const base = {
@@ -144,7 +144,8 @@ const pending = {
     triviaOpened: false,
     triviaOpen: false,
   };
-  assert.equal(decideTriviaGate({ ...base, submitStatus: 'pending' }).action, 'open');
+  assert.equal(decideTriviaGate({ ...base, submitStatus: 'pending' }).action, 'wait');
+  // Failed submit still opens — sheet shows retry, never an unpaid local question.
   assert.equal(decideTriviaGate({ ...base, submitStatus: 'failed' }).action, 'open');
   // Catalog lag: verified under $1B must not skip Trivia when settled is eligible.
   const lagged = decideTriviaGate({
@@ -159,6 +160,8 @@ const pending = {
     verifiedValue: total,
   });
   assert.deepEqual(opened, { action: 'open', runRef: 'sess-1', settledTotal: total });
+  // Guests / omitted submitStatus behave as ready.
+  assert.equal(decideTriviaGate(base).action, 'open');
 }
 
 // --- Source: gate must not fall back to live priced/sumTeamValue for Trivia ---

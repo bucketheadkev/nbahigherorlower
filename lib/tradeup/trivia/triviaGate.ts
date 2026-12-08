@@ -79,11 +79,15 @@ export function decideTriviaGate(input: {
   }
   if (input.eligibility !== 'eligible') return { action: 'skip' };
   if (!input.runRef) return { action: 'skip' };
-  // Open Trivia immediately once the settled total unlocks it. Do not wait on Classic
-  // submit / Bank verify — issueTriviaChallenge retries in the sheet, and local
-  // questions keep the round playable if the server is still catching up.
+
+  // Permanent Bank awards require trivia_issue against a saved Classic session.
+  // Wait while submit is still pending so we never open a reward-bearing sheet
+  // before the server can issue a challenge. Guests pass submitStatus 'ok'.
+  // Failed submit still opens — the sheet shows a bounded retry (no unpaid local Q).
+  const submit = input.submitStatus ?? 'ok';
+  if (submit === 'pending') return { action: 'wait' };
+
   // Prefer a verified ≥ $1B total when it already landed; otherwise use settled.
-  void input.submitStatus;
   return {
     action: 'open',
     runRef: input.runRef,

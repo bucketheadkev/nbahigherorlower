@@ -167,8 +167,10 @@ export function ClassicTriviaSheet({
     setIssuing(true);
     void (async () => {
       try {
-        // Brief link attempt; never stall the sheet waiting on Classic verify.
-        for (let attempt = 0; attempt < 4; attempt += 1) {
+        // Permanent: only a server challenge can pay Bank. Bound retries, then error UI.
+        // Guests: fall through to the local pack (device ledger only).
+        const maxAttempts = permanent ? 8 : 1;
+        for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
           const issued = await issueTriviaChallenge(runRef, d);
           if (issued?.challengeId && issued.prompt && issued.choices?.length === 4) {
             challengeIdRef.current = issued.challengeId;
@@ -189,29 +191,29 @@ export function ClassicTriviaSheet({
           if (!permanent) break;
           if (attempt === 0) {
             setSyncHint('Starting bonus round…');
+          } else if (attempt >= 3) {
+            setSyncHint('Still linking your Classic finish…');
           }
-          await new Promise((r) => window.setTimeout(r, 120 + attempt * 140));
+          await new Promise((r) => window.setTimeout(r, 180 + attempt * 160));
         }
-        // Always start a round. Permanent accounts keep retrying trivia_issue above;
-        // if the Classic finish is still linking, play the local pack so the sheet
-        // never dead-ends on "didn't sync" / "couldn't verify".
+
+        if (permanent) {
+          // Never present an unpaid local question as reward-bearing.
+          challengeIdRef.current = null;
+          setQuestion(null);
+          setSyncHint(null);
+          setPhase('error');
+          return;
+        }
+
         const q = pickTriviaQuestion(d, usedIds.current);
         if (!q) {
-          if (permanent) {
-            setQuestion(null);
-            setPhase('pick');
-            setSyncHint('No trivia questions available right now. Tap a mode again in a moment.');
-            return;
-          }
           closeSafe();
           return;
         }
         usedIds.current = [...usedIds.current, q.id].slice(-80);
         setQuestion(q);
         setPhase('ready');
-        if (permanent) {
-          setSyncHint(null);
-        }
       } finally {
         setIssuing(false);
       }
@@ -234,7 +236,7 @@ export function ClassicTriviaSheet({
     const challengeId = challengeIdRef.current;
     if (challengeId) {
       setPicked(choiceIndex);
-      // Hold on play until the server verdict lands — avoids red→green flash.
+      // Hold on play until the server verdict lands — never show money before confirm.
       setAnswerPending(true);
       void answerTriviaChallenge(challengeId, choiceIndex, runRef, d).then((paid) => {
         const isCorrect = paid > 0;
@@ -253,13 +255,21 @@ export function ClassicTriviaSheet({
       return;
     }
 
-    // Local pack path for guests only. Permanent Bank requires trivia_answer /
-    // bank_post — local ledger credits are flushed on pull and then vanish at floor expiry.
+    // Permanent must never settle a reward-bearing result without a challenge.
+    if (permanent) {
+      settledRef.current = false;
+      setQuestion(null);
+      setPhase('error');
+      return;
+    }
+
+    // Guest local pack only (device ledger). Permanent uses trivia_answer exclusively.
     const isCorrect = choiceIndex != null && choiceIndex === q.correctIndex;
     setPicked(choiceIndex);
     setCorrect(isCorrect);
     const paid = allowLocalTriviaBankCredit(permanent) ? payTriviaBonus(runRef, d, isCorrect) : 0;
     setBonus(paid);
+    bonusRef.current = paid;
     if (isCorrect) {
       hapticHeavy();
       window.setTimeout(() => hapticSuccess(), 220);
@@ -364,11 +374,12 @@ export function ClassicTriviaSheet({
           <div className="trivia-page__panel trivia-page__panel--pick">
             <p className="trivia-page__eyebrow">Bonus Trivia</p>
             <h1 id="trivia-title" className="trivia-page__title">
-              Couldn’t verify this run
+              Couldn’t start bonus round
             </h1>
             <p className="trivia-page__copy">
-              Your Classic finish didn’t sync yet, so Trivia can’t pay Bank Money. Your
-              rollover still applies once the run is saved.
+              Your Classic finish is still syncing, so Trivia can’t pay Bank Money yet.
+              Retry when ready — your bonus opportunity is kept. Rollover still applies
+              once the run is saved.
             </p>
             <div className="trivia-page__diffs">
               {(
@@ -384,11 +395,11 @@ export function ClassicTriviaSheet({
                   className={`trivia-diff trivia-diff--${id}`}
                   disabled={issuing}
                   onClick={() => {
-                    setPhase('pick');
+                    settledRef.current = false;
                     chooseDifficulty(id);
                   }}
                 >
-                  <strong>{issuing && difficulty === id ? 'Linking…' : label}</strong>
+                  <strong>{issuing && difficulty === id ? 'Linking…' : `Retry ${label}`}</strong>
                   <em>+{formatCash(amount)}</em>
                 </button>
               ))}
