@@ -11,11 +11,13 @@ import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { isPermanentAuthUser } from '@/lib/account/userKind';
 import {
   announceOptimisticBankCredit,
+  announceOptimisticBankCreditForRun,
   appendLocalLedger,
   BANK_CHANGED_EVENT,
   getLocalLedgerRefs,
   removeLocalLedgerEntry,
 } from '@/lib/tradeup/bank';
+import { bankDiag } from '@/lib/tradeup/bankOptimistic';
 import { TRIVIA_BONUS_BY_DIFFICULTY, type TriviaDifficulty } from './index';
 
 export const TRIVIA_PAID_STORAGE_KEY = 'oneb_trivia_paid_v1';
@@ -151,9 +153,16 @@ export async function answerTriviaChallenge(
     const row = (data ?? {}) as Record<string, unknown>;
     const paid = Math.max(0, Math.floor(Number(row.paid) || 0));
     if (paid > 0) {
-      markPaid(paidRef(runRef, difficulty));
-      announceOptimisticBankCredit(paid);
-      removeLocalLedgerEntry('trivia_bonus', paidRef(runRef, difficulty));
+      const ref = paidRef(runRef, difficulty);
+      markPaid(ref);
+      // Dedupe by trivia ref so repeated answer callbacks cannot stack the floor.
+      announceOptimisticBankCreditForRun(ref, paid, {
+        source: 'trivia_bonus',
+        verifiedAmount: paid,
+        submitOutcome: 'ok',
+      });
+      removeLocalLedgerEntry('trivia_bonus', ref);
+      bankDiag('trivia_answer_paid', { ref, amount: paid, difficulty });
       window.dispatchEvent(new Event(BANK_CHANGED_EVENT));
     }
     return paid;

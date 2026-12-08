@@ -7,6 +7,11 @@
 
 import { getBillionRuns } from './billionRuns';
 import { ACHIEVEMENT_UNLOCKED_EVENT } from './challenges';
+import {
+  bankDiag,
+  trackOptimisticBankCredit,
+  type BankOptimisticSource,
+} from './bankOptimistic';
 import { getActiveXpOwner } from './xp/storage';
 
 /** Internal payout bands (historical). Achievement Cash is retired — always $0. */
@@ -266,21 +271,47 @@ export function announceOptimisticBankCredit(amount: number): void {
 /** Run refs that already received an in-session optimistic Bank bump (dedupe idempotent replays). */
 const optimisticBankRunRefs = new Set<string>();
 
+export type OptimisticBankCreditMeta = {
+  source?: BankOptimisticSource;
+  verifiedAmount?: number;
+  settledAmount?: number;
+  submitOutcome?: 'ok' | 'failed' | 'skipped' | 'unknown';
+};
+
 /**
  * Optimistic Bank credit once per client run ref. A second "ok" for the same
  * client_run_id (idempotent leaderboard replay) must not raise the floor again —
  * that phantom bump is what later snaps Home back to the real ledger.
  */
-export function announceOptimisticBankCreditForRun(runRef: string, amount: number): boolean {
+export function announceOptimisticBankCreditForRun(
+  runRef: string,
+  amount: number,
+  meta?: OptimisticBankCreditMeta,
+): boolean {
   const ref = runRef.trim();
   if (!ref || !(amount > 0)) return false;
-  if (optimisticBankRunRefs.has(ref)) return false;
+  if (optimisticBankRunRefs.has(ref)) {
+    bankDiag('optimistic_skip_duplicate', {
+      ref,
+      amount: Math.round(amount),
+      source: meta?.source ?? 'other',
+    });
+    return false;
+  }
   optimisticBankRunRefs.add(ref);
   // Bound memory across a long session.
   if (optimisticBankRunRefs.size > 80) {
     const first = optimisticBankRunRefs.values().next().value;
     if (typeof first === 'string') optimisticBankRunRefs.delete(first);
   }
+  trackOptimisticBankCredit({
+    ref,
+    source: meta?.source ?? 'other',
+    amount: Math.round(amount),
+    verifiedAmount: meta?.verifiedAmount,
+    settledAmount: meta?.settledAmount,
+    submitOutcome: meta?.submitOutcome ?? 'ok',
+  });
   announceOptimisticBankCredit(amount);
   return true;
 }

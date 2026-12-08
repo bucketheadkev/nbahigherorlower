@@ -7,6 +7,7 @@ import { formatCash } from '@/lib/tradeup/bank';
 import type { ValuedPlayer } from '@/lib/tradeup/billionDollar';
 import { hapticHeavy, hapticSuccess, hapticTap, hapticWarning } from '@/lib/tradeup/haptics';
 import { shareClassicLineup } from '@/lib/tradeup/shareClassicLineup';
+import { allowLocalTriviaBankCredit } from '@/lib/tradeup/bankOptimistic';
 import {
   answerTriviaChallenge,
   issueTriviaChallenge,
@@ -252,12 +253,12 @@ export function ClassicTriviaSheet({
       return;
     }
 
-    // Local pack path (guests, or permanent when trivia_issue was still linking).
-    // Permanent Bank cash from this path is optimistic until a later verified issue.
+    // Local pack path for guests only. Permanent Bank requires trivia_answer /
+    // bank_post — local ledger credits are flushed on pull and then vanish at floor expiry.
     const isCorrect = choiceIndex != null && choiceIndex === q.correctIndex;
     setPicked(choiceIndex);
     setCorrect(isCorrect);
-    const paid = payTriviaBonus(runRef, d, isCorrect);
+    const paid = allowLocalTriviaBankCredit(permanent) ? payTriviaBonus(runRef, d, isCorrect) : 0;
     setBonus(paid);
     if (isCorrect) {
       hapticHeavy();

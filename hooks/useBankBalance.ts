@@ -12,6 +12,11 @@ import {
   readBankPreview,
 } from '@/lib/tradeup/bank';
 import {
+  BANK_CHANGE_RECHECK_MS,
+  bankDiag,
+  listOptimisticBankCredits,
+} from '@/lib/tradeup/bankOptimistic';
+import {
   isBankAuthLoading,
   isBankPermanent,
   shouldUseGuestBank,
@@ -24,7 +29,7 @@ import { flushPendingTriviaBonuses } from '@/lib/tradeup/trivia/bankTrivia';
  * Server credits can land well after the event that announced them (a run is recorded, an
  * achievement syncs, a trigger runs), so a change is re-checked on this schedule…
  */
-const CHANGE_RECHECK_MS = [0, 1500, 4000, 10_000];
+const CHANGE_RECHECK_MS = BANK_CHANGE_RECHECK_MS;
 /** …and the balance is re-read on this interval while the app is visible, as a backstop. */
 const POLL_MS = 20_000;
 /** v2: do not restore optimistic floors across sessions (v1 left phantom Bank totals). */
@@ -125,15 +130,41 @@ function applyOptimisticBankCredit(amount: number): void {
   const current = displayBalance() ?? store.server ?? 0;
   const next = current + bump;
   store.floor = Math.max(store.floor ?? 0, next);
+  bankDiag('floor_raised', {
+    bump,
+    floor: store.floor,
+    server: store.server,
+    device: getPermanentDeviceBankCredit(),
+    display: displayBalance(),
+  });
   emit();
 }
 
 function maybeClearFloor(serverBalance: number, opts?: { dropIfStale?: boolean }): void {
   if (store.floor == null) return;
-  const caughtUp = serverBalance + getPermanentDeviceBankCredit() >= store.floor;
+  const device = getPermanentDeviceBankCredit();
+  const caughtUp = serverBalance + device >= store.floor;
   // Drop phantom floors when the ledger never catches up (e.g. run submit failed
   // after an optimistic rollover bump). Home then matches the Bank board.
-  if (caughtUp || opts?.dropIfStale) store.floor = null;
+  if (caughtUp || opts?.dropIfStale) {
+    bankDiag(opts?.dropIfStale && !caughtUp ? 'floor_drop_stale' : 'floor_clear', {
+      server: serverBalance,
+      floor: store.floor,
+      device,
+      displayBefore: displayBalance(),
+      pending: listOptimisticBankCredits().map((c) => ({
+        ref: c.ref,
+        source: c.source,
+        amount: c.amount,
+        verifiedAmount: c.verifiedAmount ?? null,
+        settledAmount: c.settledAmount ?? null,
+        submitOutcome: c.submitOutcome ?? null,
+      })),
+      dropIfStale: Boolean(opts?.dropIfStale),
+      caughtUp,
+    });
+    store.floor = null;
+  }
 }
 
 async function pull(): Promise<void> {
@@ -196,6 +227,13 @@ async function pull(): Promise<void> {
   store.server = result.balance;
   maybeClearFloor(result.balance);
   writeCache(userId, result.balance);
+  bankDiag('authoritative_pull', {
+    balance: result.balance,
+    floor: store.floor,
+    device: getPermanentDeviceBankCredit(),
+    display: displayBalance(),
+    seq,
+  });
   emit();
 }
 

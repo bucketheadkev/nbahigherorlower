@@ -15,6 +15,7 @@ import {
   bindOptimisticBankCredit,
   resetOptimisticBankCreditRunsForTests,
 } from '../lib/tradeup/bank';
+import { classicRolloverOptimisticAmount } from '../lib/tradeup/bankOptimistic';
 
 function resetSession() {
   clearClassicRunSession();
@@ -79,6 +80,12 @@ function resetSession() {
   assert.equal(pull(3, 900_000_000), true);
   assert.equal(pull(2, 850_000_000), false, 'older response must not overwrite');
   assert.equal(server, 900_000_000);
+}
+
+// --- Classic optimistic amount is verified surplus only ---
+{
+  assert.equal(classicRolloverOptimisticAmount(1_027_000_000), 27_000_000);
+  assert.equal(classicRolloverOptimisticAmount(900_000_000), 0);
 }
 
 console.log('check-classic-bank-session: ok');

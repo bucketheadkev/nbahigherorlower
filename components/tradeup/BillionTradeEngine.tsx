@@ -36,6 +36,7 @@ import {
 import { submitVerifiedClassicLineup } from '@/lib/account/leaderboardCloud';
 import { isDynastyPreview, previewRecordRun } from '@/lib/account/dynastyPreview';
 import { announceOptimisticBankCreditForRun, BANK_CHANGED_EVENT } from '@/lib/tradeup/bank';
+import { classicRolloverOptimisticAmount } from '@/lib/tradeup/bankOptimistic';
 import { payLocalRollover, rolloverFor } from '@/lib/tradeup/rollover';
 import { runBonusFacts } from '@/lib/tradeup/runBonuses';
 import { settleLocalRunBonus } from '@/lib/tradeup/runBonusLocal';
@@ -1608,16 +1609,23 @@ export function BillionTradeEngine({
           }
           if (result.ok) {
             void awardClassicRunCoins(creditedRef);
-            // Prefer server verified surplus; fall back to settled total when catalog lag
-            // returns a sub-$1B verify on a client $1B+ finish (still after accept).
-            const surplus = Math.max(
-              rolloverFor(result.verifiedValue),
-              rolloverFor(settledTeamValueRef.current),
-            );
-            if (surplus > 0) {
-              // Floor only after accept — once per run ref so idempotent replays cannot
-              // inflate Home above the ledger (then snap back on the next pull).
-              const credited = announceOptimisticBankCreditForRun(creditedRef, surplus);
+            // Server classic_rollover_pay uses verified_value only — never inflate with
+            // client settled total (that phantom gap snaps Home down at ~10s floor expiry).
+            const verifiedSurplus = classicRolloverOptimisticAmount(result.verifiedValue);
+            const settledSurplus = rolloverFor(settledTeamValueRef.current);
+            if (settledSurplus > verifiedSurplus) {
+              console.info('[classic] bank optimistic using verified only', {
+                verifiedSurplus,
+                settledSurplus,
+              });
+            }
+            if (verifiedSurplus > 0) {
+              const credited = announceOptimisticBankCreditForRun(creditedRef, verifiedSurplus, {
+                source: 'classic_rollover',
+                verifiedAmount: verifiedSurplus,
+                settledAmount: settledSurplus,
+                submitOutcome: 'ok',
+              });
               if (!credited) {
                 console.info('[classic] bank optimistic skipped (duplicate run ref)');
               }
