@@ -5603,8 +5603,10 @@ html:not([data-full-motion]) .draft-hub-court.is-analyzing .draft-hub-court__bea
   white-space: nowrap;
 }
 
-/* Hub tab bar host — pre-mounted under splash so reveal matches home */
-.oneb-tabbar-host.is-under-splash {
+/* Hub tab bar host — pre-mounted under splash; hide while splash/overlays own the screen */
+.oneb-tabbar-host.is-under-splash,
+.oneb-tabbar-host.is-nav-hidden {
+  visibility: hidden;
   pointer-events: none;
 }
 

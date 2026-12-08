@@ -30,9 +30,15 @@
   --rh7-green-lo: #13a865;
   --rh7-display: "Avenir Next Condensed", "AvenirNextCondensed-Heavy", "Avenir Next", "Helvetica Neue", sans-serif;
   --rh7-ui: "Avenir Next", "Avenir", "SF Pro Text", "Helvetica Neue", sans-serif;
-  /* Clearance from the measured tab bar. TradeUpHome remasures --home-tabbar-h on attach /
-     resize / visualViewport — do not permanently pad above the true dock height. */
-  --rh7-tab-clear: calc(var(--home-tabbar-h, calc(5.4rem + env(safe-area-inset-bottom, 0px))) + 0.85rem);
+  /*
+   * Clearance for PLAY/MODES above the hub dock.
+   * --home-tabbar-h is the measured dock footprint (bar top → viewport bottom), which
+   * already includes safe-area padding inside the iOS bar — do not add inset again.
+   * Fallback approximates native flush dock (3.25rem content + inset) + gap once.
+   */
+  --rh7-tab-clear: calc(
+    var(--home-tabbar-h, calc(3.25rem + env(safe-area-inset-bottom, 0px))) + 0.85rem
+  );
 
   position: relative;
   display: flex;

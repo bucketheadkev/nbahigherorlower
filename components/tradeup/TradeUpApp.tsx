@@ -316,8 +316,39 @@ export function TradeUpApp() {
     handleHubChange('board');
   }, [handleHubChange]);
 
-  // Mount hub tab bar under the splash so it crossfades in with home (not after).
+  // Mount hub tab bar under the splash so layout/measure stay warm; hide it until hub is clear.
   const showTabs = screen === 'hub' && !invalidInvite;
+  /** Splash must not paint or focus the dock — tied to screen state, not z-index. */
+  const navHiddenByScreen = showSplash;
+  const [navOccludedByOverlay, setNavOccludedByOverlay] = useState(false);
+  const navHidden = navHiddenByScreen || navOccludedByOverlay;
+
+  useEffect(() => {
+    if (!showTabs) {
+      setNavOccludedByOverlay(false);
+      return;
+    }
+
+    const OVERLAY_SEL = [
+      '.settings-drawer',
+      '.settings-name-modal',
+      '.rh3-sheet',
+      '.cc-sheet',
+      '.hof-overlay',
+      '.ap[role="dialog"]',
+      '.pp[role="dialog"]',
+    ].join(',');
+
+    const syncOverlayOcclusion = () => {
+      setNavOccludedByOverlay(Boolean(document.body.querySelector(OVERLAY_SEL)));
+    };
+
+    syncOverlayOcclusion();
+    const mo = new MutationObserver(syncOverlayOcclusion);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, [showTabs]);
+
   return (
     <LocaleProvider>
       {invalidInvite ? (
@@ -440,10 +471,15 @@ export function TradeUpApp() {
 
       {showTabs ? (
         <div
-          className={showSplash ? 'oneb-tabbar-host is-under-splash' : 'oneb-tabbar-host'}
-          aria-hidden={showSplash || undefined}
+          className={navHidden ? 'oneb-tabbar-host is-nav-hidden' : 'oneb-tabbar-host'}
+          aria-hidden={navHidden ? true : undefined}
+          inert={navHidden ? true : undefined}
         >
-          <MobileBottomNav active={hubTab} onChange={handleHubChange} />
+          <MobileBottomNav
+            active={hubTab}
+            onChange={handleHubChange}
+            interactive={!navHidden}
+          />
         </div>
       ) : null}
 

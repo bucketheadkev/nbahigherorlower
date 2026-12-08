@@ -120,8 +120,11 @@ export const TradeUpHome = memo(function TradeUpHome({
     let retryId = 0;
 
     const apply = (bar: HTMLElement) => {
-      // Remasure when iOS safe-area / visualViewport settles — this is the real under-nav fix.
-      const measured = Math.max(0, Math.round(window.innerHeight - bar.getBoundingClientRect().top));
+      // Footprint = bar top → viewport bottom (includes safe-area inside the iOS bar once).
+      const rect = bar.getBoundingClientRect();
+      const measured = Math.max(0, Math.round(window.innerHeight - rect.top));
+      // Reject transient layouts; CSS fallback already includes safe-area once.
+      if (rect.height < 24 || measured < Math.max(40, Math.round(rect.height) - 2)) return;
       root.style.setProperty('--home-tabbar-h', `${measured}px`);
     };
 
@@ -154,7 +157,8 @@ export const TradeUpHome = memo(function TradeUpHome({
       window.visualViewport?.removeEventListener('resize', attach);
       window.visualViewport?.removeEventListener('scroll', attach);
     };
-  }, []);
+    // Remeasure when splash ends / Home becomes the visible hub tab.
+  }, [revealed, active]);
 
   /* Lock the court's centre circle under the hero dial at any viewport size. */
   useEffect(() => {

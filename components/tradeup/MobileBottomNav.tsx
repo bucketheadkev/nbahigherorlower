@@ -21,6 +21,8 @@ export type HubTab = 'home' | 'board' | 'shop' | 'rank' | 'runs' | 'wall' | 'cha
 interface MobileBottomNavProps {
   active: HubTab;
   onChange: (tab: HubTab) => void;
+  /** When false, tabs stay mounted for measure but cannot take taps or keyboard focus. */
+  interactive?: boolean;
 }
 
 const TABS: { id: HubTab; label: MessageKey; icon: ReactNode }[] = [
@@ -117,7 +119,7 @@ function parseTabId(raw: string | null | undefined): HubTab | null {
  * - iOS: flush bar + sliding orange glider
  * Destinations come from each button's data-tab id (never from visual index / closure order).
  */
-export function MobileBottomNav({ active, onChange }: MobileBottomNavProps) {
+export function MobileBottomNav({ active, onChange, interactive = true }: MobileBottomNavProps) {
   const { t } = useLocale();
   const native = isNativeApp();
   /** Ignore the synthetic click that follows an already-handled pointerdown. */
@@ -138,6 +140,7 @@ export function MobileBottomNav({ active, onChange }: MobileBottomNavProps) {
   }, [active]);
 
   const activate = useCallback((tab: HubTab) => {
+    if (!interactive) return;
     if (tab === visual && tab === (pendingRef.current ?? active)) return;
     playUiTapSound();
     hapticLight();
@@ -146,10 +149,11 @@ export function MobileBottomNav({ active, onChange }: MobileBottomNavProps) {
     // Apply the named destination immediately — deferred rAF let a later tap's
     // visual state and an earlier onChange race on iPhone (Shop ↔ Leaderboard).
     onChangeRef.current(tab);
-  }, [active, visual]);
+  }, [active, interactive, visual]);
 
   const onPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLButtonElement>) => {
+      if (!interactive) return;
       if (e.button !== 0) return;
       if (!native && e.pointerType === 'mouse') return;
       const tab = parseTabId(e.currentTarget.dataset.tab);
@@ -157,17 +161,18 @@ export function MobileBottomNav({ active, onChange }: MobileBottomNavProps) {
       handledAt.current = performance.now();
       activate(tab);
     },
-    [activate, native],
+    [activate, interactive, native],
   );
 
   const onClick = useCallback(
     (e: React.MouseEvent<HTMLButtonElement>) => {
+      if (!interactive) return;
       if (performance.now() - handledAt.current < 450) return;
       const tab = parseTabId(e.currentTarget.dataset.tab);
       if (!tab) return;
       activate(tab);
     },
-    [activate],
+    [activate, interactive],
   );
 
   const tabIndex = TAB_INDEX[visual] ?? TAB_INDEX.home ?? 2;
@@ -190,6 +195,7 @@ export function MobileBottomNav({ active, onChange }: MobileBottomNavProps) {
             className={`oneb-tabbar__item oneb-tabbar__item--${tab.id}${on ? ' is-active' : ''}`}
             aria-current={on ? 'page' : undefined}
             aria-label={t(tab.label)}
+            tabIndex={interactive ? undefined : -1}
             onPointerDown={onPointerDown}
             onClick={onClick}
           >

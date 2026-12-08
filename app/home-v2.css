@@ -1123,13 +1123,26 @@ body:has(.rh4) .oneb-tabbar-host::before {
   display: none;
 }
 
+.oneb-tabbar-host.is-nav-hidden::before,
 .oneb-tabbar-host.is-under-splash::before {
   display: none;
 }
 
-/* The menu drawer is modal and lives inside the home column's stacking context, below the bar. */
-body:has(.settings-drawer) .oneb-tabbar-host {
-  visibility: hidden;
+/*
+ * Hub dock occlusion — keep z-index 200 for pane hit-testing, but never paint or
+ * receive input while splash / modal overlays own the screen.
+ * Splash is also toggled from TradeUpApp screen state (is-nav-hidden + inert).
+ */
+.oneb-tabbar-host.is-nav-hidden,
+body:has(.settings-drawer) .oneb-tabbar-host,
+body:has(.settings-name-modal) .oneb-tabbar-host,
+body:has(.rh3-sheet) .oneb-tabbar-host,
+body:has(.cc-sheet) .oneb-tabbar-host,
+body:has(.hof-overlay) .oneb-tabbar-host,
+body:has(.ap[role='dialog']) .oneb-tabbar-host,
+body:has(.pp[role='dialog']) .oneb-tabbar-host {
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
 .oneb-tabbar-host .oneb-tabbar {
