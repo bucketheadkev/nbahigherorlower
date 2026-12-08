@@ -1123,26 +1123,23 @@ body:has(.rh4) .oneb-tabbar-host::before {
   display: none;
 }
 
-.oneb-tabbar-host.is-nav-hidden::before,
-.oneb-tabbar-host.is-under-splash::before {
-  display: none;
-}
-
 /*
- * Hub dock occlusion — keep z-index 200 for pane hit-testing, but never paint or
- * receive input while splash / modal overlays own the screen.
- * Splash is also toggled from TradeUpApp screen state (is-nav-hidden + inert).
+ * Single dock-visible contract (html[data-hub-dock]):
+ * TradeUpApp unmounts the host while splash/overlays own the screen.
+ * display:none is the CSS backstop — label rules use visibility:visible!important
+ * which can paint through visibility:hidden parents, but cannot override display:none.
  */
 .oneb-tabbar-host.is-nav-hidden,
-body:has(.settings-drawer) .oneb-tabbar-host,
-body:has(.settings-name-modal) .oneb-tabbar-host,
-body:has(.rh3-sheet) .oneb-tabbar-host,
-body:has(.cc-sheet) .oneb-tabbar-host,
-body:has(.hof-overlay) .oneb-tabbar-host,
-body:has(.ap[role='dialog']) .oneb-tabbar-host,
-body:has(.pp[role='dialog']) .oneb-tabbar-host {
-  visibility: hidden !important;
-  pointer-events: none !important;
+.oneb-tabbar-host.is-under-splash,
+html[data-hub-dock='hidden'] .oneb-tabbar-host {
+  display: none !important;
+}
+
+.oneb-tabbar-host.is-nav-hidden::before,
+.oneb-tabbar-host.is-under-splash::before,
+html[data-hub-dock='hidden'] .oneb-tabbar-host::before {
+  display: none !important;
+  content: none !important;
 }
 
 .oneb-tabbar-host .oneb-tabbar {
@@ -1249,11 +1246,12 @@ html[data-platform="native"] .oneb-tabbar-host .oneb-tabbar.oneb-tabbar--ios {
   pointer-events: auto;
 }
 
-html[data-platform="native"] body:has(.oneb-tabbar-host) {
+html[data-platform="native"][data-hub-dock="visible"] body {
   background-color: var(--dock-ink) !important;
 }
 
-html[data-platform="native"] body:has(.oneb-tabbar-host)::after {
+/* Home-indicator fill — only while the hub dock is the visible chrome. */
+html[data-platform="native"][data-hub-dock="visible"] body::after {
   content: "";
   position: fixed;
   left: 0;
@@ -1263,6 +1261,11 @@ html[data-platform="native"] body:has(.oneb-tabbar-host)::after {
   background: var(--dock-ink);
   z-index: 69;
   pointer-events: none;
+}
+
+html[data-platform="native"][data-hub-dock="hidden"] body::after {
+  content: none !important;
+  display: none !important;
 }
 
 /*

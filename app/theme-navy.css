@@ -47,8 +47,8 @@ html[data-platform="native"] .oneb-tabbar-host .oneb-tabbar:not(.oneb-tabbar--cu
   border-top-color: var(--theme-navy-edge) !important;
 }
 
-html[data-platform="native"] body:has(.oneb-tabbar-host),
-html[data-platform="native"] body:has(.oneb-tabbar-host)::after {
+html[data-platform="native"][data-hub-dock="visible"] body,
+html[data-platform="native"][data-hub-dock="visible"] body::after {
   background-color: #050b18 !important;
 }
 

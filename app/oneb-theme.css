@@ -5603,11 +5603,11 @@ html:not([data-full-motion]) .draft-hub-court.is-analyzing .draft-hub-court__bea
   white-space: nowrap;
 }
 
-/* Hub tab bar host — pre-mounted under splash; hide while splash/overlays own the screen */
+/* Hub dock — display:none so label visibility:visible!important cannot paint through */
 .oneb-tabbar-host.is-under-splash,
-.oneb-tabbar-host.is-nav-hidden {
-  visibility: hidden;
-  pointer-events: none;
+.oneb-tabbar-host.is-nav-hidden,
+html[data-hub-dock='hidden'] .oneb-tabbar-host {
+  display: none !important;
 }
 
 /* Tab bar — darkest icon navy */

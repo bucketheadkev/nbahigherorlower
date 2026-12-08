@@ -129,6 +129,7 @@ export const TradeUpHome = memo(function TradeUpHome({
     };
 
     const attach = () => {
+      // Dock unmounts during splash/overlays — keep last --home-tabbar-h (or CSS fallback).
       const bar = document.querySelector<HTMLElement>('.oneb-tabbar');
       if (!bar) {
         if (tries < 40) {
@@ -137,6 +138,7 @@ export const TradeUpHome = memo(function TradeUpHome({
         }
         return;
       }
+      tries = 0;
       if (observed !== bar) {
         observer?.disconnect();
         observed = bar;

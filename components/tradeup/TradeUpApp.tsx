@@ -316,12 +316,14 @@ export function TradeUpApp() {
     handleHubChange('board');
   }, [handleHubChange]);
 
-  // Mount hub tab bar under the splash so layout/measure stay warm; hide it until hub is clear.
+  // Hub dock mounts only while visible. Home clearance uses CSS fallback / last
+  // measured --home-tabbar-h, so unmounting during splash/overlays is safe.
   const showTabs = screen === 'hub' && !invalidInvite;
-  /** Splash must not paint or focus the dock — tied to screen state, not z-index. */
+  /** Splash must not paint the dock — tied to screen state, not z-index. */
   const navHiddenByScreen = showSplash;
   const [navOccludedByOverlay, setNavOccludedByOverlay] = useState(false);
   const navHidden = navHiddenByScreen || navOccludedByOverlay;
+  const dockVisible = showTabs && !navHidden;
 
   useEffect(() => {
     if (!showTabs) {
@@ -348,6 +350,14 @@ export function TradeUpApp() {
     mo.observe(document.body, { childList: true, subtree: true });
     return () => mo.disconnect();
   }, [showTabs]);
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.hubDock = dockVisible ? 'visible' : 'hidden';
+    return () => {
+      delete root.dataset.hubDock;
+    };
+  }, [dockVisible]);
 
   return (
     <LocaleProvider>
@@ -469,17 +479,9 @@ export function TradeUpApp() {
         />
       ) : null}
 
-      {showTabs ? (
-        <div
-          className={navHidden ? 'oneb-tabbar-host is-nav-hidden' : 'oneb-tabbar-host'}
-          aria-hidden={navHidden ? true : undefined}
-          inert={navHidden ? true : undefined}
-        >
-          <MobileBottomNav
-            active={hubTab}
-            onChange={handleHubChange}
-            interactive={!navHidden}
-          />
+      {dockVisible ? (
+        <div className="oneb-tabbar-host" data-hub-dock-host="visible">
+          <MobileBottomNav active={hubTab} onChange={handleHubChange} />
         </div>
       ) : null}
 

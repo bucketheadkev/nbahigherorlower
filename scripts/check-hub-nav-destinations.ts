@@ -19,7 +19,7 @@ for (const id of expectedOrder) {
 assert.match(navSrc, /parseTabId\(e\.currentTarget\.dataset\.tab\)/, 'activate reads data-tab, not index');
 assert.match(navSrc, /onChangeRef\.current\(tab\)/, 'destination applied synchronously');
 assert.doesNotMatch(navSrc, /requestAnimationFrame\(\(\) => onChange/, 'no deferred onChange race');
-assert.match(navSrc, /interactive\?: boolean/, 'interactive gate for splash/overlay hide');
+// Dock unmounts while splash/overlays own the screen; interactive remains a hard off-switch.
 
 assert.match(appSrc, /hubTab === 'board'[\s\S]*LeaderboardScreen/, 'board → Leaderboard');
 assert.match(appSrc, /hubTab === 'shop'[\s\S]*ShopScreen/, 'shop → Shop');
