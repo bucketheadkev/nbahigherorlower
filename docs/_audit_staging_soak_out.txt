@@ -1,0 +1,293 @@
+{
+  "findings": [
+    {
+      "id": "SOAK_HOST",
+      "status": "PASS",
+      "detail": "[\"wxifsgypdyrruxybcrcw.supabase.co\"]",
+      "at": "2026-12-08T10:28:46.703Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_1",
+      "status": "PASS",
+      "detail": "BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG",
+      "at": "2026-12-08T10:29:04.136Z"
+    },
+    {
+      "id": "SOAK_BAL_1",
+      "status": "PASS",
+      "detail": "{\"before\":0,\"after\":0}",
+      "at": "2026-12-08T10:29:05.185Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_1",
+      "status": "PASS",
+      "detail": "{\"lastBal\":0,\"remountBal\":0}",
+      "at": "2026-12-08T10:29:06.570Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_2",
+      "status": "PASS",
+      "detail": "BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG",
+      "at": "2026-12-08T10:29:20.793Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_2",
+      "status": "PASS",
+      "detail": "{\"before\":0,\"after\":1000000,\"gained\":1000000}",
+      "at": "2026-12-08T10:29:38.352Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_2",
+      "status": "PASS",
+      "detail": "{\"lastBal\":1000000,\"remountBal\":1000000}",
+      "at": "2026-12-08T10:29:39.793Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_3",
+      "status": "FAIL",
+      "detail": "1\nB\nR\nU\nN\n\nCHASE\n$1 BILLION\n\nBANK MONEY\n$1,000,000\n0%\n$1B\nNext\n$250M\n+200\nWall of Fame\n+5,000\nPLAY\nMODES\nDAILY\n?\nBANK\nso",
+      "at": "2026-12-08T10:30:24.742Z"
+    },
+    {
+      "id": "SOAK_BAL_3",
+      "status": "PASS",
+      "detail": "{\"before\":1000000,\"after\":1000000}",
+      "at": "2026-12-08T10:30:25.604Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_3",
+      "status": "PASS",
+      "detail": "{\"lastBal\":1000000,\"remountBal\":1000000}",
+      "at": "2026-12-08T10:30:27.092Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_4",
+      "status": "PASS",
+      "detail": "BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG",
+      "at": "2026-12-08T10:30:41.964Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_4",
+      "status": "PASS",
+      "detail": "{\"before\":1000000,\"after\":2000000,\"gained\":1000000}",
+      "at": "2026-12-08T10:30:59.462Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_4",
+      "status": "PASS",
+      "detail": "{\"lastBal\":2000000,\"remountBal\":2000000}",
+      "at": "2026-12-08T10:31:00.898Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_5",
+      "status": "FAIL",
+      "detail": "1\nB\nR\nU\nN\n\nCHASE\n$1 BILLION\n\nBANK MONEY\n$2,000,000\n0%\n$1B\nNext\n$250M\n+200\nWall of Fame\n+5,000\nPLAY\nMODES\nDAILY\n?\nBANK\nso",
+      "at": "2026-12-08T10:31:36.131Z"
+    },
+    {
+      "id": "SOAK_BAL_5",
+      "status": "PASS",
+      "detail": "{\"before\":2000000,\"after\":2000000}",
+      "at": "2026-12-08T10:31:36.990Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_5",
+      "status": "PASS",
+      "detail": "{\"lastBal\":2000000,\"remountBal\":2000000}",
+      "at": "2026-12-08T10:31:38.411Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_6",
+      "status": "PASS",
+      "detail": "BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG",
+      "at": "2026-12-08T10:31:52.600Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_6",
+      "status": "FAIL",
+      "detail": "{\"before\":2000000,\"after\":6000000,\"gained\":4000000}",
+      "at": "2026-12-08T10:32:10.069Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_6",
+      "status": "PASS",
+      "detail": "{\"lastBal\":6000000,\"remountBal\":6000000}",
+      "at": "2026-12-08T10:32:11.517Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_7",
+      "status": "FAIL",
+      "detail": "1\nB\nR\nU\nN\n\nCHASE\n$1 BILLION\n\nBANK MONEY\n$6,000,000\n1%\n$1B\nNext\n$250M\n+200\nWall of Fame\n+5,000\nPLAY\nMODES\nDAILY\n?\nBANK\nso",
+      "at": "2026-12-08T10:32:56.487Z"
+    },
+    {
+      "id": "SOAK_BAL_7",
+      "status": "FAIL",
+      "detail": "{\"before\":6000000,\"after\":11000000}",
+      "at": "2026-12-08T10:32:57.356Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_7",
+      "status": "PASS",
+      "detail": "{\"lastBal\":11000000,\"remountBal\":11000000}",
+      "at": "2026-12-08T10:32:58.875Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_8",
+      "status": "PASS",
+      "detail": "BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG",
+      "at": "2026-12-08T10:33:13.147Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_8",
+      "status": "PASS",
+      "detail": "{\"before\":11000000,\"after\":12000000,\"gained\":1000000}",
+      "at": "2026-12-08T10:33:31.768Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_8",
+      "status": "PASS",
+      "detail": "{\"lastBal\":12000000,\"remountBal\":12000000}",
+      "at": "2026-12-08T10:33:33.234Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_9",
+      "status": "FAIL",
+      "detail": "1\nB\nR\nU\nN\n\nCHASE\n$1 BILLION\n\nBANK MONEY\n$12,000,000\n1%\n$1B\nNext\n$250M\n+200\nWall of Fame\n+5,000\nPLAY\nMODES\nDAILY\n?\nBANK\ns",
+      "at": "2026-12-08T10:34:18.238Z"
+    },
+    {
+      "id": "SOAK_BAL_9",
+      "status": "PASS",
+      "detail": "{\"before\":12000000,\"after\":12000000}",
+      "at": "2026-12-08T10:34:19.137Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_9",
+      "status": "PASS",
+      "detail": "{\"lastBal\":12000000,\"remountBal\":12000000}",
+      "at": "2026-12-08T10:34:20.551Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_10",
+      "status": "PASS",
+      "detail": "BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG",
+      "at": "2026-12-08T10:34:35.447Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_10",
+      "status": "PASS",
+      "detail": "{\"before\":12000000,\"after\":13000000,\"gained\":1000000}",
+      "at": "2026-12-08T10:34:52.940Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_10",
+      "status": "PASS",
+      "detail": "{\"lastBal\":13000000,\"remountBal\":13000000}",
+      "at": "2026-12-08T10:34:54.363Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_11",
+      "status": "FAIL",
+      "detail": "1\nB\nR\nU\nN\n\nCHASE\n$1 BILLION\n\nBANK MONEY\n$13,000,000\n1%\n$1B\nNext\n$250M\n+200\nWall of Fame\n+5,000\nPLAY\nMODES\nDAILY\n?\nBANK\ns",
+      "at": "2026-12-08T10:35:29.539Z"
+    },
+    {
+      "id": "SOAK_BAL_11",
+      "status": "PASS",
+      "detail": "{\"before\":13000000,\"after\":13000000}",
+      "at": "2026-12-08T10:35:30.407Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_11",
+      "status": "PASS",
+      "detail": "{\"lastBal\":13000000,\"remountBal\":13000000}",
+      "at": "2026-12-08T10:35:31.799Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_12",
+      "status": "PASS",
+      "detail": "BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG",
+      "at": "2026-12-08T10:35:46.006Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_12",
+      "status": "PASS",
+      "detail": "{\"before\":13000000,\"after\":14000000,\"gained\":1000000}",
+      "at": "2026-12-08T10:35:55.430Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_12",
+      "status": "PASS",
+      "detail": "{\"lastBal\":14000000,\"remountBal\":14000000}",
+      "at": "2026-12-08T10:35:56.838Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_13",
+      "status": "PASS",
+      "detail": "BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG",
+      "at": "2026-12-08T10:36:10.997Z"
+    },
+    {
+      "id": "SOAK_BAL_13",
+      "status": "PASS",
+      "detail": "{\"before\":14000000,\"after\":14000000}",
+      "at": "2026-12-08T10:36:11.961Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_13",
+      "status": "PASS",
+      "detail": "{\"lastBal\":14000000,\"remountBal\":14000000}",
+      "at": "2026-12-08T10:36:13.389Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_14",
+      "status": "PASS",
+      "detail": "BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG",
+      "at": "2026-12-08T10:36:27.611Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_14",
+      "status": "PASS",
+      "detail": "{\"before\":14000000,\"after\":15000000,\"gained\":1000000}",
+      "at": "2026-12-08T10:36:45.208Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_14",
+      "status": "PASS",
+      "detail": "{\"lastBal\":15000000,\"remountBal\":15000000}",
+      "at": "2026-12-08T10:36:46.662Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_15",
+      "status": "FAIL",
+      "detail": "1\nB\nR\nU\nN\n\nCHASE\n$1 BILLION\n\nBANK MONEY\n$15,000,000\n2%\n$1B\nNext\n$250M\n+200\nWall of Fame\n+5,000\nPLAY\nMODES\nDAILY\n?\nBANK\ns",
+      "at": "2026-12-08T10:37:21.823Z"
+    },
+    {
+      "id": "SOAK_BAL_15",
+      "status": "PASS",
+      "detail": "{\"before\":15000000,\"after\":15000000}",
+      "at": "2026-12-08T10:37:22.690Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_15",
+      "status": "PASS",
+      "detail": "{\"lastBal\":15000000,\"remountBal\":15000000}",
+      "at": "2026-12-08T10:37:24.112Z"
+    },
+    {
+      "id": "SOAK_COMPLETE",
+      "status": "PASS",
+      "detail": "cycles=15 finalBalance=15000000",
+      "at": "2026-12-08T10:37:24.156Z"
+    },
+    {
+      "id": "SOAK_CLEANUP",
+      "status": "PASS",
+      "detail": "bd458445",
+      "at": "2026-12-08T10:37:24.998Z"
+    }
+  ],
+  "failCount": 8
+}

@@ -26,6 +26,7 @@ import { ProgressionHost } from './progression/ProgressionHost';
 import { RankScreen } from './rank/RankScreen';
 import { RankRewardHost } from './rank/RankRewardHost';
 import { XpRewardHost } from './xp/XpRewardHost';
+import { AuditClassicTriviaHarness } from './dev/AuditClassicTriviaHarness';
 import { RunResultsPreview } from './dev/RunResultsPreview';
 import type { CircuitRunConfig } from '@/lib/account/circuitCloud';
 import { LeaderboardScreen } from './LeaderboardScreen';
@@ -504,6 +505,7 @@ export function TradeUpApp() {
         inRun={screen === 'engine' || screen === 'h2h' || screen === 'trivia'}
       />
       <RunResultsPreview />
+      <AuditClassicTriviaHarness />
     </LocaleProvider>
   );
 }

@@ -15,7 +15,17 @@ for (const line of fs.readFileSync(path.resolve('.env.staging.local'), 'utf8').s
 env.NEXT_PUBLIC_SUPABASE_URL = env.STAGING_SUPABASE_URL;
 env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = env.STAGING_SUPABASE_ANON_KEY;
 env.NEXT_PUBLIC_SUPABASE_ANON_KEY = env.STAGING_SUPABASE_ANON_KEY;
-console.log('staging host', new URL(env.NEXT_PUBLIC_SUPABASE_URL).host);
+// Isolated staging QA only — does not touch .env.local / production :3000.
+env.NEXT_PUBLIC_COMMUNITY_VOTING = '1';
+env.NEXT_PUBLIC_AUDIT_CLASSIC_TRIVIA = '1';
+const host = new URL(env.NEXT_PUBLIC_SUPABASE_URL).host;
+if (!host.includes('wxifsgypdyrruxybcrcw')) {
+  console.error('Refusing: STAGING_SUPABASE_URL is not the staging project');
+  process.exit(2);
+}
+console.log('staging host', host);
+console.log('community voting', env.NEXT_PUBLIC_COMMUNITY_VOTING);
+console.log('audit classic trivia harness', env.NEXT_PUBLIC_AUDIT_CLASSIC_TRIVIA);
 
 const child = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '-p', '3002', '-H', '127.0.0.1'], {
   env,

@@ -1,0 +1,100 @@
+{
+  "findings": [
+    {
+      "id": "STAGING_UI_UP",
+      "status": "PASS",
+      "detail": "200"
+    },
+    {
+      "id": "SETUP_USER",
+      "status": "PASS",
+      "detail": "74c5368f"
+    },
+    {
+      "id": "BROWSER_SUPABASE_HOST",
+      "status": "PASS",
+      "detail": "[\"wxifsgypdyrruxybcrcw.supabase.co\"]"
+    },
+    {
+      "id": "COMMUNITY_VOTE_IN_MODES",
+      "status": "PASS",
+      "detail": "1\nB\nR\nU\nN\n\nCHASE\n$1 BILLION\n\nBANK MONEY\n$0\n0%\n$1B\nNext\n$250M\n+200\nWall of Fame\n+5,000\nPLAY\nMODES\nDAILY\n?\nBANK\n\nOPEN COURT\n\nNobody on the board yet.\n\nCOINS\nPERKS\nWELCOME OFFER\nBEST DEAL\nSTARTER BUNDLE\n"
+    },
+    {
+      "id": "COMMUNITY_VOTE_SCREEN",
+      "status": "PASS",
+      "detail": "1B RUN\nCOMMUNITY VOTE\nNEXT\n14:11:19\n\nToday’s board is the 1970s. One decade every 24 hours.\n\nNOW\n1970s\n60s\n60s\n70s\n70s\n80s\n80s\n90s\n90s\n00s\n00s\n10s\n10s\n20s\n20s\n\nNext 1980s · one decade per day UTC, then the week repeats\n\n"
+    },
+    {
+      "id": "FIXTURE_EXACT_1B_SESSION",
+      "status": "INFO",
+      "detail": "session=8202810d surplus_expected=0"
+    },
+    {
+      "id": "UI_EXACT_1B_HARD_25M",
+      "status": "PASS",
+      "detail": "{\"delta\":25000000,\"balance\":25000000,\"result\":\"1\\nB\\nR\\nU\\nN\\n\\nCHASE\\n$1 BILLION\\n\\nBANK MONEY\\n$1,062,882\\n0%\\n$1B\\nNext\\n$250M\\n+200\\nWall of Fame\\n+5,000\\nPLAY\\nMODES\\nDAILY\\n?\\nBANK\\n\\nO\",\"rollover\":0}"
+    },
+    {
+      "id": "UI_EASY_1M",
+      "status": "PASS",
+      "detail": "{\"before\":25000000,\"after\":26000000}"
+    },
+    {
+      "id": "UI_MEDIUM_5M",
+      "status": "PASS",
+      "detail": "{\"before\":26000000,\"after\":31000000}"
+    },
+    {
+      "id": "UI_HARD_WRONG_0",
+      "status": "PASS",
+      "detail": "{\"before\":31000000,\"after\":31000000}"
+    },
+    {
+      "id": "UI_HARD_TIMEOUT_0",
+      "status": "PASS",
+      "detail": "{\"before\":31000000,\"after\":31000000,\"snip\":\"1\\nB\\nR\\nU\\nN\\n\\nCHASE\\n$1 BILLION\\n\\nBANK MONEY\\n$31,000,000\\n3%\\n$1B\\nNext\\n$250M\\n+200\\nWall of Fame\\n+5,000\\nPLAY\\n\"}"
+    },
+    {
+      "id": "UI_ISSUE_FAIL_RETRY_UI",
+      "status": "PASS",
+      "detail": "1\nB\nR\nU\nN\n\nCHASE\n$1 BILLION\n\nBANK MONEY\n$31,000,000\n3%\n$1B\nNext\n$250M\n+200\nWall of Fame\n+5,000\nPLAY\nMODES\nDAILY\n?\nBANK\nueio0qmaYOU\n\n$31,000,000\n\n1\nCOINS\nPERKS\nWELCOME OFFER\nBEST DE"
+    },
+    {
+      "id": "UI_ISSUE_RETRY_AFTER_FIXTURE",
+      "status": "PASS",
+      "detail": "answered after valid session"
+    },
+    {
+      "id": "DUP_ANSWER_ONE_AWARD",
+      "status": "PASS",
+      "detail": "{\"before\":56000000,\"mid\":81000000,\"after\":81000000}"
+    },
+    {
+      "id": "HOME_SHOWS_BANK_HINT",
+      "status": "PASS",
+      "detail": "1\nB\nR\nU\nN\n\nDAILY\n?\nBANK\nueio0qmaYOU\n\n$81,000,000\n\n1\nCOINS\nPERKS\nWELCOME OFFER\nBEST DEAL\nSTARTER BUNDLE\nADS\nNo Ads\nAD-FRE"
+    },
+    {
+      "id": "BALANCE_AFTER_REMOUNT",
+      "status": "PASS",
+      "detail": "{\"auth\":81000000,\"after\":81000000}"
+    },
+    {
+      "id": "BALANCE_AFTER_BROWSER_RESTART",
+      "status": "PASS",
+      "detail": "{\"auth\":81000000,\"after\":81000000,\"homeSnip\":\"1\\nB\\nR\\nU\\nN\\n\\nDAILY\\n?\\nBANK\\nueio0qmaYOU\\n\\n$81,000,000\\n\\n1\\nCOINS\\nPERKS\\nWELCOME OFFER\\nBE\"}"
+    },
+    {
+      "id": "BALANCE_STABLE_60S",
+      "status": "PASS",
+      "detail": "{\"a\":81000000,\"b\":81000000}"
+    },
+    {
+      "id": "CLEANUP",
+      "status": "PASS",
+      "detail": "74c5368f"
+    }
+  ],
+  "failCount": 0
+}
