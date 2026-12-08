@@ -4,290 +4,1021 @@
       "id": "SOAK_HOST",
       "status": "PASS",
       "detail": "[\"wxifsgypdyrruxybcrcw.supabase.co\"]",
-      "at": "2026-12-08T10:28:46.703Z"
+      "at": "2026-12-08T21:15:37.204Z"
     },
     {
       "id": "SOAK_CLASSIC_1",
       "status": "PASS",
-      "detail": "BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG",
-      "at": "2026-12-08T10:29:04.136Z"
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:15:58.009Z"
     },
     {
       "id": "SOAK_BAL_1",
       "status": "PASS",
       "detail": "{\"before\":0,\"after\":0}",
-      "at": "2026-12-08T10:29:05.185Z"
+      "at": "2026-12-08T21:16:07.448Z"
     },
     {
       "id": "SOAK_REMOUNT_1",
       "status": "PASS",
       "detail": "{\"lastBal\":0,\"remountBal\":0}",
-      "at": "2026-12-08T10:29:06.570Z"
+      "at": "2026-12-08T21:16:14.204Z"
     },
     {
       "id": "SOAK_CLASSIC_2",
       "status": "PASS",
-      "detail": "BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG",
-      "at": "2026-12-08T10:29:20.793Z"
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:16:34.918Z"
     },
     {
       "id": "SOAK_TRIVIA_2",
       "status": "PASS",
       "detail": "{\"before\":0,\"after\":1000000,\"gained\":1000000}",
-      "at": "2026-12-08T10:29:38.352Z"
+      "at": "2026-12-08T21:16:57.412Z"
     },
     {
       "id": "SOAK_REMOUNT_2",
       "status": "PASS",
       "detail": "{\"lastBal\":1000000,\"remountBal\":1000000}",
-      "at": "2026-12-08T10:29:39.793Z"
+      "at": "2026-12-08T21:17:04.005Z"
     },
     {
       "id": "SOAK_CLASSIC_3",
-      "status": "FAIL",
-      "detail": "1\nB\nR\nU\nN\n\nCHASE\n$1 BILLION\n\nBANK MONEY\n$1,000,000\n0%\n$1B\nNext\n$250M\n+200\nWall of Fame\n+5,000\nPLAY\nMODES\nDAILY\n?\nBANK\nso",
-      "at": "2026-12-08T10:30:24.742Z"
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:17:24.747Z"
     },
     {
       "id": "SOAK_BAL_3",
       "status": "PASS",
       "detail": "{\"before\":1000000,\"after\":1000000}",
-      "at": "2026-12-08T10:30:25.604Z"
+      "at": "2026-12-08T21:17:34.157Z"
     },
     {
       "id": "SOAK_REMOUNT_3",
       "status": "PASS",
       "detail": "{\"lastBal\":1000000,\"remountBal\":1000000}",
-      "at": "2026-12-08T10:30:27.092Z"
+      "at": "2026-12-08T21:17:40.940Z"
     },
     {
       "id": "SOAK_CLASSIC_4",
       "status": "PASS",
-      "detail": "BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG",
-      "at": "2026-12-08T10:30:41.964Z"
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:18:01.650Z"
     },
     {
       "id": "SOAK_TRIVIA_4",
       "status": "PASS",
       "detail": "{\"before\":1000000,\"after\":2000000,\"gained\":1000000}",
-      "at": "2026-12-08T10:30:59.462Z"
+      "at": "2026-12-08T21:18:20.562Z"
     },
     {
       "id": "SOAK_REMOUNT_4",
       "status": "PASS",
       "detail": "{\"lastBal\":2000000,\"remountBal\":2000000}",
-      "at": "2026-12-08T10:31:00.898Z"
+      "at": "2026-12-08T21:18:27.301Z"
     },
     {
       "id": "SOAK_CLASSIC_5",
-      "status": "FAIL",
-      "detail": "1\nB\nR\nU\nN\n\nCHASE\n$1 BILLION\n\nBANK MONEY\n$2,000,000\n0%\n$1B\nNext\n$250M\n+200\nWall of Fame\n+5,000\nPLAY\nMODES\nDAILY\n?\nBANK\nso",
-      "at": "2026-12-08T10:31:36.131Z"
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:18:48.028Z"
     },
     {
       "id": "SOAK_BAL_5",
       "status": "PASS",
       "detail": "{\"before\":2000000,\"after\":2000000}",
-      "at": "2026-12-08T10:31:36.990Z"
+      "at": "2026-12-08T21:18:57.443Z"
     },
     {
       "id": "SOAK_REMOUNT_5",
       "status": "PASS",
       "detail": "{\"lastBal\":2000000,\"remountBal\":2000000}",
-      "at": "2026-12-08T10:31:38.411Z"
+      "at": "2026-12-08T21:19:04.199Z"
     },
     {
       "id": "SOAK_CLASSIC_6",
       "status": "PASS",
-      "detail": "BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG",
-      "at": "2026-12-08T10:31:52.600Z"
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:19:24.911Z"
     },
     {
       "id": "SOAK_TRIVIA_6",
       "status": "FAIL",
-      "detail": "{\"before\":2000000,\"after\":6000000,\"gained\":4000000}",
-      "at": "2026-12-08T10:32:10.069Z"
+      "detail": "{\"before\":2000000,\"after\":8000000,\"gained\":6000000}",
+      "at": "2026-12-08T21:19:49.467Z"
     },
     {
       "id": "SOAK_REMOUNT_6",
       "status": "PASS",
-      "detail": "{\"lastBal\":6000000,\"remountBal\":6000000}",
-      "at": "2026-12-08T10:32:11.517Z"
+      "detail": "{\"lastBal\":8000000,\"remountBal\":8000000}",
+      "at": "2026-12-08T21:19:56.456Z"
     },
     {
       "id": "SOAK_CLASSIC_7",
-      "status": "FAIL",
-      "detail": "1\nB\nR\nU\nN\n\nCHASE\n$1 BILLION\n\nBANK MONEY\n$6,000,000\n1%\n$1B\nNext\n$250M\n+200\nWall of Fame\n+5,000\nPLAY\nMODES\nDAILY\n?\nBANK\nso",
-      "at": "2026-12-08T10:32:56.487Z"
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:20:17.194Z"
     },
     {
       "id": "SOAK_BAL_7",
-      "status": "FAIL",
-      "detail": "{\"before\":6000000,\"after\":11000000}",
-      "at": "2026-12-08T10:32:57.356Z"
+      "status": "PASS",
+      "detail": "{\"before\":8000000,\"after\":8000000}",
+      "at": "2026-12-08T21:20:26.720Z"
     },
     {
       "id": "SOAK_REMOUNT_7",
       "status": "PASS",
-      "detail": "{\"lastBal\":11000000,\"remountBal\":11000000}",
-      "at": "2026-12-08T10:32:58.875Z"
+      "detail": "{\"lastBal\":8000000,\"remountBal\":8000000}",
+      "at": "2026-12-08T21:20:33.612Z"
     },
     {
       "id": "SOAK_CLASSIC_8",
       "status": "PASS",
-      "detail": "BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG",
-      "at": "2026-12-08T10:33:13.147Z"
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:20:54.351Z"
     },
     {
       "id": "SOAK_TRIVIA_8",
       "status": "PASS",
-      "detail": "{\"before\":11000000,\"after\":12000000,\"gained\":1000000}",
-      "at": "2026-12-08T10:33:31.768Z"
+      "detail": "{\"before\":8000000,\"after\":9000000,\"gained\":1000000}",
+      "at": "2026-12-08T21:21:16.876Z"
     },
     {
       "id": "SOAK_REMOUNT_8",
       "status": "PASS",
-      "detail": "{\"lastBal\":12000000,\"remountBal\":12000000}",
-      "at": "2026-12-08T10:33:33.234Z"
+      "detail": "{\"lastBal\":9000000,\"remountBal\":9000000}",
+      "at": "2026-12-08T21:21:23.615Z"
     },
     {
       "id": "SOAK_CLASSIC_9",
-      "status": "FAIL",
-      "detail": "1\nB\nR\nU\nN\n\nCHASE\n$1 BILLION\n\nBANK MONEY\n$12,000,000\n1%\n$1B\nNext\n$250M\n+200\nWall of Fame\n+5,000\nPLAY\nMODES\nDAILY\n?\nBANK\ns",
-      "at": "2026-12-08T10:34:18.238Z"
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:21:44.323Z"
     },
     {
       "id": "SOAK_BAL_9",
       "status": "PASS",
-      "detail": "{\"before\":12000000,\"after\":12000000}",
-      "at": "2026-12-08T10:34:19.137Z"
+      "detail": "{\"before\":9000000,\"after\":9000000}",
+      "at": "2026-12-08T21:21:53.750Z"
     },
     {
       "id": "SOAK_REMOUNT_9",
       "status": "PASS",
-      "detail": "{\"lastBal\":12000000,\"remountBal\":12000000}",
-      "at": "2026-12-08T10:34:20.551Z"
+      "detail": "{\"lastBal\":9000000,\"remountBal\":9000000}",
+      "at": "2026-12-08T21:22:00.559Z"
     },
     {
       "id": "SOAK_CLASSIC_10",
       "status": "PASS",
-      "detail": "BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG",
-      "at": "2026-12-08T10:34:35.447Z"
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:22:21.254Z"
     },
     {
       "id": "SOAK_TRIVIA_10",
       "status": "PASS",
-      "detail": "{\"before\":12000000,\"after\":13000000,\"gained\":1000000}",
-      "at": "2026-12-08T10:34:52.940Z"
+      "detail": "{\"before\":9000000,\"after\":10000000,\"gained\":1000000}",
+      "at": "2026-12-08T21:22:40.124Z"
     },
     {
       "id": "SOAK_REMOUNT_10",
       "status": "PASS",
-      "detail": "{\"lastBal\":13000000,\"remountBal\":13000000}",
-      "at": "2026-12-08T10:34:54.363Z"
+      "detail": "{\"lastBal\":10000000,\"remountBal\":10000000}",
+      "at": "2026-12-08T21:22:46.841Z"
     },
     {
       "id": "SOAK_CLASSIC_11",
-      "status": "FAIL",
-      "detail": "1\nB\nR\nU\nN\n\nCHASE\n$1 BILLION\n\nBANK MONEY\n$13,000,000\n1%\n$1B\nNext\n$250M\n+200\nWall of Fame\n+5,000\nPLAY\nMODES\nDAILY\n?\nBANK\ns",
-      "at": "2026-12-08T10:35:29.539Z"
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:23:07.587Z"
     },
     {
       "id": "SOAK_BAL_11",
       "status": "PASS",
-      "detail": "{\"before\":13000000,\"after\":13000000}",
-      "at": "2026-12-08T10:35:30.407Z"
+      "detail": "{\"before\":10000000,\"after\":10000000}",
+      "at": "2026-12-08T21:23:17.012Z"
     },
     {
       "id": "SOAK_REMOUNT_11",
       "status": "PASS",
-      "detail": "{\"lastBal\":13000000,\"remountBal\":13000000}",
-      "at": "2026-12-08T10:35:31.799Z"
+      "detail": "{\"lastBal\":10000000,\"remountBal\":10000000}",
+      "at": "2026-12-08T21:23:23.738Z"
     },
     {
       "id": "SOAK_CLASSIC_12",
       "status": "PASS",
-      "detail": "BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG",
-      "at": "2026-12-08T10:35:46.006Z"
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:23:44.450Z"
     },
     {
       "id": "SOAK_TRIVIA_12",
       "status": "PASS",
-      "detail": "{\"before\":13000000,\"after\":14000000,\"gained\":1000000}",
-      "at": "2026-12-08T10:35:55.430Z"
+      "detail": "{\"before\":10000000,\"after\":11000000,\"gained\":1000000}",
+      "at": "2026-12-08T21:24:01.919Z"
     },
     {
       "id": "SOAK_REMOUNT_12",
       "status": "PASS",
-      "detail": "{\"lastBal\":14000000,\"remountBal\":14000000}",
-      "at": "2026-12-08T10:35:56.838Z"
+      "detail": "{\"lastBal\":11000000,\"remountBal\":11000000}",
+      "at": "2026-12-08T21:24:08.521Z"
     },
     {
       "id": "SOAK_CLASSIC_13",
       "status": "PASS",
-      "detail": "BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG",
-      "at": "2026-12-08T10:36:10.997Z"
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:24:29.214Z"
     },
     {
       "id": "SOAK_BAL_13",
       "status": "PASS",
-      "detail": "{\"before\":14000000,\"after\":14000000}",
-      "at": "2026-12-08T10:36:11.961Z"
+      "detail": "{\"before\":11000000,\"after\":11000000}",
+      "at": "2026-12-08T21:24:38.609Z"
     },
     {
       "id": "SOAK_REMOUNT_13",
       "status": "PASS",
-      "detail": "{\"lastBal\":14000000,\"remountBal\":14000000}",
-      "at": "2026-12-08T10:36:13.389Z"
+      "detail": "{\"lastBal\":11000000,\"remountBal\":11000000}",
+      "at": "2026-12-08T21:24:45.368Z"
     },
     {
       "id": "SOAK_CLASSIC_14",
       "status": "PASS",
-      "detail": "BACK\n1B RUN\nPICKS\n0/5\nBUILD A $1,000,000,000 TEAM\nTEAM\nERA\nSPIN\nPF\nC\nSG\nSF\nPG",
-      "at": "2026-12-08T10:36:27.611Z"
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:25:06.079Z"
     },
     {
       "id": "SOAK_TRIVIA_14",
       "status": "PASS",
-      "detail": "{\"before\":14000000,\"after\":15000000,\"gained\":1000000}",
-      "at": "2026-12-08T10:36:45.208Z"
+      "detail": "{\"before\":11000000,\"after\":12000000,\"gained\":1000000}",
+      "at": "2026-12-08T21:25:25.121Z"
     },
     {
       "id": "SOAK_REMOUNT_14",
       "status": "PASS",
-      "detail": "{\"lastBal\":15000000,\"remountBal\":15000000}",
-      "at": "2026-12-08T10:36:46.662Z"
+      "detail": "{\"lastBal\":12000000,\"remountBal\":12000000}",
+      "at": "2026-12-08T21:25:31.835Z"
     },
     {
       "id": "SOAK_CLASSIC_15",
-      "status": "FAIL",
-      "detail": "1\nB\nR\nU\nN\n\nCHASE\n$1 BILLION\n\nBANK MONEY\n$15,000,000\n2%\n$1B\nNext\n$250M\n+200\nWall of Fame\n+5,000\nPLAY\nMODES\nDAILY\n?\nBANK\ns",
-      "at": "2026-12-08T10:37:21.823Z"
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:25:52.539Z"
     },
     {
       "id": "SOAK_BAL_15",
       "status": "PASS",
-      "detail": "{\"before\":15000000,\"after\":15000000}",
-      "at": "2026-12-08T10:37:22.690Z"
+      "detail": "{\"before\":12000000,\"after\":12000000}",
+      "at": "2026-12-08T21:26:01.942Z"
     },
     {
       "id": "SOAK_REMOUNT_15",
       "status": "PASS",
+      "detail": "{\"lastBal\":12000000,\"remountBal\":12000000}",
+      "at": "2026-12-08T21:26:08.734Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_16",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:26:29.430Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_16",
+      "status": "PASS",
+      "detail": "{\"before\":12000000,\"after\":13000000,\"gained\":1000000}",
+      "at": "2026-12-08T21:26:55.272Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_16",
+      "status": "PASS",
+      "detail": "{\"lastBal\":13000000,\"remountBal\":13000000}",
+      "at": "2026-12-08T21:27:01.995Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_17",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:27:22.743Z"
+    },
+    {
+      "id": "SOAK_BAL_17",
+      "status": "PASS",
+      "detail": "{\"before\":13000000,\"after\":13000000}",
+      "at": "2026-12-08T21:27:32.171Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_17",
+      "status": "PASS",
+      "detail": "{\"lastBal\":13000000,\"remountBal\":13000000}",
+      "at": "2026-12-08T21:27:38.913Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_18",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:27:59.607Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_18",
+      "status": "PASS",
+      "detail": "{\"before\":13000000,\"after\":14000000,\"gained\":1000000}",
+      "at": "2026-12-08T21:28:17.106Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_18",
+      "status": "PASS",
+      "detail": "{\"lastBal\":14000000,\"remountBal\":14000000}",
+      "at": "2026-12-08T21:28:23.715Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_19",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:28:44.489Z"
+    },
+    {
+      "id": "SOAK_BAL_19",
+      "status": "PASS",
+      "detail": "{\"before\":14000000,\"after\":14000000}",
+      "at": "2026-12-08T21:28:53.905Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_19",
+      "status": "PASS",
+      "detail": "{\"lastBal\":14000000,\"remountBal\":14000000}",
+      "at": "2026-12-08T21:29:00.640Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_20",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:29:21.360Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_20",
+      "status": "PASS",
+      "detail": "{\"before\":14000000,\"after\":15000000,\"gained\":1000000}",
+      "at": "2026-12-08T21:29:40.285Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_20",
+      "status": "PASS",
       "detail": "{\"lastBal\":15000000,\"remountBal\":15000000}",
-      "at": "2026-12-08T10:37:24.112Z"
+      "at": "2026-12-08T21:29:47.042Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_21",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:30:07.786Z"
+    },
+    {
+      "id": "SOAK_BAL_21",
+      "status": "PASS",
+      "detail": "{\"before\":15000000,\"after\":15000000}",
+      "at": "2026-12-08T21:30:17.201Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_21",
+      "status": "PASS",
+      "detail": "{\"lastBal\":15000000,\"remountBal\":15000000}",
+      "at": "2026-12-08T21:30:24.027Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_22",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:30:44.733Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_22",
+      "status": "PASS",
+      "detail": "{\"before\":15000000,\"after\":16000000,\"gained\":1000000}",
+      "at": "2026-12-08T21:31:02.342Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_22",
+      "status": "PASS",
+      "detail": "{\"lastBal\":16000000,\"remountBal\":16000000}",
+      "at": "2026-12-08T21:31:09.134Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_23",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:31:29.831Z"
+    },
+    {
+      "id": "SOAK_BAL_23",
+      "status": "PASS",
+      "detail": "{\"before\":16000000,\"after\":16000000}",
+      "at": "2026-12-08T21:31:39.338Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_23",
+      "status": "PASS",
+      "detail": "{\"lastBal\":16000000,\"remountBal\":16000000}",
+      "at": "2026-12-08T21:31:46.134Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_24",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:32:06.814Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_24",
+      "status": "PASS",
+      "detail": "{\"before\":16000000,\"after\":17000000,\"gained\":1000000}",
+      "at": "2026-12-08T21:32:25.877Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_24",
+      "status": "PASS",
+      "detail": "{\"lastBal\":17000000,\"remountBal\":17000000}",
+      "at": "2026-12-08T21:32:32.600Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_25",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:32:53.343Z"
+    },
+    {
+      "id": "SOAK_BAL_25",
+      "status": "PASS",
+      "detail": "{\"before\":17000000,\"after\":17000000}",
+      "at": "2026-12-08T21:33:02.786Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_25",
+      "status": "PASS",
+      "detail": "{\"lastBal\":17000000,\"remountBal\":17000000}",
+      "at": "2026-12-08T21:33:09.581Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_26",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:33:30.293Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_26",
+      "status": "PASS",
+      "detail": "{\"before\":17000000,\"after\":17000000,\"gained\":0}",
+      "at": "2026-12-08T21:33:47.717Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_26",
+      "status": "PASS",
+      "detail": "{\"lastBal\":17000000,\"remountBal\":17000000}",
+      "at": "2026-12-08T21:33:54.605Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_27",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:34:15.323Z"
+    },
+    {
+      "id": "SOAK_BAL_27",
+      "status": "PASS",
+      "detail": "{\"before\":17000000,\"after\":17000000}",
+      "at": "2026-12-08T21:34:24.719Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_27",
+      "status": "PASS",
+      "detail": "{\"lastBal\":17000000,\"remountBal\":17000000}",
+      "at": "2026-12-08T21:34:31.464Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_28",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:34:52.145Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_28",
+      "status": "PASS",
+      "detail": "{\"before\":17000000,\"after\":17000000,\"gained\":0}",
+      "at": "2026-12-08T21:35:11.138Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_28",
+      "status": "PASS",
+      "detail": "{\"lastBal\":17000000,\"remountBal\":17000000}",
+      "at": "2026-12-08T21:35:17.892Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_29",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:35:38.637Z"
+    },
+    {
+      "id": "SOAK_BAL_29",
+      "status": "PASS",
+      "detail": "{\"before\":17000000,\"after\":17000000}",
+      "at": "2026-12-08T21:35:48.061Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_29",
+      "status": "PASS",
+      "detail": "{\"lastBal\":17000000,\"remountBal\":17000000}",
+      "at": "2026-12-08T21:35:54.809Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_30",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:36:15.511Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_30",
+      "status": "PASS",
+      "detail": "{\"before\":17000000,\"after\":17000000,\"gained\":0}",
+      "at": "2026-12-08T21:36:32.928Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_30",
+      "status": "PASS",
+      "detail": "{\"lastBal\":17000000,\"remountBal\":17000000}",
+      "at": "2026-12-08T21:36:39.562Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_31",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:37:00.282Z"
+    },
+    {
+      "id": "SOAK_BAL_31",
+      "status": "PASS",
+      "detail": "{\"before\":17000000,\"after\":17000000}",
+      "at": "2026-12-08T21:37:09.716Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_31",
+      "status": "PASS",
+      "detail": "{\"lastBal\":17000000,\"remountBal\":17000000}",
+      "at": "2026-12-08T21:37:16.488Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_32",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:37:37.237Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_32",
+      "status": "PASS",
+      "detail": "{\"before\":17000000,\"after\":17000000,\"gained\":0}",
+      "at": "2026-12-08T21:37:54.673Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_32",
+      "status": "PASS",
+      "detail": "{\"lastBal\":17000000,\"remountBal\":17000000}",
+      "at": "2026-12-08T21:38:01.469Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_33",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:38:22.154Z"
+    },
+    {
+      "id": "SOAK_BAL_33",
+      "status": "PASS",
+      "detail": "{\"before\":17000000,\"after\":17000000}",
+      "at": "2026-12-08T21:38:31.702Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_33",
+      "status": "PASS",
+      "detail": "{\"lastBal\":17000000,\"remountBal\":17000000}",
+      "at": "2026-12-08T21:38:38.526Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_34",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:38:59.293Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_34",
+      "status": "PASS",
+      "detail": "{\"before\":17000000,\"after\":17000000,\"gained\":0}",
+      "at": "2026-12-08T21:39:18.295Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_34",
+      "status": "PASS",
+      "detail": "{\"lastBal\":17000000,\"remountBal\":17000000}",
+      "at": "2026-12-08T21:39:24.907Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_35",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:39:45.617Z"
+    },
+    {
+      "id": "SOAK_BAL_35",
+      "status": "PASS",
+      "detail": "{\"before\":17000000,\"after\":17000000}",
+      "at": "2026-12-08T21:39:55.042Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_35",
+      "status": "PASS",
+      "detail": "{\"lastBal\":17000000,\"remountBal\":17000000}",
+      "at": "2026-12-08T21:40:01.798Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_36",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:40:22.527Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_36",
+      "status": "PASS",
+      "detail": "{\"before\":17000000,\"after\":17000000,\"gained\":0}",
+      "at": "2026-12-08T21:40:39.902Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_36",
+      "status": "PASS",
+      "detail": "{\"lastBal\":17000000,\"remountBal\":17000000}",
+      "at": "2026-12-08T21:40:46.630Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_37",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:41:07.324Z"
+    },
+    {
+      "id": "SOAK_BAL_37",
+      "status": "PASS",
+      "detail": "{\"before\":17000000,\"after\":17000000}",
+      "at": "2026-12-08T21:41:16.722Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_37",
+      "status": "PASS",
+      "detail": "{\"lastBal\":17000000,\"remountBal\":17000000}",
+      "at": "2026-12-08T21:41:23.496Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_38",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:41:44.192Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_38",
+      "status": "PASS",
+      "detail": "{\"before\":17000000,\"after\":17000000,\"gained\":0}",
+      "at": "2026-12-08T21:42:07.393Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_38",
+      "status": "PASS",
+      "detail": "{\"lastBal\":17000000,\"remountBal\":17000000}",
+      "at": "2026-12-08T21:42:14.009Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_39",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:42:34.722Z"
+    },
+    {
+      "id": "SOAK_BAL_39",
+      "status": "PASS",
+      "detail": "{\"before\":17000000,\"after\":17000000}",
+      "at": "2026-12-08T21:42:44.129Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_39",
+      "status": "PASS",
+      "detail": "{\"lastBal\":17000000,\"remountBal\":17000000}",
+      "at": "2026-12-08T21:42:50.977Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_40",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:43:11.659Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_40",
+      "status": "PASS",
+      "detail": "{\"before\":17000000,\"after\":17000000,\"gained\":0}",
+      "at": "2026-12-08T21:43:29.005Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_40",
+      "status": "PASS",
+      "detail": "{\"lastBal\":17000000,\"remountBal\":17000000}",
+      "at": "2026-12-08T21:43:35.608Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_41",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:43:56.303Z"
+    },
+    {
+      "id": "SOAK_BAL_41",
+      "status": "PASS",
+      "detail": "{\"before\":17000000,\"after\":17000000}",
+      "at": "2026-12-08T21:44:05.727Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_41",
+      "status": "PASS",
+      "detail": "{\"lastBal\":17000000,\"remountBal\":17000000}",
+      "at": "2026-12-08T21:44:12.487Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_42",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:44:33.183Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_42",
+      "status": "FAIL",
+      "detail": "{\"before\":17000000,\"after\":27000000,\"gained\":10000000}",
+      "at": "2026-12-08T21:44:55.543Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_42",
+      "status": "PASS",
+      "detail": "{\"lastBal\":27000000,\"remountBal\":27000000}",
+      "at": "2026-12-08T21:45:02.169Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_43",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:45:22.851Z"
+    },
+    {
+      "id": "SOAK_BAL_43",
+      "status": "PASS",
+      "detail": "{\"before\":27000000,\"after\":27000000}",
+      "at": "2026-12-08T21:45:32.281Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_43",
+      "status": "PASS",
+      "detail": "{\"lastBal\":27000000,\"remountBal\":27000000}",
+      "at": "2026-12-08T21:45:39.051Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_44",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:45:59.764Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_44",
+      "status": "PASS",
+      "detail": "{\"before\":27000000,\"after\":27000000,\"gained\":0}",
+      "at": "2026-12-08T21:46:17.188Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_44",
+      "status": "PASS",
+      "detail": "{\"lastBal\":27000000,\"remountBal\":27000000}",
+      "at": "2026-12-08T21:46:24.033Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_45",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:46:44.728Z"
+    },
+    {
+      "id": "SOAK_BAL_45",
+      "status": "PASS",
+      "detail": "{\"before\":27000000,\"after\":27000000}",
+      "at": "2026-12-08T21:46:54.150Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_45",
+      "status": "PASS",
+      "detail": "{\"lastBal\":27000000,\"remountBal\":27000000}",
+      "at": "2026-12-08T21:47:00.913Z"
+    },
+    {
+      "id": "SOAK_CLASSIC_46",
+      "status": "PASS",
+      "detail": "{\"classic\":true}",
+      "at": "2026-12-08T21:47:21.632Z"
+    },
+    {
+      "id": "SOAK_TRIVIA_46",
+      "status": "PASS",
+      "detail": "{\"before\":27000000,\"after\":27000000,\"gained\":0}",
+      "at": "2026-12-08T21:47:39.046Z"
+    },
+    {
+      "id": "SOAK_REMOUNT_46",
+      "status": "PASS",
+      "detail": "{\"lastBal\":27000000,\"remountBal\":27000000}",
+      "at": "2026-12-08T21:47:45.880Z"
     },
     {
       "id": "SOAK_COMPLETE",
       "status": "PASS",
-      "detail": "cycles=15 finalBalance=15000000",
-      "at": "2026-12-08T10:37:24.156Z"
+      "detail": "{\"cycles\":46,\"startBal\":0,\"finalBalance\":27000000,\"expectedFromAwards\":27000000,\"ledgerDelta\":27000000,\"classicCompleted\":46,\"classicFailed\":0,\"triviaAwarded\":11,\"triviaZero\":10}",
+      "at": "2026-12-08T21:47:45.924Z"
+    },
+    {
+      "id": "SOAK_LEDGER",
+      "status": "PASS",
+      "detail": "{\"startBal\":0,\"finalBalance\":27000000,\"expectedFromAwards\":27000000,\"awards\":[{\"cycle\":2,\"kind\":\"trivia_easy\",\"before\":0,\"after\":1000000,\"gained\":1000000},{\"cycle\":4,\"kind\":\"trivia_easy\",\"before\":1000000,\"after\":2000000,\"gained\":1000000},{\"cycle\":6,\"kind\":\"trivia_easy\",\"before\":2000000,\"after\":8000000,\"gained\":6000000},{\"cycle\":8,\"kind\":\"trivia_easy\",\"before\":8000000,\"after\":9000000,\"gained\":1000000},{\"cycle\":10,\"kind\":\"trivia_easy\",\"before\":9000000,\"after\":10000000,\"gained\":1000000},{\"cycle\":12,\"kind\":\"trivia_easy\",\"before\":10000000,\"after\":11000000,\"gained\":1000000},{\"cycle\":14,\"kind\":\"trivia_easy\",\"before\":11000000,\"after\":12000000,\"gained\":1000000},{\"cycle\":16,\"kind\":\"trivia_easy\",\"before\":12000000,\"after\":13000000,\"gained\":1000000},{\"cycle\":18,\"kind\":\"trivia_easy\",\"before\":13000000,\"after\":14000000,\"gained\":1000000},{\"cycle\":20,\"kind\":\"trivia_easy\",\"before\":14000000,\"after\":15000000,\"gained\":1000000},{\"cycle\":22,\"kind\":\"trivia_easy\",\"before\":15000000,\"after\":16000000,\"gained\":1000000},{\"cycle\":24,\"kind\":\"trivia_easy\",\"before\":16000000,\"after\":17000000,\"gained\":1000000},{\"cycle\":26,\"kind\":\"trivia_easy\",\"before\":17000000,\"after\":17000000,\"gained\":0},{\"cycle\":28,\"kind\":\"trivia_easy\",\"before\":17000000,\"after\":17000000,\"gained\":0},{\"cycle\":30,\"kind\":\"trivia_easy\",\"before\":17000000,\"after\":17000000,\"gained\":0},{\"cycle\":32,\"kind\":\"trivia_easy\",\"before\":17000000,\"after\":17000000,\"gained\":0},{\"cycle\":34,\"kind\":\"trivia_easy\",\"before\":17000000,\"after\":17000000,\"gained\":0},{\"cycle\":36,\"kind\":\"trivia_easy\",\"before\":17000000,\"after\":17000000,\"gained\":0},{\"cycle\":38,\"kind\":\"trivia_easy\",\"before\":17000000,\"after\":17000000,\"gained\":0},{\"cycle\":40,\"kind\":\"trivia_easy\",\"before\":17000000,\"after\":17000000,\"gained\":0},{\"cycle\":42,\"kind\":\"trivia_easy\",\"before\":17000000,\"after\":27000000,\"gained\":10000000},{\"cycle\":44,\"kind\":\"trivia_easy\",\"before\":27000000,\"after\":27000000,\"gained\":0},{\"cycle\":46,\"kind\":\"trivia_easy\",\"before\":27000000,\"after\":27000000,\"gained\":0}]}",
+      "at": "2026-12-08T21:47:45.924Z"
     },
     {
       "id": "SOAK_CLEANUP",
       "status": "PASS",
-      "detail": "bd458445",
-      "at": "2026-12-08T10:37:24.998Z"
+      "detail": "32161590",
+      "at": "2026-12-08T21:47:47.020Z"
     }
   ],
-  "failCount": 8
+  "failCount": 2,
+  "classicCompleted": 46,
+  "classicFailed": 0,
+  "triviaAwarded": 11,
+  "triviaZero": 10,
+  "awards": [
+    {
+      "cycle": 2,
+      "kind": "trivia_easy",
+      "before": 0,
+      "after": 1000000,
+      "gained": 1000000
+    },
+    {
+      "cycle": 4,
+      "kind": "trivia_easy",
+      "before": 1000000,
+      "after": 2000000,
+      "gained": 1000000
+    },
+    {
+      "cycle": 6,
+      "kind": "trivia_easy",
+      "before": 2000000,
+      "after": 8000000,
+      "gained": 6000000
+    },
+    {
+      "cycle": 8,
+      "kind": "trivia_easy",
+      "before": 8000000,
+      "after": 9000000,
+      "gained": 1000000
+    },
+    {
+      "cycle": 10,
+      "kind": "trivia_easy",
+      "before": 9000000,
+      "after": 10000000,
+      "gained": 1000000
+    },
+    {
+      "cycle": 12,
+      "kind": "trivia_easy",
+      "before": 10000000,
+      "after": 11000000,
+      "gained": 1000000
+    },
+    {
+      "cycle": 14,
+      "kind": "trivia_easy",
+      "before": 11000000,
+      "after": 12000000,
+      "gained": 1000000
+    },
+    {
+      "cycle": 16,
+      "kind": "trivia_easy",
+      "before": 12000000,
+      "after": 13000000,
+      "gained": 1000000
+    },
+    {
+      "cycle": 18,
+      "kind": "trivia_easy",
+      "before": 13000000,
+      "after": 14000000,
+      "gained": 1000000
+    },
+    {
+      "cycle": 20,
+      "kind": "trivia_easy",
+      "before": 14000000,
+      "after": 15000000,
+      "gained": 1000000
+    },
+    {
+      "cycle": 22,
+      "kind": "trivia_easy",
+      "before": 15000000,
+      "after": 16000000,
+      "gained": 1000000
+    },
+    {
+      "cycle": 24,
+      "kind": "trivia_easy",
+      "before": 16000000,
+      "after": 17000000,
+      "gained": 1000000
+    },
+    {
+      "cycle": 26,
+      "kind": "trivia_easy",
+      "before": 17000000,
+      "after": 17000000,
+      "gained": 0
+    },
+    {
+      "cycle": 28,
+      "kind": "trivia_easy",
+      "before": 17000000,
+      "after": 17000000,
+      "gained": 0
+    },
+    {
+      "cycle": 30,
+      "kind": "trivia_easy",
+      "before": 17000000,
+      "after": 17000000,
+      "gained": 0
+    },
+    {
+      "cycle": 32,
+      "kind": "trivia_easy",
+      "before": 17000000,
+      "after": 17000000,
+      "gained": 0
+    },
+    {
+      "cycle": 34,
+      "kind": "trivia_easy",
+      "before": 17000000,
+      "after": 17000000,
+      "gained": 0
+    },
+    {
+      "cycle": 36,
+      "kind": "trivia_easy",
+      "before": 17000000,
+      "after": 17000000,
+      "gained": 0
+    },
+    {
+      "cycle": 38,
+      "kind": "trivia_easy",
+      "before": 17000000,
+      "after": 17000000,
+      "gained": 0
+    },
+    {
+      "cycle": 40,
+      "kind": "trivia_easy",
+      "before": 17000000,
+      "after": 17000000,
+      "gained": 0
+    },
+    {
+      "cycle": 42,
+      "kind": "trivia_easy",
+      "before": 17000000,
+      "after": 27000000,
+      "gained": 10000000
+    },
+    {
+      "cycle": 44,
+      "kind": "trivia_easy",
+      "before": 27000000,
+      "after": 27000000,
+      "gained": 0
+    },
+    {
+      "cycle": 46,
+      "kind": "trivia_easy",
+      "before": 27000000,
+      "after": 27000000,
+      "gained": 0
+    }
+  ]
 }

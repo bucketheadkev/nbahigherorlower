@@ -238,7 +238,7 @@ export const TradeUpHome = memo(function TradeUpHome({
 
   /* Entrance + ambient loops. Idle stays paused unless Home is the visible tab. */
   const { contextSafe } = useGSAP(
-    (_ctx, safe) => {
+    () => {
       const q = gsap.utils.selector(rootRef);
       const plate = q('.rh9-plate');
       const spot = q('.rh9-plate__spot');
@@ -278,10 +278,33 @@ export const TradeUpHome = memo(function TradeUpHome({
         idleRef.current = null;
         gsap.set(all, { clearProps: 'all' });
         introPlayed.current = true;
+        introDone.current = true;
         return;
       }
 
-      if (introPlayed.current) return;
+      /* Splash / unreveal: reset entrance flags in this layout pass (before paint). */
+      if (!revealed) {
+        cancelAnimationFrame(introFrame.current);
+        idleRef.current?.kill();
+        idleRef.current = null;
+        introPlayed.current = false;
+        introDone.current = false;
+        gsap.set(ctas, { y: 44, autoAlpha: 0 });
+        return;
+      }
+
+      /*
+       * If a prior intro was marked started but never finished (Strict Mode remount /
+       * splash flicker killing the timeline), force CTAs visible — otherwise PLAY/MODES
+       * stay at autoAlpha:0 and never receive clicks.
+       */
+      if (introPlayed.current) {
+        if (!introDone.current) {
+          gsap.set(ctas, { y: 0, autoAlpha: 1 });
+          introDone.current = true;
+        }
+        return;
+      }
 
       gsap.set(lift, { autoAlpha: 1 });
       gsap.set(plate, { scale: 1.14, transformOrigin: '50% 47%' });
@@ -297,10 +320,9 @@ export const TradeUpHome = memo(function TradeUpHome({
       gsap.set(ctas, { y: 44, autoAlpha: 0 });
 
       cancelAnimationFrame(introFrame.current);
-      if (!revealed || !safe) return;
 
       /* App flips showSplash on in a layout effect after first render — wait a frame and re-check. */
-      const start = safe(() => {
+      const start = () => {
         if (!revealedRef.current || introPlayed.current) return;
         introPlayed.current = true;
 
@@ -349,7 +371,7 @@ export const TradeUpHome = memo(function TradeUpHome({
           .to(readout, { y: 0, autoAlpha: 1, duration: 0.85 }, 1.15)
           .to(wof, { y: 0, autoAlpha: 1, duration: 0.85 }, 1.25)
           .to(ctas, { y: 0, autoAlpha: 1, duration: 0.9, stagger: 0.08, ease: 'back.out(1.4)' }, 1.3);
-      });
+      };
       introFrame.current = requestAnimationFrame(() => {
         introFrame.current = requestAnimationFrame(start);
       });
@@ -363,6 +385,30 @@ export const TradeUpHome = memo(function TradeUpHome({
     if (active) idle.play();
     else idle.pause();
   }, [active]);
+
+  /* Failsafe: never leave hub CTAs invisible after splash if the entrance timeline aborted. */
+  useEffect(() => {
+    if (!revealed) return;
+    const id = window.setTimeout(() => {
+      const root = rootRef.current;
+      if (!root) return;
+      const ctas = root.querySelectorAll<HTMLElement>('.rh9-cta');
+      if (!ctas.length) return;
+      const stuck = [...ctas].some((el) => {
+        const st = getComputedStyle(el);
+        return st.visibility === 'hidden' || Number(st.opacity) < 0.5;
+      });
+      if (!stuck) {
+        introDone.current = true;
+        return;
+      }
+      gsap.set(ctas, { y: 0, autoAlpha: 1 });
+      root.dataset.ctaFailsafe = '1';
+      introPlayed.current = true;
+      introDone.current = true;
+    }, 4500);
+    return () => window.clearTimeout(id);
+  }, [revealed, reduceMotion]);
 
   const pressIn = contextSafe((e: ReactPointerEvent<HTMLButtonElement>) => {
     if (reduceMotion || e.button !== 0) return;

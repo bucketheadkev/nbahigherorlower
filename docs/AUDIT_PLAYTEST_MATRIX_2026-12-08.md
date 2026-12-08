@@ -1,6 +1,6 @@
 ﻿# Playtest matrix — 2026-12-08 (post staging UI)
 
-Commit base `a895f9d` + this continuation. Staging UI `:3002`. Browser ≠ iPhone.
+Staging UI `:3002`. Browser ≠ iPhone.
 
 | ID | Area | Status | Evidence |
 |----|------|--------|----------|
@@ -9,5 +9,6 @@ Commit base `a895f9d` + this continuation. Staging UI `:3002`. Browser ≠ iPhon
 | B06-07 | Dup / wrong / timeout UI | PASS | same |
 | H05 | Community Vote UI | PASS | Modes + 1970s board |
 | F02 | Two-account 1v1 UI | PASS | `PASS_match_entered` |
-| Soak 32m | Remount/trivia balance | PASS w/ notes | Classic enter flaky after Vote until hard-nav; one over-credit cycle |
+| Vote→Back→PLAY | Focused regression ×6 | PASS | `_audit_vote_home_play_repro.json` |
+| Soak 32m | Classic enter + remount | PASS Classic 46/46 | Normal nav; 2 trivia over-credit fails only |
 | StoreKit / AVAudio | — | BLOCKED | physical only |

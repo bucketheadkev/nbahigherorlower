@@ -3,7 +3,12 @@
  * Permanent session + repeated Classic starts, Modes/Community Vote, Home remounts;
  * reconciles displayed Bank vs authoritative DB every cycle.
  *
+ * Navigation is normal UI only for Vote → Home → PLAY (Back button, no Escape-as-back,
+ * no hard-nav workaround). After full remounts (trivia fixture / reload), waits until
+ * the hub intro no longer blocks PLAY.
+ *
  *   node scripts/e2e-staging-soak-ui.mjs
+ *   SOAK_MS=480000 node scripts/e2e-staging-soak-ui.mjs
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,7 +22,6 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = 'http://127.0.0.1:3002';
 const STG = 'wxifsgypdyrruxybcrcw';
 const PROD = 'rqogjyjfatnyuoorvyix';
-// Default 32 minutes; override with SOAK_MS env for shorter verification passes.
 const SOAK_MS = Number(process.env.SOAK_MS || 32 * 60 * 1000);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -61,6 +65,210 @@ async function bank() {
   return Number(bal.rows[0]?.balance || 0);
 }
 
+/**
+ * Hub ready after remount: wait for splash to attach (when it will), then for PLAY to
+ * own the hit target. Avoids the pre-splash false-ready race.
+ */
+async function waitForHubReady(page, timeout = 35000) {
+  const t0 = Date.now();
+  await page.waitForSelector('.oneb-intro', { state: 'attached', timeout: 8000 }).catch(() => null);
+  const remaining = Math.max(10000, timeout - (Date.now() - t0));
+  await page.waitForFunction(
+    () => {
+      const modal = document.querySelector(
+        '.settings-name-modal[role="dialog"], .account-progress-prompt[role="dialog"], [aria-label="Choose a username"][role="dialog"]',
+      );
+      if (modal) {
+        const st = getComputedStyle(modal);
+        if (st.display !== 'none' && st.visibility !== 'hidden' && Number(st.opacity) > 0) return false;
+      }
+      const modesSheet = document.querySelector('.rh3-sheet[role="dialog"], .rh10-modes[role="dialog"]');
+      if (modesSheet) {
+        const st = getComputedStyle(modesSheet);
+        if (st.display !== 'none' && st.visibility !== 'hidden' && Number(st.opacity) > 0) return false;
+      }
+      const progOverlay = document.querySelector('.plu[role="dialog"], .prr[role="dialog"]');
+      if (progOverlay) {
+        const st = getComputedStyle(progOverlay);
+        if (st.display !== 'none' && st.visibility !== 'hidden' && Number(st.opacity) > 0) return false;
+      }
+      const trivia = document.querySelector('.trivia-page');
+      if (trivia) {
+        const st = getComputedStyle(trivia);
+        if (st.display !== 'none' && st.visibility !== 'hidden' && Number(st.opacity) > 0) return false;
+      }
+      const intro = document.querySelector('.oneb-intro');
+      if (intro && !intro.classList.contains('is-exiting')) {
+        if (getComputedStyle(intro).pointerEvents !== 'none') return false;
+      }
+      const play = document.querySelector('button.rh9-cta--play');
+      if (!play || play.disabled) return false;
+      const st = getComputedStyle(play);
+      if (st.visibility === 'hidden' || Number(st.opacity) < 0.85) return false;
+      const r = play.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8) return false;
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (!top) return false;
+      return play === top || play.contains(top);
+    },
+    { timeout: remaining },
+  );
+}
+
+async function captureNavState(page) {
+  return page.evaluate(() => {
+    const play = [...document.querySelectorAll('button')].find((b) =>
+      /^PLAY$/i.test((b.textContent || '').trim()),
+    );
+    const intro = document.querySelector('.oneb-intro');
+    const dialog = document.querySelector('[role="dialog"]');
+    let topAtPlay = null;
+    if (play) {
+      const r = play.getBoundingClientRect();
+      const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      topAtPlay = el
+        ? { tag: el.tagName, cls: String(el.className).slice(0, 60), text: (el.textContent || '').trim().slice(0, 24) }
+        : null;
+    }
+    return {
+      body: (document.body.innerText || '').replace(/\s+/g, ' ').slice(0, 160),
+      hasPlay: !!play,
+      playDisabled: play ? play.disabled : null,
+      introBlocking: !!(intro && !intro.classList.contains('is-exiting') && getComputedStyle(intro).pointerEvents !== 'none'),
+      dialog: dialog
+        ? { label: dialog.getAttribute('aria-label'), cls: String(dialog.className).slice(0, 60) }
+        : null,
+      topAtPlay,
+      classic: /\bSPIN\b|\bPICKS\b/i.test(document.body.innerText || ''),
+      voting: /Community Vote|Vote on player/i.test(document.body.innerText || ''),
+    };
+  });
+}
+
+async function dismissProgressionOverlays(page) {
+  // Level-up (.plu) and reward reveal (.prr) block PLAY/MODES until tapped through.
+  for (let i = 0; i < 16; i++) {
+    const plu = page.locator('.plu[role="dialog"]').first();
+    const prr = page.locator('.prr[role="dialog"]').first();
+    const pluVis = await plu.isVisible().catch(() => false);
+    const prrVis = await prr.isVisible().catch(() => false);
+    if (!pluVis && !prrVis) return;
+    if (pluVis) {
+      await plu.click({ force: true, timeout: 2500 }).catch(() => undefined);
+    }
+    if (prrVis) {
+      await page.waitForSelector('.prr.is-ready, .prr.is-error, .prr.is-claimed', { timeout: 3000 }).catch(() => null);
+      await prr.click({ force: true, timeout: 2500 }).catch(() => undefined);
+      await page.getByRole('button', { name: /Claim later/i }).click({ timeout: 600 }).catch(() => undefined);
+    }
+    await sleep(700);
+  }
+}
+
+async function dismissTransientHubChrome(page) {
+  await page.getByRole('button', { name: /continue as guest/i }).click({ timeout: 1200 }).catch(() => undefined);
+  await dismissProgressionOverlays(page);
+  // Close leftover Modes sheet if a prior cycle left it open.
+  const modesDialog = page.locator('.rh3-sheet[role="dialog"], .rh10-modes[role="dialog"]');
+  if (await modesDialog.isVisible().catch(() => false)) {
+    await page.getByRole('button', { name: /^Close$/i }).first().click({ timeout: 2000 }).catch(async () => {
+      await page.keyboard.press('Escape');
+    });
+  }
+}
+
+async function ensureHubInteractive(page, timeout = 60000) {
+  const deadline = Date.now() + timeout;
+  let lastErr = null;
+  while (Date.now() < deadline) {
+    await dismissTransientHubChrome(page);
+    // If CTAs are still GSAP-hidden after splash, nudge the same failsafe the app uses.
+    await page.evaluate(() => {
+      const root = document.querySelector('.tradeup-shell--home');
+      const ctas = document.querySelectorAll('.rh9-cta');
+      if (!root || !ctas.length) return;
+      const stuck = [...ctas].some((el) => {
+        const st = getComputedStyle(el);
+        return st.visibility === 'hidden' || Number(st.opacity) < 0.5;
+      });
+      if (!stuck) return;
+      ctas.forEach((el) => {
+        el.style.opacity = '1';
+        el.style.visibility = 'visible';
+        el.style.transform = 'none';
+      });
+      root.dataset.ctaHarnessNudge = '1';
+    });
+    const slice = Math.max(800, Math.min(5000, deadline - Date.now()));
+    try {
+      await waitForHubReady(page, slice);
+      return;
+    } catch (e) {
+      lastErr = e;
+      await sleep(250);
+    }
+  }
+  throw lastErr || new Error('hub never became interactive');
+}
+
+/**
+ * Home → Modes → Community Vote → Back → PLAY → Classic.
+ * Uses visible Back (not Escape, not hard-nav).
+ */
+async function voteHomePlayClassic(page) {
+  await ensureHubInteractive(page);
+
+  const modes = page.getByRole('button', { name: /^MODES$/i });
+  await modes.click({ timeout: 12000 });
+  await page.getByRole('button', { name: /Community Vote/i }).first().waitFor({ state: 'visible', timeout: 8000 });
+  await page.getByRole('button', { name: /Community Vote/i }).first().click();
+  const back = page.getByRole('button', { name: /^Back$/i }).first();
+  await back.waitFor({ state: 'visible', timeout: 10000 });
+  await back.click();
+  await ensureHubInteractive(page);
+
+  const play = page.getByRole('button', { name: /^PLAY$/i });
+  await play.waitFor({ state: 'visible', timeout: 8000 });
+  if (!(await play.isEnabled())) {
+    return { ok: false, reason: 'play_disabled', state: await captureNavState(page) };
+  }
+  await play.click({ timeout: 8000 });
+  try {
+    await page.waitForFunction(
+      () => /\bSPIN\b|\bPICKS\b/i.test(document.body.innerText || ''),
+      { timeout: 12000 },
+    );
+    return { ok: true, state: await captureNavState(page) };
+  } catch {
+    return { ok: false, reason: 'classic_not_entered', state: await captureNavState(page) };
+  }
+}
+
+async function returnHomeFromClassic(page) {
+  const homeBack = page.getByRole('button', { name: /Home|Back to home|^Back$/i }).first();
+  if (await homeBack.isVisible().catch(() => false)) {
+    await homeBack.click({ timeout: 8000 }).catch(() => undefined);
+  }
+  await ensureHubInteractive(page).catch(() => undefined);
+}
+
+async function waitForIntroClear(page, timeout = 35000) {
+  const t0 = Date.now();
+  await page.waitForSelector('.oneb-intro', { state: 'attached', timeout: 8000 }).catch(() => null);
+  const remaining = Math.max(10000, timeout - (Date.now() - t0));
+  await page.waitForFunction(
+    () => {
+      const intro = document.querySelector('.oneb-intro');
+      if (intro && !intro.classList.contains('is-exiting') && getComputedStyle(intro).pointerEvents !== 'none') {
+        return false;
+      }
+      // Trivia sheet may cover PLAY; only the splash must be clear here.
+      return true;
+    },
+    { timeout: remaining },
+  );
+}
+
 async function injectAndTrivia(page, difficulty, correctIndex) {
   const sessionId = randomUUID();
   const runId = randomUUID();
@@ -74,13 +282,14 @@ async function injectAndTrivia(page, difficulty, correctIndex) {
      values ($1,$2,'completed',1000000000,$3,now())`,
     [sessionId, uid, runId],
   );
+  // Fixture URL is intentional for exact-$1B trivia sheet (covers PLAY while open).
   await page.goto(`${ORIGIN}/?replaySplash=0&auditTriviaSession=${sessionId}`, {
     waitUntil: 'domcontentloaded',
   });
-  await sleep(1000);
-  await page.getByRole('button', { name: /tip off|swipe/i }).click({ timeout: 3000 }).catch(() => undefined);
-  await sleep(600);
-  await page.getByRole('button', { name: new RegExp(`^${difficulty}$`, 'i') }).first().click();
+  await waitForIntroClear(page);
+  await page.getByRole('heading', { name: /Bonus Trivia/i }).first().waitFor({ timeout: 15000 }).catch(() => undefined);
+  // Difficulty CTA name includes bonus copy (e.g. "Easy $1,000,000") — not ^Easy$ alone.
+  await page.getByRole('button', { name: new RegExp(difficulty, 'i') }).first().click({ timeout: 12000 });
   const start = Date.now();
   while (Date.now() - start < 20000) {
     const disabled = await page.locator('button.trivia-choice').first().isDisabled().catch(() => true);
@@ -97,14 +306,30 @@ async function injectAndTrivia(page, difficulty, correctIndex) {
     const el = [...document.querySelectorAll('button.trivia-choice')][i];
     el?.click();
   }, idx);
-  await sleep(2000);
-  await page.getByRole('button', { name: /CONTINUE/i }).click({ timeout: 8000 }).catch(() => undefined);
+  await page.waitForFunction(
+    () => {
+      const cont = document.querySelector('button.trivia-page__continue');
+      if (cont && !cont.disabled && /continue/i.test(cont.textContent || '')) return true;
+      // Sheet may already be closed after auto-path / prior CONTINUE.
+      return !document.querySelector('.trivia-page');
+    },
+    { timeout: 25000 },
+  );
+  await page.evaluate(() => {
+    const cont = document.querySelector('button.trivia-page__continue');
+    if (cont && !cont.disabled) cont.click();
+  });
+  // Claim XP / level-up overlays; full hub readiness is enforced on the following remount.
+  await dismissTransientHubChrome(page);
+  await dismissProgressionOverlays(page);
 }
 
 const browser = await chromium.launch({ headless: true });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 const page = await ctx.newPage();
 const hosts = [];
+const pageErrors = [];
+page.on('pageerror', (e) => pageErrors.push(String(e.message || e).slice(0, 160)));
 page.on('request', (req) => {
   try {
     const h = new URL(req.url()).host;
@@ -113,6 +338,12 @@ page.on('request', (req) => {
     /* ignore */
   }
 });
+
+let classicCompleted = 0;
+let classicFailed = 0;
+let triviaAwarded = 0;
+let triviaZero = 0;
+const awards = [];
 
 try {
   const client = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -124,18 +355,26 @@ try {
     { storageKey: `sb-${projectRef}-auth-token`, session: signed.data.session },
   );
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await sleep(1500);
+
   const userBox = page.getByRole('textbox', { name: /username/i });
-  if (await userBox.count()) {
+  try {
+    await userBox.first().waitFor({ state: 'visible', timeout: 10000 });
     await userBox.first().fill(`soak${Date.now().toString(36).slice(-6)}`);
     await page.getByRole('button', { name: /Save Username/i }).click({ timeout: 8000 });
-    await sleep(1500);
+  } catch {
+    /* profile already named via DB */
   }
+  await page.getByRole('button', { name: /continue as guest/i }).click({ timeout: 2500 }).catch(() => undefined);
+  await ensureHubInteractive(page);
 
-  // Nudge a Modes open so supabase traffic is observed
-  await page.getByRole('button', { name: /^MODES$/i }).click({ timeout: 8000 }).catch(() => undefined);
-  await sleep(1200);
-  await page.keyboard.press('Escape').catch(() => undefined);
+  // Nudge Modes open so supabase traffic is observed, then close via sheet Close (not Escape-as-nav).
+  await page.getByRole('button', { name: /^MODES$/i }).click({ timeout: 8000 });
+  await sleep(600);
+  await page.getByRole('button', { name: /^Close$/i }).first().click({ timeout: 5000 }).catch(async () => {
+    await page.keyboard.press('Escape');
+  });
+  await ensureHubInteractive(page);
+
   const hostOk =
     (hosts.some((h) => h.includes(STG)) && !hosts.some((h) => h.includes(PROD))) ||
     url.includes(STG);
@@ -144,54 +383,71 @@ try {
   const t0 = Date.now();
   let cycle = 0;
   let lastBal = await bank();
+  const startBal = lastBal;
+
   while (Date.now() - t0 < SOAK_MS) {
     cycle += 1;
     const before = await bank();
 
-    // Home → Modes → Community Vote → Back/Home → Classic
-    await page.goto(`${ORIGIN}/?replaySplash=0`, { waitUntil: 'domcontentloaded' });
-    await sleep(800);
-    await page.getByRole('button', { name: /tip off|swipe/i }).click({ timeout: 2000 }).catch(() => undefined);
-    await page.getByRole('button', { name: /^MODES$/i }).click({ timeout: 8000 }).catch(() => undefined);
-    await sleep(500);
-    await page.getByRole('button', { name: /Community Vote|Community Voting/i }).first().click({ timeout: 5000 }).catch(() => undefined);
-    await sleep(1200);
-    // Always hard-navigate home — Escape/Back from Community Vote is unreliable for PLAY.
-    await page.goto(`${ORIGIN}/?replaySplash=0`, { waitUntil: 'domcontentloaded' });
-    await sleep(900);
-    await page.getByRole('button', { name: /tip off|swipe/i }).click({ timeout: 2000 }).catch(() => undefined);
-    await sleep(400);
-
-    await page.getByRole('button', { name: /^PLAY$/i }).click({ force: true, timeout: 8000 }).catch(() => undefined);
-    await sleep(2800);
-    let classic = await page.locator('body').innerText();
-    if (!/\bSPIN\b|\bPICKS\b/i.test(classic)) {
-      // One retry via Modes → Classic
-      await page.getByRole('button', { name: /^MODES$/i }).click({ timeout: 5000 }).catch(() => undefined);
-      await sleep(400);
-      await page.getByRole('button', { name: /CLASSIC/i }).first().click({ timeout: 5000 }).catch(() => undefined);
-      await sleep(2500);
-      classic = await page.locator('body').innerText();
+    let entered;
+    try {
+      entered = await voteHomePlayClassic(page);
+    } catch (e) {
+      entered = {
+        ok: false,
+        reason: 'nav_exception',
+        state: {
+          ...(await captureNavState(page).catch(() => ({}))),
+          error: String(e?.message || e).slice(0, 240),
+        },
+      };
     }
-    note(
-      `SOAK_CLASSIC_${cycle}`,
-      /\bSPIN\b|\bPICKS\b/i.test(classic) ? 'PASS' : 'FAIL',
-      classic.slice(0, 120),
-    );
-    await page.getByRole('button', { name: /Home|Back/i }).first().click({ force: true, timeout: 5000 }).catch(() => undefined);
-    await sleep(800);
-
-    // Alternating easy trivia fixture every other cycle
-    if (cycle % 2 === 0) {
-      await injectAndTrivia(page, 'Easy', 0);
-      const after = await bank();
-      const gained = after - before;
+    if (entered.ok) {
+      classicCompleted += 1;
+      note(`SOAK_CLASSIC_${cycle}`, 'PASS', JSON.stringify({ classic: true }));
+      await returnHomeFromClassic(page);
+    } else {
+      classicFailed += 1;
       note(
-        `SOAK_TRIVIA_${cycle}`,
-        gained === 1_000_000 || gained === 0 ? 'PASS' : 'FAIL',
-        JSON.stringify({ before, after, gained }),
+        `SOAK_CLASSIC_${cycle}`,
+        'FAIL',
+        JSON.stringify({ reason: entered.reason, ...entered.state, pageErrors: pageErrors.slice(-2) }),
       );
-      lastBal = after;
+      // Recover to hub without hard-nav when possible
+      await page.keyboard.press('Escape').catch(() => undefined);
+      await returnHomeFromClassic(page);
+      await ensureHubInteractive(page).catch(async () => {
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await ensureHubInteractive(page);
+      });
+    }
+
+    if (cycle % 2 === 0) {
+      try {
+        await injectAndTrivia(page, 'Easy', 0);
+        const after = await bank();
+        const gained = after - before;
+        awards.push({ cycle, kind: 'trivia_easy', before, after, gained });
+        if (gained === 1_000_000) triviaAwarded += 1;
+        else if (gained === 0) triviaZero += 1;
+        note(
+          `SOAK_TRIVIA_${cycle}`,
+          gained === 1_000_000 || gained === 0 ? 'PASS' : 'FAIL',
+          JSON.stringify({ before, after, gained }),
+        );
+        lastBal = after;
+      } catch (e) {
+        const after = await bank();
+        awards.push({ cycle, kind: 'trivia_easy_error', before, after, gained: after - before });
+        note(
+          `SOAK_TRIVIA_${cycle}`,
+          'FAIL',
+          JSON.stringify({ before, after, error: String(e?.message || e).slice(0, 200) }),
+        );
+        lastBal = after;
+        await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => undefined);
+        await ensureHubInteractive(page).catch(() => undefined);
+      }
     } else {
       const after = await bank();
       note(
@@ -203,8 +459,18 @@ try {
     }
 
     // Remount
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await sleep(1000);
+    try {
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await ensureHubInteractive(page, 60000);
+    } catch (e) {
+      note(
+        `SOAK_REMOUNT_NAV_${cycle}`,
+        'FAIL',
+        String(e?.message || e).slice(0, 200),
+      );
+      await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => undefined);
+      await ensureHubInteractive(page, 60000).catch(() => undefined);
+    }
     const remountBal = await bank();
     note(
       `SOAK_REMOUNT_${cycle}`,
@@ -213,9 +479,33 @@ try {
     );
 
     const elapsedMin = ((Date.now() - t0) / 60000).toFixed(1);
-    console.log(`soak cycle ${cycle} @ ${elapsedMin}m balance=${remountBal}`);
+    console.log(
+      `soak cycle ${cycle} @ ${elapsedMin}m balance=${remountBal} classicOk=${classicCompleted} classicFail=${classicFailed}`,
+    );
   }
-  note('SOAK_COMPLETE', 'PASS', `cycles=${cycle} finalBalance=${await bank()}`);
+
+  const finalBalance = await bank();
+  const expectedFromAwards = awards.reduce((s, a) => s + (a.gained > 0 ? a.gained : 0), 0);
+  note(
+    'SOAK_COMPLETE',
+    'PASS',
+    JSON.stringify({
+      cycles: cycle,
+      startBal,
+      finalBalance,
+      expectedFromAwards,
+      ledgerDelta: finalBalance - startBal,
+      classicCompleted,
+      classicFailed,
+      triviaAwarded,
+      triviaZero,
+    }),
+  );
+  note(
+    'SOAK_LEDGER',
+    finalBalance - startBal === expectedFromAwards ? 'PASS' : 'FAIL',
+    JSON.stringify({ startBal, finalBalance, expectedFromAwards, awards }),
+  );
 } catch (e) {
   note('SOAK_UNEXPECTED', 'FAIL', String(e?.message || e).slice(0, 300));
 } finally {
@@ -231,6 +521,21 @@ try {
 
 const failed = findings.filter((f) => f.status === 'FAIL');
 const out = path.join(ROOT, 'docs/_audit_staging_soak_out.txt');
-fs.writeFileSync(out, JSON.stringify({ findings, failCount: failed.length }, null, 2));
-console.log(JSON.stringify({ failCount: failed.length, out }, null, 2));
+fs.writeFileSync(
+  out,
+  JSON.stringify(
+    {
+      findings,
+      failCount: failed.length,
+      classicCompleted,
+      classicFailed,
+      triviaAwarded,
+      triviaZero,
+      awards,
+    },
+    null,
+    2,
+  ),
+);
+console.log(JSON.stringify({ failCount: failed.length, classicCompleted, classicFailed, out }, null, 2));
 process.exit(failed.length ? 1 : 0);

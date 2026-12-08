@@ -1,0 +1,410 @@
+{
+  "loops": 6,
+  "results": [
+    {
+      "i": 1,
+      "status": "PASS",
+      "probes": {
+        "hub": {
+          "bodyHead": "1 B R U N CHASE $1 BILLION BANK MONEY $0 0% $1B Next $250M +200 Wall of Fame +5,000 PLAY MODES DAILY ? BANK pr5hoad $1,000,000 2 soakf575nt $2,000,000 1 pr5k658 $1,000,000 3 COINS PERKS WELCOME OFFER BEST DEAL STARTER BU",
+          "hasPlay": true,
+          "playDisabled": false,
+          "playReceivesHit": true,
+          "topAtPlay": {
+            "tag": "SPAN",
+            "cls": "rh9-cta__label",
+            "text": "PLAY"
+          },
+          "introBlocking": false,
+          "dialog": null,
+          "voting": false,
+          "classic": false,
+          "hub": true
+        },
+        "onVote": {
+          "bodyHead": "1B RUN COMMUNITY VOTE NEXT 03:16:28 Today’s board is the 1970s. One decade every 24 hours. NOW 1970s 60s 60s 70s 70s 80s 80s 90s 90s 00s 00s 10s 10s 20s 20s Next 1980s · one decade per day UTC, then the week repeats All ",
+          "hasPlay": false,
+          "playDisabled": null,
+          "playReceivesHit": false,
+          "topAtPlay": null,
+          "introBlocking": false,
+          "dialog": null,
+          "voting": true,
+          "classic": false,
+          "hub": false
+        },
+        "afterBack": {
+          "bodyHead": "1 B R U N CHASE $1 BILLION BANK MONEY $0 0% $1B Next $250M +200 Wall of Fame +5,000 PLAY MODES DAILY ? BANK pr5hoad $1,000,000 2 soakf575nt $2,000,000 1 pr5k658 $1,000,000 3 COINS PERKS WELCOME OFFER BEST DEAL STARTER BU",
+          "hasPlay": true,
+          "playDisabled": false,
+          "playReceivesHit": true,
+          "topAtPlay": {
+            "tag": "SPAN",
+            "cls": "rh9-cta__label",
+            "text": "PLAY"
+          },
+          "introBlocking": false,
+          "dialog": null,
+          "voting": false,
+          "classic": false,
+          "hub": true
+        },
+        "afterPlay": {
+          "bodyHead": "BACK 1B RUN PICKS 0/5 BUILD A $1,000,000,000 TEAM TEAM ERA SPIN PF C SG SF PG",
+          "hasPlay": false,
+          "playDisabled": null,
+          "playReceivesHit": false,
+          "topAtPlay": null,
+          "introBlocking": false,
+          "dialog": null,
+          "voting": false,
+          "classic": true,
+          "hub": false
+        }
+      },
+      "playClicks": 1
+    },
+    {
+      "i": 2,
+      "status": "PASS",
+      "probes": {
+        "hub": {
+          "bodyHead": "1 B R U N CHASE $1 BILLION BANK MONEY $0 0% $1B Next $250M +200 Wall of Fame +5,000 PLAY MODES DAILY ? BANK pr5hoad $1,000,000 2 soakf575nt $2,000,000 1 pr5k658 $1,000,000 3 COINS PERKS WELCOME OFFER BEST DEAL STARTER BU",
+          "hasPlay": true,
+          "playDisabled": false,
+          "playReceivesHit": true,
+          "topAtPlay": {
+            "tag": "SPAN",
+            "cls": "rh9-cta__label",
+            "text": "PLAY"
+          },
+          "introBlocking": false,
+          "dialog": null,
+          "voting": false,
+          "classic": false,
+          "hub": true
+        },
+        "onVote": {
+          "bodyHead": "1B RUN COMMUNITY VOTE NEXT 03:16:02 Today’s board is the 1970s. One decade every 24 hours. NOW 1970s 60s 60s 70s 70s 80s 80s 90s 90s 00s 00s 10s 10s 20s 20s Next 1980s · one decade per day UTC, then the week repeats All ",
+          "hasPlay": false,
+          "playDisabled": null,
+          "playReceivesHit": false,
+          "topAtPlay": null,
+          "introBlocking": false,
+          "dialog": null,
+          "voting": true,
+          "classic": false,
+          "hub": false
+        },
+        "afterBack": {
+          "bodyHead": "1 B R U N CHASE $1 BILLION BANK MONEY $0 0% $1B Next $250M +200 Wall of Fame +5,000 PLAY MODES DAILY ? BANK pr5hoad $1,000,000 2 soakf575nt $2,000,000 1 pr5k658 $1,000,000 3 COINS PERKS WELCOME OFFER BEST DEAL STARTER BU",
+          "hasPlay": true,
+          "playDisabled": false,
+          "playReceivesHit": true,
+          "topAtPlay": {
+            "tag": "SPAN",
+            "cls": "rh9-cta__label",
+            "text": "PLAY"
+          },
+          "introBlocking": false,
+          "dialog": null,
+          "voting": false,
+          "classic": false,
+          "hub": true
+        },
+        "afterPlay": {
+          "bodyHead": "BACK 1B RUN PICKS 0/5 BUILD A $1,000,000,000 TEAM TEAM ERA SPIN PF C SG SF PG",
+          "hasPlay": false,
+          "playDisabled": null,
+          "playReceivesHit": false,
+          "topAtPlay": null,
+          "introBlocking": false,
+          "dialog": null,
+          "voting": false,
+          "classic": true,
+          "hub": false
+        }
+      },
+      "playClicks": 1
+    },
+    {
+      "i": 3,
+      "status": "PASS",
+      "probes": {
+        "hub": {
+          "bodyHead": "1 B R U N CHASE $1 BILLION BANK MONEY $0 0% $1B Next $250M +200 Wall of Fame +5,000 PLAY MODES DAILY ? BANK pr5hoad $1,000,000 2 soakf575nt $2,000,000 1 pr5k658 $1,000,000 3 COINS PERKS WELCOME OFFER BEST DEAL STARTER BU",
+          "hasPlay": true,
+          "playDisabled": false,
+          "playReceivesHit": true,
+          "topAtPlay": {
+            "tag": "SPAN",
+            "cls": "rh9-cta__label",
+            "text": "PLAY"
+          },
+          "introBlocking": false,
+          "dialog": null,
+          "voting": false,
+          "classic": false,
+          "hub": true
+        },
+        "onVote": {
+          "bodyHead": "1B RUN COMMUNITY VOTE NEXT 03:15:36 Today’s board is the 1970s. One decade every 24 hours. NOW 1970s 60s 60s 70s 70s 80s 80s 90s 90s 00s 00s 10s 10s 20s 20s Next 1980s · one decade per day UTC, then the week repeats All ",
+          "hasPlay": false,
+          "playDisabled": null,
+          "playReceivesHit": false,
+          "topAtPlay": null,
+          "introBlocking": false,
+          "dialog": null,
+          "voting": true,
+          "classic": false,
+          "hub": false
+        },
+        "afterBack": {
+          "bodyHead": "1 B R U N CHASE $1 BILLION BANK MONEY $0 0% $1B Next $250M +200 Wall of Fame +5,000 PLAY MODES DAILY ? BANK pr5hoad $1,000,000 2 soakf575nt $2,000,000 1 pr5k658 $1,000,000 3 COINS PERKS WELCOME OFFER BEST DEAL STARTER BU",
+          "hasPlay": true,
+          "playDisabled": false,
+          "playReceivesHit": true,
+          "topAtPlay": {
+            "tag": "SPAN",
+            "cls": "rh9-cta__label",
+            "text": "PLAY"
+          },
+          "introBlocking": false,
+          "dialog": null,
+          "voting": false,
+          "classic": false,
+          "hub": true
+        },
+        "afterPlay": {
+          "bodyHead": "BACK 1B RUN PICKS 0/5 BUILD A $1,000,000,000 TEAM TEAM ERA SPIN PF C SG SF PG",
+          "hasPlay": false,
+          "playDisabled": null,
+          "playReceivesHit": false,
+          "topAtPlay": null,
+          "introBlocking": false,
+          "dialog": null,
+          "voting": false,
+          "classic": true,
+          "hub": false
+        }
+      },
+      "playClicks": 1
+    },
+    {
+      "i": 4,
+      "status": "PASS",
+      "probes": {
+        "hub": {
+          "bodyHead": "1 B R U N CHASE $1 BILLION BANK MONEY $0 0% $1B Next $250M +200 Wall of Fame +5,000 PLAY MODES DAILY ? BANK pr5hoad $1,000,000 2 soakf575nt $2,000,000 1 pr5k658 $1,000,000 3 COINS PERKS WELCOME OFFER BEST DEAL STARTER BU",
+          "hasPlay": true,
+          "playDisabled": false,
+          "playReceivesHit": true,
+          "topAtPlay": {
+            "tag": "SPAN",
+            "cls": "rh9-cta__label",
+            "text": "PLAY"
+          },
+          "introBlocking": false,
+          "dialog": null,
+          "voting": false,
+          "classic": false,
+          "hub": true
+        },
+        "onVote": {
+          "bodyHead": "1B RUN COMMUNITY VOTE NEXT 03:15:10 Today’s board is the 1970s. One decade every 24 hours. NOW 1970s 60s 60s 70s 70s 80s 80s 90s 90s 00s 00s 10s 10s 20s 20s Next 1980s · one decade per day UTC, then the week repeats All ",
+          "hasPlay": false,
+          "playDisabled": null,
+          "playReceivesHit": false,
+          "topAtPlay": null,
+          "introBlocking": false,
+          "dialog": null,
+          "voting": true,
+          "classic": false,
+          "hub": false
+        },
+        "afterBack": {
+          "bodyHead": "1 B R U N CHASE $1 BILLION BANK MONEY $0 0% $1B Next $250M +200 Wall of Fame +5,000 PLAY MODES DAILY ? BANK pr5hoad $1,000,000 2 soakf575nt $2,000,000 1 pr5k658 $1,000,000 3 COINS PERKS WELCOME OFFER BEST DEAL STARTER BU",
+          "hasPlay": true,
+          "playDisabled": false,
+          "playReceivesHit": true,
+          "topAtPlay": {
+            "tag": "SPAN",
+            "cls": "rh9-cta__label",
+            "text": "PLAY"
+          },
+          "introBlocking": false,
+          "dialog": null,
+          "voting": false,
+          "classic": false,
+          "hub": true
+        },
+        "afterPlay": {
+          "bodyHead": "BACK 1B RUN PICKS 0/5 BUILD A $1,000,000,000 TEAM TEAM ERA SPIN PF C SG SF PG",
+          "hasPlay": false,
+          "playDisabled": null,
+          "playReceivesHit": false,
+          "topAtPlay": null,
+          "introBlocking": false,
+          "dialog": null,
+          "voting": false,
+          "classic": true,
+          "hub": false
+        }
+      },
+      "playClicks": 1
+    },
+    {
+      "i": 5,
+      "status": "PASS",
+      "probes": {
+        "hub": {
+          "bodyHead": "1 B R U N CHASE $1 BILLION BANK MONEY $0 0% $1B Next $250M +200 Wall of Fame +5,000 PLAY MODES DAILY ? BANK pr5hoad $1,000,000 2 soakf575nt $2,000,000 1 pr5k658 $1,000,000 3 COINS PERKS WELCOME OFFER BEST DEAL STARTER BU",
+          "hasPlay": true,
+          "playDisabled": false,
+          "playReceivesHit": true,
+          "topAtPlay": {
+            "tag": "SPAN",
+            "cls": "rh9-cta__label",
+            "text": "PLAY"
+          },
+          "introBlocking": false,
+          "dialog": null,
+          "voting": false,
+          "classic": false,
+          "hub": true
+        },
+        "onVote": {
+          "bodyHead": "1B RUN COMMUNITY VOTE NEXT 03:14:44 Today’s board is the 1970s. One decade every 24 hours. NOW 1970s 60s 60s 70s 70s 80s 80s 90s 90s 00s 00s 10s 10s 20s 20s Next 1980s · one decade per day UTC, then the week repeats All ",
+          "hasPlay": false,
+          "playDisabled": null,
+          "playReceivesHit": false,
+          "topAtPlay": null,
+          "introBlocking": false,
+          "dialog": null,
+          "voting": true,
+          "classic": false,
+          "hub": false
+        },
+        "afterBack": {
+          "bodyHead": "1 B R U N CHASE $1 BILLION BANK MONEY $0 0% $1B Next $250M +200 Wall of Fame +5,000 PLAY MODES DAILY ? BANK pr5hoad $1,000,000 2 soakf575nt $2,000,000 1 pr5k658 $1,000,000 3 COINS PERKS WELCOME OFFER BEST DEAL STARTER BU",
+          "hasPlay": true,
+          "playDisabled": false,
+          "playReceivesHit": true,
+          "topAtPlay": {
+            "tag": "SPAN",
+            "cls": "rh9-cta__label",
+            "text": "PLAY"
+          },
+          "introBlocking": false,
+          "dialog": null,
+          "voting": false,
+          "classic": false,
+          "hub": true
+        },
+        "afterPlay": {
+          "bodyHead": "BACK 1B RUN PICKS 0/5 BUILD A $1,000,000,000 TEAM TEAM ERA SPIN PF C SG SF PG",
+          "hasPlay": false,
+          "playDisabled": null,
+          "playReceivesHit": false,
+          "topAtPlay": null,
+          "introBlocking": false,
+          "dialog": null,
+          "voting": false,
+          "classic": true,
+          "hub": false
+        }
+      },
+      "playClicks": 1
+    },
+    {
+      "i": 6,
+      "status": "PASS",
+      "probes": {
+        "hub": {
+          "bodyHead": "1 B R U N CHASE $1 BILLION BANK MONEY $0 0% $1B Next $250M +200 Wall of Fame +5,000 PLAY MODES DAILY ? BANK pr5hoad $1,000,000 2 soakf575nt $2,000,000 1 pr5k658 $1,000,000 3 COINS PERKS WELCOME OFFER BEST DEAL STARTER BU",
+          "hasPlay": true,
+          "playDisabled": false,
+          "playReceivesHit": true,
+          "topAtPlay": {
+            "tag": "SPAN",
+            "cls": "rh9-cta__label",
+            "text": "PLAY"
+          },
+          "introBlocking": false,
+          "dialog": null,
+          "voting": false,
+          "classic": false,
+          "hub": true
+        },
+        "onVote": {
+          "bodyHead": "1B RUN COMMUNITY VOTE NEXT 03:14:18 Today’s board is the 1970s. One decade every 24 hours. NOW 1970s 60s 60s 70s 70s 80s 80s 90s 90s 00s 00s 10s 10s 20s 20s Next 1980s · one decade per day UTC, then the week repeats All ",
+          "hasPlay": false,
+          "playDisabled": null,
+          "playReceivesHit": false,
+          "topAtPlay": null,
+          "introBlocking": false,
+          "dialog": null,
+          "voting": true,
+          "classic": false,
+          "hub": false
+        },
+        "afterBack": {
+          "bodyHead": "1 B R U N CHASE $1 BILLION BANK MONEY $0 0% $1B Next $250M +200 Wall of Fame +5,000 PLAY MODES DAILY ? BANK pr5hoad $1,000,000 2 soakf575nt $2,000,000 1 pr5k658 $1,000,000 3 COINS PERKS WELCOME OFFER BEST DEAL STARTER BU",
+          "hasPlay": true,
+          "playDisabled": false,
+          "playReceivesHit": true,
+          "topAtPlay": {
+            "tag": "SPAN",
+            "cls": "rh9-cta__label",
+            "text": "PLAY"
+          },
+          "introBlocking": false,
+          "dialog": null,
+          "voting": false,
+          "classic": false,
+          "hub": true
+        },
+        "afterPlay": {
+          "bodyHead": "BACK 1B RUN PICKS 0/5 BUILD A $1,000,000,000 TEAM TEAM ERA SPIN PF C SG SF PG",
+          "hasPlay": false,
+          "playDisabled": null,
+          "playReceivesHit": false,
+          "topAtPlay": null,
+          "introBlocking": false,
+          "dialog": null,
+          "voting": false,
+          "classic": true,
+          "hub": false
+        }
+      },
+      "playClicks": 1
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 400 ()"
+  ],
+  "pageErrors": [
+    "Missing catch or finally after try",
+    "Missing catch or finally after try"
+  ],
+  "failedReqs": [],
+  "bootProbe": {
+    "bodyHead": "1 B R U N CHASE $1 BILLION BANK MONEY $0 0% $1B Next $250M +200 Wall of Fame +5,000 PLAY MODES DAILY ? BANK pr5hoad $1,000,000 2 soakf575nt $2,000,000 1 pr5k658 $1,000,000 3 COINS PERKS WELCOME OFFER BEST DEAL STARTER BU",
+    "hasPlay": true,
+    "playDisabled": false,
+    "playReceivesHit": true,
+    "topAtPlay": {
+      "tag": "SPAN",
+      "cls": "rh9-cta__label",
+      "text": "PLAY"
+    },
+    "introBlocking": false,
+    "dialog": null,
+    "voting": false,
+    "classic": false,
+    "hub": true
+  },
+  "passCount": 6,
+  "failCount": 0,
+  "result": "PASS"
+}
