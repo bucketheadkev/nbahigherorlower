@@ -37,6 +37,8 @@ function ReportView({ report }: { report: AudioDiagReport }) {
         fetch: {report.fetchOk == null ? '—' : report.fetchOk ? 'ok' : 'FAIL'}
         {report.fetchStatus != null ? ` HTTP ${report.fetchStatus}` : ''}
         {report.fetchBytes != null ? ` · ${report.fetchBytes} bytes` : ''}
+        {report.loadMethod ? ` · via ${report.loadMethod}` : ''}
+        {report.signature ? ` · ${report.signature}` : ''}
       </div>
       <div>
         decode: {report.decodeOk == null ? '—' : report.decodeOk ? 'ok' : 'FAIL'}

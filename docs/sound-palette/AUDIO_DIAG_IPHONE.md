@@ -40,3 +40,12 @@ Do **not** claim a root cause until the phone distinguishes:
 - `maxLateMs` drop
 - bus/compressor vs direct silence
 - started=yes but inaudible (low level) vs started=no (playback failure)
+
+### Known Capacitor fetch quirk (fixed in loader)
+
+Physical iPhone reported `HTTP 0` / `decode_failed_or_missing` for
+`capacitor://localhost/sounds/palette/nav_tick.wav` while the 57 WAVs were present in the
+app bundle. WKWebView `fetch` to the custom scheme often returns `status === 0` with
+`ok === false`. The old palette path rejected `!res.ok` before reading the body; the wheel
+still played via HTMLAudioElement. Shared loader now reads status-0 bodies only after
+audio-container sniff (+ decode), with XHR fallback — gains/assets unchanged.

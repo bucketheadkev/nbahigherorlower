@@ -9,6 +9,7 @@
 
 import { AUDIO_DIAG_BUILD_ID, AUDIO_DIAG_ENABLED } from './audioDiagEnabled';
 import { getAudioSettings, setSfxMuted, setSfxVolume } from './audioSettings';
+import { loadBundledSoundBytes } from './bundledSoundBytes';
 import { unlockH2HReactionAudio } from './h2hEmojiSound';
 import {
   PALETTE_FILE_OFFSET_DB,
@@ -285,14 +286,14 @@ function ensureCueBuffer(cue: SoundCue): Promise<AudioBuffer | null> {
   if (!audio) return Promise.resolve(null);
   const job = (async () => {
     try {
-      const res = await fetch(resolveSoundUrl(soundCueUrl(cue)));
-      if (!res.ok) {
+      const loaded = await loadBundledSoundBytes(resolveSoundUrl(soundCueUrl(cue)));
+      if (!loaded.usable || !loaded.bytes) {
         missingCues.add(cue);
         cueJobs.delete(cue);
         return null;
       }
-      const raw = await res.arrayBuffer();
-      const decoded = await audio.decodeAudioData(raw.slice(0));
+      // decodeAudioData may detach the buffer — copy first (same as wheel).
+      const decoded = await audio.decodeAudioData(loaded.bytes.slice(0));
       cueBuffers.set(cue, decoded);
       missingCues.delete(cue);
       return decoded;
@@ -618,15 +619,15 @@ function ensureWheelSpinBuffer(): Promise<AudioBuffer | null> {
 
   wheelSpinBufferPromise = (async () => {
     try {
-      const res = await fetch(resolveSoundUrl(WHEEL_SPIN_SOUND_PATH));
-      if (!res.ok) {
+      // Same bundled loader as the palette (Capacitor status-0 + XHR fallback).
+      // HTMLAudioElement fallback in startWheelSpinSound is unchanged.
+      const loaded = await loadBundledSoundBytes(resolveSoundUrl(WHEEL_SPIN_SOUND_PATH));
+      if (!loaded.usable || !loaded.bytes) {
         wheelSpinBufferPromise = null;
         return null;
       }
-      const raw = await res.arrayBuffer();
       // decodeAudioData may detach the buffer — copy first.
-      const copy = raw.slice(0);
-      const decoded = await audio.decodeAudioData(copy);
+      const decoded = await audio.decodeAudioData(loaded.bytes.slice(0));
       wheelSpinBuffer = decoded;
       return decoded;
     } catch {
@@ -1579,6 +1580,8 @@ export type AudioDiagReport = {
   fetchOk: boolean | null;
   decodeOk: boolean | null;
   decodeError: string | null;
+  loadMethod: string | null;
+  signature: string | null;
   loadMs: number | null;
   resumeMs: number | null;
   lateMs: number | null;
@@ -1615,6 +1618,8 @@ function diagDisabledReport(cue: SoundCue, path: AudioDiagPath): AudioDiagReport
     fetchOk: null,
     decodeOk: null,
     decodeError: null,
+    loadMethod: null,
+    signature: null,
     loadMs: null,
     resumeMs: null,
     lateMs: null,
@@ -1669,68 +1674,63 @@ async function probeCueAsset(cue: SoundCue): Promise<{
   decodeOk: boolean | null;
   decodeError: string | null;
   loadMs: number | null;
+  loadMethod?: string | null;
+  signature?: string | null;
 }> {
   const url = resolveSoundUrl(soundCueUrl(cue));
   const t0 = performance.now();
+  const loaded = await loadBundledSoundBytes(url, { cache: 'no-store' });
+  if (!loaded.usable || !loaded.bytes) {
+    return {
+      url: loaded.url,
+      fetchStatus: loaded.status,
+      fetchBytes: loaded.byteLength || null,
+      fetchOk: false,
+      decodeOk: false,
+      decodeError: loaded.error ?? 'unusable_body',
+      loadMs: performance.now() - t0,
+      loadMethod: loaded.method,
+      signature: loaded.signature,
+    };
+  }
+  const audio = getCtx();
+  if (!audio) {
+    return {
+      url: loaded.url,
+      fetchStatus: loaded.status,
+      fetchBytes: loaded.byteLength,
+      fetchOk: true,
+      decodeOk: false,
+      decodeError: 'no_audio_context',
+      loadMs: performance.now() - t0,
+      loadMethod: loaded.method,
+      signature: loaded.signature,
+    };
+  }
   try {
-    const res = await fetch(url, { cache: 'no-store' });
-    const fetchStatus = res.status;
-    if (!res.ok) {
-      return {
-        url,
-        fetchStatus,
-        fetchBytes: null,
-        fetchOk: false,
-        decodeOk: false,
-        decodeError: `http_${fetchStatus}`,
-        loadMs: performance.now() - t0,
-      };
-    }
-    const raw = await res.arrayBuffer();
-    const fetchBytes = raw.byteLength;
-    const audio = getCtx();
-    if (!audio) {
-      return {
-        url,
-        fetchStatus,
-        fetchBytes,
-        fetchOk: true,
-        decodeOk: false,
-        decodeError: 'no_audio_context',
-        loadMs: performance.now() - t0,
-      };
-    }
-    try {
-      await audio.decodeAudioData(raw.slice(0));
-      return {
-        url,
-        fetchStatus,
-        fetchBytes,
-        fetchOk: true,
-        decodeOk: true,
-        decodeError: null,
-        loadMs: performance.now() - t0,
-      };
-    } catch (err) {
-      return {
-        url,
-        fetchStatus,
-        fetchBytes,
-        fetchOk: true,
-        decodeOk: false,
-        decodeError: err instanceof Error ? err.message : String(err),
-        loadMs: performance.now() - t0,
-      };
-    }
+    await audio.decodeAudioData(loaded.bytes.slice(0));
+    return {
+      url: loaded.url,
+      fetchStatus: loaded.status,
+      fetchBytes: loaded.byteLength,
+      fetchOk: true,
+      decodeOk: true,
+      decodeError: null,
+      loadMs: performance.now() - t0,
+      loadMethod: loaded.method,
+      signature: loaded.signature,
+    };
   } catch (err) {
     return {
-      url,
-      fetchStatus: null,
-      fetchBytes: null,
-      fetchOk: false,
+      url: loaded.url,
+      fetchStatus: loaded.status,
+      fetchBytes: loaded.byteLength,
+      fetchOk: true,
       decodeOk: false,
       decodeError: err instanceof Error ? err.message : String(err),
       loadMs: performance.now() - t0,
+      loadMethod: loaded.method,
+      signature: loaded.signature,
     };
   }
 }
@@ -1827,6 +1827,8 @@ export async function audioDiagPlayNormal(
     fetchOk: probe.fetchOk,
     decodeOk: probe.decodeOk,
     decodeError: probe.decodeError,
+    loadMethod: probe.loadMethod ?? null,
+    signature: probe.signature ?? null,
     loadMs: probe.loadMs,
     resumeMs,
     lateMs,
@@ -1894,6 +1896,8 @@ export async function audioDiagPlayGraph(
       fetchOk: probe.fetchOk,
       decodeOk: probe.decodeOk,
       decodeError: probe.decodeError,
+      loadMethod: probe.loadMethod ?? null,
+      signature: probe.signature ?? null,
       loadMs: probe.loadMs,
       resumeMs: null,
       lateMs: null,
@@ -1955,6 +1959,8 @@ export async function audioDiagPlayGraph(
       fetchOk: probe.fetchOk,
       decodeOk: Boolean(buf),
       decodeError: buf ? null : probe.decodeError ?? 'ensureCueBuffer_failed',
+      loadMethod: probe.loadMethod ?? null,
+      signature: probe.signature ?? null,
       loadMs,
       resumeMs,
       lateMs: null,
@@ -2040,6 +2046,8 @@ export async function audioDiagPlayGraph(
       fetchOk: probe.fetchOk,
       decodeOk: true,
       decodeError: null,
+      loadMethod: probe.loadMethod ?? null,
+      signature: probe.signature ?? null,
       loadMs,
       resumeMs,
       lateMs: null,
@@ -2082,6 +2090,8 @@ export async function audioDiagPlayGraph(
     fetchOk: probe.fetchOk,
     decodeOk: true,
     decodeError: null,
+    loadMethod: probe.loadMethod ?? null,
+    signature: probe.signature ?? null,
     loadMs,
     resumeMs,
     lateMs: null,
