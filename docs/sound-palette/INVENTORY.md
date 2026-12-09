@@ -20,10 +20,14 @@ no samples, no third-party recordings — owned outright (see `public/sounds/CRE
 | Action | Cue | Where |
 |---|---|---|
 | Bottom nav tab, Shop tabs, Leaderboard tile, coin "+" | `nav_tick` | MobileBottomNav, ShopScreen, TradeUpHome, HomeHubChromeHost |
-| Secondary row / button | `ui_tap` | Settings rows, profile, progression, Wall of Fame, 1v1 hub join/edit |
-| Settings / menu / profile card / daily clipboard open | `menu_open` | SoundSettings gear + toggle, HomeHubChromeHost, TradeUpHome |
-| Close / back / cancel / sheet scrim | `menu_close` | Settings, AccountAuthSheet, HomeModesSheet, CommunityVoting back, 1v1 hub back, matchmaking cancel, trivia leave |
-| PLAY, MODES, mode pick, primary confirm, rematch, play vs AI | `confirm` | TradeUpHome, HomeModesSheet, H2HHub, H2HMatchmaking, H2HTriviaMatch, Settings/Account confirms |
+| Secondary row / button | `ui_tap` | Profile, progression, Wall of Fame, 1v1 hub join/edit |
+| Settings / menu / profile card / daily clipboard open | `menu_open` | HomeHubChromeHost, TradeUpHome |
+| Close / back / cancel / sheet scrim | `menu_close` | AccountAuthSheet, HomeModesSheet, CommunityVoting back, 1v1 hub back, matchmaking cancel, trivia leave |
+| PLAY, MODES, mode pick, primary confirm, rematch, play vs AI | `confirm` | TradeUpHome, HomeModesSheet, H2HHub, H2HMatchmaking, H2HTriviaMatch, Account confirms |
+| Settings gear / toggle open | `settings_open` | SoundSettings |
+| Settings rows and buttons | `settings_tap` | SoundSettings |
+| Settings close / back / cancel | `settings_close` | SoundSettings |
+| Settings Save / Sign out / Delete | `settings_confirm` | SoundSettings |
 | Account success | `success` | SoundSettings, AccountAuthSheet |
 | Rejected / unavailable action | `error` | `useSound().playReject` |
 | SPIN press (wheel loop follows) | `spin_press` | BallionTicketMachine (Classic + 1v1, both variants) |

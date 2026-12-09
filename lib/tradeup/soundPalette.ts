@@ -132,6 +132,12 @@ export const SOUND_CUES = {
 
   // Home
   ball_bounce: { ...ui('Home basketball tap'), cooldownMs: 40, chokeSelf: false },
+
+  // Settings sheet only (gear button + everything inside Settings)
+  settings_open: ui('Settings open (gear)'),
+  settings_tap: ui('Settings row / button tap'),
+  settings_close: ui('Settings close / back / cancel'),
+  settings_confirm: ui('Settings primary confirm (save, sign out, delete)'),
 } as const satisfies Record<string, SoundCueDef>;
 
 export type SoundCue = keyof typeof SOUND_CUES;
@@ -147,6 +153,7 @@ export const SOUND_WARM_FIRST: readonly SoundCue[] = [
   'nav_tick', 'ui_tap', 'menu_open', 'menu_close', 'confirm', 'error',
   'spin_press', 'reroll', 'jersey_tap', 'player_select', 'ball_bounce',
   'perk_tray_open', 'perk_tray_close', 'trivia_select', 'countdown_tick', 'meter_tick',
+  'settings_open', 'settings_tap', 'settings_close', 'settings_confirm',
 ];
 
 /** The preserved continuous wheel loop (not part of the rendered palette). */

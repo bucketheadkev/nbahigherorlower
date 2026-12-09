@@ -1127,6 +1127,26 @@ export function playUiBackSound(): void {
   playCue('menu_close');
 }
 
+/** Settings gear opens the Settings sheet. Call from the tap. */
+export function playSettingsOpenSound(): void {
+  playCue('settings_open');
+}
+
+/** Rows and secondary buttons inside Settings. Call from the tap. */
+export function playSettingsTapSound(): void {
+  playCue('settings_tap');
+}
+
+/** Settings close / back / cancel. Call from the tap. */
+export function playSettingsCloseSound(): void {
+  playCue('settings_close');
+}
+
+/** Settings primary actions: Save, Sign out, Delete. Call from the tap. */
+export function playSettingsConfirmSound(): void {
+  playCue('settings_confirm');
+}
+
 /** Unavailable action or invalid move — gentle, never an alarm. */
 export function playErrorSound(): void {
   playCue('error');

@@ -14,10 +14,10 @@ import { openExternal } from '@/lib/brand/openExternal';
 import { GUIDE_NAV, type GuideId } from '@/lib/i18n/guides';
 import {
   playAccountSuccessSound,
-  playMenuOpenSound,
-  playUiBackSound,
-  playUiConfirmSound,
-  playUiTapSound,
+  playSettingsCloseSound,
+  playSettingsConfirmSound,
+  playSettingsOpenSound,
+  playSettingsTapSound,
 } from '@/lib/tradeup/gameAudio';
 import { hapticTap } from '@/lib/tradeup/haptics';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
@@ -211,10 +211,10 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
       e.preventDefault();
       e.stopPropagation();
       const tone = opts?.tone ?? 'tap';
-      if (tone === 'tap') playUiTapSound();
-      else if (tone === 'open') playMenuOpenSound();
-      else if (tone === 'confirm') playUiConfirmSound();
-      else if (tone === 'back') playUiBackSound();
+      if (tone === 'tap') playSettingsTapSound();
+      else if (tone === 'open') playSettingsOpenSound();
+      else if (tone === 'confirm') playSettingsConfirmSound();
+      else if (tone === 'back') playSettingsCloseSound();
       fn();
     };
 
@@ -296,7 +296,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
   const saveName = (e?: FormEvent) => {
     e?.preventDefault();
     if (nameBusy) return;
-    playUiConfirmSound();
+    playSettingsConfirmSound();
     if (account.status !== 'permanent') {
       setNameError(t('settings.signInHint'));
       return;

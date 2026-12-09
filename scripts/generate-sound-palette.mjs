@@ -287,9 +287,11 @@ function writeWav(file, x) {
 /** id → { len (s), target (LKFS, max momentary 100 ms), fx (lp/wet), build }. */
 const CUES = {
   // Routine navigation + menus
-  nav_tick: { len: 0.1, target: -41, fx: { lp: 5500, wet: 0.04 }, build: (b) => {
-    noise(b, { dur: 0.03, a: 0.6, attack: 0.0008, tau: 0.004, type: 'bp', f: 2100, q: 1.2 });
-    tone(b, { f: 640, to: 560, sweep: 0.02, a: 0.35, attack: 0.001, tau: 0.012 });
+  nav_tick: { len: 0.09, target: -41, fx: { lp: 10500, hp: 120, wet: 0.025 }, build: (b) => {
+    noise(b, { dur: 0.004, a: 0.25, attack: 0.0002, tau: 0.0008, type: 'hp', f: 3500 });
+    tone(b, { f: 2400, to: 2200, sweep: 0.004, a: 0.32, attack: 0.0004, tau: 0.006, partials: [[1, 1, 1], [1.51, 0.35, 0.6]] });
+    tone(b, { f: 1180, to: 1080, sweep: 0.008, a: 0.5, attack: 0.0006, tau: 0.011 });
+    tone(b, { f: 360, a: 0.18, attack: 0.0008, tau: 0.012 });
   } },
   ui_tap: { len: 0.12, target: -39.2, fx: { lp: 4500, wet: 0.05 }, build: (b) => {
     tone(b, { f: 360, to: 310, sweep: 0.02, a: 0.5, attack: 0.0015, tau: 0.022 });
@@ -322,10 +324,13 @@ const CUES = {
   } },
 
   // Classic draft
-  spin_press: { len: 0.52, target: -35.3, fx: { lp: 5500, wet: 0.08 }, build: (b) => {
-    knock(b, { f: 190, a: 0.6, tau: 0.03, click: 0.35, clickF: 1200 });
-    noise(b, { t0: 0.02, dur: 0.24, a: 0.32, attack: 0.12, tau: 0.05, type: 'bp', f: 600, to: 3200, q: 1 });
-    mallet(b, { t0: 0.13, f: N.Fs5, a: 0.12, tau: 0.14, bright: 0.4 });
+  spin_press: { len: 0.22, target: -35.3, fx: { lp: 10000, hp: 50, wet: 0.04 }, build: (b) => {
+    noise(b, { dur: 0.005, a: 0.5, attack: 0.0002, tau: 0.001, type: 'hp', f: 2800 });
+    tone(b, { f: 1650, to: 1450, sweep: 0.005, a: 0.3, attack: 0.0003, tau: 0.007, partials: [[1, 1, 1], [2.3, 0.3, 0.5]] });
+    tone(b, { f: 230, to: 160, sweep: 0.025, a: 0.6, attack: 0.0008, tau: 0.028 });
+    tone(b, { f: 90, a: 0.2, attack: 0.001, tau: 0.03 });
+    noise(b, { t0: 0.018, dur: 0.004, a: 0.22, attack: 0.0002, tau: 0.0008, type: 'hp', f: 3200 });
+    tone(b, { t0: 0.018, f: 2100, a: 0.12, attack: 0.0003, tau: 0.005 });
   } },
   reroll: { len: 0.44, target: -40.5, fx: { lp: 4500, wet: 0.07 }, build: (b) => {
     [0, 0.024, 0.05, 0.081, 0.118, 0.162].forEach((t0, i) =>
@@ -334,9 +339,12 @@ const CUES = {
     mallet(b, { t0: 0.17, f: N.A4, a: 0.14, tau: 0.1, bright: 0.3 });
     mallet(b, { t0: 0.21, f: N.D5, a: 0.12, tau: 0.14, bright: 0.3 });
   } },
-  jersey_tap: { len: 0.28, target: -39.9, fx: { lp: 3000, wet: 0.06 }, build: (b) => {
-    mallet(b, { f: N.A3, a: 0.6, tau: 0.085, bright: 0.7 });
-    tone(b, { f: 118, to: 100, sweep: 0.02, a: 0.35, tau: 0.03 });
+  jersey_tap: { len: 0.26, target: -39.9, fx: { lp: 8000, hp: 50, wet: 0.05 }, build: (b) => {
+    tone(b, { f: 170, to: 118, sweep: 0.03, a: 0.6, attack: 0.0025, tau: 0.04 });
+    tone(b, { f: 82, a: 0.22, attack: 0.003, tau: 0.045 });
+    noise(b, { dur: 0.06, a: 0.38, attack: 0.002, tau: 0.016, type: 'lp', f: 2200, q: 0.7 });
+    noise(b, { dur: 0.045, a: 0.09, attack: 0.003, tau: 0.012, type: 'bp', f: 5200, q: 0.8 });
+    mallet(b, { t0: 0.003, f: N.D4, a: 0.08, tau: 0.07, bright: 0.15 });
   } },
   player_select: { len: 0.34, target: -39.1, fx: { lp: 6000, wet: 0.08 }, build: (b) => {
     mallet(b, { f: N.D5, a: 0.42, tau: 0.1, attack: 0.0025, bright: 0.9 });
@@ -615,6 +623,30 @@ const CUES = {
     tone(b, { f: 980, a: 0.05, attack: 0.001, tau: 0.04 });
     tone(b, { f: 70, a: 0.25, attack: 0.001, tau: 0.03 });
   } },
+
+  // Settings (gear / menu sheet only)
+  settings_open: { len: 0.16, target: -38.8, fx: { lp: 10500, hp: 120, wet: 0.05 }, build: (b) => {
+    tone(b, { f: N.D6, a: 0.38, attack: 0.0005, tau: 0.009 });
+    tone(b, { f: N.A4, a: 0.18, attack: 0.0008, tau: 0.012 });
+    tone(b, { t0: 0.045, f: N.A5 * 2, a: 0.3, attack: 0.0005, tau: 0.012 });
+    tone(b, { t0: 0.045, f: N.A5, a: 0.1, attack: 0.0008, tau: 0.02 });
+  } },
+  settings_tap: { len: 0.08, target: -39.2, fx: { lp: 10500, hp: 120, wet: 0.025 }, build: (b) => {
+    noise(b, { dur: 0.003, a: 0.14, attack: 0.0002, tau: 0.0007, type: 'hp', f: 3000 });
+    tone(b, { f: 1480, to: 1400, sweep: 0.005, a: 0.42, attack: 0.0005, tau: 0.008, partials: [[1, 1, 1], [2.02, 0.18, 0.5]] });
+    tone(b, { f: 520, a: 0.22, attack: 0.0008, tau: 0.012 });
+  } },
+  settings_close: { len: 0.15, target: -39.8, fx: { lp: 10500, hp: 120, wet: 0.05 }, build: (b) => {
+    tone(b, { f: N.A5 * 2, a: 0.3, attack: 0.0005, tau: 0.009 });
+    tone(b, { f: N.A5, a: 0.1, attack: 0.0008, tau: 0.014 });
+    tone(b, { t0: 0.04, f: N.D6, a: 0.3, attack: 0.0005, tau: 0.011 });
+    tone(b, { t0: 0.04, f: N.A4, a: 0.14, attack: 0.0008, tau: 0.014 });
+  } },
+  settings_confirm: { len: 0.3, target: -35.7, fx: { lp: 10000, hp: 80, wet: 0.06 }, build: (b) => {
+    tone(b, { f: N.D6, a: 0.35, attack: 0.0005, tau: 0.01 });
+    tone(b, { f: N.D5, a: 0.3, attack: 0.002, tau: 0.06, partials: [[1, 1, 1], [2, 0.12, 0.5]] });
+    tone(b, { t0: 0.035, f: N.A5, a: 0.22, attack: 0.002, tau: 0.08, partials: [[1, 1, 1], [2, 0.1, 0.5]] });
+  } },
 };
 
 /* ---------- render ---------- */
@@ -637,6 +669,24 @@ for (const [id, def] of Object.entries(CUES)) {
 const hottest = Math.max(...Object.values(rendered).map((x) => db(overPeak(x))));
 const offsetDb = Number((PEAK_CEILING_DB - hottest).toFixed(2));
 const offset = Math.pow(10, offsetDb / 20);
+
+// `--only=a,b --offset=16.36` rewrites just those cues at the shipped offset; every other file is untouched.
+const onlyArg = process.argv.find((a) => a.startsWith('--only='));
+if (onlyArg) {
+  const offsetArg = process.argv.find((a) => a.startsWith('--offset='));
+  if (!offsetArg) throw new Error('--only requires --offset=<PALETTE_FILE_OFFSET_DB>');
+  const fixedDb = Number(offsetArg.slice('--offset='.length));
+  const ids = onlyArg.slice('--only='.length).split(',').filter(Boolean);
+  for (const id of ids) {
+    if (!rendered[id]) throw new Error(`unknown cue ${id}`);
+    const x = rendered[id].map((v) => v * Math.pow(10, fixedDb / 20));
+    const peak = db(overPeak(x));
+    if (peak > PEAK_CEILING_DB + 0.05) throw new Error(`${id} peaks at ${peak.toFixed(1)} dBFS at the fixed offset`);
+    writeWav(path.join(OUT_DIR, `${id}.wav`), x);
+    console.log(`${id}: ${Math.round((x.length / SR) * 1000)} ms, ${(maxMomentaryLkfs(x) - fixedDb).toFixed(1)} LKFS (target ${CUES[id].target}), ~true peak ${peak.toFixed(1)} dBFS`);
+  }
+  process.exit(0);
+}
 
 const report = [];
 for (const [id, def] of Object.entries(CUES)) {
