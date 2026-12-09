@@ -648,19 +648,23 @@ const CUES = {
     tone(b, { t0: 0.035, f: N.A5, a: 0.22, attack: 0.002, tau: 0.08, partials: [[1, 1, 1], [2, 0.1, 0.5]] });
   } },
 
-  // Launch intro — brief signature sting (plays once as the splash opens)
-  splash_signature: { len: 1.55, target: -33.2, fx: { lp: 9500, hp: 40, wet: 0.14 }, build: (b) => {
-    knock(b, { f: 68, a: 0.55, tau: 0.055, click: 0.22, clickF: 980 });
-    tone(b, { f: 52, to: 38, sweep: 0.22, a: 0.42, attack: 0.008, tau: 0.38 });
-    noise(b, { t0: 0.02, dur: 0.28, a: 0.14, attack: 0.06, tau: 0.1, type: 'bp', f: 700, to: 2600, q: 0.75 });
-    pad(b, { t0: 0.1, f: N.D4, a: 0.15, tau: 0.55 });
-    pad(b, { t0: 0.2, f: N.A4, a: 0.12, tau: 0.5 });
-    bell(b, { t0: 0.24, f: N.D6, a: 0.24, tau: 0.34 });
-    mallet(b, { t0: 0.36, f: N.Fs5, a: 0.18, tau: 0.28, bright: 0.45 });
-    mallet(b, { t0: 0.5, f: N.A5, a: 0.14, tau: 0.4, bright: 0.32 });
-    tone(b, { t0: 0.58, f: N.D5, a: 0.22, attack: 0.02, tau: 0.48, partials: [[1, 1, 1], [2, 0.14, 0.55]] });
-    tone(b, { t0: 0.66, f: N.A4, a: 0.16, attack: 0.02, tau: 0.52 });
-    tone(b, { t0: 0.78, f: N.D4, a: 0.1, attack: 0.03, tau: 0.55 });
+  // Launch intro — confident commercial open (restrained, no toy bells)
+  splash_signature: { len: 1.85, target: -32.4, fx: { lp: 8200, hp: 35, wet: 0.16 }, build: (b) => {
+    // Soft air open
+    noise(b, { dur: 0.45, a: 0.1, attack: 0.12, tau: 0.18, type: 'bp', f: 400, to: 1800, q: 0.65 });
+    // Deep brand body
+    tone(b, { f: 46, to: 36, sweep: 0.35, a: 0.48, attack: 0.02, tau: 0.55 });
+    knock(b, { t0: 0.08, f: 78, a: 0.38, tau: 0.07, click: 0.12, clickF: 700 });
+    // Warm D-major swell (logo presence)
+    pad(b, { t0: 0.12, f: N.D3, a: 0.16, tau: 0.75 });
+    pad(b, { t0: 0.22, f: N.A3, a: 0.14, tau: 0.7 });
+    pad(b, { t0: 0.34, f: N.D4, a: 0.12, tau: 0.65 });
+    // Single clean identity hit — not a sparkle stack
+    tone(b, { t0: 0.42, f: N.A4, a: 0.22, attack: 0.01, tau: 0.55, partials: [[1, 1, 1], [2, 0.08, 0.45]] });
+    tone(b, { t0: 0.58, f: N.D5, a: 0.16, attack: 0.015, tau: 0.7, partials: [[1, 1, 1], [2, 0.06, 0.4]] });
+    // Quiet resolve under the mark
+    tone(b, { t0: 0.85, f: N.Fs4, a: 0.08, attack: 0.04, tau: 0.7 });
+    tone(b, { t0: 0.95, f: N.D4, a: 0.1, attack: 0.05, tau: 0.8 });
   } },
 };
 

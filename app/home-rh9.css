@@ -1223,33 +1223,19 @@
   contain: layout style paint;
 }
 
-.cs__money-glow {
-  position: absolute;
-  left: -10%;
-  right: -10%;
-  bottom: -8%;
-  height: 42%;
-  opacity: 0;
-  transform-origin: 50% 100%;
-  background:
-    radial-gradient(ellipse 70% 55% at 50% 88%, color-mix(in srgb, var(--money-green, #29e490) 38%, transparent) 0%, color-mix(in srgb, var(--money-green, #29e490) 12%, transparent) 42%, transparent 72%),
-    linear-gradient(180deg, transparent 0%, rgba(1, 20, 12, 0.35) 100%);
-  filter: blur(2px);
-  will-change: transform, opacity;
-}
-
 .cs__bill {
   position: absolute;
   top: 0;
   height: auto;
   max-width: none;
+  opacity: 1;
   transform: translate3d(0, 0, 0);
   transform-origin: 50% 50%;
   pointer-events: none;
   -webkit-user-drag: none;
   user-select: none;
-  will-change: transform, opacity;
-  filter: drop-shadow(0 8px 14px rgba(0, 18, 40, 0.42));
+  will-change: transform;
+  filter: drop-shadow(0 6px 10px rgba(0, 12, 32, 0.5));
   image-rendering: auto;
 }
 

@@ -9,18 +9,20 @@ gsap.registerPlugin(useGSAP);
 
 /** Decoded during the intro so Home's art is ready when the splash lifts. */
 const HOME_ART = ['/images/home-v10/rh10-court@2x.webp', '/images/home-v9/rh9-ball.webp'];
-/** Premium cartoon cash — simple US notes in Bank Money green (#29e490). */
+/** Premium cartoon cash — simple US notes, slightly deeper Bank Money green. */
 const MONEY_ART = [
-  '/images/splash/bank2-a.webp',
-  '/images/splash/bank2-b.webp',
-  '/images/splash/bank2-d.webp',
-  '/images/splash/bank2-c.webp',
-  '/images/splash/bank2-stack.webp',
+  '/images/splash/bank3-a.webp',
+  '/images/splash/bank3-b.webp',
+  '/images/splash/bank3-d.webp',
+  '/images/splash/bank3-c.webp',
+  '/images/splash/bank3-stack.webp',
 ] as const;
 /** Exit transition before handing off to Home. */
 const EXIT_MS = 460;
 /** Cascading bills — enough to feel abundant, capped for 60fps mobile. */
-const MONEY_COUNT = 48;
+const MONEY_COUNT = 42;
+/** Shared fall time so every bill drops at the same speed (tiny natural jitter only). */
+const MONEY_FALL_SEC = 2.35;
 
 type MoneyBill = {
   id: number;
@@ -30,10 +32,8 @@ type MoneyBill = {
   depth: number;
   spin: number;
   drift: number;
+  /** Stagger when this bill enters from the top — fall duration stays shared. */
   delay: number;
-  settleX: number;
-  settleRot: number;
-  settleY: number;
 };
 
 function buildMoneyBills(): MoneyBill[] {
@@ -45,19 +45,16 @@ function buildMoneyBills(): MoneyBill[] {
   };
   return Array.from({ length: MONEY_COUNT }, (_, id) => {
     const kind = id % 8 === 0 ? 4 : id % 4; /* occasional strapped stacks */
-    const depth = 0.35 + rnd() * 0.65;
+    const depth = 0.4 + rnd() * 0.6;
     return {
       id,
       src: MONEY_ART[kind],
-      left: rnd() * 100,
-      size: kind === 4 ? 16 + rnd() * 10 : 18 + rnd() * 14,
+      left: 4 + rnd() * 92,
+      size: kind === 4 ? 18 + rnd() * 10 : 20 + rnd() * 14,
       depth,
-      spin: (rnd() - 0.5) * 420,
-      drift: (rnd() - 0.5) * 28,
-      delay: rnd() * 0.85,
-      settleX: (rnd() - 0.5) * 72,
-      settleRot: (rnd() - 0.5) * 50,
-      settleY: rnd() * 28,
+      spin: (rnd() - 0.5) * 280,
+      drift: (rnd() - 0.5) * 36,
+      delay: (id / MONEY_COUNT) * 0.95 + rnd() * 0.08,
     };
   });
 }
@@ -257,7 +254,7 @@ export function BallionSplash({
       gsap
         .timeline({ defaults: { ease: 'power2.in' } })
         .to(q('.cs__center'), { scale: 1.08, autoAlpha: 0, duration: EXIT_MS / 1000 }, 0)
-        .to(q('.cs__money'), { y: 36, autoAlpha: 0, duration: EXIT_MS / 1000, ease: 'power2.in' }, 0)
+        .to(q('.cs__money'), { autoAlpha: 0, duration: EXIT_MS / 1000, ease: 'power1.in' }, 0)
         .to(q('.cs__flash'), { autoAlpha: 1, duration: 0.18, ease: 'power1.out' }, 0.12)
         .to(q('.cs__flash'), { autoAlpha: 0, duration: 0.2, ease: 'power1.in' }, 0.3)
         .to(root, { autoAlpha: 0, duration: 0.22, ease: 'power1.in' }, EXIT_MS / 1000 - 0.2);
@@ -359,17 +356,16 @@ export function BallionSplash({
       gsap.set(q('.cs__tag'), { autoAlpha: 0, y: 8 });
       gsap.set(q('.cs__load'), { autoAlpha: 0, y: 10 });
       gsap.set(q('.cs__glare'), { xPercent: -160 });
-      gsap.set(q('.cs__money'), { autoAlpha: 0 });
-      gsap.set(q('.cs__money-glow'), { autoAlpha: 0, scaleY: 0.4 });
+      gsap.set(q('.cs__money'), { autoAlpha: 1 });
       billEls.forEach((el, i) => {
         const bill = bills[i];
         if (!bill) return;
         gsap.set(el, {
-          x: bill.drift * 0.2,
-          y: -(vh * (0.18 + bill.depth * 0.22)),
-          rotation: bill.spin * 0.15,
-          scale: 0.72 + bill.depth * 0.38,
-          autoAlpha: 0,
+          x: bill.drift * 0.15,
+          y: -(vh * 0.12 + bill.size + 8),
+          rotation: bill.spin * 0.12,
+          scale: 0.92 + bill.depth * 0.1,
+          autoAlpha: 1,
           force3D: true,
         });
       });
@@ -386,50 +382,31 @@ export function BallionSplash({
         .to(q('.cs__tag'), { autoAlpha: 1, y: 0, duration: 0.7 }, 1.32)
         .to(q('.cs__load'), { autoAlpha: 1, y: 0, duration: 0.6 }, 0.86);
 
-      /* Money rain: cascade in behind the mark, then settle into a pile as the intro resolves. */
-      tl.to(q('.cs__money'), { autoAlpha: 1, duration: 0.35, ease: 'power1.out' }, 0.42);
+      /* Money rain: one shared fall speed, staggered starts, fully opaque, exits off the bottom. */
       billEls.forEach((el, i) => {
         const bill = bills[i];
         if (!bill) return;
-        const start = 0.48 + bill.delay * 0.55;
-        const midY = vh * (0.18 + (1 - bill.depth) * 0.28) + bill.settleY * 0.4;
-        tl.to(
+        const start = 0.4 + bill.delay;
+        const endY = vh + bill.size + 28;
+        tl.fromTo(
           el,
           {
-            autoAlpha: 0.22 + bill.depth * 0.78,
-            duration: 0.28,
-            ease: 'power1.out',
+            y: -(vh * 0.12 + bill.size + 8),
+            x: bill.drift * 0.15,
+            rotation: bill.spin * 0.12,
+            autoAlpha: 1,
           },
-          start,
-        );
-        tl.to(
-          el,
           {
-            y: midY,
+            y: endY,
             x: bill.drift,
-            rotation: bill.spin * 0.55,
-            duration: 1.55 + bill.depth * 0.55,
-            ease: 'power1.in',
+            rotation: bill.spin,
+            autoAlpha: 1,
+            duration: MONEY_FALL_SEC,
+            ease: 'none',
           },
           start,
-        );
-        tl.to(
-          el,
-          {
-            y: vh * 0.78 + bill.settleY - 24,
-            x: bill.settleX + (bill.left - 50) * 0.18,
-            rotation: bill.settleRot,
-            duration: 0.72 + (1 - bill.depth) * 0.28,
-            ease: 'power3.in',
-          },
-          2.55 + bill.delay * 0.12,
         );
       });
-      tl.to(
-        q('.cs__money-glow'),
-        { autoAlpha: 0.9, scaleY: 1, duration: 0.7, ease: 'power2.out' },
-        2.7,
-      );
 
       gsap.to(q('.cs__beam--a'), { rotation: 9, duration: 5, ease: 'sine.inOut', yoyo: true, repeat: -1 });
       gsap.to(q('.cs__beam--b'), { rotation: -8, duration: 6, ease: 'sine.inOut', yoyo: true, repeat: -1 });
@@ -464,7 +441,6 @@ export function BallionSplash({
 
       {!reduceMotion ? (
         <div ref={moneyRef} className="cs__money" aria-hidden="true">
-          <div className="cs__money-glow" />
           {bills.map((bill) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img
