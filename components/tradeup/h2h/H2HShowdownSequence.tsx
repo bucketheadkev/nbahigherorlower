@@ -15,7 +15,8 @@ import {
   animateProgress,
   easeOutCubic,
 } from '@/lib/tradeup/perf/rafClock';
-import { playH2HRoundWinSound, prepareH2HEmojiAudio, warmH2HReactionSounds } from '@/lib/tradeup/h2hEmojiSound';
+import { playH2HRowWinSound } from '@/lib/tradeup/gameAudio';
+import { prepareH2HEmojiAudio, warmH2HReactionSounds } from '@/lib/tradeup/h2hEmojiSound';
 import { hapticLight, hapticSuccess } from '@/lib/tradeup/haptics';
 import { useLocale } from '@/hooks/useLocale';
 import { GameBackground } from '../game/GameBackground';
@@ -756,7 +757,7 @@ function ShowdownRoundView({
     soundPlayed.current = true;
     if (iWonRound) {
       prepareH2HEmojiAudio();
-      playH2HRoundWinSound();
+      playH2HRowWinSound(true);
       hapticSuccess();
     }
   }, [iWonRound, settled]);

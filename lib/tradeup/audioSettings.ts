@@ -30,7 +30,9 @@ export function getAudioSettings(): AudioSettings {
   if (typeof window === 'undefined') return { ...DEFAULTS };
   try {
     const sfxMuted = localStorage.getItem(MUTE_KEY) === '1';
-    const sfxRaw = Number(localStorage.getItem(SFX_VOLUME_KEY));
+    // Number(null) is 0 — an unsaved volume must fall back to the default, not silence.
+    const sfxStored = localStorage.getItem(SFX_VOLUME_KEY);
+    const sfxRaw = sfxStored === null || sfxStored === '' ? NaN : Number(sfxStored);
     const musicMuted = localStorage.getItem(MUSIC_MUTE_KEY) !== '0';
     const musicRaw = Number(localStorage.getItem(MUSIC_VOLUME_KEY));
     const haptics = localStorage.getItem(HAPTICS_KEY);

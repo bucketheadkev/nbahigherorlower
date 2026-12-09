@@ -12,7 +12,7 @@ import {
 import { useLocale } from '@/hooks/useLocale';
 import type { MessageKey } from '@/lib/i18n/messages';
 import { isNativeApp } from '@/lib/platform/isNativeApp';
-import { playUiTapSound } from '@/lib/tradeup/gameAudio';
+import { playNavTickSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight } from '@/lib/tradeup/haptics';
 
 /** Official hub nav: My Runs · Leaderboard · Home · Wall of Fame · Shop. */
@@ -142,7 +142,7 @@ export function MobileBottomNav({ active, onChange, interactive = true }: Mobile
   const activate = useCallback((tab: HubTab) => {
     if (!interactive) return;
     if (tab === visual && tab === (pendingRef.current ?? active)) return;
-    playUiTapSound();
+    playNavTickSound();
     hapticLight();
     pendingRef.current = tab;
     setVisual(tab);

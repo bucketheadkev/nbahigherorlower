@@ -31,9 +31,5 @@ gem.mp3       — Magic sparkle (Liecio)
 wow.mp3       — Wow! (DRAGON-STUDIO)
               https://pixabay.com/sound-effects/film-special-effects-wow-423653/
 
-victory.mp3   — Gaming victory (EAGLAXLE) — final results win stinger (≤5s)
-              https://pixabay.com/sound-effects/gaming-victory-464016/
-defeat.mp3    — Marimba Game Over (Universfield) — final results loss stinger (≤5s)
-              https://pixabay.com/sound-effects/film-special-effects-marimba-game-over-250960/
-
-Player slot placement uses synthesized trophy chime (no MP3).
+1v1 results, round wins, and every other non-reaction cue come from the original
+1B Run palette in /sounds/palette (see /sounds/CREDITS.txt).

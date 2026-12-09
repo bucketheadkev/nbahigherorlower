@@ -9,7 +9,8 @@ import {
   playTriviaCountdownSound,
   playTriviaIncorrectSound,
   playTriviaSelectSound,
-  playUiTapSound,
+  playUiBackSound,
+  playUiConfirmSound,
 } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticMedium, hapticSuccess, hapticWarning } from '@/lib/tradeup/haptics';
 import { awardH2HMatchXp } from '@/lib/tradeup/xp';
@@ -127,7 +128,7 @@ export function H2HTriviaMatch({ roomId, userId, onLeft }: H2HTriviaMatchProps) 
   const handleLeave = async () => {
     if (leaving) return;
     setLeaving(true);
-    playUiTapSound();
+    playUiBackSound();
     try {
       if (state && state.phase !== 'finished') {
         await forfeit();
@@ -146,7 +147,7 @@ export function H2HTriviaMatch({ roomId, userId, onLeft }: H2HTriviaMatchProps) 
 
   const handleRematch = () => {
     hapticMedium();
-    playUiTapSound();
+    playUiConfirmSound();
     void rematch();
   };
 

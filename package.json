@@ -34,6 +34,7 @@
     "check:secure:pg": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/check-secure-coin-bank-pg.ts",
     "staging:validate": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/staging-validate.ts",
     "generate:leaderboard-values": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/generate-classic-seat-values.ts",
+    "generate:sound-palette": "node scripts/generate-sound-palette.mjs",
     "decade-gap-check": "node scripts/gap-check-decades.mjs",
     "decade-fill-gaps": "node scripts/fill-gaps-from-bbr.mjs",
     "migrate:h2h-draft": "node scripts/apply-h2h-draft-migration.mjs",

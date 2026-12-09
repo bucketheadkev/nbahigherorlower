@@ -6,7 +6,8 @@ import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { POSITION_LABELS } from '@/lib/tradeup/startingLineup';
 import type { H2HPosition } from '@/lib/multiplayer/h2hPenalty';
 import type { H2HPickSelection, H2HRoundPublic } from '@/lib/multiplayer/h2hState';
-import { playH2HRoundWinSound, prepareH2HEmojiAudio } from '@/lib/tradeup/h2hEmojiSound';
+import { playH2HRowWinSound } from '@/lib/tradeup/gameAudio';
+import { prepareH2HEmojiAudio } from '@/lib/tradeup/h2hEmojiSound';
 import { H2HEmojiReactions } from './H2HEmojiReactions';
 
 const REVEAL_MS = 1400;
@@ -91,7 +92,7 @@ export function H2HMatchupReveal({
     roundWinSoundPlayed.current = true;
     if (iWonRound) {
       prepareH2HEmojiAudio();
-      playH2HRoundWinSound();
+      playH2HRowWinSound(true);
     }
   }, [done, iWonRound]);
 

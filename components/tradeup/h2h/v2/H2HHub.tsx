@@ -6,7 +6,6 @@ import { hubH2HModes, type H2HGameMode } from '@/lib/multiplayer/gameModes';
 import { isValidH2HUsername, sanitizeH2HUsername } from '@/lib/tradeup/h2hUsername';
 import { hapticLight, hapticMedium, hapticTap } from '@/lib/tradeup/haptics';
 import {
-  playSlotPlaceSound,
   playUiBackSound,
   playUiConfirmSound,
   playUiTapSound,
@@ -62,7 +61,7 @@ export function H2HHub({
       return;
     }
     hapticMedium();
-    playSlotPlaceSound();
+    playUiConfirmSound();
     setSelected(id);
   };
 

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useLocale } from '@/hooks/useLocale';
 import { formatCash } from '@/lib/tradeup/bank';
 import { buildEraRoster, type EraOfferPlayer, type SpinPair } from '@/lib/tradeup/billionDollar';
-import { playPlaceClickSound, stopWheelSpinSound } from '@/lib/tradeup/gameAudio';
+import { playJerseyTapSound, playPlayerSelectSound, stopWheelSpinSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticSlam, hapticSuccess, hapticWarning } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { rolloverFor } from '@/lib/tradeup/rollover';
@@ -192,7 +192,7 @@ export function Onboarding({ onDone, onPlay }: OnboardingProps) {
         return;
       }
       hapticLight();
-      playPlaceClickSound();
+      playPlayerSelectSound();
       go('placeSf');
     },
     [go, say, step],
@@ -207,7 +207,7 @@ export function Onboarding({ onDone, onPlay }: OnboardingProps) {
           return;
         }
         hapticSlam();
-        playPlaceClickSound();
+        playJerseyTapSound();
         setSlots({ ...EMPTY_SLOTS, SF: seat(KOBE, 'SF') });
         go('penalty');
         return;
@@ -215,6 +215,7 @@ export function Onboarding({ onDone, onPlay }: OnboardingProps) {
       if (step === 'moveSg') {
         if (slot === 'SF') {
           hapticLight();
+          playJerseyTapSound();
           go('moving');
         } else {
           say(NUDGES.tapKobe);
@@ -232,7 +233,7 @@ export function Onboarding({ onDone, onPlay }: OnboardingProps) {
           return;
         }
         hapticSlam();
-        playPlaceClickSound();
+        playJerseyTapSound();
         setSlots({ ...EMPTY_SLOTS, SG: seat(KOBE, 'SG') });
         go('restored');
       }

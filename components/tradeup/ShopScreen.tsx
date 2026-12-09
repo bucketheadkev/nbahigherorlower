@@ -23,7 +23,7 @@ import {
   syncPendingPurchases,
   type ShopCatalogProduct,
 } from '@/lib/purchases';
-import { playPerksTraySound, playUiTapSound, warmUiTapSound } from '@/lib/tradeup/gameAudio';
+import { playNavTickSound, warmUiTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
 import { ConfirmSpendSheet } from './ConfirmSpendSheet';
 import { PERK_DEFS, type PerkId } from '@/lib/tradeup/perks';
@@ -293,8 +293,7 @@ export const ShopScreen = memo(function ShopScreen({ active = true }: { active?:
     if (tabRef.current === next) return;
     tabRef.current = next;
     // Sound + haptic before paint so Perks→Coins never feels mute/laggy.
-    playUiTapSound();
-    playPerksTraySound(next === 'perks');
+    playNavTickSound();
     hapticLight();
     setTab(next);
   }, []);

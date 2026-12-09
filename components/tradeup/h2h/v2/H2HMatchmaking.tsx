@@ -10,7 +10,12 @@ import {
 } from '@/lib/multiplayer/h2hV2';
 import { leaveRoom } from '@/lib/multiplayer/rooms';
 import { mapRoomRpcError } from '@/lib/multiplayer/types';
-import { playH2HMatchFoundSound, playUiTapSound } from '@/lib/tradeup/gameAudio';
+import {
+  playH2HMatchFoundSound,
+  playUiBackSound,
+  playUiConfirmSound,
+  playUiTapSound,
+} from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticSuccess } from '@/lib/tradeup/haptics';
 import { GameBackground } from '../../game/GameBackground';
 
@@ -159,7 +164,7 @@ export function H2HMatchmaking({ fee, playerName, onMatched, onPlayAI, onCancel 
 
   const playAI = async () => {
     hapticLight();
-    playUiTapSound();
+    playUiConfirmSound();
     if (matchedRef.current) return;
     setCountdown(null);
     const res = phaseRef.current === 'unavailable' ? null : await cancelMatchmaking();
@@ -174,7 +179,7 @@ export function H2HMatchmaking({ fee, playerName, onMatched, onPlayAI, onCancel 
 
   const cancel = async () => {
     hapticLight();
-    playUiTapSound();
+    playUiBackSound();
     if (matchedRef.current) return;
     const res = await cancelMatchmaking();
     if (matchedRef.current) return;

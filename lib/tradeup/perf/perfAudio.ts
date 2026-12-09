@@ -3,18 +3,19 @@
  * Preload once; never create Audio per tap; never block UI.
  */
 
+import { soundCueUrl, WHEEL_SPIN_SOUND_PATH } from '../soundPalette';
 import type { PerfToggles } from './perfConfig';
 
 type Cue = 'tap' | 'confirm' | 'spin' | 'land' | 'print' | 'insert' | 'result';
 
 const CUE_PATH: Record<Cue, string> = {
-  tap: '/sounds/ui-tap.mp3',
-  confirm: '/sounds/ui-confirm.mp3',
-  spin: '/sounds/wheel-spin.mp3',
-  land: '/sounds/wheel-stop.mp3',
-  print: '/sounds/ticket-release.mp3',
-  insert: '/sounds/slot-place.mp3',
-  result: '/sounds/success-soft.mp3',
+  tap: soundCueUrl('ui_tap'),
+  confirm: soundCueUrl('confirm'),
+  spin: WHEEL_SPIN_SOUND_PATH,
+  land: soundCueUrl('reel_land'),
+  print: soundCueUrl('player_reveal'),
+  insert: soundCueUrl('jersey_tap'),
+  result: soundCueUrl('success'),
 };
 
 const pool = new Map<Cue, HTMLAudioElement>();

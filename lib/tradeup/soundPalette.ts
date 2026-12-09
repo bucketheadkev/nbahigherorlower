@@ -1,0 +1,153 @@
+/**
+ * 1B Run sound palette — the single map from game action → effect file + balance.
+ *
+ * Every effect except the continuous team/era wheel loop (`/sounds/wheel-spin.mp3`) and the 1v1
+ * emoji reaction clips is rendered by `scripts/generate-sound-palette.mjs` (original DSP, no
+ * third-party samples). Files are loudness-balanced per class at render time and carry a shared
+ * +PALETTE_FILE_OFFSET_DB so they use the full 16-bit range; the runtime removes it.
+ *
+ * One action = one cue everywhere: e.g. every bottom-nav / tab switch is `nav_tick`, every
+ * primary PLAY / mode pick / Save is `confirm`, every sheet open is `menu_open`.
+ */
+
+/** Shared offset baked into every palette file (printed by the generator). */
+export const PALETTE_FILE_OFFSET_DB = 16.36;
+
+/**
+ * Whole-palette trim against the preserved wheel loop. Raise/lower this one number to move every
+ * effect together without disturbing their balance.
+ */
+export const PALETTE_TRIM_DB = 0;
+
+/** Choke groups: at most `maxVoices` overlap; the oldest fades out when a new one starts. */
+export const SOUND_GROUPS = {
+  ui: { maxVoices: 2 },
+  draft: { maxVoices: 2 },
+  tick: { maxVoices: 2 },
+  event: { maxVoices: 3 },
+  celebration: { maxVoices: 2 },
+} as const;
+export type SoundGroup = keyof typeof SOUND_GROUPS;
+
+export type SoundCueDef = {
+  /** Plain-language action label (audition panel). */
+  label: string;
+  group: SoundGroup;
+  /** Per-cue trim on top of the rendered balance (dB). Keep near 0 — balance lives in the render. */
+  gainDb: number;
+  /** Repeats of the same cue inside this window are dropped (double pointer/click handlers). */
+  cooldownMs: number;
+  /** A new start of this cue fades out its previous voice instead of stacking. */
+  chokeSelf: boolean;
+  /** Drop the cue rather than play it this late (first use while decoding / waking audio). */
+  maxLateMs: number;
+};
+
+const ui = (label: string, gainDb = 0): SoundCueDef => ({
+  label, group: 'ui', gainDb, cooldownMs: 90, chokeSelf: true, maxLateMs: 160,
+});
+const draft = (label: string, gainDb = 0): SoundCueDef => ({
+  label, group: 'draft', gainDb, cooldownMs: 90, chokeSelf: true, maxLateMs: 160,
+});
+const tick = (label: string, cooldownMs = 28): SoundCueDef => ({
+  label, group: 'tick', gainDb: 0, cooldownMs, chokeSelf: true, maxLateMs: 80,
+});
+const event = (label: string, cooldownMs = 120): SoundCueDef => ({
+  label, group: 'event', gainDb: 0, cooldownMs, chokeSelf: true, maxLateMs: 400,
+});
+const celebration = (label: string): SoundCueDef => ({
+  label, group: 'celebration', gainDb: 0, cooldownMs: 600, chokeSelf: true, maxLateMs: 600,
+});
+
+export const SOUND_CUES = {
+  // Navigation + menus (Home, Shop, Leaderboard, Wall of Fame, Settings, Account, every mode hub)
+  nav_tick: ui('Bottom nav / tab switch'),
+  ui_tap: ui('Secondary button / list row tap'),
+  menu_open: ui('Settings / menu / sheet open'),
+  menu_close: ui('Menu close / back / cancel'),
+  confirm: ui('PLAY / mode pick / primary confirm'),
+  success: event('Account action complete (signed in, saved)'),
+  error: ui('Unavailable action / invalid move'),
+
+  // Classic + 1v1 draft (same draft UI in both)
+  spin_press: draft('SPIN press (wheel loop follows)'),
+  reroll: draft('Reroll team / era'),
+  jersey_tap: draft('Jersey / position tap (place, move)'),
+  player_select: draft('Player selection'),
+  reel_land: event('Reel lands (prize reels, opponent reels)'),
+
+  // Perks
+  perk_tray_open: ui('Perks tray open'),
+  perk_tray_close: ui('Perks tray close'),
+  perk_activate: event('Perk activated'),
+
+  // Evaluation + results (Classic; 1v1 and trivia share the win/loss)
+  eval_start: event('Fifth pick → evaluation camera flash'),
+  eval_row_0: event('Evaluation row PG', 0),
+  eval_row_1: event('Evaluation row SG', 0),
+  eval_row_2: event('Evaluation row SF', 0),
+  eval_row_3: event('Evaluation row PF', 0),
+  eval_row_4: event('Evaluation row C (final)', 0),
+  eval_suspense: event('Held beat before the final row / 1v1 count'),
+  result_win: celebration('Result: $1B / 1v1 win / trivia win'),
+  result_loss: celebration('Result: short of $1B / 1v1 loss'),
+  total_settle: event('Money lands (total, Bank, pot, rank reward)', 600),
+
+  // Rewards, XP, levels
+  reward_appear: event('Reward card appears'),
+  reward_claim: event('Claim coins / trivia reward'),
+  reward_claim_icon: event('Claim profile icon'),
+  meter_tick: tick('Count-up / XP fill tick'),
+  xp_level: event('XP bar tops out a level'),
+  xp_settle: event('XP meter settles'),
+  level_charge: event('Level-up charge'),
+  level_up: celebration('Level up'),
+  level_up_major: celebration('Milestone level up'),
+  whoosh: event('Card flip / pack whoosh'),
+
+  // Trivia, voting, Wall of Fame
+  trivia_select: ui('Trivia answer select'),
+  trivia_correct: event('Trivia correct'),
+  trivia_incorrect: event('Trivia incorrect'),
+  countdown_tick: tick('Countdown tick (trivia, 1v1 clock)', 250),
+  trivia_milestone: event('Trivia ladder step'),
+  vote_raise: event('Community Voting: raise'),
+  vote_lower: event('Community Voting: lower'),
+  wall_enter: event('Wall of Fame opens'),
+
+  // 1v1
+  h2h_turn_mine: event('1v1: your turn'),
+  h2h_turn_opp: event('1v1: opponent’s turn'),
+  h2h_match_found: event('1v1: match found'),
+  h2h_versus: event('1v1: versus intro'),
+  h2h_join: event('1v1 lobby: player joined'),
+  h2h_ready: event('1v1 lobby: ready'),
+  player_reveal: event('Opponent pick revealed'),
+  h2h_opp_reel: event('1v1: opponent reels spinning'),
+  h2h_clash: event('1v1 results: matchup clash'),
+  h2h_row_win: event('1v1 results: you take the matchup', 60),
+  h2h_row_loss: event('1v1 results: they take the matchup', 60),
+  h2h_total_win: event('1v1 results: your total locks (ahead)'),
+  h2h_total_loss: event('1v1 results: your total locks (behind)'),
+
+  // Home
+  ball_bounce: { ...ui('Home basketball tap'), cooldownMs: 40, chokeSelf: false },
+} as const satisfies Record<string, SoundCueDef>;
+
+export type SoundCue = keyof typeof SOUND_CUES;
+
+export const SOUND_CUE_IDS = Object.keys(SOUND_CUES) as SoundCue[];
+
+export function soundCueUrl(cue: SoundCue): string {
+  return `/sounds/palette/${cue}.wav`;
+}
+
+/** Decoded first, at app start, so routine feedback is never late on first use. */
+export const SOUND_WARM_FIRST: readonly SoundCue[] = [
+  'nav_tick', 'ui_tap', 'menu_open', 'menu_close', 'confirm', 'error',
+  'spin_press', 'reroll', 'jersey_tap', 'player_select', 'ball_bounce',
+  'perk_tray_open', 'perk_tray_close', 'trivia_select', 'countdown_tick', 'meter_tick',
+];
+
+/** The preserved continuous wheel loop (not part of the rendered palette). */
+export const WHEEL_SPIN_SOUND_PATH = '/sounds/wheel-spin.mp3';

@@ -4,7 +4,6 @@ import { type ReactNode, useEffect } from 'react';
 import {
   playResultsDefeatSound,
   playResultsVictorySound,
-  playTriviaVictorySound,
 } from '@/lib/tradeup/gameAudio';
 import { holdInterruptions } from '@/lib/tradeup/interruptions';
 import type { XpGain } from '@/lib/tradeup/xp/gain';
@@ -44,7 +43,6 @@ export function H2HTriviaResults({
   useEffect(() => {
     if (outcome === 'win') {
       playResultsVictorySound();
-      playTriviaVictorySound();
     } else if (outcome === 'loss') {
       playResultsDefeatSound();
     }

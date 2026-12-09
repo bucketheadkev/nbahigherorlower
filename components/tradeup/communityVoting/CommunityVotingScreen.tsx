@@ -66,7 +66,7 @@ export function CommunityVotingScreen({ onExit }: Props) {
   const { state: account, setState: setAccount } = useAccountAuth();
   const signedIn = account.status === 'permanent';
   const reduceMotion = useGameReducedMotion();
-  const { resume, playTap } = useSound();
+  const { resume, playTap, playUiBack } = useSound();
 
   const [results, setResults] = useState<Map<string, VoteResult>>(() => new Map());
   const [fresh, setFresh] = useState<Set<string>>(() => new Set());
@@ -277,7 +277,7 @@ export function CommunityVotingScreen({ onExit }: Props) {
           className="cv-top__back ui-tap"
           aria-label="Back"
           onClick={() => {
-            playTap();
+            playUiBack();
             onExit();
           }}
         >

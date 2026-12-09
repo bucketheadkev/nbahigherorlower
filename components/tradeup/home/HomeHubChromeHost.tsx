@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useLocale } from '@/hooks/useLocale';
-import { playUiTapSound, warmUiTapSound } from '@/lib/tradeup/gameAudio';
+import { playMenuOpenSound, playNavTickSound, playUiBackSound, warmUiTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight } from '@/lib/tradeup/haptics';
 import { AccountAuthSheet, type AccountSheetView } from '../AccountAuthSheet';
 import { ProgressionPanel } from '../progression/ProgressionPanel';
@@ -44,11 +44,11 @@ export function HomeHubChromeHost({ onOpenShop }: HomeHubChromeHostProps) {
       ? '…'
       : 'Guest';
 
-  const fire = (fn: () => void) => {
+  const fire = (fn: () => void, sound: () => void) => {
     if (lockRef.current) return;
     lockRef.current = true;
     try {
-      playUiTapSound();
+      sound();
       hapticLight();
       // Defer navigation paint so the tap sound always starts in-gesture.
       requestAnimationFrame(() => fn());
@@ -59,17 +59,19 @@ export function HomeHubChromeHost({ onOpenShop }: HomeHubChromeHostProps) {
     }
   };
 
-  const go = (fn: () => void) => (e: ReactMouseEvent<HTMLButtonElement>) => {
+  const go = (fn: () => void, sound: () => void) => (e: ReactMouseEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
     if (performance.now() - handledAt.current < 450) return;
-    fire(fn);
+    fire(fn, sound);
   };
 
-  const goPointer = (fn: () => void) => (e: ReactPointerEvent<HTMLButtonElement>) => {
+  const goPointer = (fn: () => void, sound: () => void) => (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
     handledAt.current = performance.now();
-    fire(fn);
+    fire(fn, sound);
   };
+
+  const profileSound = () => (cardOpen ? playUiBackSound() : playMenuOpenSound());
 
   const openSheet = (view: AccountSheetView) => {
     setSheetView(view);
@@ -105,10 +107,10 @@ export function HomeHubChromeHost({ onOpenShop }: HomeHubChromeHostProps) {
         coinPlusLabel={t('home.coinPlus')}
         menuLinks={menuLinks}
         menuLinksLabel={t('home.menuPlayer')}
-        onProfile={go(toggleCard)}
-        onProfilePointerDown={goPointer(toggleCard)}
-        onCoinPlus={onOpenShop ? go(onOpenShop) : undefined}
-        onCoinPlusPointerDown={onOpenShop ? goPointer(onOpenShop) : undefined}
+        onProfile={go(toggleCard, profileSound)}
+        onProfilePointerDown={goPointer(toggleCard, profileSound)}
+        onCoinPlus={onOpenShop ? go(onOpenShop, playNavTickSound) : undefined}
+        onCoinPlusPointerDown={onOpenShop ? goPointer(onOpenShop, playNavTickSound) : undefined}
         profileOpen={cardOpen}
       />
       <AccountProfileScreen

@@ -1,15 +1,29 @@
 /**
- * Ballion SFX — intentionally sparse.
- * Sound plays ONLY for:
- *  1) Team/era wheel spin (bundled Pixabay spin sample)
- *  2) Final total settle (cash register)
- *  3) $1B / major result stingers
- * All other game events are silent (haptics handle feedback).
+ * Ballion SFX engine.
+ *
+ *  - The continuous team/era wheel loop keeps its bundled Pixabay sample and its iOS-safe
+ *    playback path (decoded buffer + GainNode, MediaElementSource fallback on Capacitor).
+ *  - Every other effect is a semantic cue from `soundPalette.ts`, played from a decoded buffer
+ *    through its own GainNode into one shared bus with a safety limiter.
  */
 
 import { getAudioSettings, setSfxMuted, setSfxVolume } from './audioSettings';
 import { unlockH2HReactionAudio } from './h2hEmojiSound';
-import { playDigitalWheelLock } from './digitalWheelSound';
+import {
+  PALETTE_FILE_OFFSET_DB,
+  PALETTE_TRIM_DB,
+  SOUND_CUES,
+  SOUND_CUE_IDS,
+  SOUND_GROUPS,
+  SOUND_WARM_FIRST,
+  WHEEL_SPIN_SOUND_PATH,
+  soundCueUrl,
+  type SoundCue,
+  type SoundGroup,
+} from './soundPalette';
+
+export { WHEEL_SPIN_SOUND_PATH };
+export type { SoundCue };
 
 /** Team + Era reel duration (initial spin and every Team/Era reroll). */
 /** Classic team/era spinner — ~2s with natural accel/decel in the reel. */
@@ -66,49 +80,18 @@ export type GameSoundEvent =
   | 'billion_celebration'
   | 'results_celebration';
 
-type SoundId =
-  | 'ticket_print'
-  | 'ticket_release'
-  | 'wheel_spin'
-  | 'wheel_stop'
-  | 'spin_click'
-  | 'place_click'
-  | 'ui_tap'
-  | 'ui_confirm_click'
-  | 'ui_back_click'
-  | 'ball_bounce'
-  | 'success_peak'
-  | 'success_soft'
-  | 'results_cheer'
-  | 'cash_register'
-  | 'billion_celebration'
-  | 'defeat'
-  | PackSoundId;
-
-/** Franchise pack opening (Pixabay; see public/sounds/CREDITS.txt). */
+/** Franchise / Dynasty pack opening beats, mapped onto the palette. */
 export type PackSoundId = 'pack_appear' | 'pack_tap' | 'pack_riser' | 'pack_whoosh' | 'pack_goat';
 
-type SoundDef = {
-  path: string;
-  volume: number;
-  debounceMs: number;
-  loop?: boolean;
-  /** Hard-stop playback after this many ms (peaceful stingers ≤2s). */
-  maxPlayMs?: number;
+const PACK_CUE: Record<PackSoundId, SoundCue> = {
+  pack_appear: 'reward_appear',
+  pack_tap: 'confirm',
+  pack_riser: 'level_charge',
+  pack_whoosh: 'whoosh',
+  pack_goat: 'level_up_major',
 };
-
-export const TICKET_PRINT_SOUND_PATH = '/sounds/ticket-print.mp3';
-/** Pixabay: film-special-effects-spin-232536 (victorabdo). */
-export const WHEEL_SPIN_SOUND_PATH = '/sounds/wheel-spin.mp3';
-/** Pixabay: film-special-effects-cash-register-1-481216 (ksjsbwuil). */
-export const CASH_REGISTER_SOUND_PATH = '/sounds/cash-register.mp3';
-/** Pixabay: digital-click-3-513897 (ksjsbwuil). Only on SPIN, Reroll Team and Reroll Era. */
-export const SPIN_CLICK_SOUND_PATH = '/sounds/spin-click.wav';
-/** The click file peaks about twice as loud as the spin sample. */
-const SPIN_CLICK_VOLUME = 0.35;
-/** Pixabay: click-21156 (666herohero). In-game only: picking a player, placing or moving him. */
-export const PLACE_CLICK_SOUND_PATH = '/sounds/place-click.mp3';
-const PLACE_CLICK_VOLUME = 0.5;
+/** The level/pack charge swells into its impact this long after it starts. */
+export const PACK_RISER_PEAK_MS = 1100;
 
 /**
  * Wheel spin loudness.
@@ -120,88 +103,18 @@ const PLACE_CLICK_VOLUME = 0.5;
 const WHEEL_SPIN_VOLUME_BASE = 0.42;
 const WHEEL_SPIN_VOLUME = WHEEL_SPIN_VOLUME_BASE * 0.55;
 
-/*
- * Loudness targets (QC): one-shots sit in a ~0.34–0.60 band, with ui_tap (0.48) as the reference.
- * Defeat and pack stingers were hotter than the tap by 1.2–1.7×; pulled toward mid range.
- */
-const SOUND_DEFS: Record<SoundId, SoundDef> = {
-  ticket_print: {
-    path: TICKET_PRINT_SOUND_PATH,
-    volume: 0.32,
-    debounceMs: 0,
-    loop: true,
-  },
-  ticket_release: { path: '/sounds/ticket-release.mp3', volume: 0.34, debounceMs: 120 },
-  wheel_spin: {
-    path: WHEEL_SPIN_SOUND_PATH,
-    volume: WHEEL_SPIN_VOLUME,
-    debounceMs: 0,
-    loop: false,
-  },
-  wheel_stop: { path: '/sounds/wheel-stop.mp3', volume: 0.36, debounceMs: 140 },
-  spin_click: { path: SPIN_CLICK_SOUND_PATH, volume: SPIN_CLICK_VOLUME, debounceMs: 0 },
-  place_click: { path: PLACE_CLICK_SOUND_PATH, volume: PLACE_CLICK_VOLUME, debounceMs: 0 },
-  /** Home / modes UI tap — shared click for PLAY, CHOOSE MODE, and mode picks. */
-  ui_tap: { path: '/sounds/ui-tap.mp3', volume: 0.48, debounceMs: 40 },
-  /** Menu / account dialogs: primary confirm and dismiss/back. */
-  ui_confirm_click: { path: '/sounds/ui-confirm.mp3', volume: 0.46, debounceMs: 40 },
-  ui_back_click: { path: '/sounds/ui-back.mp3', volume: 0.4, debounceMs: 40 },
-  /** Freesound #319785 "Basketball 3" (zmobie, CC0). Home ball dribble. */
-  ball_bounce: { path: '/sounds/ball-bounce.wav', volume: 0.62, debounceMs: 0 },
-  success_peak: { path: '/sounds/success-peak.mp3', volume: 0.34, debounceMs: 400 },
-  success_soft: { path: '/sounds/success-soft.mp3', volume: 0.4, debounceMs: 400, maxPlayMs: 1800 },
-  /** Legacy alias — final total uses cash_register. */
-  results_cheer: {
-    path: CASH_REGISTER_SOUND_PATH,
-    volume: 0.48,
-    debounceMs: 800,
-  },
-  cash_register: {
-    path: CASH_REGISTER_SOUND_PATH,
-    volume: 0.48,
-    debounceMs: 800,
-  },
-  billion_celebration: {
-    path: '/sounds/success-rich.mp3',
-    volume: 0.46,
-    debounceMs: 600,
-  },
-  // reject.mp3 is a ~130ms blip — keep as a click layer; the audible sting is synthesized.
-  defeat: { path: '/sounds/reject.mp3', volume: 0.72, debounceMs: 400 },
-  pack_appear: { path: '/sounds/pack-appear.mp3', volume: 0.44, debounceMs: 300 },
-  pack_tap: { path: '/sounds/pack-tap.mp3', volume: 0.5, debounceMs: 150 },
-  pack_riser: { path: '/sounds/pack-riser.mp3', volume: 0.52, debounceMs: 150 },
-  pack_whoosh: { path: '/sounds/pack-whoosh.mp3', volume: 0.52, debounceMs: 150 },
-  pack_goat: { path: '/sounds/pack-goat.mp3', volume: 0.52, debounceMs: 600 },
-};
-
-/**
- * Where each pack sound actually starts (its files open with silence), in seconds. The riser's
- * impact lands PACK_RISER_PEAK_MS after its trimmed start.
- */
-const PACK_TRIM: Record<PackSoundId, number> = {
-  pack_appear: 0.03,
-  pack_tap: 0.08,
-  pack_riser: 0.2,
-  pack_whoosh: 0.28,
-  pack_goat: 0,
-};
-export const PACK_RISER_PEAK_MS = 1600;
-
-/** Only major moments map to audio. Everything else is intentionally silent. */
-const EVENT_TO_SOUND: Partial<Record<GameSoundEvent, SoundId>> = {
-  perfect_sweep: 'billion_celebration',
-  billion_celebration: 'billion_celebration',
-  results_celebration: 'cash_register',
-  victory: 'success_peak',
-  defeat: 'defeat',
+/** Only major moments map from the legacy event names. */
+const EVENT_TO_CUE: Partial<Record<GameSoundEvent, SoundCue>> = {
+  perfect_sweep: 'result_win',
+  billion_celebration: 'result_win',
+  results_celebration: 'total_settle',
+  victory: 'result_win',
+  defeat: 'result_loss',
 };
 
 let ctx: AudioContext | null = null;
 let unlocked = false;
-const players = new Map<SoundId, HTMLAudioElement>();
-const lastPlayed = new Map<string, number>();
-let preloaded = false;
+let wheelEl: HTMLAudioElement | null = null;
 let wheelSpinToken = 0;
 let wheelSpinStopTimer = 0;
 /** Set when a spin sample actually starts, so a follow-up effect doesn't cut it. */
@@ -211,14 +124,6 @@ let wheelSpinBuffer: AudioBuffer | null = null;
 let wheelSpinBufferPromise: Promise<AudioBuffer | null> | null = null;
 let wheelSpinSource: AudioBufferSourceNode | null = null;
 let wheelSpinGain: GainNode | null = null;
-let cashRegisterBuffer: AudioBuffer | null = null;
-let cashRegisterBufferPromise: Promise<AudioBuffer | null> | null = null;
-let cashRegisterSource: AudioBufferSourceNode | null = null;
-let cashRegisterGain: GainNode | null = null;
-let cashRegisterToken = 0;
-/** Decoded short UI samples (clicks), keyed by sound id. */
-const clickBuffers = new Map<SoundId, AudioBuffer>();
-const clickBufferPromises = new Map<SoundId, Promise<AudioBuffer | null>>();
 /**
  * Capacitor WKWebView: element.volume is ignored, but MediaElementSourceNode + GainNode
  * does honour loudness. Wire once per element (createMediaElementSource is one-shot).
@@ -248,6 +153,18 @@ function isPhoneBrowser(): boolean {
 function isUserGesture(): boolean {
   try {
     return navigator.userActivation?.isActive === true;
+  } catch {
+    return false;
+  }
+}
+
+function isNativeCapacitorShell(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const cap = (
+      window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }
+    ).Capacitor;
+    return Boolean(cap?.isNativePlatform?.());
   } catch {
     return false;
   }
@@ -294,15 +211,252 @@ function getCtx(): AudioContext | null {
   return ctx;
 }
 
+/** Saved SFX volume (0–1), or 0 when muted. Never touches the device volume. */
 function masterScale(): number {
   const { sfxVolume, sfxMuted } = getAudioSettings();
   if (sfxMuted) return 0;
-  return Math.min(1, Math.max(0.15, sfxVolume));
+  return Math.min(1, Math.max(0, sfxVolume));
 }
 
 function wheelSpinGainValue(): number {
   return Math.min(1, Math.max(0, WHEEL_SPIN_VOLUME * masterScale()));
 }
+
+/* ---------- palette cue engine ---------- */
+
+const cueBuffers = new Map<SoundCue, AudioBuffer>();
+const cueJobs = new Map<SoundCue, Promise<AudioBuffer | null>>();
+const cueLastAt = new Map<SoundCue, number>();
+const cueElements = new Map<SoundCue, HTMLAudioElement>();
+const missingCues = new Set<SoundCue>();
+
+type Voice = { cue: SoundCue; group: SoundGroup; stop: (fadeMs?: number) => void; ended: boolean };
+const liveVoices: Voice[] = [];
+
+let sfxBus: GainNode | null = null;
+
+/** Shared bus: every cue → limiter → speakers, so stacked effects can't clip. */
+function getSfxBus(audio: AudioContext): AudioNode {
+  if (sfxBus) return sfxBus;
+  const bus = audio.createGain();
+  const limiter = audio.createDynamicsCompressor();
+  limiter.threshold.value = -1.5;
+  limiter.knee.value = 0;
+  limiter.ratio.value = 20;
+  limiter.attack.value = 0.001;
+  limiter.release.value = 0.1;
+  bus.connect(limiter);
+  limiter.connect(audio.destination);
+  sfxBus = bus;
+  return bus;
+}
+
+function cueGain(cue: SoundCue, scale = 1): number {
+  const db = PALETTE_TRIM_DB - PALETTE_FILE_OFFSET_DB + SOUND_CUES[cue].gainDb;
+  return Math.pow(10, db / 20) * masterScale() * scale;
+}
+
+function ensureCueBuffer(cue: SoundCue): Promise<AudioBuffer | null> {
+  const ready = cueBuffers.get(cue);
+  if (ready) return Promise.resolve(ready);
+  const pending = cueJobs.get(cue);
+  if (pending) return pending;
+  const audio = getCtx();
+  if (!audio) return Promise.resolve(null);
+  const job = (async () => {
+    try {
+      const res = await fetch(resolveSoundUrl(soundCueUrl(cue)));
+      if (!res.ok) {
+        missingCues.add(cue);
+        cueJobs.delete(cue);
+        return null;
+      }
+      const raw = await res.arrayBuffer();
+      const decoded = await audio.decodeAudioData(raw.slice(0));
+      cueBuffers.set(cue, decoded);
+      missingCues.delete(cue);
+      return decoded;
+    } catch {
+      missingCues.add(cue);
+      cueJobs.delete(cue);
+      return null;
+    }
+  })();
+  cueJobs.set(cue, job);
+  return job;
+}
+
+let paletteWarmStarted = false;
+
+/**
+ * Decode the whole palette in idle time (routine UI first) so the first tap of every action
+ * plays on the frame. Safe before a gesture: decoding works on a suspended context.
+ */
+export function warmSoundPalette(): void {
+  if (typeof window === 'undefined' || paletteWarmStarted) return;
+  paletteWarmStarted = true;
+  const order = [...SOUND_WARM_FIRST, ...SOUND_CUE_IDS.filter((id) => !SOUND_WARM_FIRST.includes(id))];
+  const ric = (
+    window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }
+  ).requestIdleCallback;
+  const idle = (fn: () => void) => (typeof ric === 'function' ? ric(fn, { timeout: 600 }) : window.setTimeout(fn, 16));
+  let i = 0;
+  const next = () => {
+    const cue = order[i++];
+    if (!cue) return;
+    void ensureCueBuffer(cue).finally(() => idle(next));
+  };
+  idle(next);
+}
+
+/** Missing / undecodable palette files (dev audition + diagnostics). */
+export function getMissingSoundCues(): SoundCue[] {
+  return [...missingCues];
+}
+
+function retireVoice(v: Voice): void {
+  v.ended = true;
+  const i = liveVoices.indexOf(v);
+  if (i >= 0) liveVoices.splice(i, 1);
+}
+
+/** Make room: fade the previous voice of this cue, and the oldest voices over the group cap. */
+function chokeFor(cue: SoundCue, group: SoundGroup): void {
+  if (SOUND_CUES[cue].chokeSelf) {
+    liveVoices.filter((v) => v.cue === cue).forEach((v) => v.stop(25));
+  }
+  const inGroup = liveVoices.filter((v) => v.group === group);
+  const over = inGroup.length - (SOUND_GROUPS[group].maxVoices - 1);
+  for (let k = 0; k < over; k += 1) inGroup[k]?.stop(40);
+}
+
+function startCueBuffer(
+  audio: AudioContext,
+  cue: SoundCue,
+  buf: AudioBuffer,
+  opts: { gain?: number; rate?: number; offsetSec?: number },
+): Voice | null {
+  const def = SOUND_CUES[cue];
+  const offset = Math.max(0, opts.offsetSec ?? 0);
+  if (offset >= buf.duration) return null;
+  chokeFor(cue, def.group);
+  const gain = audio.createGain();
+  gain.gain.value = cueGain(cue, opts.gain);
+  gain.connect(getSfxBus(audio));
+  const src = audio.createBufferSource();
+  src.buffer = buf;
+  if (opts.rate && opts.rate !== 1) src.playbackRate.value = opts.rate;
+  src.connect(gain);
+  const voice: Voice = {
+    cue,
+    group: def.group,
+    ended: false,
+    stop: (fadeMs = 30) => {
+      if (voice.ended) return;
+      const t = audio.currentTime;
+      try {
+        gain.gain.cancelScheduledValues(t);
+        gain.gain.setValueAtTime(gain.gain.value, t);
+        gain.gain.linearRampToValueAtTime(0, t + fadeMs / 1000);
+        src.stop(t + fadeMs / 1000 + 0.01);
+      } catch {
+        /* already stopped */
+      }
+      retireVoice(voice);
+    },
+  };
+  src.onended = () => {
+    retireVoice(voice);
+    try {
+      src.disconnect();
+      gain.disconnect();
+    } catch {
+      /* ignore */
+    }
+  };
+  try {
+    src.start(0, offset);
+  } catch {
+    return null;
+  }
+  liveVoices.push(voice);
+  return voice;
+}
+
+/** Web-only cold-start fallback (element.volume is ignored on Capacitor, so never there). */
+function startCueElement(cue: SoundCue, scale: number): void {
+  let el = cueElements.get(cue);
+  if (!el) {
+    el = new Audio(resolveSoundUrl(soundCueUrl(cue)));
+    el.preload = 'auto';
+    cueElements.set(cue, el);
+  }
+  el.volume = Math.min(1, cueGain(cue, scale));
+  try {
+    if (el.readyState >= 1) el.currentTime = 0;
+  } catch {
+    /* seek before metadata */
+  }
+  void el.play().catch(() => undefined);
+}
+
+export type CueHandle = { stop: (fadeMs?: number) => void };
+const NOOP_HANDLE: CueHandle = { stop: () => undefined };
+
+/**
+ * Play a palette cue. Call from the tap for instant feedback. Respects SFX mute / volume,
+ * drops repeats inside the cue's cooldown, chokes overlaps, and never plays stale (late) audio.
+ */
+export function playCue(
+  cue: SoundCue,
+  opts: { gain?: number; rate?: number; offsetSec?: number; force?: boolean } = {},
+): CueHandle {
+  if (typeof window === 'undefined') return NOOP_HANDLE;
+  if (masterScale() <= 0) return NOOP_HANDLE;
+  const def = SOUND_CUES[cue];
+  const now = performance.now();
+  if (!opts.force && now - (cueLastAt.get(cue) ?? -1e9) < def.cooldownMs) return NOOP_HANDLE;
+  cueLastAt.set(cue, now);
+
+  unlockGameAudio();
+  const audio = getCtx();
+  if (!audio) return NOOP_HANDLE;
+
+  const buf = cueBuffers.get(cue);
+  if (buf && audio.state === 'running') {
+    const v = startCueBuffer(audio, cue, buf, opts);
+    return v ?? NOOP_HANDLE;
+  }
+
+  // Cold buffer or waking context: start as soon as both are ready, unless that is too late.
+  if (!buf && !isNativeCapacitorShell() && isUserGesture() && audio.state !== 'running') {
+    startCueElement(cue, opts.gain ?? 1);
+    void ensureCueBuffer(cue);
+    return NOOP_HANDLE;
+  }
+  let handle: Voice | null = null;
+  let cancelled = false;
+  const wake = audio.state === 'running' ? Promise.resolve() : audio.resume().catch(() => undefined);
+  void Promise.all([wake, ensureCueBuffer(cue)]).then(([, ready]) => {
+    if (cancelled || !ready || audio.state !== 'running') return;
+    const lateMs = performance.now() - now;
+    if (lateMs > def.maxLateMs) return;
+    handle = startCueBuffer(audio, cue, ready, opts);
+  });
+  return {
+    stop: (fadeMs) => {
+      cancelled = true;
+      handle?.stop(fadeMs);
+    },
+  };
+}
+
+/** Stop every live voice of these cues. */
+function stopCues(cues: readonly SoundCue[], fadeMs = 60): void {
+  liveVoices.filter((v) => cues.includes(v.cue)).forEach((v) => v.stop(fadeMs));
+}
+
+/* ---------- wheel loop (preserved sample + iOS-safe path) ---------- */
 
 function stopWheelSpinBufferSource(): void {
   if (wheelSpinSource) {
@@ -357,292 +511,26 @@ function ensureWheelSpinBuffer(): Promise<AudioBuffer | null> {
   return wheelSpinBufferPromise;
 }
 
-function ensureClickBuffer(id: SoundId): Promise<AudioBuffer | null> {
-  const ready = clickBuffers.get(id);
-  if (ready) return Promise.resolve(ready);
-  const pending = clickBufferPromises.get(id);
-  if (pending) return pending;
-
-  const audio = getCtx();
-  if (!audio) return Promise.resolve(null);
-
-  const promise = (async () => {
-    try {
-      const res = await fetch(resolveSoundUrl(SOUND_DEFS[id].path));
-      if (!res.ok) {
-        clickBufferPromises.delete(id);
-        return null;
-      }
-      const raw = await res.arrayBuffer();
-      const decoded = await audio.decodeAudioData(raw.slice(0));
-      clickBuffers.set(id, decoded);
-      return decoded;
-    } catch {
-      clickBufferPromises.delete(id);
-      return null;
-    }
-  })();
-  clickBufferPromises.set(id, promise);
-  return promise;
+function ensureWheelElement(): HTMLAudioElement | null {
+  if (typeof window === 'undefined') return null;
+  if (wheelEl) return wheelEl;
+  const el = new Audio(resolveSoundUrl(WHEEL_SPIN_SOUND_PATH));
+  el.preload = 'auto';
+  el.loop = false;
+  el.muted = false;
+  el.volume = wheelSpinGainValue();
+  wheelEl = el;
+  return el;
 }
 
-/**
- * Play a short click from its decoded buffer (own GainNode, so it layers over other game audio
- * and honours the SFX volume on iOS). Before the buffer is warm, the element plays instead.
- */
-function playClickBuffer(audio: AudioContext, id: SoundId, gainScale: number): boolean {
-  const buf = clickBuffers.get(id);
-  if (!buf || audio.state !== 'running') return false;
-  const gain = audio.createGain();
-  gain.gain.value = Math.min(1, SOUND_DEFS[id].volume * masterScale() * gainScale);
-  gain.connect(audio.destination);
-  const src = audio.createBufferSource();
-  src.buffer = buf;
-  src.connect(gain);
-  src.onended = () => {
-    try {
-      src.disconnect();
-      gain.disconnect();
-    } catch {
-      /* ignore */
-    }
-  };
+function stopWheelElement(): void {
+  if (!wheelEl) return;
   try {
-    src.start(0);
-    return true;
+    wheelEl.pause();
+    wheelEl.currentTime = 0;
   } catch {
-    return false;
+    /* ignore */
   }
-}
-
-function playClick(id: SoundId, gainScale = 1): void {
-  if (typeof window === 'undefined') return;
-  if (getAudioSettings().sfxMuted) return;
-
-  unlockGameAudio();
-  void ensureClickBuffer(id);
-  const audio = getCtx();
-  const fire = () => {
-    const ctx = getCtx();
-    if (ctx && playClickBuffer(ctx, id, gainScale)) return;
-    // Scaled synth fallbacks still need an audible tick when the buffer is cold.
-    // On Capacitor, element.volume is ignored — keep gainScale at 1 for HTML only.
-    if (gainScale < 1 && isNativeCapacitorShell()) {
-      playSound(id, { force: true });
-      return;
-    }
-    if (gainScale < 1) return;
-    playSound(id, { force: true });
-  };
-  if (audio && (audio.state === 'suspended' || String(audio.state) === 'interrupted')) {
-    void audio.resume().then(fire).catch(fire);
-    return;
-  }
-  fire();
-}
-
-const packSources = new Set<AudioBufferSourceNode>();
-const packElements = new Set<HTMLAudioElement>();
-
-/** Decode the pack sounds ahead of the opening so each plays on its exact frame. */
-export function preloadPackSounds(): void {
-  (Object.keys(PACK_TRIM) as PackSoundId[]).forEach((id) => void ensureClickBuffer(id));
-}
-
-function startPackBuffer(audio: AudioContext, id: PackSoundId, buf: AudioBuffer, offsetSec: number): void {
-  if (offsetSec >= buf.duration) return;
-  const gain = audio.createGain();
-  gain.gain.value = Math.min(1, SOUND_DEFS[id].volume * masterScale());
-  gain.connect(audio.destination);
-  const src = audio.createBufferSource();
-  src.buffer = buf;
-  src.connect(gain);
-  packSources.add(src);
-  src.onended = () => {
-    packSources.delete(src);
-    try {
-      src.disconnect();
-      gain.disconnect();
-    } catch {
-      /* ignore */
-    }
-  };
-  try {
-    src.start(0, offsetSec);
-  } catch {
-    packSources.delete(src);
-  }
-}
-
-/** Last resort (no Web Audio): a plain element, still trimmed and still stoppable. */
-function startPackElement(id: PackSoundId, offsetSec: number): void {
-  const el = new Audio(resolveSoundUrl(SOUND_DEFS[id].path));
-  el.volume = Math.min(1, SOUND_DEFS[id].volume * masterScale());
-  const seek = () => {
-    try {
-      el.currentTime = offsetSec;
-    } catch {
-      /* seek before metadata */
-    }
-  };
-  if (el.readyState >= 1) seek();
-  else el.addEventListener('loadedmetadata', seek, { once: true });
-  packElements.add(el);
-  el.addEventListener('ended', () => packElements.delete(el), { once: true });
-  void el.play().catch(() => packElements.delete(el));
-}
-
-/**
- * Play a pack-opening sound, skipping its leading silence (plus `skipMs` more, to join a sound
- * already in progress). Honours SFX mute. If the audio engine is still waking or the sample is
- * still decoding, it starts as soon as both are ready and skips the time it waited, so hits
- * stay on their beats. Stopped by stopPackSounds().
- */
-export function playPackSound(id: PackSoundId, skipMs = 0): void {
-  if (typeof window === 'undefined') return;
-  if (getAudioSettings().sfxMuted) return;
-  const audio = getCtx();
-  const offset = PACK_TRIM[id] + Math.max(0, skipMs) / 1000;
-  const buf = clickBuffers.get(id);
-  if (audio && buf && audio.state === 'running') {
-    startPackBuffer(audio, id, buf, offset);
-    return;
-  }
-  if (!audio) {
-    startPackElement(id, offset);
-    return;
-  }
-  const askedAt = performance.now();
-  const generation = packGeneration;
-  void Promise.all([audio.state === 'running' ? Promise.resolve() : audio.resume().catch(() => {}), ensureClickBuffer(id)]).then(
-    ([, ready]) => {
-      if (generation !== packGeneration) return; // stopped while waiting
-      const late = (performance.now() - askedAt) / 1000;
-      if (ready && audio.state === 'running') startPackBuffer(audio, id, ready, offset + late);
-      else startPackElement(id, offset + late);
-    },
-  );
-}
-
-let packGeneration = 0;
-
-/** Leaving the opening cuts any riser or GOAT tail still playing (and anything about to start). */
-export function stopPackSounds(): void {
-  packGeneration += 1;
-  packSources.forEach((src) => {
-    try {
-      src.stop();
-    } catch {
-      /* already ended */
-    }
-  });
-  packSources.clear();
-  packElements.forEach((el) => {
-    try {
-      el.pause();
-    } catch {
-      /* ignore */
-    }
-  });
-  packElements.clear();
-}
-
-function canPlay(key: string, debounceMs: number): boolean {
-  if (debounceMs <= 0) return true;
-  const now = performance.now();
-  const last = lastPlayed.get(key) ?? 0;
-  if (now - last < debounceMs) return false;
-  lastPlayed.set(key, now);
-  return true;
-}
-
-function cashRegisterGainValue(): number {
-  return Math.min(1, SOUND_DEFS.cash_register.volume * masterScale());
-}
-
-function stopCashRegisterBufferSource(): void {
-  if (cashRegisterSource) {
-    try {
-      cashRegisterSource.stop();
-    } catch {
-      /* already stopped */
-    }
-    try {
-      cashRegisterSource.disconnect();
-    } catch {
-      /* ignore */
-    }
-    cashRegisterSource = null;
-  }
-  if (cashRegisterGain) {
-    try {
-      cashRegisterGain.disconnect();
-    } catch {
-      /* ignore */
-    }
-    cashRegisterGain = null;
-  }
-}
-
-function ensureCashRegisterBuffer(): Promise<AudioBuffer | null> {
-  if (cashRegisterBuffer) return Promise.resolve(cashRegisterBuffer);
-  if (cashRegisterBufferPromise) return cashRegisterBufferPromise;
-
-  const audio = getCtx();
-  if (!audio) return Promise.resolve(null);
-
-  cashRegisterBufferPromise = (async () => {
-    try {
-      if (audio.state === 'suspended') {
-        try {
-          await audio.resume();
-        } catch {
-          /* decode can still succeed */
-        }
-      }
-      const res = await fetch(resolveSoundUrl(CASH_REGISTER_SOUND_PATH));
-      if (!res.ok) {
-        cashRegisterBufferPromise = null;
-        return null;
-      }
-      const raw = await res.arrayBuffer();
-      const copy = raw.slice(0);
-      const decoded = await audio.decodeAudioData(copy);
-      cashRegisterBuffer = decoded;
-      return decoded;
-    } catch {
-      cashRegisterBufferPromise = null;
-      return null;
-    }
-  })();
-
-  return cashRegisterBufferPromise;
-}
-
-function startCashRegisterBuffer(buf: AudioBuffer): boolean {
-  const audio = getCtx();
-  if (!audio) return false;
-
-  stopCashRegisterBufferSource();
-  const gain = audio.createGain();
-  gain.gain.value = cashRegisterGainValue();
-  gain.connect(audio.destination);
-  cashRegisterGain = gain;
-
-  const src = audio.createBufferSource();
-  src.buffer = buf;
-  src.connect(gain);
-  cashRegisterSource = src;
-  try {
-    src.start(0);
-  } catch {
-    stopCashRegisterBufferSource();
-    return false;
-  }
-  src.onended = () => {
-    if (cashRegisterSource === src) stopCashRegisterBufferSource();
-  };
-  return true;
 }
 
 /**
@@ -668,12 +556,9 @@ export function resumeGameAudio(): void {
       if (unlocked && ctx?.state === 'running') {
         graphPrimed = false;
         primeAudioContext(ctx);
-        // Keep decoded spin / click buffers warm — after interrupt iOS can drop the graph.
+        // Keep decoded buffers warm — after interrupt iOS can drop the graph.
         void ensureWheelSpinBuffer();
-        void ensureClickBuffer('spin_click');
-        void ensureClickBuffer('place_click');
-        void ensureClickBuffer('ui_tap');
-        void ensureCashRegisterBuffer();
+        SOUND_WARM_FIRST.forEach((cue) => void ensureCueBuffer(cue));
       }
     })
     .catch(() => undefined);
@@ -717,6 +602,7 @@ export function installPhoneAudioUnlock(): () => void {
   document.addEventListener('pointerdown', onPointerDown, true);
   document.addEventListener('visibilitychange', onVisible);
   window.addEventListener('pageshow', onPageShow);
+  warmSoundPalette();
 
   let removeApp: (() => void) | undefined;
   if (isNativeCapacitorShell()) {
@@ -759,14 +645,7 @@ export function unlockGameAudio(): void {
   unlocked = true;
   primeAudioContext(audio);
   void ensureWheelSpinBuffer();
-  void ensureCashRegisterBuffer();
-  void ensureClickBuffer('spin_click');
-  void ensureClickBuffer('place_click');
-  void ensureClickBuffer('ui_tap');
-  void ensureClickBuffer('ball_bounce');
-  void ensureClickBuffer('ui_confirm_click');
-  void ensureClickBuffer('ui_back_click');
-  void ensureClickBuffer('success_soft');
+  warmSoundPalette();
   // Do not call element.load() here. Every spin used to reload the sample
   // immediately before play(), which aborts the tap on iPhone Safari so the
   // spin is silent or starts late. Preload warms the file once.
@@ -777,11 +656,16 @@ export function syncAudioSettings(): void {
   if (wheelSpinGain) {
     wheelSpinGain.gain.value = wheelSpinGainValue();
   }
-  players.forEach((el, id) => {
-    const def = SOUND_DEFS[id];
-    el.volume = Math.min(1, def.volume * masterScale());
-    el.muted = false;
-  });
+  if (wheelMediaGain) {
+    wheelMediaGain.gain.value = wheelSpinGainValue();
+  }
+  if (wheelEl && !wheelMediaWired) {
+    wheelEl.volume = wheelSpinGainValue();
+  }
+  if (masterScale() <= 0) {
+    liveVoices.slice().forEach((v) => v.stop(20));
+    stopWheelSpinSound();
+  }
 }
 
 export function setGameSfxMuted(muted: boolean): void {
@@ -794,97 +678,22 @@ export function setGameSfxVolume(volume: number): void {
   syncAudioSettings();
 }
 
-function ensurePlayer(id: SoundId): HTMLAudioElement | null {
-  if (typeof window === 'undefined') return null;
-  const existing = players.get(id);
-  if (existing) return existing;
-
-  const def = SOUND_DEFS[id];
-  const el = new Audio(resolveSoundUrl(def.path));
-  el.preload = 'auto';
-  el.loop = Boolean(def.loop);
-  el.muted = false;
-  el.volume = Math.min(1, def.volume * masterScale());
-  players.set(id, el);
-  return el;
-}
-
-function playSound(id: SoundId, opts?: { force?: boolean }): void {
-  if (typeof window === 'undefined') return;
-  const { sfxMuted } = getAudioSettings();
-  if (sfxMuted) return;
-
-  const def = SOUND_DEFS[id];
-  if (!opts?.force && !canPlay(id, def.debounceMs)) return;
-
-  unlockGameAudio();
-  const el = ensurePlayer(id);
-  if (!el) return;
-
-  el.muted = false;
-  el.loop = Boolean(def.loop);
-  el.volume = Math.min(1, def.volume * masterScale());
-  // Seeking before metadata resets the element and delays the start on mobile Safari.
-  if (el.readyState >= 1) {
-    try {
-      el.currentTime = 0;
-    } catch {
-      /* seek may fail before metadata */
-    }
-  }
-
-  const result = el.play();
-  if (result && typeof result.then === 'function') {
-    result.catch(() => {
-      /* autoplay / unlock failures are silent — never reload, that aborts the tap */
-    });
-  }
-
-  if (def.maxPlayMs && def.maxPlayMs > 0 && !def.loop) {
-    window.setTimeout(() => {
-      const current = players.get(id);
-      if (!current || current !== el) return;
-      try {
-        current.pause();
-        current.currentTime = 0;
-      } catch {
-        /* ignore */
-      }
-    }, def.maxPlayMs);
-  }
-}
-
-function stopSound(id: SoundId): void {
-  const el = players.get(id);
-  if (!el) return;
-  try {
-    el.pause();
-    el.currentTime = 0;
-  } catch {
-    /* ignore */
-  }
-}
-
 /**
- * Preload only the sparse major-moment library.
- * Never call from a navigation click handler — creating + .load()ing every
- * HTMLAudioElement in one sync loop freezes the main thread (Shop/Coins hitch).
- * Prefer schedulePreloadGameAudio() so idle time owns the work.
+ * Warm the wheel element + palette. Never call from a navigation click handler synchronously —
+ * prefer schedulePreloadGameAudio() so idle time owns the work.
  */
 export function preloadGameAudio(): void {
-  if (typeof window === 'undefined' || preloaded) return;
+  if (typeof window === 'undefined') return;
   unlockGameAudio();
-  (Object.keys(SOUND_DEFS) as SoundId[]).forEach((id) => {
-    const el = ensurePlayer(id);
-    // Reloading an element that already has data aborts a play that is about to start.
-    if (el && el.readyState === 0) el.load();
-  });
-  preloaded = true;
+  const el = ensureWheelElement();
+  // Reloading an element that already has data aborts a play that is about to start.
+  if (el && el.readyState === 0) el.load();
+  warmSoundPalette();
 }
 
 /** Idle-time audio warm — safe to call from taps; never blocks the paint. */
 export function schedulePreloadGameAudio(): void {
-  if (typeof window === 'undefined' || preloaded) return;
+  if (typeof window === 'undefined') return;
   const run = () => {
     try {
       preloadGameAudio();
@@ -904,15 +713,6 @@ export function schedulePreloadGameAudio(): void {
   }
 }
 
-export function preloadTicketPrintSound(): void {
-  for (const id of ['ticket_print', 'ticket_release', 'wheel_spin', 'wheel_stop', 'cash_register', 'spin_click'] as const) {
-    const el = ensurePlayer(id);
-    if (el && el.readyState === 0) el.load();
-  }
-  void ensureWheelSpinBuffer();
-  void ensureClickBuffer('spin_click');
-}
-
 function clearWheelSpinStopTimer(): void {
   if (wheelSpinStopTimer) {
     window.clearTimeout(wheelSpinStopTimer);
@@ -922,8 +722,7 @@ function clearWheelSpinStopTimer(): void {
 
 function wheelSpinIsLive(): boolean {
   if (wheelSpinSource) return true;
-  const el = players.get('wheel_spin');
-  return Boolean(el && !el.paused);
+  return Boolean(wheelEl && !wheelEl.paused);
 }
 
 /**
@@ -993,7 +792,7 @@ function ensureWheelMediaGraph(audio: AudioContext, el: HTMLAudioElement): GainN
  * (raw element.volume is ignored and used to blast at full device level).
  */
 function startElementWheelSpin(targetMs: number, token: number, opts?: { throughGraph?: boolean }): void {
-  const el = ensurePlayer('wheel_spin');
+  const el = ensureWheelElement();
   if (!el) return;
   const throughGraph = Boolean(opts?.throughGraph);
   const audio = throughGraph ? getCtx() : null;
@@ -1033,25 +832,13 @@ function startElementWheelSpin(targetMs: number, token: number, opts?: { through
   clearWheelSpinStopTimer();
   wheelSpinStopTimer = window.setTimeout(() => {
     if (token !== wheelSpinToken) return;
-    stopSound('wheel_spin');
+    stopWheelElement();
     try {
       el.playbackRate = 1;
     } catch {
       /* ignore */
     }
   }, targetMs + 80);
-}
-
-function isNativeCapacitorShell(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    const cap = (
-      window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }
-    ).Capacitor;
-    return Boolean(cap?.isNativePlatform?.());
-  } catch {
-    return false;
-  }
 }
 
 /**
@@ -1065,8 +852,7 @@ export function startWheelSpinSound(
   expectedDurationMs: number = WHEEL_SPIN_DURATION_MS,
 ): void {
   if (typeof window === 'undefined') return;
-  const { sfxMuted } = getAudioSettings();
-  if (sfxMuted) return;
+  if (masterScale() <= 0) return;
 
   // Reroll arms this in the tap, then the reel effect / remount calls it again.
   // Always bail in that window — even if play() is still starting (paused) —
@@ -1147,224 +933,9 @@ export function startWheelSpinSound(
     if (wheelSpinSource) return;
     if (!nativeShell && wheelSpinIsLive()) return;
     if (startWheelSpinBufferNow(buf, targetMs, token)) {
-      stopSound('wheel_spin');
+      stopWheelElement();
     }
   })();
-}
-
-/** Digital click for the SPIN, Reroll Team and Reroll Era presses. Call from the tap. */
-export function playSpinClickSound(): void {
-  playClick('spin_click');
-}
-
-let spinLaunchNoise: AudioBuffer | null = null;
-
-/**
- * Arena SPIN press (Classic + 1V1): a hardwood slam, a motor rev that launches the reels and an
- * arena chime ringing off the rafters, synthesized so it fires with no decode delay. Falls back to
- * the click until audio is running. Call from the tap.
- *
- * iOS WKWebView: AudioContext often starts `suspended` and `resume()` is async — never gate the
- * synth on a synchronous state check after a fire-and-forget resume (that skipped the launch and
- * sometimes left only a missed HTML fallback).
- */
-export function playSpinLaunchSound(): void {
-  if (typeof window === 'undefined') return;
-  if (getAudioSettings().sfxMuted) return;
-  unlockGameAudio();
-  void ensureClickBuffer('spin_click');
-  void ensureWheelSpinBuffer();
-  const audio = getCtx();
-
-  const fire = () => {
-    const ctx = getCtx();
-    if (!ctx || ctx.state !== 'running') {
-      playClick('spin_click');
-      return;
-    }
-    playSpinLaunchSoundNow(ctx);
-  };
-
-  if (!audio) {
-    playClick('spin_click');
-    return;
-  }
-  if (audio.state === 'suspended') {
-    // Immediate click in the gesture, then synth once resume lands.
-    playClick('spin_click');
-    void audio.resume().then(fire).catch(() => undefined);
-    return;
-  }
-  fire();
-}
-
-function playSpinLaunchSoundNow(audio: AudioContext): void {
-  const scale = masterScale();
-  const t0 = audio.currentTime + 0.005;
-  const out = audio.createGain();
-  out.gain.value = Math.min(1, 0.62 * scale);
-  const comp = audio.createDynamicsCompressor();
-  comp.threshold.value = -14;
-  comp.ratio.value = 4;
-  out.connect(comp);
-  comp.connect(audio.destination);
-
-  if (!spinLaunchNoise) {
-    const len = Math.floor(audio.sampleRate * 0.5);
-    spinLaunchNoise = audio.createBuffer(1, len, audio.sampleRate);
-    const ch = spinLaunchNoise.getChannelData(0);
-    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
-  }
-
-  // Hardwood slam: a short body drop under a bright snap.
-  const slam = audio.createOscillator();
-  const slamAmp = audio.createGain();
-  slam.type = 'sine';
-  slam.frequency.setValueAtTime(118, t0);
-  slam.frequency.exponentialRampToValueAtTime(38, t0 + 0.16);
-  slamAmp.gain.setValueAtTime(0.0001, t0);
-  slamAmp.gain.exponentialRampToValueAtTime(1, t0 + 0.004);
-  slamAmp.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
-  slam.connect(slamAmp);
-  slamAmp.connect(out);
-  slam.start(t0);
-  slam.stop(t0 + 0.22);
-
-  const snap = audio.createBufferSource();
-  snap.buffer = spinLaunchNoise;
-  const snapHp = audio.createBiquadFilter();
-  snapHp.type = 'highpass';
-  snapHp.frequency.value = 2600;
-  const snapAmp = audio.createGain();
-  snapAmp.gain.setValueAtTime(0.0001, t0);
-  snapAmp.gain.exponentialRampToValueAtTime(0.5, t0 + 0.002);
-  snapAmp.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.045);
-  snap.connect(snapHp);
-  snapHp.connect(snapAmp);
-  snapAmp.connect(out);
-  snap.start(t0, 0.1);
-  snap.stop(t0 + 0.05);
-
-  // Motor rev: two detuned saws gliding up through an opening filter as the reels launch.
-  const revLp = audio.createBiquadFilter();
-  revLp.type = 'lowpass';
-  revLp.Q.value = 6;
-  revLp.frequency.setValueAtTime(420, t0);
-  revLp.frequency.exponentialRampToValueAtTime(3800, t0 + 0.3);
-  revLp.frequency.exponentialRampToValueAtTime(900, t0 + 0.46);
-  const revAmp = audio.createGain();
-  revAmp.gain.setValueAtTime(0.0001, t0);
-  revAmp.gain.exponentialRampToValueAtTime(0.16, t0 + 0.08);
-  revAmp.gain.setValueAtTime(0.16, t0 + 0.24);
-  revAmp.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.46);
-  revLp.connect(revAmp);
-  revAmp.connect(out);
-  [-9, 9].forEach((cents) => {
-    const osc = audio.createOscillator();
-    osc.type = 'sawtooth';
-    osc.detune.value = cents;
-    osc.frequency.setValueAtTime(92, t0);
-    osc.frequency.exponentialRampToValueAtTime(370, t0 + 0.32);
-    osc.connect(revLp);
-    osc.start(t0);
-    osc.stop(t0 + 0.48);
-  });
-
-  // Arena chime: a quick rising major arpeggio that rings off the rafters.
-  const echo = audio.createDelay(0.5);
-  echo.delayTime.value = 0.13;
-  const echoFb = audio.createGain();
-  echoFb.gain.value = 0.32;
-  const echoLp = audio.createBiquadFilter();
-  echoLp.type = 'lowpass';
-  echoLp.frequency.value = 3200;
-  const echoOut = audio.createGain();
-  echoOut.gain.value = 0.45;
-  echo.connect(echoLp);
-  echoLp.connect(echoFb);
-  echoFb.connect(echo);
-  echoLp.connect(echoOut);
-  echoOut.connect(out);
-  [1318.51, 1661.22, 1975.53].forEach((freq, i) => {
-    const at = t0 + 0.07 + i * 0.055;
-    const amp = audio.createGain();
-    amp.gain.setValueAtTime(0.0001, at);
-    amp.gain.exponentialRampToValueAtTime(i === 2 ? 0.2 : 0.14, at + 0.006);
-    amp.gain.exponentialRampToValueAtTime(0.0001, at + (i === 2 ? 0.55 : 0.3));
-    amp.connect(out);
-    amp.connect(echo);
-    (['triangle', 'sine'] as const).forEach((type, j) => {
-      const osc = audio.createOscillator();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq * (j === 0 ? 1 : 2), at);
-      const voice = audio.createGain();
-      voice.gain.value = j === 0 ? 1 : 0.28;
-      osc.connect(voice);
-      voice.connect(amp);
-      osc.start(at);
-      osc.stop(at + 0.6);
-    });
-  });
-
-  window.setTimeout(() => {
-    try {
-      echoFb.disconnect();
-      out.disconnect();
-      comp.disconnect();
-    } catch {
-      /* ignore */
-    }
-  }, 1400);
-}
-
-/**
- * In-game placement click: picking a player from the list, placing him on a jersey, or moving /
- * swapping him to another jersey. Never for menus or navigation. Call from the tap.
- */
-export function playPlaceClickSound(): void {
-  playClick('place_click');
-}
-
-/**
- * Shared menu click outside the Classic run (Home, tab bar, Shop, menu, account, modes): the same
- * sample as closing Settings. Call from the tap.
- */
-export function playUiTapSound(): void {
-  playClick('ui_back_click');
-}
-
-/** Menu / account primary action (Save, Log In, Create Account, Confirm). Call from the tap. */
-export function playUiConfirmSound(): void {
-  playClick('ui_back_click');
-}
-
-/** UI taps inside the Classic run (perk buttons) keep the original tap. Call from the tap. */
-export function playClassicTapSound(): void {
-  playClick('ui_tap');
-}
-
-/** Menu / account dismiss (Cancel, Back, Close). Call from the tap. */
-export function playUiBackSound(): void {
-  playClick('ui_back_click');
-}
-
-/** Account action completed (signed in, account created, signed out, name saved). */
-export function playAccountSuccessSound(): void {
-  playClick('success_soft', 0.9);
-}
-
-/** Real hardwood basketball bounce — Home ball taps. Call from the tap. */
-export function playBallBounceSound(gain = 1): void {
-  playClick('ball_bounce', gain);
-}
-
-/** Decode the UI tap sample ahead of Shop / nav so the first press is never silent. */
-export function warmUiTapSound(): void {
-  if (typeof window === 'undefined') return;
-  unlockGameAudio();
-  void ensureClickBuffer('ui_back_click');
-  const el = ensurePlayer('ui_back_click');
-  if (el && el.readyState === 0) el.load();
 }
 
 /** Stop team/era spin audio (leave screen / new spin / unmount). */
@@ -1372,130 +943,164 @@ export function stopWheelSpinSound(): void {
   wheelSpinToken += 1;
   clearWheelSpinStopTimer();
   stopWheelSpinBufferSource();
-  const el = players.get('wheel_spin');
-  stopSound('wheel_spin');
-  if (el) {
+  stopWheelElement();
+  if (wheelEl) {
     try {
-      el.playbackRate = 1;
+      wheelEl.playbackRate = 1;
     } catch {
       /* ignore */
     }
   }
 }
 
-/**
- * Start thermal printer + wheel spin sample.
- * Call synchronously from the Print / Reroll user gesture on iOS.
- */
+/** Legacy prize reels: start the wheel loop. */
 export function startTicketSpinHum(): void {
-  playSound('ticket_print', { force: true });
   startWheelSpinSound(WHEEL_SPIN_DURATION_MS);
 }
 
-/** Stop continuous machine loops (print + wheel). */
 export function stopTicketSpinHum(_fadeMs = 160): void {
-  stopSound('ticket_print');
   stopWheelSpinSound();
 }
 
-/** Soft paper release when the ticket finishes feeding. */
-export function playTicketReleaseSound(): void {
-  playSound('ticket_release');
-}
-
-/** Haptic-only on purpose: wheel-tick.mp3 would dual-fire over the continuous wheel_spin sample. */
+/** Haptic-only on purpose: a tick would dual-fire over the continuous wheel loop. */
 export function playWheelTickSound(): void {
   /* intentionally silent */
 }
 
-/**
- * Mechanical stop for non–team/era reels (prize wheels, name reels).
- * Team/era spins use the fitted Pixabay sample only — no extra lock chime.
- */
+/** A non–team/era reel lands (legacy prize reels). */
 export function playWheelStopSound(): void {
-  playDigitalWheelLock();
+  playCue('reel_land');
 }
 
-/** Decode the cash-register sample before the total finishes counting. */
+/* ---------- navigation + menus ---------- */
+
+/** Bottom nav / Shop tabs / hub tab switches. Call from the tap. */
+export function playNavTickSound(): void {
+  playCue('nav_tick');
+}
+
+/** Secondary buttons and list rows (Home, Shop, menus, account, modes hubs). Call from the tap. */
+export function playUiTapSound(): void {
+  playCue('ui_tap');
+}
+
+/** Settings / menu / sheet / profile card opening. Call from the tap. */
+export function playMenuOpenSound(): void {
+  playCue('menu_open');
+}
+
+/** Primary actions: PLAY, mode picks, Save, Log In, Create, Confirm. Call from the tap. */
+export function playUiConfirmSound(): void {
+  playCue('confirm');
+}
+
+/** Close / Back / Cancel / dismiss. Call from the tap. */
+export function playUiBackSound(): void {
+  playCue('menu_close');
+}
+
+/** Unavailable action or invalid move — gentle, never an alarm. */
+export function playErrorSound(): void {
+  playCue('error');
+}
+
+/** Account action completed (signed in, account created, signed out, name saved). */
+export function playAccountSuccessSound(): void {
+  playCue('success');
+}
+
+/** Home basketball tap; `gain` follows how hard the ball was tapped. */
+export function playBallBounceSound(gain = 1): void {
+  playCue('ball_bounce', { gain: Math.min(1, Math.max(0.3, gain)) });
+}
+
+/** Decode routine UI cues ahead of Shop / nav so the first press is never late. */
+export function warmUiTapSound(): void {
+  if (typeof window === 'undefined') return;
+  (['nav_tick', 'ui_tap', 'menu_open', 'menu_close', 'confirm'] as const).forEach((c) => void ensureCueBuffer(c));
+}
+
+/* ---------- Classic / 1v1 draft ---------- */
+
+/** SPIN press — the preserved wheel loop starts right after. Call from the tap. */
+export function playSpinPressSound(): void {
+  playCue('spin_press');
+}
+
+/** Reroll Team / Reroll Era press. Call from the tap. */
+export function playRerollSound(): void {
+  playCue('reroll');
+}
+
+/** Picking a player from the rolled list. Call from the tap. */
+export function playPlayerSelectSound(): void {
+  playCue('player_select');
+}
+
+/** Tapping a jersey / position: placing, moving or swapping a player. Call from the tap. */
+export function playJerseyTapSound(): void {
+  playCue('jersey_tap');
+}
+
+/** Roster slot place — haptic-only (the jersey tap already sounded). */
+export function playSlotPlaceSound(): void {
+  /* intentionally silent */
+}
+
+/* ---------- pack openings (Franchise / Dynasty) ---------- */
+
+const packVoices = new Set<CueHandle>();
+let packGeneration = 0;
+
+/** Decode the pack beats ahead of the opening so each plays on its exact frame. */
+export function preloadPackSounds(): void {
+  (Object.values(PACK_CUE)).forEach((cue) => void ensureCueBuffer(cue));
+}
+
+/** Play a pack beat; `skipMs` joins a beat already in progress. Stopped by stopPackSounds(). */
+export function playPackSound(id: PackSoundId, skipMs = 0): void {
+  const generation = packGeneration;
+  const handle = playCue(PACK_CUE[id], { offsetSec: Math.max(0, skipMs) / 1000, force: true });
+  if (generation !== packGeneration) {
+    handle.stop(10);
+    return;
+  }
+  packVoices.add(handle);
+}
+
+/** Leaving the opening cuts any riser or tail still playing. */
+export function stopPackSounds(): void {
+  packGeneration += 1;
+  packVoices.forEach((h) => h.stop(60));
+  packVoices.clear();
+}
+
+/* ---------- evaluation + results ---------- */
+
+/** Decode the money-lands cue before the total finishes counting. */
 export function warmFinalTotalSettleSound(): void {
   if (typeof window === 'undefined') return;
   unlockGameAudio();
-  const el = ensurePlayer('cash_register');
-  if (el && el.readyState === 0) el.load();
-  void ensureCashRegisterBuffer();
+  void ensureCueBuffer('total_settle');
 }
 
-/** Final combined total settle — once per reveal. */
+/** Money lands: final total, Bank, pot, rank reward — once per reveal. */
 export function playFinalTotalSettleSound(): void {
-  if (typeof window === 'undefined') return;
-  const { sfxMuted } = getAudioSettings();
-  if (sfxMuted) return;
-
-  const existing = ensurePlayer('cash_register');
-  if (cashRegisterSource || (existing && !existing.paused && existing.currentTime > 0.05)) {
-    return;
-  }
-
-  unlockGameAudio();
-  const token = ++cashRegisterToken;
-  stopSound('cash_register');
-  stopCashRegisterBufferSource();
-
-  const audio = getCtx();
-  if (cashRegisterBuffer && audio?.state === 'running') {
-    if (startCashRegisterBuffer(cashRegisterBuffer)) return;
-  }
-
-  const playBuffer = (buf: AudioBuffer) => {
-    if (token !== cashRegisterToken) return;
-    const ctxNow = getCtx();
-    if (!ctxNow) return;
-    if (ctxNow.state === 'running') {
-      startCashRegisterBuffer(buf);
-      return;
-    }
-    void ctxNow.resume().then(() => {
-      if (token !== cashRegisterToken) return;
-      startCashRegisterBuffer(buf);
-    }).catch(() => {
-      /* blocked */
-    });
-  };
-
-  const el = ensurePlayer('cash_register');
-  if (el) {
-    el.muted = false;
-    el.loop = false;
-    el.volume = cashRegisterGainValue();
-    if (el.readyState >= 1) {
-      try {
-        el.currentTime = 0;
-      } catch {
-        /* seek may fail before metadata */
-      }
-    }
-    const started = el.play();
-    if (started && typeof started.then === 'function') {
-      void started.catch(() => {
-        void ensureCashRegisterBuffer().then((buf) => {
-          if (buf) playBuffer(buf);
-        });
-      });
-      return;
-    }
-  }
-
-  void ensureCashRegisterBuffer().then((buf) => {
-    if (buf) playBuffer(buf);
-  });
+  playCue('total_settle');
 }
 
-/** Decode the Classic results stingers ahead of the reveal so each lands on its frame. */
+/** Stop the money-lands / results stingers when leaving the reveal screen. */
+export function stopFinalTotalSettleSound(): void {
+  stopCues(['total_settle', 'result_win', 'result_loss']);
+}
+
+/** Decode the Classic results cues ahead of the reveal so each lands on its frame. */
 export function warmResultsRevealSounds(): void {
   if (typeof window === 'undefined') return;
-  warmFinalTotalSettleSound();
-  void ensureClickBuffer('place_click');
   unlockGameAudio();
+  (
+    ['eval_start', 'eval_row_0', 'eval_row_1', 'eval_row_2', 'eval_row_3', 'eval_row_4', 'eval_suspense', 'result_win', 'result_loss', 'total_settle', 'meter_tick'] as const
+  ).forEach((c) => void ensureCueBuffer(c));
 }
 
 let audioKeepAlive: { osc: OscillatorNode; gain: GainNode } | null = null;
@@ -1563,7 +1168,7 @@ export function holdGameAudioAlive(): () => void {
  */
 export function primeGameAudioForDelayedSfx(holdMs = 3200): void {
   if (typeof window === 'undefined') return;
-  if (getAudioSettings().sfxMuted) return;
+  if (masterScale() <= 0) return;
   warmResultsRevealSounds();
   const audio = getCtx();
   if (!audio) return;
@@ -1600,829 +1205,220 @@ export function primeGameAudioForDelayedSfx(holdMs = 3200): void {
   hold();
 }
 
-/* ---------- Classic evaluation suite ----------
-   Synthesized on the running AudioContext (nothing waits on a decode or a fresh tap): a warm
-   electric-piano voice over sub hits, through a short room, all in D major so the transition,
-   the row steps, the $1B bloom and the miss belong together. */
-
-type EvalCue = { audio: AudioContext; bus: GainNode; now: number };
-
-/** Runs `build` on a running context with a dry + room bus and tears the graph down after `ms`. */
-function evalCue(level: number, ms: number, wet: number, build: (c: EvalCue) => void, onUnavailable?: () => void): void {
-  if (typeof window === 'undefined' || getAudioSettings().sfxMuted) return;
-  unlockGameAudio();
-  const audio = getCtx();
-  if (!audio) {
-    onUnavailable?.();
-    return;
-  }
-  const fire = () => {
-    const ctx = getCtx();
-    if (!ctx || ctx.state !== 'running') {
-      onUnavailable?.();
-      return;
-    }
-    /* keep graph hot across staggered evaluation timers on WKWebView */
-    primeAudioContext(ctx);
-    const nativeBoost = isNativeCapacitorShell() ? 1.6 : 1;
-    const out = ctx.createGain();
-    out.gain.value = level * masterScale() * nativeBoost;
-    out.connect(ctx.destination);
-    const bus = ctx.createGain();
-    bus.connect(out);
-    const nodes: AudioNode[] = [out, bus];
-    if (wet > 0) {
-      // Sub energy stays dry so the room never muddies the hits.
-      const send = ctx.createBiquadFilter();
-      send.type = 'highpass';
-      send.frequency.value = 260;
-      const sendGain = ctx.createGain();
-      sendGain.gain.value = wet;
-      bus.connect(send).connect(sendGain);
-      nodes.push(send, sendGain);
-      [0.083, 0.131, 0.197].forEach((time, i) => {
-        const delay = ctx.createDelay(0.4);
-        delay.delayTime.value = time;
-        const damp = ctx.createBiquadFilter();
-        damp.type = 'lowpass';
-        damp.frequency.value = 2600 - i * 500;
-        const feedback = ctx.createGain();
-        feedback.gain.value = 0.38 - i * 0.05;
-        sendGain.connect(delay);
-        delay.connect(damp);
-        damp.connect(feedback);
-        feedback.connect(delay);
-        damp.connect(out);
-        nodes.push(delay, damp, feedback);
-      });
-    }
-    build({ audio: ctx, bus, now: ctx.currentTime });
-    window.setTimeout(() => {
-      nodes.forEach((node) => {
-        try {
-          node.disconnect();
-        } catch {
-          /* ignore */
-        }
-      });
-    }, ms);
-  };
-  if (audio.state === 'suspended') {
-    void audio.resume().then(fire).catch(() => onUnavailable?.());
-    return;
-  }
-  fire();
-}
-
-/** Electric-piano key: an FM tine attack that mellows into a pure fundamental. */
-function evalKey(c: EvalCue, hz: number, at: number, decay: number, peak: number, bright = 1): void {
-  const { audio, bus } = c;
-  const t = c.now + at;
-  const carrier = audio.createOscillator();
-  carrier.type = 'sine';
-  carrier.frequency.value = hz;
-  const mod = audio.createOscillator();
-  mod.type = 'sine';
-  mod.frequency.value = hz;
-  const depth = audio.createGain();
-  depth.gain.setValueAtTime(hz * 1.4 * bright, t);
-  depth.gain.exponentialRampToValueAtTime(Math.max(1, hz * 0.06), t + Math.min(0.5, decay * 0.5));
-  mod.connect(depth).connect(carrier.frequency);
-  const tine = audio.createOscillator();
-  tine.type = 'sine';
-  tine.frequency.value = hz * 4.02;
-  const tineGain = audio.createGain();
-  tineGain.gain.setValueAtTime(0.0001, t);
-  tineGain.gain.exponentialRampToValueAtTime(0.22 * bright, t + 0.003);
-  tineGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-  const amp = audio.createGain();
-  amp.gain.setValueAtTime(0.0001, t);
-  amp.gain.exponentialRampToValueAtTime(peak, t + 0.005);
-  amp.gain.exponentialRampToValueAtTime(peak * 0.4, t + 0.12);
-  amp.gain.exponentialRampToValueAtTime(0.0001, t + decay);
-  carrier.connect(amp);
-  tine.connect(tineGain).connect(amp);
-  amp.connect(bus);
-  const end = t + decay + 0.05;
-  [carrier, mod, tine].forEach((osc) => {
-    osc.start(t);
-    osc.stop(end);
-  });
-}
-
-/** A pitched drop: sub thumps, booms, and the xenon ping of a flash. */
-function evalDrop(c: EvalCue, at: number, fromHz: number, toHz: number, dur: number, peak: number): void {
-  const t = c.now + at;
-  const osc = c.audio.createOscillator();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(fromHz, t);
-  osc.frequency.exponentialRampToValueAtTime(toHz, t + dur * 0.7);
-  const g = c.audio.createGain();
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(peak, t + 0.004);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  osc.connect(g).connect(c.bus);
-  osc.start(t);
-  osc.stop(t + dur + 0.02);
-}
-
-/** Filtered noise: clicks, air, cymbals and risers (`attack` near `dur` makes a swell). */
-function evalNoise(
-  c: EvalCue,
-  at: number,
-  dur: number,
-  peak: number,
-  type: BiquadFilterType,
-  hz: number,
-  q = 0.7,
-  toHz?: number,
-  decay = true,
-  attack = 0.003,
-): void {
-  const t = c.now + at;
-  const src = c.audio.createBufferSource();
-  src.buffer = noiseBuffer(c.audio, dur, decay);
-  const filter = c.audio.createBiquadFilter();
-  filter.type = type;
-  filter.Q.value = q;
-  filter.frequency.setValueAtTime(hz, t);
-  if (toHz) filter.frequency.exponentialRampToValueAtTime(toHz, t + dur);
-  const g = c.audio.createGain();
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(peak, t + attack);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(filter).connect(g).connect(c.bus);
-  src.start(t);
-  src.stop(t + dur + 0.02);
-}
-
-/** Detuned saw pair through a sweeping low-pass; `droop` bends the pitch over the note. */
-function evalPad(
-  c: EvalCue,
-  hz: number,
-  at: number,
-  attack: number,
-  dur: number,
-  peak: number,
-  cutFrom: number,
-  cutPeak: number,
-  cutEnd: number,
-  droop = 1,
-): void {
-  const { audio, bus } = c;
-  const t = c.now + at;
-  const filter = audio.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.Q.value = 0.9;
-  filter.frequency.setValueAtTime(cutFrom, t);
-  filter.frequency.exponentialRampToValueAtTime(cutPeak, t + attack + 0.2);
-  filter.frequency.exponentialRampToValueAtTime(cutEnd, t + dur);
-  const g = audio.createGain();
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(peak, t + attack);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  filter.connect(g).connect(bus);
-  [-7, 7].forEach((cents) => {
-    const osc = audio.createOscillator();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(hz, t);
-    if (droop !== 1) osc.frequency.exponentialRampToValueAtTime(hz * droop, t + dur);
-    osc.detune.value = cents;
-    osc.connect(filter);
-    osc.start(t);
-    osc.stop(t + dur + 0.02);
-  });
-}
-
-/** D major 9, one chord tone per row (PG → C), so the five reveals climb. */
-const ROW_NOTES_HZ = [293.66, 369.99, 440, 554.37, 659.25];
-
-/**
- * Fifth pick → evaluation, timed to .cr-pan (1.38s): shutter and flash, the house lights cut,
- * then the Final Five slate (position pips tick in, a riser lifts into the shutter opening).
- */
+/** Fifth pick → evaluation, timed to .cr-pan (1.38s): shutter, lights down, slate, lift. */
 export function playEvalCameraFlashSound(): void {
-  evalCue(0.3, 3400, 0.2, (c) => {
-    // Shutter: blade click, mirror slap, second curtain.
-    evalNoise(c, 0, 0.014, 0.8, 'bandpass', 4200, 2.2);
-    evalNoise(c, 0.004, 0.035, 0.5, 'bandpass', 1100, 1.3);
-    evalNoise(c, 0.048, 0.016, 0.55, 'bandpass', 3400, 2.2);
-    // Xenon pop.
-    evalNoise(c, 0.006, 0.16, 0.5, 'highpass', 2400);
-    evalDrop(c, 0.006, 3400, 1100, 0.09, 0.1);
-    // Lights out: the breaker clunks and the rig powers down.
-    evalDrop(c, 0.27, 92, 32, 0.55, 1);
-    evalNoise(c, 0.27, 0.14, 0.45, 'lowpass', 420, 0.8);
-    evalPad(c, 110, 0.28, 0.01, 0.85, 0.08, 700, 700, 120, 0.4);
-    // The slate: pips light in, then the lift into the shutter.
-    [0.84, 0.9, 0.96, 1.02, 1.08].forEach((at, i) => evalKey(c, ROW_NOTES_HZ[i]! * 2, at, 0.32, 0.11, 0.5));
-    evalNoise(c, 0.62, 0.76, 0.22, 'bandpass', 380, 1.1, 3600, false, 0.7);
-    evalNoise(c, 1.36, 0.36, 0.3, 'highpass', 900, 0.7, 4200);
-    evalDrop(c, 1.38, 70, 38, 0.4, 0.55);
-  });
+  playCue('eval_start');
 }
 
-/** Under $1B: a soft low hit, a falling minor third, and a D minor chord that sags and fades. */
-export function playResultsDefeatSound(): void {
-  evalCue(0.24, 3600, 0.26, (c) => {
-    evalDrop(c, 0, 120, 42, 0.55, 0.8);
-    evalNoise(c, 0, 0.2, 0.3, 'lowpass', 600, 0.7);
-    evalKey(c, 440, 0.02, 0.8, 0.32, 0.5);
-    evalKey(c, 349.23, 0.24, 1.5, 0.34, 0.5);
-    [146.83, 174.61, 220].forEach((hz) => evalPad(c, hz, 0.22, 0.1, 1.8, 0.08, 900, 1300, 260, 0.97));
-  });
-}
-
-/** One player row landing: a sub tap and a short air lift under the row's chord tone. */
+/** One player row landing (PG → C climbs the D major chord). */
 export function playResultsRowSound(index: number): void {
-  const last = index >= 4;
-  evalCue(
-    last ? 0.2 : 0.16,
-    2600,
-    0.22,
-    (c) => {
-      const hz = ROW_NOTES_HZ[Math.min(index, ROW_NOTES_HZ.length - 1)]!;
-      evalDrop(c, 0, 160, 50, 0.2, 0.7);
-      evalNoise(c, 0, 0.05, 0.16, 'highpass', 5200);
-      evalNoise(c, 0, 0.16, 0.12, 'bandpass', 1400, 0.9, 4200);
-      evalKey(c, hz, 0.012, last ? 1.6 : 0.95, 0.55);
-      evalKey(c, hz * 2, 0.012, last ? 1 : 0.5, 0.12, 0.6);
-      if (last) {
-        evalKey(c, 440, 0.02, 1.5, 0.28, 0.7);
-        evalKey(c, 293.66, 0.03, 1.6, 0.3, 0.7);
-      }
-    },
-    () => playClick('place_click', 0.7),
-  );
+  const i = Math.min(4, Math.max(0, index));
+  playCue(`eval_row_${i}` as SoundCue);
 }
 
 /**
- * The held beat before the fifth row: a low D that pulses faster as its filter opens, under
- * rising air, over `holdMs`. Returns a stop that cuts it the instant the row lands (or skips).
+ * The held beat before the fifth row / the 1v1 count: a swell that peaks as `holdMs` ends.
+ * Returns a stop that cuts it the instant the row lands (or the screen leaves).
  */
 export function playResultsSuspenseSound(holdMs: number): () => void {
-  const noop = () => {};
-  if (typeof window === 'undefined' || getAudioSettings().sfxMuted) return noop;
-  const audio = getCtx();
-  if (!audio || audio.state !== 'running') return noop;
-  const now = audio.currentTime;
-  const dur = Math.max(0.2, holdMs / 1000);
-  const nativeBoost = isNativeCapacitorShell() ? 1.6 : 1;
-
-  const out = audio.createGain();
-  out.gain.setValueAtTime(0.0001, now);
-  out.gain.exponentialRampToValueAtTime(0.16 * masterScale() * nativeBoost, now + dur);
-  out.connect(audio.destination);
-
-  const pulse = audio.createGain();
-  pulse.gain.value = 0.55;
-  pulse.connect(out);
-  const lfo = audio.createOscillator();
-  lfo.type = 'sine';
-  lfo.frequency.setValueAtTime(3, now);
-  lfo.frequency.exponentialRampToValueAtTime(9, now + dur);
-  const lfoDepth = audio.createGain();
-  lfoDepth.gain.value = 0.45;
-  lfo.connect(lfoDepth).connect(pulse.gain);
-
-  const filter = audio.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.Q.value = 2;
-  filter.frequency.setValueAtTime(180, now);
-  filter.frequency.exponentialRampToValueAtTime(1400, now + dur);
-  filter.connect(pulse);
-
-  const sources: AudioScheduledSourceNode[] = [lfo];
-  [73.42, 73.71, 146.83].forEach((hz, i) => {
-    const osc = audio.createOscillator();
-    osc.type = i < 2 ? 'sawtooth' : 'triangle';
-    osc.frequency.value = hz;
-    osc.connect(filter);
-    sources.push(osc);
-  });
-
-  const air = audio.createBufferSource();
-  air.buffer = noiseBuffer(audio, dur + 0.3, false);
-  const band = audio.createBiquadFilter();
-  band.type = 'bandpass';
-  band.Q.value = 3;
-  band.frequency.setValueAtTime(500, now);
-  band.frequency.exponentialRampToValueAtTime(3200, now + dur);
-  const airGain = audio.createGain();
-  airGain.gain.value = 0.35;
-  air.connect(band).connect(airGain).connect(out);
-  sources.push(air);
-
-  sources.forEach((src) => src.start(now));
-  let stopped = false;
-  const stop = () => {
-    if (stopped) return;
-    stopped = true;
-    const t = audio.currentTime;
-    out.gain.cancelScheduledValues(t);
-    out.gain.setValueAtTime(Math.max(0.0001, out.gain.value), t);
-    out.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
-    sources.forEach((src) => src.stop(t + 0.08));
-    window.setTimeout(() => {
-      try {
-        out.disconnect();
-      } catch {
-        /* ignore */
-      }
-    }, 200);
+  const buf = cueBuffers.get('eval_suspense');
+  const len = buf?.duration ?? 2.6;
+  const offsetSec = Math.max(0, len - 0.2 - holdMs / 1000);
+  const handle = playCue('eval_suspense', { offsetSec, force: true });
+  const timer = window.setTimeout(() => handle.stop(80), holdMs + 400);
+  return () => {
+    window.clearTimeout(timer);
+    handle.stop(60);
   };
-  window.setTimeout(stop, holdMs + 400);
-  return stop;
 }
 
-/**
- * The team crossed $1B: a sub boom and crack, a D major chord that opens wide under a cymbal
- * bloom, a bell run up the chord, then a second lift as the sheen crosses the number.
- */
+/** The team crossed $1B (also 1v1 / trivia wins). */
 export function playResultsVictorySound(): void {
-  evalCue(0.3, 5400, 0.3, (c) => {
-    evalDrop(c, 0, 110, 32, 0.9, 1);
-    evalNoise(c, 0, 0.3, 0.5, 'highpass', 1600);
-    evalNoise(c, 0, 0.09, 0.4, 'bandpass', 800, 0.8);
-    evalNoise(c, 0.01, 2.6, 0.16, 'highpass', 6500, 0.7, undefined, true, 0.02);
-    [73.42, 146.83, 220, 293.66, 369.99, 440, 659.25].forEach((hz, i) =>
-      evalPad(c, hz, 0.02, 0.04, 3.2, i < 2 ? 0.14 : 0.075, 280, 4800, 900),
-    );
-    [587.33, 739.99, 880, 1174.66, 1479.98, 1760].forEach((hz, i) => evalKey(c, hz, 0.12 + i * 0.07, 1.4, 0.2, 0.8));
-    evalNoise(c, 0.25, 0.9, 0.12, 'bandpass', 1200, 0.8, 7000, false, 0.8);
-    evalKey(c, 2349.32, 0.95, 1.8, 0.14, 0.5);
-    evalKey(c, 1174.66, 0.95, 2, 0.16, 0.5);
-  });
+  playCue('result_win');
 }
 
-/** Stop cash-register / results stinger when leaving the reveal screen. */
-export function stopFinalTotalSettleSound(): void {
-  cashRegisterToken += 1;
-  stopCashRegisterBufferSource();
-  stopSound('cash_register');
-  stopSound('results_cheer');
+/** Short of $1B (also 1v1 / trivia losses) — gentle, never punishing. */
+export function playResultsDefeatSound(): void {
+  playCue('result_loss');
 }
 
-/** Roster slot place — haptic-only. */
-export function playSlotPlaceSound(): void {
-  /* intentionally silent */
-}
-
-/** Soft synthesized cue for $1B Trivia Run (respects sfx mute / volume). */
-function playTriviaTone(opts: {
-  freqs: number[];
-  duration: number;
-  type?: OscillatorType;
-  level?: number;
-  sweepTo?: number;
-}): void {
-  if (typeof window === 'undefined' || getAudioSettings().sfxMuted) return;
-  unlockGameAudio();
-  const audio = getCtx();
-  if (!audio) return;
-  const fire = () => {
-    const ctx = getCtx();
-    if (!ctx || ctx.state !== 'running') return;
-    const now = ctx.currentTime;
-    const level = (opts.level ?? 0.12) * masterScale();
-    const out = ctx.createGain();
-    out.gain.value = level;
-    out.connect(ctx.destination);
-    opts.freqs.forEach((hz, i) => {
-      const osc = ctx.createOscillator();
-      osc.type = opts.type ?? 'sine';
-      osc.frequency.setValueAtTime(hz, now);
-      if (opts.sweepTo) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(40, opts.sweepTo), now + opts.duration);
-      }
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.exponentialRampToValueAtTime(i === 0 ? 1 : 0.35, now + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + opts.duration);
-      osc.connect(g).connect(out);
-      osc.start(now);
-      osc.stop(now + opts.duration + 0.02);
-    });
-    window.setTimeout(() => {
-      try {
-        out.disconnect();
-      } catch {
-        /* ignore */
-      }
-    }, Math.ceil(opts.duration * 1000) + 80);
-  };
-  if (audio.state === 'suspended' || String(audio.state) === 'interrupted') {
-    void audio.resume().then(fire).catch(() => undefined);
-    return;
-  }
-  fire();
-}
+/* ---------- trivia ---------- */
 
 export function playTriviaSelectSound(): void {
-  playTriviaTone({ freqs: [520, 780], duration: 0.12, level: 0.09 });
+  playCue('trivia_select');
 }
 
 export function playTriviaCorrectSound(): void {
-  playTriviaTone({ freqs: [523, 659, 784], duration: 0.38, level: 0.14 });
+  playCue('trivia_correct');
 }
 
 export function playTriviaIncorrectSound(): void {
-  playTriviaTone({ freqs: [220, 165], duration: 0.32, type: 'triangle', level: 0.11, sweepTo: 110 });
+  playCue('trivia_incorrect');
 }
 
+/** Each ladder step sits a half-step higher (step 0–9). */
 export function playTriviaMilestoneSound(step: number): void {
-  const base = 440 + Math.min(9, Math.max(0, step)) * 28;
-  playTriviaTone({ freqs: [base, base * 1.5], duration: 0.28, level: 0.12 });
+  const s = Math.min(9, Math.max(0, step));
+  playCue('trivia_milestone', { rate: Math.pow(2, s / 24) });
 }
 
 export function playTriviaCountdownSound(): void {
-  playTriviaTone({ freqs: [880], duration: 0.08, level: 0.07 });
+  playCue('countdown_tick');
 }
 
 export function playTriviaVictorySound(): void {
-  playTriviaTone({ freqs: [523, 659, 784, 1046], duration: 0.7, level: 0.16 });
+  playCue('result_win');
 }
 
 export function playTriviaClaimSound(): void {
-  playTriviaTone({ freqs: [660, 990], duration: 0.22, level: 0.11 });
+  playCue('reward_claim');
 }
 
-/** Level-up sequence: the XP bar charging toward the next level. */
+/* ---------- rewards, XP, levels ---------- */
+
+/** Level-up sequence: the XP ring charging toward the next level. */
 export function playLevelChargeSound(): void {
-  playPackSound('pack_riser');
+  playCue('level_charge');
 }
 
-/** Level-up impact. Milestone levels land with the GOAT stinger. */
+/** Level-up impact. Milestone levels get the longer bloom. */
 export function playLevelUpSound(major: boolean): void {
-  playPackSound('pack_whoosh');
-  if (major) {
-    playPackSound('pack_goat');
-  } else {
-    playClick('success_peak');
-  }
-  playTriviaTone({ freqs: [784, 1175, 1568], duration: 0.9, level: 0.07 });
+  playCue(major ? 'level_up_major' : 'level_up');
 }
 
 /** A reward card rises in. */
 export function playRewardAppearSound(): void {
-  playPackSound('pack_appear');
+  playCue('reward_appear');
 }
 
-/** Claim tap: coins ring up, Bank money rings the register, icons get the shine. */
+/** Claim tap: coins chime, Bank money lands, icons get the shine. */
 export function playRewardClaimSound(kind: 'coins' | 'bank' | 'icon'): void {
-  if (kind === 'bank') {
-    playClick('cash_register', 0.85);
-  } else if (kind === 'icon') {
-    playClick('billion_celebration');
-  } else {
-    playClick('success_soft', 0.9);
-  }
-  playTriviaTone({ freqs: [1046, 1568, 2093], duration: 0.42, level: 0.06 });
+  playCue(kind === 'bank' ? 'total_settle' : kind === 'icon' ? 'reward_claim_icon' : 'reward_claim');
 }
 
-/** One coin tick during a count-up. */
+/** One tick of a count-up (step 0–12 climbs gently). */
 export function playRewardTickSound(step: number): void {
-  const hz = 880 + Math.min(12, Math.max(0, step)) * 40;
-  playTriviaTone({ freqs: [hz], duration: 0.05, level: 0.035 });
+  playMeterTick(step);
+}
+
+function playMeterTick(step: number): void {
+  const s = Math.min(12, Math.max(0, step));
+  playCue('meter_tick', { rate: Math.pow(2, s / 36) });
 }
 
 export function warmProgressionSounds(): void {
-  for (const id of ['pack_riser', 'pack_whoosh', 'pack_goat', 'pack_appear', 'success_peak', 'success_soft', 'cash_register', 'billion_celebration'] as const) {
-    void ensureClickBuffer(id);
-  }
+  (
+    ['level_charge', 'level_up', 'level_up_major', 'reward_appear', 'reward_claim', 'reward_claim_icon', 'total_settle', 'meter_tick', 'xp_level', 'xp_settle'] as const
+  ).forEach((c) => void ensureCueBuffer(c));
 }
 
 /** XP meter filling: a soft rising tick (step 0–12). */
 export function playXpFillTick(step: number): void {
-  const hz = 660 + Math.min(12, Math.max(0, step)) * 55;
-  playTriviaTone({ freqs: [hz], duration: 0.045, level: 0.028 });
+  playMeterTick(step);
 }
 
-/** XP meter tops out a level: a bright two-note ping. */
+/** XP meter tops out a level. */
 export function playXpLevelPing(): void {
-  playClick('success_soft', 0.7);
-  playTriviaTone({ freqs: [1046, 1568], duration: 0.32, level: 0.06 });
-}
-
-/** Wall of Fame opens: a soft, airy fifth — quiet enough to sit under the tab tap. */
-export function playWallEnterSound(): void {
-  playTriviaTone({ freqs: [659, 988], duration: 0.5, level: 0.026 });
-}
-
-/** Tap a Wall of Fame plate: one clean high tick. */
-export function playWallTapSound(): void {
-  playTriviaTone({ freqs: [1319], duration: 0.07, level: 0.02 });
+  playCue('xp_level');
 }
 
 /** XP meter settles on its final value. */
 export function playXpSettle(): void {
-  playTriviaTone({ freqs: [784, 1175], duration: 0.22, level: 0.04 });
+  playCue('xp_settle');
 }
 
-/** Perks tray opening / folding: a short filtered glide up or down. */
+/** Wall of Fame opens. */
+export function playWallEnterSound(): void {
+  playCue('wall_enter');
+}
+
+/** Tap a Wall of Fame plate / run row — the same list-row tap as everywhere else. */
+export function playWallTapSound(): void {
+  playCue('ui_tap');
+}
+
+/* ---------- perks + voting ---------- */
+
+/** Perks tray opening / folding. */
 export function playPerksTraySound(open: boolean): void {
-  playTriviaTone({
-    freqs: open ? [392, 784] : [784, 392],
-    duration: 0.16,
-    type: 'triangle',
-    level: 0.07,
-    sweepTo: open ? 880 : 330,
-  });
+  playCue(open ? 'perk_tray_open' : 'perk_tray_close');
 }
 
-/** Perk switched on: a filtered power-up sweep with a sub hit, then a bright sparkle chord. */
+/** Perk switched on. */
 export function playPerkActivateSound(): void {
-  if (typeof window === 'undefined' || getAudioSettings().sfxMuted) return;
-  unlockGameAudio();
-  const audio = getCtx();
-  if (!audio || audio.state !== 'running') return;
-  const now = audio.currentTime;
-  const out = audio.createGain();
-  out.gain.value = 0.2 * masterScale();
-  out.connect(audio.destination);
-
-  const sweep = audio.createOscillator();
-  const sweepFilter = audio.createBiquadFilter();
-  const sweepGain = audio.createGain();
-  sweep.type = 'sawtooth';
-  sweep.frequency.setValueAtTime(140, now);
-  sweep.frequency.exponentialRampToValueAtTime(980, now + 0.24);
-  sweepFilter.type = 'lowpass';
-  sweepFilter.Q.value = 7;
-  sweepFilter.frequency.setValueAtTime(400, now);
-  sweepFilter.frequency.exponentialRampToValueAtTime(5200, now + 0.24);
-  sweepGain.gain.setValueAtTime(0.0001, now);
-  sweepGain.gain.exponentialRampToValueAtTime(0.42, now + 0.05);
-  sweepGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
-  sweep.connect(sweepFilter).connect(sweepGain).connect(out);
-  sweep.start(now);
-  sweep.stop(now + 0.32);
-
-  const hit = now + 0.22;
-  const sub = audio.createOscillator();
-  const subGain = audio.createGain();
-  sub.type = 'sine';
-  sub.frequency.setValueAtTime(120, hit);
-  sub.frequency.exponentialRampToValueAtTime(48, hit + 0.2);
-  subGain.gain.setValueAtTime(0.0001, hit);
-  subGain.gain.exponentialRampToValueAtTime(0.9, hit + 0.008);
-  subGain.gain.exponentialRampToValueAtTime(0.0001, hit + 0.24);
-  sub.connect(subGain).connect(out);
-  sub.start(hit);
-  sub.stop(hit + 0.26);
-
-  [1046.5, 1318.5, 1568, 2093].forEach((hz, i) => {
-    const t = hit + i * 0.035;
-    [-6, 6].forEach((cents) => {
-      const osc = audio.createOscillator();
-      const g = audio.createGain();
-      osc.type = i === 3 ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(hz, t);
-      osc.detune.setValueAtTime(cents, t);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(i === 3 ? 0.12 : 0.22, t + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.62);
-      osc.connect(g).connect(out);
-      osc.start(t);
-      osc.stop(t + 0.66);
-    });
-  });
-
-  window.setTimeout(() => {
-    try {
-      out.disconnect();
-    } catch {
-      /* ignore */
-    }
-  }, 1100);
+  playCue('perk_activate');
 }
 
 export function playVoteRaiseSound(): void {
-  playTriviaTone({ freqs: [392, 588], duration: 0.3, level: 0.11, sweepTo: 784 });
+  playCue('vote_raise');
 }
 
 export function playVoteLowerSound(): void {
-  playTriviaTone({ freqs: [523, 392], duration: 0.3, type: 'triangle', level: 0.1, sweepTo: 262 });
+  playCue('vote_lower');
 }
 
-/* ---------- 1V1 arena cues (synthesized; respect sfx mute / volume) ---------- */
+/* ---------- 1v1 ---------- */
 
-function withRunningCtx(level: number, ms: number, build: (audio: AudioContext, out: GainNode, now: number) => void): void {
-  if (typeof window === 'undefined' || getAudioSettings().sfxMuted) return;
-  unlockGameAudio();
-  const audio = getCtx();
-  if (!audio) return;
-  const fire = () => {
-    const ctx = getCtx();
-    if (!ctx || ctx.state !== 'running') return;
-    const nativeBoost = isNativeCapacitorShell() ? 1.5 : 1;
-    const out = ctx.createGain();
-    out.gain.value = level * masterScale() * nativeBoost;
-    out.connect(ctx.destination);
-    build(ctx, out, ctx.currentTime);
-    window.setTimeout(() => {
-      try {
-        out.disconnect();
-      } catch {
-        /* ignore */
-      }
-    }, ms);
-  };
-  if (audio.state === 'suspended') {
-    void audio.resume().then(fire).catch(() => undefined);
-    return;
-  }
-  fire();
-}
-
-function noiseBuffer(audio: AudioContext, seconds: number, decay = true): AudioBuffer {
-  const buf = audio.createBuffer(1, Math.floor(audio.sampleRate * seconds), audio.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < data.length; i += 1) {
-    data[i] = (Math.random() * 2 - 1) * (decay ? 1 - i / data.length : 1);
-  }
-  return buf;
-}
-
-function tone(
-  audio: AudioContext,
-  out: AudioNode,
-  hz: number,
-  at: number,
-  dur: number,
-  peak: number,
-  type: OscillatorType = 'sine',
-  glideTo?: number,
-): void {
-  const osc = audio.createOscillator();
-  const g = audio.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(hz, at);
-  if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo, at + dur);
-  g.gain.setValueAtTime(0.0001, at);
-  g.gain.exponentialRampToValueAtTime(peak, at + 0.012);
-  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-  osc.connect(g).connect(out);
-  osc.start(at);
-  osc.stop(at + dur + 0.02);
-}
-
-/** Your turn: bright two-step horn. Opponent's turn: a soft low drop. */
+/** Your turn: a confident two-step. Opponent's turn: a soft low drop. */
 export function playH2HTurnSound(mine: boolean): void {
-  withRunningCtx(mine ? 0.16 : 0.1, 900, (audio, out, now) => {
-    if (mine) {
-      [587.33, 880].forEach((hz, i) => {
-        tone(audio, out, hz, now + i * 0.11, 0.34, 0.8, 'triangle');
-        tone(audio, out, hz * 2, now + i * 0.11, 0.22, 0.18);
-      });
-    } else {
-      tone(audio, out, 392, now, 0.3, 0.6, 'triangle', 294);
-    }
-  });
+  playCue(mine ? 'h2h_turn_mine' : 'h2h_turn_opp');
 }
 
-/** Clock tick in the last seconds of a turn. */
+/** Clock tick in the last seconds of a turn (urgent is a touch brighter, not louder). */
 export function playH2HTickSound(urgent: boolean): void {
-  withRunningCtx(urgent ? 0.13 : 0.07, 300, (audio, out, now) => {
-    tone(audio, out, urgent ? 1568 : 1175, now, 0.06, 1, 'square');
-  });
+  playCue('countdown_tick', { rate: urgent ? 1.12 : 1 });
 }
 
-/** Matchmaking: opponent locked in — ascending stab. */
 export function playH2HMatchFoundSound(): void {
-  withRunningCtx(0.17, 1200, (audio, out, now) => {
-    [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => {
-      tone(audio, out, hz, now + i * 0.07, 0.5, 0.7, i === 3 ? 'triangle' : 'sine');
-    });
-  });
+  playCue('h2h_match_found');
 }
 
-/** Versus slam: noise impact, sub drop and a metallic ring. */
 export function playH2HVersusSound(): void {
-  withRunningCtx(0.22, 1600, (audio, out, now) => {
-    const slap = audio.createBufferSource();
-    slap.buffer = noiseBuffer(audio, 0.4);
-    const band = audio.createBiquadFilter();
-    band.type = 'lowpass';
-    band.frequency.setValueAtTime(5200, now);
-    band.frequency.exponentialRampToValueAtTime(300, now + 0.4);
-    const sg = audio.createGain();
-    sg.gain.setValueAtTime(0.0001, now);
-    sg.gain.exponentialRampToValueAtTime(0.9, now + 0.008);
-    sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
-    slap.connect(band).connect(sg).connect(out);
-    slap.start(now);
-    slap.stop(now + 0.42);
-    tone(audio, out, 110, now, 0.6, 1, 'sine', 38);
-    tone(audio, out, 1318.5, now + 0.02, 1.1, 0.16, 'triangle');
-    tone(audio, out, 1975.5, now + 0.02, 0.9, 0.08);
-  });
+  playCue('h2h_versus');
 }
 
-/** Opponent pick revealed: rising swish into a hit and a team-shine chord. */
+/** Opponent pick revealed. */
 export function playH2HRevealSound(): void {
-  withRunningCtx(0.16, 1300, (audio, out, now) => {
-    const air = audio.createBufferSource();
-    air.buffer = noiseBuffer(audio, 0.36, false);
-    const band = audio.createBiquadFilter();
-    band.type = 'bandpass';
-    band.Q.value = 1.6;
-    band.frequency.setValueAtTime(500, now);
-    band.frequency.exponentialRampToValueAtTime(6000, now + 0.32);
-    const ag = audio.createGain();
-    ag.gain.setValueAtTime(0.0001, now);
-    ag.gain.exponentialRampToValueAtTime(0.55, now + 0.26);
-    ag.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
-    air.connect(band).connect(ag).connect(out);
-    air.start(now);
-    air.stop(now + 0.38);
-    const hit = now + 0.3;
-    tone(audio, out, 140, hit, 0.3, 0.9, 'sine', 52);
-    [783.99, 987.77, 1174.66].forEach((hz, i) => tone(audio, out, hz, hit + i * 0.03, 0.7, 0.26));
-  });
+  playCue('player_reveal');
 }
 
 /** Results: one lineup's total locks in. */
 export function playH2HTotalLockSound(win: boolean): void {
-  withRunningCtx(0.18, 1400, (audio, out, now) => {
-    tone(audio, out, win ? 98 : 82, now, 0.45, 1, 'sine', 45);
-    const chord = win ? [523.25, 659.25, 783.99, 1046.5] : [440, 523.25, 659.25];
-    chord.forEach((hz, i) => tone(audio, out, hz, now + 0.02 + i * 0.025, 0.9, 0.3, 'triangle'));
-  });
+  playCue(win ? 'h2h_total_win' : 'h2h_total_loss');
 }
 
-/** Opponent's mini reels: a soft rattle that slows into a click as they land. */
+/** Opponent's mini reels: soft decelerating ticks, then the reel lands. */
 export function playH2HOppSpinSound(ms = 1100): void {
-  withRunningCtx(0.07, ms + 500, (audio, out, now) => {
-    const span = ms / 1000;
-    let t = 0;
-    let gap = 0.045;
-    while (t < span) {
-      tone(audio, out, 2093, now + t, 0.025, 0.5, 'square');
-      t += gap;
-      gap *= 1.11;
-    }
-    tone(audio, out, 1318.5, now + span, 0.18, 0.9, 'triangle');
-  });
+  const handle = playCue('h2h_opp_reel');
+  window.setTimeout(() => {
+    handle.stop(40);
+    playCue('reel_land');
+  }, Math.max(120, ms));
 }
 
 /** Lobby: the other player arrived. */
 export function playH2HJoinSound(): void {
-  withRunningCtx(0.15, 900, (audio, out, now) => {
-    [659.25, 987.77].forEach((hz, i) => {
-      tone(audio, out, hz, now + i * 0.09, 0.42, 0.75, 'triangle');
-    });
-  });
+  playCue('h2h_join');
 }
 
 /** Lobby: a player readied up. */
 export function playH2HReadySound(mine: boolean): void {
-  withRunningCtx(mine ? 0.14 : 0.1, 700, (audio, out, now) => {
-    tone(audio, out, mine ? 784 : 659.25, now, 0.16, 0.8, 'triangle');
-    tone(audio, out, mine ? 1174.66 : 987.77, now + 0.07, 0.28, 0.6, 'sine');
-  });
+  playCue('h2h_ready', { gain: mine ? 1 : 0.75 });
 }
 
-/** Results: a positional matchup meets in the middle — swish into a hardwood thump. */
+/** Results: a positional matchup meets in the middle. */
 export function playH2HClashSound(): void {
-  withRunningCtx(0.15, 900, (audio, out, now) => {
-    const air = audio.createBufferSource();
-    air.buffer = noiseBuffer(audio, 0.22, false);
-    const band = audio.createBiquadFilter();
-    band.type = 'bandpass';
-    band.Q.value = 1.2;
-    band.frequency.setValueAtTime(900, now);
-    band.frequency.exponentialRampToValueAtTime(4200, now + 0.18);
-    const ag = audio.createGain();
-    ag.gain.setValueAtTime(0.0001, now);
-    ag.gain.exponentialRampToValueAtTime(0.4, now + 0.15);
-    ag.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
-    air.connect(band).connect(ag).connect(out);
-    air.start(now);
-    air.stop(now + 0.24);
-    const hit = now + 0.17;
-    tone(audio, out, 150, hit, 0.22, 1, 'sine', 58);
-    tone(audio, out, 2637, hit, 0.05, 0.12, 'square');
-  });
+  playCue('h2h_clash');
 }
 
-/** Results: who took the matchup — a bright lift for you, a muted drop for them. */
+/** Results: who took the matchup. */
 export function playH2HRowWinSound(mine: boolean): void {
-  withRunningCtx(mine ? 0.12 : 0.07, 700, (audio, out, now) => {
-    if (mine) {
-      tone(audio, out, 987.77, now, 0.2, 0.7, 'triangle');
-      tone(audio, out, 1318.5, now + 0.07, 0.32, 0.55, 'triangle');
-    } else {
-      tone(audio, out, 523.25, now, 0.26, 0.6, 'triangle', 440);
-    }
-  });
+  playCue(mine ? 'h2h_row_win' : 'h2h_row_loss');
 }
 
 /** Results: a lineup total ticking up (one call per tick). */
 export function playH2HCountTick(step: number): void {
-  withRunningCtx(0.05, 200, (audio, out, now) => {
-    tone(audio, out, 880 + Math.min(step, 24) * 22, now, 0.04, 0.7, 'square');
-  });
+  playMeterTick(Math.round(step / 2));
 }
 
 export function playGameSound(
@@ -2430,10 +1426,6 @@ export function playGameSound(
   _options?: { withCreditReward?: boolean },
 ): void {
   if (typeof window === 'undefined') return;
-  if (event === 'ticket_print') return;
-
-  const id = EVENT_TO_SOUND[event];
-  if (!id) return;
-  playSound(id);
-  void unlocked;
+  const cue = EVENT_TO_CUE[event];
+  if (cue) playCue(cue);
 }

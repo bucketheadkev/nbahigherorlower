@@ -9,9 +9,8 @@ import { useH2HMatch } from '@/hooks/useH2HMatch';
 import { IDLE_SHOWDOWN } from '@/lib/multiplayer/showdownCursor';
 import { formatDollars } from '@/lib/tradeup/billionDollar';
 import { hapticLight } from '@/lib/tradeup/haptics';
+import { playResultsDefeatSound, playResultsVictorySound } from '@/lib/tradeup/gameAudio';
 import {
-  playH2HDefeatSound,
-  playH2HVictorySound,
   prepareH2HEmojiAudio,
   stopH2HReactionSounds,
   warmH2HReactionSounds,
@@ -469,8 +468,8 @@ function H2HFinalScreen({
 
     warmH2HReactionSounds();
     prepareH2HEmojiAudio();
-    if (myWins) playH2HVictorySound();
-    else if (oppWins) playH2HDefeatSound();
+    if (myWins) playResultsVictorySound();
+    else if (oppWins) playResultsDefeatSound();
 
     // Achievements/challenges retired — H2H no longer unlocks Bank cash rewards.
   }, [bountyMultiplier, bountyPosition, iAmP1, myScore, myWins, oppWins, roomId, rounds]);

@@ -88,8 +88,9 @@ import { hapticMedium, hapticSelection, hapticSlam, hapticSlotConfirm, hapticTap
 import { measureDraftSlam } from '@/lib/tradeup/draftSlamRects';
 import {
   playEvalCameraFlashSound,
-  playPlaceClickSound,
-  playSpinClickSound,
+  playJerseyTapSound,
+  playPlayerSelectSound,
+  playRerollSound,
   preloadGameAudio,
   primeGameAudioForDelayedSfx,
   startWheelSpinSound,
@@ -787,7 +788,7 @@ export function BillionTradeEngine({
 
     // Instant tap feedback — never wait on the boost RPC for sound/haptic.
     resume();
-    playSpinClickSound();
+    playRerollSound();
     hapticTap();
     startWheelSpinSound(WHEEL_SPIN_DURATION_MS);
 
@@ -1715,7 +1716,7 @@ export function BillionTradeEngine({
       }
       resume();
       hapticSelection();
-      playPlaceClickSound();
+      playPlayerSelectSound();
       setMovingFrom(null);
       const selecting = selectedOfferId !== player.id;
       setSelectedOfferId(selecting ? player.id : null);
@@ -1758,6 +1759,7 @@ export function BillionTradeEngine({
       if (movingFrom && movingPlayer) {
         if (movingFrom === slot) {
           setMovingFrom(null);
+          playJerseyTapSound();
           setStatus('Move cancelled.');
           return;
         }
@@ -1777,7 +1779,7 @@ export function BillionTradeEngine({
           });
           setMovingFrom(null);
           hapticSlotConfirm();
-          playPlaceClickSound();
+          playJerseyTapSound();
           setStatus(`${movingPlayer.name} and ${occupant.name} swapped ${fromSlot} and ${slot}.`);
           return;
         }
@@ -1802,7 +1804,7 @@ export function BillionTradeEngine({
         const moveFrom = movingFrom;
         setMovingFrom(null);
         hapticSlotConfirm();
-        playPlaceClickSound();
+        playJerseyTapSound();
         if (isSynced && onPickMove && syncedSlotSetRef.current.has(moveFrom)) {
           const era = (spunEra ?? '2020s') as DecadeEra;
           const { selection, rawValue } = playerToH2HPick(
@@ -1869,7 +1871,7 @@ export function BillionTradeEngine({
           ...(spunEra ? { era: spunEra } : {}),
         };
         lockInteractions();
-        playPlaceClickSound();
+        playJerseyTapSound();
         hapticSlam();
         swapModeRef.current = false;
         setSwapMode(false);
@@ -1930,6 +1932,7 @@ export function BillionTradeEngine({
             return;
           }
           if (!selectedOffer) setSelectedOfferId(null);
+          playJerseyTapSound();
           setMovingFrom(slot);
           setStatus(
             selectedOffer
@@ -1970,7 +1973,7 @@ export function BillionTradeEngine({
 
       // Lock immediately so fast re-taps cannot select/reroll mid-place.
       lockInteractions();
-      playPlaceClickSound();
+      playJerseyTapSound();
 
       // Classic court: the jersey itself pulses, shakes and fades into the team colors.
       if (useClassicDraftChrome && EXPERIMENTAL_DRAFT_HUB_CARDS) {
@@ -2088,7 +2091,7 @@ export function BillionTradeEngine({
     setMovingFrom(null);
     setSheetOpen(false);
     hapticSlam();
-    playPlaceClickSound();
+    playJerseyTapSound();
     void finishPickPlacement(slot, {
       ...choice,
       dollarValue: getDollarValueForSlot(choice, slot),

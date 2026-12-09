@@ -21,7 +21,13 @@ import {
   resetAccountPromptSeen,
 } from '@/lib/account/accountPromptStorage';
 import { preloadClassicArena } from '@/lib/tradeup/classicArenaAssets';
-import { playBallBounceSound } from '@/lib/tradeup/gameAudio';
+import {
+  playBallBounceSound,
+  playMenuOpenSound,
+  playNavTickSound,
+  playUiConfirmSound,
+  playUiTapSound,
+} from '@/lib/tradeup/gameAudio';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
 import { AccountProgressPrompt } from './AccountProgressPrompt';
 import { HomeModesSheet } from './HomeModesSheet';
@@ -72,7 +78,7 @@ export const TradeUpHome = memo(function TradeUpHome({
   active = true,
   revealed = true,
 }: TradeUpHomeProps) {
-  const { resume, playTap } = useSound();
+  const { resume } = useSound();
   const { t } = useLocale();
   const reduceMotion = useGameReducedMotion();
   const { state: accountState, setState: setAccountState } = useAccountAuth();
@@ -463,13 +469,13 @@ export const TradeUpHome = memo(function TradeUpHome({
       );
   });
 
-  const go = (fn: () => void) => (e: ReactMouseEvent<HTMLButtonElement>) => {
+  const go = (fn: () => void, sound: () => void) => (e: ReactMouseEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
     if (navLockRef.current || playShake) return;
     navLockRef.current = true;
     try {
       resume();
-      playTap();
+      sound();
       fn();
     } finally {
       window.setTimeout(() => {
@@ -483,7 +489,7 @@ export const TradeUpHome = memo(function TradeUpHome({
     if (playShake || navLockRef.current) return;
     navLockRef.current = true;
     resume();
-    playTap();
+    playUiConfirmSound();
     setPlayShake(true);
     playLaunchFx();
     if (shakeTimerRef.current != null) window.clearTimeout(shakeTimerRef.current);
@@ -554,8 +560,8 @@ export const TradeUpHome = memo(function TradeUpHome({
 
           <HomeVault
             revealed={revealed}
-            onOpenBoard={onOpenBoard ? go(onOpenBoard) : undefined}
-            onOpenWall={go(onOpenWall ?? (() => setWallOpen(true)))}
+            onOpenBoard={onOpenBoard ? go(onOpenBoard, playNavTickSound) : undefined}
+            onOpenWall={go(onOpenWall ?? (() => setWallOpen(true)), playUiTapSound)}
             locked={playShake}
             onTipOff={launchClassic}
             onDribble={ballTap}
@@ -588,7 +594,7 @@ export const TradeUpHome = memo(function TradeUpHome({
               onPointerUp={pressOut}
               onPointerLeave={pressOut}
               onPointerCancel={pressOut}
-              onClick={go(() => setModesOpen(true))}
+              onClick={go(() => setModesOpen(true), playUiConfirmSound)}
             >
               <span className="rh9-cta__body" aria-hidden />
               <span className="rh9-cta__label">{t('home.modesButton')}</span>
@@ -603,7 +609,7 @@ export const TradeUpHome = memo(function TradeUpHome({
       {active && revealed ? (
         <DailyClipboardButton
           signedIn={isPermanent}
-          onOpen={go(() => setDailyOpen(true))}
+          onOpen={go(() => setDailyOpen(true), playMenuOpenSound)}
         />
       ) : null}
       <CoachClipboardSheet

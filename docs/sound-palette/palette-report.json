@@ -1,0 +1,563 @@
+{
+  "sampleRate": 24000,
+  "peakCeilingDb": -3,
+  "fileOffsetDb": 16.36,
+  "totalBytes": 2402526,
+  "cues": [
+    {
+      "id": "nav_tick",
+      "durationMs": 100,
+      "bytes": 4844,
+      "targetLkfs": -41,
+      "lkfs": -41,
+      "samplePeakDb": -4.4,
+      "overPeakDb": -4.3
+    },
+    {
+      "id": "ui_tap",
+      "durationMs": 120,
+      "bytes": 5804,
+      "targetLkfs": -39.2,
+      "lkfs": -39.2,
+      "samplePeakDb": -8.8,
+      "overPeakDb": -8.7
+    },
+    {
+      "id": "menu_open",
+      "durationMs": 420,
+      "bytes": 20204,
+      "targetLkfs": -38.8,
+      "lkfs": -38.8,
+      "samplePeakDb": -12.6,
+      "overPeakDb": -12.6
+    },
+    {
+      "id": "menu_close",
+      "durationMs": 340,
+      "bytes": 16366,
+      "targetLkfs": -39.8,
+      "lkfs": -39.8,
+      "samplePeakDb": -13.2,
+      "overPeakDb": -13.1
+    },
+    {
+      "id": "confirm",
+      "durationMs": 550,
+      "bytes": 26446,
+      "targetLkfs": -35.7,
+      "lkfs": -35.7,
+      "samplePeakDb": -10.2,
+      "overPeakDb": -10.1
+    },
+    {
+      "id": "success",
+      "durationMs": 800,
+      "bytes": 38444,
+      "targetLkfs": -35.3,
+      "lkfs": -35.3,
+      "samplePeakDb": -10.2,
+      "overPeakDb": -10.2
+    },
+    {
+      "id": "error",
+      "durationMs": 400,
+      "bytes": 19244,
+      "targetLkfs": -39.4,
+      "lkfs": -39.4,
+      "samplePeakDb": -12.3,
+      "overPeakDb": -12.3
+    },
+    {
+      "id": "spin_press",
+      "durationMs": 520,
+      "bytes": 25004,
+      "targetLkfs": -35.3,
+      "lkfs": -35.3,
+      "samplePeakDb": -6.3,
+      "overPeakDb": -6.3
+    },
+    {
+      "id": "reroll",
+      "durationMs": 440,
+      "bytes": 21164,
+      "targetLkfs": -40.5,
+      "lkfs": -40.5,
+      "samplePeakDb": -15.6,
+      "overPeakDb": -15.6
+    },
+    {
+      "id": "jersey_tap",
+      "durationMs": 280,
+      "bytes": 13486,
+      "targetLkfs": -39.9,
+      "lkfs": -39.9,
+      "samplePeakDb": -12.3,
+      "overPeakDb": -12.3
+    },
+    {
+      "id": "player_select",
+      "durationMs": 340,
+      "bytes": 16366,
+      "targetLkfs": -39.1,
+      "lkfs": -39.1,
+      "samplePeakDb": -13.7,
+      "overPeakDb": -13.7
+    },
+    {
+      "id": "reel_land",
+      "durationMs": 380,
+      "bytes": 18284,
+      "targetLkfs": -35,
+      "lkfs": -35,
+      "samplePeakDb": -7.9,
+      "overPeakDb": -7.9
+    },
+    {
+      "id": "perk_tray_open",
+      "durationMs": 320,
+      "bytes": 15404,
+      "targetLkfs": -38.2,
+      "lkfs": -38.2,
+      "samplePeakDb": -14.6,
+      "overPeakDb": -14.6
+    },
+    {
+      "id": "perk_tray_close",
+      "durationMs": 300,
+      "bytes": 14444,
+      "targetLkfs": -39.5,
+      "lkfs": -39.5,
+      "samplePeakDb": -13.7,
+      "overPeakDb": -13.5
+    },
+    {
+      "id": "perk_activate",
+      "durationMs": 1050,
+      "bytes": 50444,
+      "targetLkfs": -32,
+      "lkfs": -32,
+      "samplePeakDb": -5.8,
+      "overPeakDb": -5.7
+    },
+    {
+      "id": "eval_start",
+      "durationMs": 1950,
+      "bytes": 93644,
+      "targetLkfs": -33,
+      "lkfs": -33,
+      "samplePeakDb": -9.3,
+      "overPeakDb": -9.3
+    },
+    {
+      "id": "eval_row_0",
+      "durationMs": 1100,
+      "bytes": 52846,
+      "targetLkfs": -33,
+      "lkfs": -33,
+      "samplePeakDb": -8.3,
+      "overPeakDb": -8.3
+    },
+    {
+      "id": "eval_row_1",
+      "durationMs": 1100,
+      "bytes": 52846,
+      "targetLkfs": -33,
+      "lkfs": -33,
+      "samplePeakDb": -7.6,
+      "overPeakDb": -7.6
+    },
+    {
+      "id": "eval_row_2",
+      "durationMs": 1100,
+      "bytes": 52846,
+      "targetLkfs": -33,
+      "lkfs": -33,
+      "samplePeakDb": -7.8,
+      "overPeakDb": -7.8
+    },
+    {
+      "id": "eval_row_3",
+      "durationMs": 1100,
+      "bytes": 52846,
+      "targetLkfs": -33,
+      "lkfs": -33,
+      "samplePeakDb": -8,
+      "overPeakDb": -7.9
+    },
+    {
+      "id": "eval_row_4",
+      "durationMs": 1800,
+      "bytes": 86444,
+      "targetLkfs": -32,
+      "lkfs": -32,
+      "samplePeakDb": -6.6,
+      "overPeakDb": -6.6
+    },
+    {
+      "id": "eval_suspense",
+      "durationMs": 2800,
+      "bytes": 134444,
+      "targetLkfs": -34,
+      "lkfs": -34,
+      "samplePeakDb": -7.4,
+      "overPeakDb": -7.4
+    },
+    {
+      "id": "result_win",
+      "durationMs": 3100,
+      "bytes": 148844,
+      "targetLkfs": -30,
+      "lkfs": -30,
+      "samplePeakDb": -3.1,
+      "overPeakDb": -3.1
+    },
+    {
+      "id": "result_loss",
+      "durationMs": 2100,
+      "bytes": 100844,
+      "targetLkfs": -33,
+      "lkfs": -33,
+      "samplePeakDb": -8.6,
+      "overPeakDb": -8.6
+    },
+    {
+      "id": "total_settle",
+      "durationMs": 1250,
+      "bytes": 60044,
+      "targetLkfs": -32,
+      "lkfs": -32,
+      "samplePeakDb": -6,
+      "overPeakDb": -6
+    },
+    {
+      "id": "reward_appear",
+      "durationMs": 950,
+      "bytes": 45644,
+      "targetLkfs": -33,
+      "lkfs": -33,
+      "samplePeakDb": -7.6,
+      "overPeakDb": -7.6
+    },
+    {
+      "id": "reward_claim",
+      "durationMs": 1150,
+      "bytes": 55244,
+      "targetLkfs": -32,
+      "lkfs": -32,
+      "samplePeakDb": -6.2,
+      "overPeakDb": -6.1
+    },
+    {
+      "id": "reward_claim_icon",
+      "durationMs": 1600,
+      "bytes": 76844,
+      "targetLkfs": -32,
+      "lkfs": -32,
+      "samplePeakDb": -6.2,
+      "overPeakDb": -6.2
+    },
+    {
+      "id": "meter_tick",
+      "durationMs": 60,
+      "bytes": 2924,
+      "targetLkfs": -42,
+      "lkfs": -42,
+      "samplePeakDb": -11.2,
+      "overPeakDb": -11.2
+    },
+    {
+      "id": "xp_level",
+      "durationMs": 750,
+      "bytes": 36044,
+      "targetLkfs": -34,
+      "lkfs": -34,
+      "samplePeakDb": -9.8,
+      "overPeakDb": -9.7
+    },
+    {
+      "id": "xp_settle",
+      "durationMs": 420,
+      "bytes": 20204,
+      "targetLkfs": -37,
+      "lkfs": -37,
+      "samplePeakDb": -12,
+      "overPeakDb": -12
+    },
+    {
+      "id": "level_charge",
+      "durationMs": 1300,
+      "bytes": 62444,
+      "targetLkfs": -33,
+      "lkfs": -33,
+      "samplePeakDb": -7.6,
+      "overPeakDb": -7.4
+    },
+    {
+      "id": "level_up",
+      "durationMs": 1700,
+      "bytes": 81644,
+      "targetLkfs": -31,
+      "lkfs": -31,
+      "samplePeakDb": -4.7,
+      "overPeakDb": -4.7
+    },
+    {
+      "id": "level_up_major",
+      "durationMs": 2700,
+      "bytes": 129646,
+      "targetLkfs": -30,
+      "lkfs": -30,
+      "samplePeakDb": -3,
+      "overPeakDb": -3
+    },
+    {
+      "id": "whoosh",
+      "durationMs": 580,
+      "bytes": 27884,
+      "targetLkfs": -35,
+      "lkfs": -35,
+      "samplePeakDb": -8.3,
+      "overPeakDb": -7.7
+    },
+    {
+      "id": "trivia_select",
+      "durationMs": 200,
+      "bytes": 9644,
+      "targetLkfs": -38.3,
+      "lkfs": -38.3,
+      "samplePeakDb": -10.9,
+      "overPeakDb": -10.9
+    },
+    {
+      "id": "trivia_correct",
+      "durationMs": 720,
+      "bytes": 34604,
+      "targetLkfs": -33,
+      "lkfs": -33,
+      "samplePeakDb": -7.6,
+      "overPeakDb": -7.6
+    },
+    {
+      "id": "trivia_incorrect",
+      "durationMs": 620,
+      "bytes": 29804,
+      "targetLkfs": -35,
+      "lkfs": -35,
+      "samplePeakDb": -10.4,
+      "overPeakDb": -10.4
+    },
+    {
+      "id": "countdown_tick",
+      "durationMs": 80,
+      "bytes": 3884,
+      "targetLkfs": -39,
+      "lkfs": -39,
+      "samplePeakDb": -7,
+      "overPeakDb": -6.8
+    },
+    {
+      "id": "trivia_milestone",
+      "durationMs": 580,
+      "bytes": 27884,
+      "targetLkfs": -34,
+      "lkfs": -34,
+      "samplePeakDb": -9.6,
+      "overPeakDb": -9.6
+    },
+    {
+      "id": "vote_raise",
+      "durationMs": 480,
+      "bytes": 23084,
+      "targetLkfs": -35,
+      "lkfs": -35,
+      "samplePeakDb": -10.7,
+      "overPeakDb": -10.6
+    },
+    {
+      "id": "vote_lower",
+      "durationMs": 480,
+      "bytes": 23084,
+      "targetLkfs": -36,
+      "lkfs": -36,
+      "samplePeakDb": -10.8,
+      "overPeakDb": -10.8
+    },
+    {
+      "id": "wall_enter",
+      "durationMs": 950,
+      "bytes": 45644,
+      "targetLkfs": -38,
+      "lkfs": -38,
+      "samplePeakDb": -11.9,
+      "overPeakDb": -11.7
+    },
+    {
+      "id": "h2h_turn_mine",
+      "durationMs": 620,
+      "bytes": 29804,
+      "targetLkfs": -33,
+      "lkfs": -33,
+      "samplePeakDb": -7,
+      "overPeakDb": -7
+    },
+    {
+      "id": "h2h_turn_opp",
+      "durationMs": 520,
+      "bytes": 25004,
+      "targetLkfs": -36,
+      "lkfs": -36,
+      "samplePeakDb": -11.3,
+      "overPeakDb": -11.3
+    },
+    {
+      "id": "h2h_match_found",
+      "durationMs": 950,
+      "bytes": 45644,
+      "targetLkfs": -32,
+      "lkfs": -32,
+      "samplePeakDb": -7.1,
+      "overPeakDb": -7
+    },
+    {
+      "id": "h2h_versus",
+      "durationMs": 1450,
+      "bytes": 69644,
+      "targetLkfs": -31,
+      "lkfs": -31,
+      "samplePeakDb": -4.9,
+      "overPeakDb": -4.9
+    },
+    {
+      "id": "h2h_join",
+      "durationMs": 580,
+      "bytes": 27884,
+      "targetLkfs": -35,
+      "lkfs": -35,
+      "samplePeakDb": -10.8,
+      "overPeakDb": -10.7
+    },
+    {
+      "id": "h2h_ready",
+      "durationMs": 420,
+      "bytes": 20204,
+      "targetLkfs": -36,
+      "lkfs": -36,
+      "samplePeakDb": -11.2,
+      "overPeakDb": -11.2
+    },
+    {
+      "id": "player_reveal",
+      "durationMs": 1050,
+      "bytes": 50444,
+      "targetLkfs": -32,
+      "lkfs": -32,
+      "samplePeakDb": -6.2,
+      "overPeakDb": -6.1
+    },
+    {
+      "id": "h2h_opp_reel",
+      "durationMs": 1150,
+      "bytes": 55244,
+      "targetLkfs": -38,
+      "lkfs": -38,
+      "samplePeakDb": -9,
+      "overPeakDb": -9
+    },
+    {
+      "id": "h2h_clash",
+      "durationMs": 580,
+      "bytes": 27884,
+      "targetLkfs": -33,
+      "lkfs": -33,
+      "samplePeakDb": -5.3,
+      "overPeakDb": -5.1
+    },
+    {
+      "id": "h2h_row_win",
+      "durationMs": 480,
+      "bytes": 23084,
+      "targetLkfs": -35,
+      "lkfs": -35,
+      "samplePeakDb": -9.7,
+      "overPeakDb": -9.7
+    },
+    {
+      "id": "h2h_row_loss",
+      "durationMs": 420,
+      "bytes": 20204,
+      "targetLkfs": -37,
+      "lkfs": -37,
+      "samplePeakDb": -14.4,
+      "overPeakDb": -14.4
+    },
+    {
+      "id": "h2h_total_win",
+      "durationMs": 1250,
+      "bytes": 60044,
+      "targetLkfs": -32,
+      "lkfs": -32,
+      "samplePeakDb": -5.8,
+      "overPeakDb": -5.8
+    },
+    {
+      "id": "h2h_total_loss",
+      "durationMs": 1050,
+      "bytes": 50444,
+      "targetLkfs": -34,
+      "lkfs": -34,
+      "samplePeakDb": -7.7,
+      "overPeakDb": -7.7
+    },
+    {
+      "id": "ball_bounce",
+      "durationMs": 400,
+      "bytes": 19244,
+      "targetLkfs": -35.4,
+      "lkfs": -35.4,
+      "samplePeakDb": -7.1,
+      "overPeakDb": -7.1
+    }
+  ],
+  "overlaps": [
+    {
+      "pair": "player_select + jersey_tap @0.08s",
+      "overPeakDb": -10.9,
+      "lkfs": -37.8
+    },
+    {
+      "pair": "reroll + spin_press @0s",
+      "overPeakDb": -5,
+      "lkfs": -35
+    },
+    {
+      "pair": "eval_row_4 + result_win @0.25s",
+      "overPeakDb": -2.9,
+      "lkfs": -29.7
+    },
+    {
+      "pair": "result_win + total_settle @0.1s",
+      "overPeakDb": -2.6,
+      "lkfs": -28.5
+    },
+    {
+      "pair": "level_charge + level_up_major @1.1s",
+      "overPeakDb": -3,
+      "lkfs": -30
+    },
+    {
+      "pair": "h2h_total_win + result_win @0.05s",
+      "overPeakDb": -1.4,
+      "lkfs": -27.6
+    },
+    {
+      "pair": "reward_claim + total_settle @0s",
+      "overPeakDb": -2.9,
+      "lkfs": -29.1
+    },
+    {
+      "pair": "confirm + nav_tick @0.02s",
+      "overPeakDb": -5.3,
+      "lkfs": -34.6
+    }
+  ]
+}

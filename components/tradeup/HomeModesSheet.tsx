@@ -4,6 +4,7 @@ import { useEffect, type MouseEvent as ReactMouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocale } from '@/hooks/useLocale';
 import { useSound } from '@/hooks/useSound';
+import { playUiConfirmSound } from '@/lib/tradeup/gameAudio';
 
 interface HomeModesSheetProps {
   open: boolean;
@@ -23,7 +24,7 @@ export function HomeModesSheet({
   onVoting,
 }: HomeModesSheetProps) {
   const { t } = useLocale();
-  const { resume, playTap } = useSound();
+  const { resume, playUiBack } = useSound();
 
   useEffect(() => {
     if (!open) return;
@@ -60,21 +61,26 @@ export function HomeModesSheet({
   const pick = (fn: () => void) => (e: ReactMouseEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
     resume();
-    playTap();
+    playUiConfirmSound();
     dismiss();
     fn();
+  };
+
+  const close = () => {
+    playUiBack();
+    dismiss();
   };
 
   // Portal to body so hub overflow / transforms never clip the sheet on iOS.
   return createPortal(
     <div className="rh3-sheet rh10-modes" role="dialog" aria-modal="true" aria-labelledby="rh3-sheet-title">
       {/* Non-focusable scrim — a full-screen <button> left a selectable highlight quad. */}
-      <div className="rh3-sheet__scrim" aria-hidden onClick={dismiss} />
+      <div className="rh3-sheet__scrim" aria-hidden onClick={close} />
       <section className="rh3-sheet__panel">
         <span className="rh3-sheet__grip" aria-hidden />
         <header className="rh3-sheet__head">
           <h2 id="rh3-sheet-title">{t('home.modes')}</h2>
-          <button type="button" className="rh3-sheet__close" aria-label={t('home.modesClose')} onClick={dismiss}>
+          <button type="button" className="rh3-sheet__close" aria-label={t('home.modesClose')} onClick={close}>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden>
               <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
             </svg>

@@ -14,6 +14,7 @@ import { openExternal } from '@/lib/brand/openExternal';
 import { GUIDE_NAV, type GuideId } from '@/lib/i18n/guides';
 import {
   playAccountSuccessSound,
+  playMenuOpenSound,
   playUiBackSound,
   playUiConfirmSound,
   playUiTapSound,
@@ -202,7 +203,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
   const press =
     (
       fn: () => void,
-      opts?: { skipWhen?: () => boolean; tone?: 'tap' | 'confirm' | 'back' | 'none' },
+      opts?: { skipWhen?: () => boolean; tone?: 'tap' | 'open' | 'confirm' | 'back' | 'none' },
     ) =>
     (e: ReactMouseEvent<HTMLButtonElement>) => {
       if (e.button !== 0) return;
@@ -211,6 +212,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
       e.stopPropagation();
       const tone = opts?.tone ?? 'tap';
       if (tone === 'tap') playUiTapSound();
+      else if (tone === 'open') playMenuOpenSound();
       else if (tone === 'confirm') playUiConfirmSound();
       else if (tone === 'back') playUiBackSound();
       fn();
@@ -959,7 +961,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
               resume();
               hapticTap();
             });
-          })}
+          }, { skipWhen: () => open, tone: 'open' })}
         >
           <svg
             className="sound-settings__gear-icon"
@@ -996,7 +998,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
           setScreen('settings');
           setEditingName(false);
           setNameError(null);
-        })}
+        }, { tone: open ? 'back' : 'open' })}
       >
         Settings
       </button>

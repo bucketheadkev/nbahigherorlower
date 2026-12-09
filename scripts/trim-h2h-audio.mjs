@@ -13,8 +13,6 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const audioDir = path.join(__dirname, '../public/audio/h2h');
 
 const EMOJI_MAX_SEC = 4;
-const RESULT_MAX_SEC = 5;
-
 /** Remaining emoji + result clips after removals. */
 const EMOJI_FILES = [
   'goat.mp3',
@@ -33,8 +31,6 @@ const EMOJI_FILES = [
   'gem.mp3',
   'wow.mp3',
 ];
-
-const RESULT_FILES = ['victory.mp3', 'defeat.mp3'];
 
 function trimFile(file, maxSec) {
   const input = path.join(audioDir, file);
@@ -67,6 +63,5 @@ function trimFile(file, maxSec) {
 }
 
 for (const file of EMOJI_FILES) trimFile(file, EMOJI_MAX_SEC);
-for (const file of RESULT_FILES) trimFile(file, RESULT_MAX_SEC);
 
 console.log('done');

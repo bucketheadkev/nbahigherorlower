@@ -15,7 +15,6 @@ const STALE_MS = 400;
 const VOICE_CAP = 6;
 /** Same-emoji audio-only drop window — drop, never delay. */
 const SAME_EMOJI_MS = 45;
-const RESULT_MAX_SEC = 5;
 
 const EMOJI_MAX_SEC: Partial<Record<string, number>> = {
   '🚀': 2,
@@ -37,12 +36,7 @@ export const EMOJI_SRC: Readonly<Record<string, string>> = {
   '😮': '/audio/h2h/wow.mp3',
 };
 
-const VICTORY_SRC = '/audio/h2h/victory.mp3';
-const DEFEAT_SRC = '/audio/h2h/defeat.mp3';
-
-const ALL_REACTION_SRCS = [
-  ...new Set([...Object.values(EMOJI_SRC), VICTORY_SRC, DEFEAT_SRC]),
-] as const;
+const ALL_REACTION_SRCS = [...new Set(Object.values(EMOJI_SRC))] as const;
 
 const buffers = new Map<string, AudioBuffer>();
 const bufferJobs = new Map<string, Promise<AudioBuffer | null>>();
@@ -54,11 +48,6 @@ let voiceSeq = 0;
 const activeVoices: Array<{ id: number; stop: () => void }> = [];
 const lastEmojiAudioAt = new Map<string, number>();
 let preloadStarted = false;
-
-const TROPHY_FREQS = [392, 523, 659] as const;
-const TROPHY_NOTE_GAP = 0.034;
-const TROPHY_EMOJI_GAIN = 0.07;
-const SLOT_PLACE_GAIN = 0.22;
 
 type ReactionOrigin = 'local' | 'remote';
 
@@ -102,7 +91,7 @@ function emojiLabel(emoji: string): string {
 
 function sfxScale(): number {
   const { sfxMuted, sfxVolume } = getAudioSettings();
-  if (sfxMuted) return 0;
+  if (sfxMuted || sfxVolume <= 0) return 0;
   return Math.min(1, Math.max(0.12, sfxVolume * 0.85));
 }
 
@@ -330,47 +319,6 @@ function playDecodedReaction(
     });
 }
 
-function runWhenAudioReady(fn: (audio: AudioContext) => void): void {
-  unlockH2HReactionAudio();
-  const audio = getReactionCtx();
-  if (!audio) return;
-  if (audio.state === 'running') {
-    fn(audio);
-    return;
-  }
-  void audio
-    .resume()
-    .then(() => {
-      const ready = getReactionCtx();
-      if (ready?.state === 'running') fn(ready);
-    })
-    .catch(() => {
-      /* blocked */
-    });
-}
-
-function scheduleTrophyChime(startAt: number, scale: number, noteGain = TROPHY_EMOJI_GAIN): void {
-  const audio = getReactionCtx();
-  if (!audio || !reactionMaster || scale <= 0 || audio.state !== 'running') return;
-
-  TROPHY_FREQS.forEach((freq, i) => {
-    const t0 = startAt + i * TROPHY_NOTE_GAP;
-    const osc = audio.createOscillator();
-    const amp = audio.createGain();
-    const peak = noteGain * scale;
-    osc.type = 'sine';
-    osc.frequency.value = freq;
-    amp.gain.setValueAtTime(0, t0);
-    amp.gain.linearRampToValueAtTime(peak, t0 + 0.008);
-    amp.gain.setValueAtTime(peak, t0 + 0.048);
-    amp.gain.exponentialRampToValueAtTime(0.001, t0 + 0.17);
-    osc.connect(amp);
-    amp.connect(reactionMaster!);
-    osc.start(t0);
-    osc.stop(t0 + 0.22);
-  });
-}
-
 /** Stop reaction voices only — never touches wheel/game audio. */
 export function stopH2HReactionSounds(): void {
   while (activeVoices.length > 0) {
@@ -381,22 +329,6 @@ export function stopH2HReactionSounds(): void {
       /* ignore */
     }
   }
-}
-
-export function playPlayerSlotSound(): void {
-  const scale = sfxScale();
-  if (scale <= 0) return;
-  runWhenAudioReady((audio) => {
-    scheduleTrophyChime(audio.currentTime, scale, SLOT_PLACE_GAIN);
-  });
-}
-
-export function schedulePlayerSlotSound(delayMs = 400): void {
-  const scale = sfxScale();
-  if (scale <= 0) return;
-  runWhenAudioReady((audio) => {
-    scheduleTrophyChime(audio.currentTime + delayMs / 1000, scale, SLOT_PLACE_GAIN);
-  });
 }
 
 /**
@@ -437,48 +369,4 @@ export function playEmojiTapSound(emoji: string, origin: ReactionOrigin = 'local
 /** Opponent reaction — same engine, never delayed queue. */
 export function playRemoteEmojiSound(emoji: string): void {
   playEmojiTapSound(emoji, 'remote');
-}
-
-export function playH2HVictorySound(): void {
-  const scale = sfxScale();
-  if (scale <= 0) return;
-  unlockH2HReactionAudio();
-  playDecodedReaction(VICTORY_SRC, 'victory', 'local', scale * 0.95, RESULT_MAX_SEC);
-}
-
-export function playH2HRoundWinSound(): void {
-  unlockH2HReactionAudio();
-  const audio = getReactionCtx();
-  const scale = sfxScale();
-  if (!audio || scale <= 0 || !reactionMaster) return;
-
-  const start = () => {
-    if (audio.state !== 'running' || !reactionMaster) return;
-    const freqs = [523, 784] as const;
-    freqs.forEach((freq, i) => {
-      const t0 = audio.currentTime + i * 0.055;
-      const osc = audio.createOscillator();
-      const amp = audio.createGain();
-      const peak = 0.11 * scale;
-      osc.type = 'triangle';
-      osc.frequency.value = freq;
-      amp.gain.setValueAtTime(0, t0);
-      amp.gain.linearRampToValueAtTime(peak, t0 + 0.006);
-      amp.gain.exponentialRampToValueAtTime(0.001, t0 + 0.14);
-      osc.connect(amp);
-      amp.connect(reactionMaster!);
-      osc.start(t0);
-      osc.stop(t0 + 0.16);
-    });
-  };
-
-  if (audio.state === 'running') start();
-  else void audio.resume().then(start).catch(() => {});
-}
-
-export function playH2HDefeatSound(): void {
-  const scale = sfxScale();
-  if (scale <= 0) return;
-  unlockH2HReactionAudio();
-  playDecodedReaction(DEFEAT_SRC, 'defeat', 'local', scale * 0.9, RESULT_MAX_SEC);
 }

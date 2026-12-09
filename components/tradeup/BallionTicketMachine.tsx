@@ -19,8 +19,7 @@ import { DECADE_ERAS } from '@/lib/tradeup/decadeRosters';
 import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
 import {
   WHEEL_SPIN_DURATION_MS,
-  playSpinClickSound,
-  playSpinLaunchSound,
+  playSpinPressSound,
   startWheelSpinSound,
   stopWheelSpinSound,
 } from '@/lib/tradeup/gameAudio';
@@ -353,8 +352,7 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
     beginSpin(localPair, { team: true, era: true }, { playSound: false });
     hapticLight();
     // Unlock + arm spin audio in this tap (WKWebView userActivation is unreliable).
-    if (variant === 'arena') playSpinLaunchSound();
-    else playSpinClickSound();
+    playSpinPressSound();
     startWheelSpinSound(WHEEL_SPIN_DURATION_MS);
     onPrint();
 

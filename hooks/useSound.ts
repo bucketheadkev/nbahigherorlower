@@ -8,8 +8,9 @@ import {
   setMusicVolume,
 } from '@/lib/tradeup/audioSettings';
 import {
-  playClassicTapSound,
+  playErrorSound,
   playGameSound,
+  playUiBackSound,
   playUiTapSound,
   resumeGameAudio,
   schedulePreloadGameAudio,
@@ -29,8 +30,8 @@ import {
 } from '@/lib/tradeup/haptics';
 
 /**
- * Sound + haptics settings hook.
- * UI / navigation helpers are haptic-only — audio reserved for major moments.
+ * Sound + haptics settings hook. Helpers that sound use the shared palette cues
+ * (`lib/tradeup/soundPalette.ts`); the rest stay haptic-only.
  */
 export function useSound() {
   const [muted, setMutedState] = useState(false);
@@ -115,7 +116,7 @@ export function useSound() {
     hapticTap();
   }, []);
   const playClassicTap = useCallback(() => {
-    playClassicTapSound();
+    playUiTapSound();
     hapticTap();
   }, []);
   const playAccept = useCallback(() => {
@@ -125,6 +126,7 @@ export function useSound() {
     /* silent — haptic elsewhere if needed */
   }, []);
   const playReject = useCallback(() => {
+    playErrorSound();
     hapticError();
   }, []);
   const playCardFlip = useCallback(() => {
@@ -205,6 +207,7 @@ export function useSound() {
   }, []);
   const playRankDown = useCallback(() => {}, []);
   const playUiBack = useCallback(() => {
+    playUiBackSound();
     hapticTap();
   }, []);
   const playCreditSpend = useCallback(() => {}, []);
