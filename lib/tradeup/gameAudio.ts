@@ -252,8 +252,6 @@ function getSfxBus(audio: AudioContext): AudioNode {
 }
 
 function cueGain(cue: SoundCue, scale = 1): number {
-  // Files already carry +PALETTE_FILE_OFFSET_DB. PALETTE_TRIM_DB is the one audible knob
-  // (default = offset → play as authored). Per-cue gainDb is a small relative trim only.
   const db = PALETTE_TRIM_DB - PALETTE_FILE_OFFSET_DB + SOUND_CUES[cue].gainDb;
   return Math.pow(10, db / 20) * masterScale() * scale;
 }
@@ -442,10 +440,7 @@ export function playCue(
   void Promise.all([wake, ensureCueBuffer(cue)]).then(([, ready]) => {
     if (cancelled || !ready || audio.state !== 'running') return;
     const lateMs = performance.now() - now;
-    // force: always play (audition / explicit). Otherwise allow a longer window on the first
-    // decode of a cue so a cold tap is not dropped as "late" while the WAV is still fetching.
-    const lateLimit = opts.force ? 5000 : Math.max(def.maxLateMs, cueBuffers.has(cue) ? def.maxLateMs : 750);
-    if (lateMs > lateLimit) return;
+    if (lateMs > def.maxLateMs) return;
     handle = startCueBuffer(audio, cue, ready, opts);
   });
   return {
