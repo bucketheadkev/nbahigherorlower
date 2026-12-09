@@ -1234,9 +1234,9 @@
   pointer-events: none;
   -webkit-user-drag: none;
   user-select: none;
+  /* No filter/shadow — keeps the rain on the GPU composite path at 60fps. */
   will-change: transform;
-  filter: drop-shadow(0 6px 10px rgba(0, 12, 32, 0.5));
-  image-rendering: auto;
+  backface-visibility: hidden;
 }
 
 .cs--reduced .cs__money {

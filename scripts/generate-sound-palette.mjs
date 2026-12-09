@@ -648,23 +648,31 @@ const CUES = {
     tone(b, { t0: 0.035, f: N.A5, a: 0.22, attack: 0.002, tau: 0.08, partials: [[1, 1, 1], [2, 0.1, 0.5]] });
   } },
 
-  // Launch intro — confident commercial open (restrained, no toy bells)
-  splash_signature: { len: 1.85, target: -32.4, fx: { lp: 8200, hp: 35, wet: 0.16 }, build: (b) => {
-    // Soft air open
-    noise(b, { dur: 0.45, a: 0.1, attack: 0.12, tau: 0.18, type: 'bp', f: 400, to: 1800, q: 0.65 });
-    // Deep brand body
-    tone(b, { f: 46, to: 36, sweep: 0.35, a: 0.48, attack: 0.02, tau: 0.55 });
-    knock(b, { t0: 0.08, f: 78, a: 0.38, tau: 0.07, click: 0.12, clickF: 700 });
-    // Warm D-major swell (logo presence)
-    pad(b, { t0: 0.12, f: N.D3, a: 0.16, tau: 0.75 });
-    pad(b, { t0: 0.22, f: N.A3, a: 0.14, tau: 0.7 });
-    pad(b, { t0: 0.34, f: N.D4, a: 0.12, tau: 0.65 });
-    // Single clean identity hit — not a sparkle stack
-    tone(b, { t0: 0.42, f: N.A4, a: 0.22, attack: 0.01, tau: 0.55, partials: [[1, 1, 1], [2, 0.08, 0.45]] });
-    tone(b, { t0: 0.58, f: N.D5, a: 0.16, attack: 0.015, tau: 0.7, partials: [[1, 1, 1], [2, 0.06, 0.4]] });
-    // Quiet resolve under the mark
-    tone(b, { t0: 0.85, f: N.Fs4, a: 0.08, attack: 0.04, tau: 0.7 });
-    tone(b, { t0: 0.95, f: N.D4, a: 0.1, attack: 0.05, tau: 0.8 });
+  // Launch intro — game boot signature (power → rise → logo lock → resolve)
+  splash_signature: { len: 3.15, target: -31.8, fx: { lp: 9000, hp: 32, wet: 0.18 }, build: (b) => {
+    // 0.00 — power-on room + sub thump
+    noise(b, { dur: 0.55, a: 0.09, attack: 0.18, tau: 0.22, type: 'lp', f: 900, q: 0.7 });
+    tone(b, { f: 42, to: 34, sweep: 0.4, a: 0.5, attack: 0.03, tau: 0.7 });
+    knock(b, { t0: 0.06, f: 70, a: 0.42, tau: 0.08, click: 0.1, clickF: 620 });
+    // 0.35 — systems rising (filtered sweep, not a whoosh toy)
+    noise(b, { t0: 0.32, dur: 0.7, a: 0.14, attack: 0.28, tau: 0.2, type: 'bp', f: 280, to: 2200, q: 0.85 });
+    tone(b, { t0: 0.4, f: N.D3, to: N.A3, sweep: 0.55, a: 0.18, attack: 0.08, tau: 0.45 });
+    pad(b, { t0: 0.48, f: N.D3, a: 0.14, tau: 0.9 });
+    pad(b, { t0: 0.62, f: N.A3, a: 0.12, tau: 0.85 });
+    // 1.05 — brand chord locks in with the mark
+    pad(b, { t0: 1.0, f: N.D4, a: 0.16, tau: 1.0 });
+    pad(b, { t0: 1.08, f: N.Fs4, a: 0.1, tau: 0.95 });
+    pad(b, { t0: 1.14, f: N.A4, a: 0.11, tau: 0.95 });
+    tone(b, { t0: 1.12, f: N.D5, a: 0.2, attack: 0.012, tau: 0.85, partials: [[1, 1, 1], [2, 0.07, 0.45]] });
+    mallet(b, { t0: 1.2, f: N.A4, a: 0.12, tau: 0.55, bright: 0.25 });
+    // 1.75 — second confirm (ready / load presence)
+    tone(b, { t0: 1.72, f: N.A4, a: 0.14, attack: 0.02, tau: 0.7, partials: [[1, 1, 1], [2, 0.05, 0.4]] });
+    tone(b, { t0: 1.88, f: N.D5, a: 0.12, attack: 0.02, tau: 0.85 });
+    // 2.25 — long resolve so it feels like a boot, not a blip
+    pad(b, { t0: 2.15, f: N.D4, a: 0.1, tau: 0.95 });
+    tone(b, { t0: 2.25, f: N.Fs4, a: 0.08, attack: 0.05, tau: 0.9 });
+    tone(b, { t0: 2.4, f: N.D4, a: 0.1, attack: 0.06, tau: 1.0 });
+    tone(b, { t0: 2.55, f: 55, to: 40, sweep: 0.4, a: 0.18, attack: 0.05, tau: 0.7 });
   } },
 };
 

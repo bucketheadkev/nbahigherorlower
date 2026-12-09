@@ -80,4 +80,13 @@ export function qualityAllows(feature: 'blur' | 'sheen' | 'particles' | 'shadows
 /** Call once at app boot. */
 export function initAdaptiveQuality(): void {
   applyDomAttribute();
+  /* Prefer a steady 60fps animation clock for GSAP timelines across the app. */
+  void import('gsap')
+    .then(({ default: gsap }) => {
+      gsap.ticker.fps(60);
+      gsap.ticker.lagSmoothing(500, 16);
+    })
+    .catch(() => {
+      /* GSAP unavailable — ignore */
+    });
 }

@@ -19,10 +19,14 @@ const MONEY_ART = [
 ] as const;
 /** Exit transition before handing off to Home. */
 const EXIT_MS = 460;
-/** Cascading bills — enough to feel abundant, capped for 60fps mobile. */
-const MONEY_COUNT = 42;
-/** Shared fall time so every bill drops at the same speed (tiny natural jitter only). */
-const MONEY_FALL_SEC = 2.35;
+/**
+ * Bill count kept lean for solid 60fps on iPhone (transform-only rain).
+ * Spread across columns so they never spawn as one clump.
+ */
+const MONEY_COUNT = 28;
+const MONEY_COLS = 7;
+/** Base fall duration; each bill gets a tiny natural variance. */
+const MONEY_FALL_SEC = 2.55;
 
 type MoneyBill = {
   id: number;
@@ -31,9 +35,13 @@ type MoneyBill = {
   size: number;
   depth: number;
   spin: number;
-  drift: number;
-  /** Stagger when this bill enters from the top — fall duration stays shared. */
+  driftMid: number;
+  driftEnd: number;
+  /** Stagger when this bill enters from the top. */
   delay: number;
+  /** Fall duration — near-shared, slight variance so motion breathes. */
+  fallSec: number;
+  startYBias: number;
 };
 
 function buildMoneyBills(): MoneyBill[] {
@@ -44,17 +52,24 @@ function buildMoneyBills(): MoneyBill[] {
     return ((seed >>> 0) % 10000) / 10000;
   };
   return Array.from({ length: MONEY_COUNT }, (_, id) => {
-    const kind = id % 8 === 0 ? 4 : id % 4; /* occasional strapped stacks */
-    const depth = 0.4 + rnd() * 0.6;
+    const kind = id % 8 === 0 ? 4 : id % 4;
+    const col = id % MONEY_COLS;
+    const wave = Math.floor(id / MONEY_COLS);
+    const depth = 0.45 + rnd() * 0.55;
+    const colCenter = ((col + 0.5) / MONEY_COLS) * 100;
     return {
       id,
       src: MONEY_ART[kind],
-      left: 4 + rnd() * 92,
-      size: kind === 4 ? 18 + rnd() * 10 : 20 + rnd() * 14,
+      left: Math.min(96, Math.max(4, colCenter + (rnd() - 0.5) * 10)),
+      size: kind === 4 ? 20 + rnd() * 10 : 22 + rnd() * 14,
       depth,
-      spin: (rnd() - 0.5) * 280,
-      drift: (rnd() - 0.5) * 36,
-      delay: (id / MONEY_COUNT) * 0.95 + rnd() * 0.08,
+      spin: (rnd() - 0.5) * 340,
+      driftMid: (rnd() - 0.5) * 48,
+      driftEnd: (rnd() - 0.5) * 56,
+      /* Waves enter over ~1.4s so the rain feels continuous, not a dump. */
+      delay: 0.35 + wave * 0.22 + col * 0.04 + rnd() * 0.05,
+      fallSec: MONEY_FALL_SEC * (0.94 + rnd() * 0.12),
+      startYBias: rnd() * 40,
     };
   });
 }
@@ -356,15 +371,17 @@ export function BallionSplash({
       gsap.set(q('.cs__tag'), { autoAlpha: 0, y: 8 });
       gsap.set(q('.cs__load'), { autoAlpha: 0, y: 10 });
       gsap.set(q('.cs__glare'), { xPercent: -160 });
-      gsap.set(q('.cs__money'), { autoAlpha: 1 });
+      /* Prefer a steady 60fps ticker while the intro is on screen. */
+      gsap.ticker.fps(60);
+      gsap.set(q('.cs__money'), { autoAlpha: 1, force3D: true });
       billEls.forEach((el, i) => {
         const bill = bills[i];
         if (!bill) return;
         gsap.set(el, {
-          x: bill.drift * 0.15,
-          y: -(vh * 0.12 + bill.size + 8),
-          rotation: bill.spin * 0.12,
-          scale: 0.92 + bill.depth * 0.1,
+          x: bill.driftMid * 0.08,
+          y: -(vh * 0.14 + bill.size + bill.startYBias),
+          rotation: bill.spin * 0.08,
+          scale: 0.94 + bill.depth * 0.08,
           autoAlpha: 1,
           force3D: true,
         });
@@ -382,29 +399,43 @@ export function BallionSplash({
         .to(q('.cs__tag'), { autoAlpha: 1, y: 0, duration: 0.7 }, 1.32)
         .to(q('.cs__load'), { autoAlpha: 1, y: 0, duration: 0.6 }, 0.86);
 
-      /* Money rain: one shared fall speed, staggered starts, fully opaque, exits off the bottom. */
+      /*
+       * Natural money rain: column-spread starts, gravity ease, mid-air sway,
+       * then off the bottom — transform/opacity only for 60fps.
+       */
       billEls.forEach((el, i) => {
         const bill = bills[i];
         if (!bill) return;
-        const start = 0.4 + bill.delay;
-        const endY = vh + bill.size + 28;
-        tl.fromTo(
+        const start = bill.delay;
+        const startY = -(vh * 0.14 + bill.size + bill.startYBias);
+        const midY = vh * (0.38 + bill.depth * 0.12);
+        const endY = vh + bill.size + 36;
+        const d1 = bill.fallSec * 0.46;
+        const d2 = bill.fallSec * 0.54;
+        gsap.set(el, { y: startY, x: bill.driftMid * 0.08, rotation: bill.spin * 0.08, autoAlpha: 1 });
+        tl.to(
           el,
           {
-            y: -(vh * 0.12 + bill.size + 8),
-            x: bill.drift * 0.15,
-            rotation: bill.spin * 0.12,
-            autoAlpha: 1,
-          },
-          {
-            y: endY,
-            x: bill.drift,
-            rotation: bill.spin,
-            autoAlpha: 1,
-            duration: MONEY_FALL_SEC,
-            ease: 'none',
+            y: midY,
+            x: bill.driftMid,
+            rotation: bill.spin * 0.55,
+            duration: d1,
+            ease: 'power1.in',
+            force3D: true,
           },
           start,
+        );
+        tl.to(
+          el,
+          {
+            y: endY,
+            x: bill.driftEnd,
+            rotation: bill.spin,
+            duration: d2,
+            ease: 'power1.in',
+            force3D: true,
+          },
+          start + d1,
         );
       });
 

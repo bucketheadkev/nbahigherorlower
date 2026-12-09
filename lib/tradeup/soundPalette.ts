@@ -142,8 +142,8 @@ export const SOUND_CUES = {
   // Launch intro
   splash_signature: {
     ...celebration('Splash opening signature sting'),
-    cooldownMs: 4000,
-    maxLateMs: 2200,
+    cooldownMs: 5000,
+    maxLateMs: 3200,
   },
 } as const satisfies Record<string, SoundCueDef>;
 
