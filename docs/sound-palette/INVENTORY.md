@@ -86,8 +86,11 @@ are the replaced files at their old gains. Estimates of perceived level — not 
 | ball_bounce | −40 | −27 |
 | result_win | −30 | −20 (cash register, clipped at +1.2 dBFS) |
 
-Hottest runtime peak: −19.5 dBFS (result_win). Every overlap pair in the generator report stays
-under 0 dBFS at file level. One-number trim against the wheel: `PALETTE_TRIM_DB` (currently 0).
+`PALETTE_TRIM_DB` defaults to `PALETTE_FILE_OFFSET_DB` (+16.36) so files play as authored
+(hottest cue ≈ −3 dBFS at master 100%, ≈ −8 dBFS at the 55% default). A trim of 0 removed the
+encoding boost and left short UI taps inaudible next to the wheel — do not set it back to 0
+without listening. Relative balance between cues is unchanged; this only moves the whole set.
+One-number trim against the wheel: change `PALETTE_TRIM_DB`.
 
 ## Audition (dev only)
 

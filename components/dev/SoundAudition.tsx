@@ -194,6 +194,7 @@ const GROUP_ORDER: SoundGroup[] = ['ui', 'draft', 'tick', 'event', 'celebration'
 type Measure = { lufs: number; peakDb: number; durationMs: number; runtimeLufs: number };
 
 function cueRuntimeDb(cue: SoundCue): number {
+  // Same formula as gameAudio.cueGain (without master volume).
   return PALETTE_TRIM_DB - PALETTE_FILE_OFFSET_DB + SOUND_CUES[cue].gainDb;
 }
 

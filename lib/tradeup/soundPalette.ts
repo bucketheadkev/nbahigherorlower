@@ -16,8 +16,13 @@ export const PALETTE_FILE_OFFSET_DB = 16.36;
 /**
  * Whole-palette trim against the preserved wheel loop. Raise/lower this one number to move every
  * effect together without disturbing their balance.
+ *
+ * Files are written with +PALETTE_FILE_OFFSET_DB so 16-bit encoding has headroom; that boost is
+ * part of the audible level. Setting trim = offset plays the files as authored (hottest cue ≈ −3
+ * dBFS at master 100%). A trim of 0 would remove the encoding boost and leave short UI taps
+ * around −30 to −45 dBFS — below what most speakers render as audible next to the wheel loop.
  */
-export const PALETTE_TRIM_DB = 0;
+export const PALETTE_TRIM_DB = PALETTE_FILE_OFFSET_DB;
 
 /** Choke groups: at most `maxVoices` overlap; the oldest fades out when a new one starts. */
 export const SOUND_GROUPS = {
