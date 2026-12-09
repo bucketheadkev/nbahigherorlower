@@ -27,6 +27,7 @@ import { RankScreen } from './rank/RankScreen';
 import { RankRewardHost } from './rank/RankRewardHost';
 import { XpRewardHost } from './xp/XpRewardHost';
 import { AuditClassicTriviaHarness } from './dev/AuditClassicTriviaHarness';
+import { AudioDiagSlot } from './dev/audioDiagSlot';
 import { RunResultsPreview } from './dev/RunResultsPreview';
 import type { CircuitRunConfig } from '@/lib/account/circuitCloud';
 import { LeaderboardScreen } from './LeaderboardScreen';
@@ -506,6 +507,7 @@ export function TradeUpApp() {
       />
       <RunResultsPreview />
       <AuditClassicTriviaHarness />
+      <AudioDiagSlot />
     </LocaleProvider>
   );
 }

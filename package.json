@@ -7,6 +7,7 @@
     "dev:clean": "node scripts/clean.mjs && next dev -p 3000 -H 0.0.0.0",
     "build": "next build",
     "build:ios": "node scripts/build-ios.mjs",
+    "build:ios:audio-diag": "node scripts/build-ios-audio-diag.mjs",
     "ios": "node scripts/ios-mac.mjs",
     "staging:probe": "node scripts/staging-auth-probe.mjs",
     "staging:audit": "node scripts/staging-db-audit.mjs",

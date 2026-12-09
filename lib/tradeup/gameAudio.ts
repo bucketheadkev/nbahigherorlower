@@ -7,6 +7,7 @@
  *    through its own GainNode into one shared bus with a safety limiter.
  */
 
+import { AUDIO_DIAG_BUILD_ID, AUDIO_DIAG_ENABLED } from './audioDiagEnabled';
 import { getAudioSettings, setSfxMuted, setSfxVolume } from './audioSettings';
 import { unlockH2HReactionAudio } from './h2hEmojiSound';
 import {
@@ -24,6 +25,25 @@ import {
 
 export { WHEEL_SPIN_SOUND_PATH };
 export type { SoundCue };
+
+/** Opt-in audio diagnostic events. Production callers never pass `__diag`. */
+export type AudioDiagPlayEvent = {
+  phase:
+    | 'enter'
+    | 'skip'
+    | 'sync_start'
+    | 'element_fallback'
+    | 'async_schedule'
+    | 'async_start'
+    | 'async_drop';
+  reason?: string;
+  lateMs?: number;
+  maxLateMs?: number;
+  resumeMs?: number;
+  contextState?: string;
+  bufferCached?: boolean;
+  bypassLate?: boolean;
+};
 
 /** Team + Era reel duration (initial spin and every Team/Era reroll). */
 /** Classic team/era spinner — ~2s with natural accel/decel in the reel. */
@@ -406,42 +426,149 @@ const NOOP_HANDLE: CueHandle = { stop: () => undefined };
 /**
  * Play a palette cue. Call from the tap for instant feedback. Respects SFX mute / volume,
  * drops repeats inside the cue's cooldown, chokes overlaps, and never plays stale (late) audio.
+ *
+ * `__diag` is ignored unless NEXT_PUBLIC_AUDIO_DIAG=1 (opt-in Capacitor diagnostic build).
  */
 export function playCue(
   cue: SoundCue,
-  opts: { gain?: number; rate?: number; offsetSec?: number; force?: boolean } = {},
+  opts: {
+    gain?: number;
+    rate?: number;
+    offsetSec?: number;
+    force?: boolean;
+    __diag?: { bypassLate?: boolean; onEvent?: (ev: AudioDiagPlayEvent) => void };
+  } = {},
 ): CueHandle {
-  if (typeof window === 'undefined') return NOOP_HANDLE;
-  if (masterScale() <= 0) return NOOP_HANDLE;
+  const diag = AUDIO_DIAG_ENABLED ? opts.__diag : undefined;
+  const emit = (ev: AudioDiagPlayEvent) => {
+    if (!diag?.onEvent) return;
+    try {
+      diag.onEvent(ev);
+    } catch {
+      /* never break playback for diagnostics */
+    }
+  };
+
+  if (typeof window === 'undefined') {
+    emit({ phase: 'skip', reason: 'ssr' });
+    return NOOP_HANDLE;
+  }
+  if (masterScale() <= 0) {
+    emit({ phase: 'skip', reason: 'master_silent_or_muted' });
+    return NOOP_HANDLE;
+  }
   const def = SOUND_CUES[cue];
   const now = performance.now();
-  if (!opts.force && now - (cueLastAt.get(cue) ?? -1e9) < def.cooldownMs) return NOOP_HANDLE;
+  if (!opts.force && now - (cueLastAt.get(cue) ?? -1e9) < def.cooldownMs) {
+    emit({ phase: 'skip', reason: 'cooldown' });
+    return NOOP_HANDLE;
+  }
   cueLastAt.set(cue, now);
+  emit({
+    phase: 'enter',
+    maxLateMs: def.maxLateMs,
+    bufferCached: cueBuffers.has(cue),
+    bypassLate: Boolean(diag?.bypassLate),
+  });
 
   unlockGameAudio();
   const audio = getCtx();
-  if (!audio) return NOOP_HANDLE;
+  if (!audio) {
+    emit({ phase: 'skip', reason: 'no_audio_context' });
+    return NOOP_HANDLE;
+  }
 
   const buf = cueBuffers.get(cue);
   if (buf && audio.state === 'running') {
+    emit({
+      phase: 'sync_start',
+      contextState: audio.state,
+      bufferCached: true,
+      maxLateMs: def.maxLateMs,
+    });
     const v = startCueBuffer(audio, cue, buf, opts);
+    if (!v) emit({ phase: 'skip', reason: 'sync_start_failed' });
     return v ?? NOOP_HANDLE;
   }
 
   // Cold buffer or waking context: start as soon as both are ready, unless that is too late.
   if (!buf && !isNativeCapacitorShell() && isUserGesture() && audio.state !== 'running') {
+    emit({
+      phase: 'element_fallback',
+      contextState: audio.state,
+      bufferCached: false,
+      maxLateMs: def.maxLateMs,
+    });
     startCueElement(cue, opts.gain ?? 1);
     void ensureCueBuffer(cue);
     return NOOP_HANDLE;
   }
   let handle: Voice | null = null;
   let cancelled = false;
+  const resumeStarted = performance.now();
   const wake = audio.state === 'running' ? Promise.resolve() : audio.resume().catch(() => undefined);
+  emit({
+    phase: 'async_schedule',
+    contextState: audio.state,
+    bufferCached: Boolean(buf),
+    maxLateMs: def.maxLateMs,
+  });
   void Promise.all([wake, ensureCueBuffer(cue)]).then(([, ready]) => {
-    if (cancelled || !ready || audio.state !== 'running') return;
+    const resumeMs = performance.now() - resumeStarted;
     const lateMs = performance.now() - now;
-    if (lateMs > def.maxLateMs) return;
+    if (cancelled) {
+      emit({ phase: 'async_drop', reason: 'cancelled', lateMs, maxLateMs: def.maxLateMs, resumeMs });
+      return;
+    }
+    if (!ready) {
+      emit({
+        phase: 'async_drop',
+        reason: 'decode_failed_or_missing',
+        lateMs,
+        maxLateMs: def.maxLateMs,
+        resumeMs,
+        contextState: audio.state,
+      });
+      return;
+    }
+    if (audio.state !== 'running') {
+      emit({
+        phase: 'async_drop',
+        reason: 'context_not_running_after_resume',
+        lateMs,
+        maxLateMs: def.maxLateMs,
+        resumeMs,
+        contextState: audio.state,
+      });
+      return;
+    }
+    const bypassLate = Boolean(diag?.bypassLate);
+    if (!bypassLate && lateMs > def.maxLateMs) {
+      emit({
+        phase: 'async_drop',
+        reason: 'maxLateMs',
+        lateMs,
+        maxLateMs: def.maxLateMs,
+        resumeMs,
+        contextState: audio.state,
+        bypassLate: false,
+      });
+      return;
+    }
+    emit({
+      phase: 'async_start',
+      lateMs,
+      maxLateMs: def.maxLateMs,
+      resumeMs,
+      contextState: audio.state,
+      bufferCached: true,
+      bypassLate,
+      reason: bypassLate && lateMs > def.maxLateMs ? 'late_bypass' : undefined,
+    });
     handle = startCueBuffer(audio, cue, ready, opts);
+    if (!handle) {
+      emit({ phase: 'skip', reason: 'async_start_failed', lateMs, maxLateMs: def.maxLateMs, resumeMs });
+    }
   });
   return {
     stop: (fadeMs) => {
@@ -1428,4 +1555,547 @@ export function playGameSound(
   if (typeof window === 'undefined') return;
   const cue = EVENT_TO_CUE[event];
   if (cue) playCue(cue);
+}
+
+/* ---------- Opt-in audio diagnostic (NEXT_PUBLIC_AUDIO_DIAG=1 only) ---------- */
+
+export type AudioDiagPath = 'normal' | 'normal_after_preload' | 'direct' | 'bus' | 'bypass_late';
+
+export type AudioDiagReport = {
+  buildId: string;
+  cue: SoundCue;
+  path: AudioDiagPath;
+  url: string;
+  sfxMuted: boolean;
+  sfxVolume: number;
+  masterScale: number;
+  cueGainDb: number;
+  cueGainLinear: number;
+  contextStateBefore: string;
+  contextStateAfter: string;
+  bufferCachedBefore: boolean;
+  fetchStatus: number | null;
+  fetchBytes: number | null;
+  fetchOk: boolean | null;
+  decodeOk: boolean | null;
+  decodeError: string | null;
+  loadMs: number | null;
+  resumeMs: number | null;
+  lateMs: number | null;
+  maxLateMs: number;
+  lateDropWouldApply: boolean;
+  lateDropBypassed: boolean;
+  attempted: boolean;
+  started: boolean;
+  skipped: boolean;
+  skipReason: string | null;
+  events: AudioDiagPlayEvent[];
+  note: string;
+};
+
+let diagGraphBusy = false;
+let diagGraphStop: ((fadeMs?: number) => void) | null = null;
+
+function diagDisabledReport(cue: SoundCue, path: AudioDiagPath): AudioDiagReport {
+  return {
+    buildId: AUDIO_DIAG_BUILD_ID,
+    cue,
+    path,
+    url: soundCueUrl(cue),
+    sfxMuted: true,
+    sfxVolume: 0,
+    masterScale: 0,
+    cueGainDb: 0,
+    cueGainLinear: 0,
+    contextStateBefore: 'diag_disabled',
+    contextStateAfter: 'diag_disabled',
+    bufferCachedBefore: false,
+    fetchStatus: null,
+    fetchBytes: null,
+    fetchOk: null,
+    decodeOk: null,
+    decodeError: null,
+    loadMs: null,
+    resumeMs: null,
+    lateMs: null,
+    maxLateMs: SOUND_CUES[cue].maxLateMs,
+    lateDropWouldApply: false,
+    lateDropBypassed: false,
+    attempted: false,
+    started: false,
+    skipped: true,
+    skipReason: 'diag_disabled',
+    events: [],
+    note: 'NEXT_PUBLIC_AUDIO_DIAG is not 1 in this build.',
+  };
+}
+
+/** Read-only snapshot for the diagnostic panel (no playback). */
+export function getAudioDiagSnapshot(): {
+  enabled: boolean;
+  buildId: string;
+  sfxMuted: boolean;
+  sfxVolume: number;
+  masterScale: number;
+  contextState: string;
+  nativeShell: boolean;
+  missingCues: SoundCue[];
+  cueGain: Record<'nav_tick' | 'confirm', { db: number; linear: number }>;
+} {
+  const settings = getAudioSettings();
+  const audio = typeof window === 'undefined' ? null : getCtx();
+  const gainFor = (cue: 'nav_tick' | 'confirm') => {
+    const db = PALETTE_TRIM_DB - PALETTE_FILE_OFFSET_DB + SOUND_CUES[cue].gainDb;
+    return { db, linear: Math.pow(10, db / 20) * masterScale() };
+  };
+  return {
+    enabled: AUDIO_DIAG_ENABLED,
+    buildId: AUDIO_DIAG_BUILD_ID,
+    sfxMuted: settings.sfxMuted,
+    sfxVolume: settings.sfxVolume,
+    masterScale: masterScale(),
+    contextState: audio?.state ?? 'none',
+    nativeShell: isNativeCapacitorShell(),
+    missingCues: getMissingSoundCues(),
+    cueGain: { nav_tick: gainFor('nav_tick'), confirm: gainFor('confirm') },
+  };
+}
+
+async function probeCueAsset(cue: SoundCue): Promise<{
+  url: string;
+  fetchStatus: number | null;
+  fetchBytes: number | null;
+  fetchOk: boolean | null;
+  decodeOk: boolean | null;
+  decodeError: string | null;
+  loadMs: number | null;
+}> {
+  const url = resolveSoundUrl(soundCueUrl(cue));
+  const t0 = performance.now();
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
+    const fetchStatus = res.status;
+    if (!res.ok) {
+      return {
+        url,
+        fetchStatus,
+        fetchBytes: null,
+        fetchOk: false,
+        decodeOk: false,
+        decodeError: `http_${fetchStatus}`,
+        loadMs: performance.now() - t0,
+      };
+    }
+    const raw = await res.arrayBuffer();
+    const fetchBytes = raw.byteLength;
+    const audio = getCtx();
+    if (!audio) {
+      return {
+        url,
+        fetchStatus,
+        fetchBytes,
+        fetchOk: true,
+        decodeOk: false,
+        decodeError: 'no_audio_context',
+        loadMs: performance.now() - t0,
+      };
+    }
+    try {
+      await audio.decodeAudioData(raw.slice(0));
+      return {
+        url,
+        fetchStatus,
+        fetchBytes,
+        fetchOk: true,
+        decodeOk: true,
+        decodeError: null,
+        loadMs: performance.now() - t0,
+      };
+    } catch (err) {
+      return {
+        url,
+        fetchStatus,
+        fetchBytes,
+        fetchOk: true,
+        decodeOk: false,
+        decodeError: err instanceof Error ? err.message : String(err),
+        loadMs: performance.now() - t0,
+      };
+    }
+  } catch (err) {
+    return {
+      url,
+      fetchStatus: null,
+      fetchBytes: null,
+      fetchOk: false,
+      decodeOk: false,
+      decodeError: err instanceof Error ? err.message : String(err),
+      loadMs: performance.now() - t0,
+    };
+  }
+}
+
+/**
+ * Diagnostic play through the normal production `playCue` path (same gains, cooldowns,
+ * late-drop, bus). Does not change saved settings or wheel audio.
+ */
+export async function audioDiagPlayNormal(
+  cue: 'nav_tick' | 'confirm',
+  opts: { preloadFirst?: boolean; bypassLate?: boolean } = {},
+): Promise<AudioDiagReport> {
+  if (!AUDIO_DIAG_ENABLED) {
+    return diagDisabledReport(cue, opts.bypassLate ? 'bypass_late' : opts.preloadFirst ? 'normal_after_preload' : 'normal');
+  }
+  const path: AudioDiagPath = opts.bypassLate
+    ? 'bypass_late'
+    : opts.preloadFirst
+      ? 'normal_after_preload'
+      : 'normal';
+  const settings = getAudioSettings();
+  const audioBefore = getCtx();
+  const bufferCachedBefore = cueBuffers.has(cue);
+  const events: AudioDiagPlayEvent[] = [];
+  const maxLateMs = SOUND_CUES[cue].maxLateMs;
+  const gainDb = PALETTE_TRIM_DB - PALETTE_FILE_OFFSET_DB + SOUND_CUES[cue].gainDb;
+  const cueGainLinear = Math.pow(10, gainDb / 20) * masterScale();
+
+  // Probe asset independently so the panel shows fetch/decode even if playCue skips.
+  const probe = await probeCueAsset(cue);
+
+  if (opts.preloadFirst) {
+    unlockGameAudio();
+    await ensureCueBuffer(cue);
+  }
+
+  const contextStateBefore = getCtx()?.state ?? 'none';
+  let started = false;
+  let skipped = false;
+  let skipReason: string | null = null;
+  let lateMs: number | null = null;
+  let resumeMs: number | null = null;
+  let lateDropWouldApply = false;
+  let lateDropBypassed = false;
+
+  playCue(cue, {
+    force: true,
+    __diag: {
+      bypassLate: Boolean(opts.bypassLate),
+      onEvent: (ev) => {
+        events.push(ev);
+        if (typeof ev.lateMs === 'number') lateMs = ev.lateMs;
+        if (typeof ev.resumeMs === 'number') resumeMs = ev.resumeMs;
+        if (ev.phase === 'sync_start' || ev.phase === 'async_start' || ev.phase === 'element_fallback') {
+          started = true;
+        }
+        if (ev.phase === 'skip' || ev.phase === 'async_drop') {
+          skipped = true;
+          skipReason = ev.reason ?? ev.phase;
+        }
+        if (ev.reason === 'maxLateMs') lateDropWouldApply = true;
+        if (ev.bypassLate && typeof ev.lateMs === 'number' && ev.lateMs > maxLateMs) {
+          lateDropBypassed = true;
+          lateDropWouldApply = true;
+        }
+      },
+    },
+  });
+
+  // Allow async start / drop to settle for cold decode.
+  await new Promise((r) => setTimeout(r, Math.max(50, maxLateMs + 200)));
+
+  // If only async_schedule fired and nothing else, treat as still pending / dropped silently.
+  if (!started && !skipped && events.some((e) => e.phase === 'async_schedule')) {
+    skipped = true;
+    skipReason = skipReason ?? 'async_no_followup';
+  }
+
+  return {
+    buildId: AUDIO_DIAG_BUILD_ID,
+    cue,
+    path,
+    url: probe.url,
+    sfxMuted: settings.sfxMuted,
+    sfxVolume: settings.sfxVolume,
+    masterScale: masterScale(),
+    cueGainDb: gainDb,
+    cueGainLinear,
+    contextStateBefore,
+    contextStateAfter: getCtx()?.state ?? 'none',
+    bufferCachedBefore,
+    fetchStatus: probe.fetchStatus,
+    fetchBytes: probe.fetchBytes,
+    fetchOk: probe.fetchOk,
+    decodeOk: probe.decodeOk,
+    decodeError: probe.decodeError,
+    loadMs: probe.loadMs,
+    resumeMs,
+    lateMs,
+    maxLateMs,
+    lateDropWouldApply,
+    lateDropBypassed,
+    attempted: events.some((e) => e.phase === 'enter' || e.phase === 'async_schedule'),
+    started,
+    skipped: skipped && !started,
+    skipReason: started ? null : skipReason,
+    events,
+    note: opts.bypassLate
+      ? 'Normal playCue path with late-drop bypassed for this tap only.'
+      : opts.preloadFirst
+        ? 'Preloaded buffer, then normal playCue path.'
+        : 'Normal production playCue path (unchanged gains / bus / late-drop).',
+  };
+}
+
+/**
+ * Play the same decoded cue at the same effective gain either straight to destination
+ * or through the shared sfxBus/compressor. Sequential only — never overlaps A/B or wheel.
+ */
+export async function audioDiagPlayGraph(
+  cue: 'nav_tick' | 'confirm',
+  route: 'direct' | 'bus',
+): Promise<AudioDiagReport> {
+  if (!AUDIO_DIAG_ENABLED) return diagDisabledReport(cue, route);
+
+  if (diagGraphBusy) {
+    return {
+      ...diagDisabledReport(cue, route),
+      skipped: true,
+      skipReason: 'diag_graph_busy',
+      note: 'Wait for the previous direct/bus tap to finish (no overlapping A/B).',
+      buildId: AUDIO_DIAG_BUILD_ID,
+    };
+  }
+
+  const settings = getAudioSettings();
+  const path: AudioDiagPath = route;
+  const maxLateMs = SOUND_CUES[cue].maxLateMs;
+  const gainDb = PALETTE_TRIM_DB - PALETTE_FILE_OFFSET_DB + SOUND_CUES[cue].gainDb;
+  const linear = Math.pow(10, gainDb / 20) * masterScale();
+  const contextStateBefore = getCtx()?.state ?? 'none';
+  const bufferCachedBefore = cueBuffers.has(cue);
+  const probe = await probeCueAsset(cue);
+
+  if (masterScale() <= 0) {
+    return {
+      buildId: AUDIO_DIAG_BUILD_ID,
+      cue,
+      path,
+      url: probe.url,
+      sfxMuted: settings.sfxMuted,
+      sfxVolume: settings.sfxVolume,
+      masterScale: masterScale(),
+      cueGainDb: gainDb,
+      cueGainLinear: linear,
+      contextStateBefore,
+      contextStateAfter: getCtx()?.state ?? 'none',
+      bufferCachedBefore,
+      fetchStatus: probe.fetchStatus,
+      fetchBytes: probe.fetchBytes,
+      fetchOk: probe.fetchOk,
+      decodeOk: probe.decodeOk,
+      decodeError: probe.decodeError,
+      loadMs: probe.loadMs,
+      resumeMs: null,
+      lateMs: null,
+      maxLateMs,
+      lateDropWouldApply: false,
+      lateDropBypassed: false,
+      attempted: false,
+      started: false,
+      skipped: true,
+      skipReason: 'master_silent_or_muted',
+      events: [],
+      note: 'Muted or volume 0 — diagnostic does not override saved settings.',
+    };
+  }
+
+  unlockGameAudio();
+  const audio = getCtx();
+  if (!audio) {
+    return {
+      ...diagDisabledReport(cue, path),
+      skipReason: 'no_audio_context',
+      fetchStatus: probe.fetchStatus,
+      fetchBytes: probe.fetchBytes,
+      fetchOk: probe.fetchOk,
+      note: 'No AudioContext.',
+    };
+  }
+
+  const resumeStarted = performance.now();
+  if (audio.state !== 'running') {
+    try {
+      await audio.resume();
+    } catch {
+      /* reported below */
+    }
+  }
+  const resumeMs = performance.now() - resumeStarted;
+
+  const loadStarted = performance.now();
+  const buf = (await ensureCueBuffer(cue)) ?? null;
+  const loadMs = performance.now() - loadStarted;
+
+  if (!buf || audio.state !== 'running') {
+    return {
+      buildId: AUDIO_DIAG_BUILD_ID,
+      cue,
+      path,
+      url: probe.url,
+      sfxMuted: settings.sfxMuted,
+      sfxVolume: settings.sfxVolume,
+      masterScale: masterScale(),
+      cueGainDb: gainDb,
+      cueGainLinear: linear,
+      contextStateBefore,
+      contextStateAfter: audio.state,
+      bufferCachedBefore,
+      fetchStatus: probe.fetchStatus,
+      fetchBytes: probe.fetchBytes,
+      fetchOk: probe.fetchOk,
+      decodeOk: Boolean(buf),
+      decodeError: buf ? null : probe.decodeError ?? 'ensureCueBuffer_failed',
+      loadMs,
+      resumeMs,
+      lateMs: null,
+      maxLateMs,
+      lateDropWouldApply: false,
+      lateDropBypassed: false,
+      attempted: true,
+      started: false,
+      skipped: true,
+      skipReason: !buf ? 'decode_failed_or_missing' : 'context_not_running_after_resume',
+      events: [],
+      note: `Graph ${route}: could not start.`,
+    };
+  }
+
+  // Stop any prior diagnostic graph voice (no overlap).
+  try {
+    diagGraphStop?.(20);
+  } catch {
+    /* ignore */
+  }
+  diagGraphStop = null;
+
+  diagGraphBusy = true;
+  const gain = audio.createGain();
+  gain.gain.value = linear;
+  if (route === 'bus') {
+    gain.connect(getSfxBus(audio));
+  } else {
+    gain.connect(audio.destination);
+  }
+  const src = audio.createBufferSource();
+  src.buffer = buf;
+  src.connect(gain);
+
+  let stopped = false;
+  const stop = (fadeMs = 30) => {
+    if (stopped) return;
+    stopped = true;
+    const t = audio.currentTime;
+    try {
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(gain.gain.value, t);
+      gain.gain.linearRampToValueAtTime(0, t + fadeMs / 1000);
+      src.stop(t + fadeMs / 1000 + 0.01);
+    } catch {
+      /* ignore */
+    }
+  };
+  diagGraphStop = stop;
+  src.onended = () => {
+    stop(0);
+    diagGraphBusy = false;
+    if (diagGraphStop === stop) diagGraphStop = null;
+    try {
+      src.disconnect();
+      gain.disconnect();
+    } catch {
+      /* ignore */
+    }
+  };
+
+  try {
+    src.start(0);
+  } catch {
+    diagGraphBusy = false;
+    diagGraphStop = null;
+    return {
+      buildId: AUDIO_DIAG_BUILD_ID,
+      cue,
+      path,
+      url: probe.url,
+      sfxMuted: settings.sfxMuted,
+      sfxVolume: settings.sfxVolume,
+      masterScale: masterScale(),
+      cueGainDb: gainDb,
+      cueGainLinear: linear,
+      contextStateBefore,
+      contextStateAfter: audio.state,
+      bufferCachedBefore,
+      fetchStatus: probe.fetchStatus,
+      fetchBytes: probe.fetchBytes,
+      fetchOk: probe.fetchOk,
+      decodeOk: true,
+      decodeError: null,
+      loadMs,
+      resumeMs,
+      lateMs: null,
+      maxLateMs,
+      lateDropWouldApply: false,
+      lateDropBypassed: false,
+      attempted: true,
+      started: false,
+      skipped: true,
+      skipReason: 'start_failed',
+      events: [],
+      note: `Graph ${route}: src.start failed.`,
+    };
+  }
+
+  // Release busy after the buffer duration so the next A/B tap is sequential.
+  window.setTimeout(() => {
+    if (diagGraphStop === stop) {
+      stop(20);
+      diagGraphBusy = false;
+      diagGraphStop = null;
+    }
+  }, Math.min(2500, Math.max(200, buf.duration * 1000 + 80)));
+
+  return {
+    buildId: AUDIO_DIAG_BUILD_ID,
+    cue,
+    path,
+    url: probe.url,
+    sfxMuted: settings.sfxMuted,
+    sfxVolume: settings.sfxVolume,
+    masterScale: masterScale(),
+    cueGainDb: gainDb,
+    cueGainLinear: linear,
+    contextStateBefore,
+    contextStateAfter: audio.state,
+    bufferCachedBefore,
+    fetchStatus: probe.fetchStatus,
+    fetchBytes: probe.fetchBytes,
+    fetchOk: probe.fetchOk,
+    decodeOk: true,
+    decodeError: null,
+    loadMs,
+    resumeMs,
+    lateMs: null,
+    maxLateMs,
+    lateDropWouldApply: false,
+    lateDropBypassed: false,
+    attempted: true,
+    started: true,
+    skipped: false,
+    skipReason: null,
+    events: [],
+    note:
+      route === 'direct'
+        ? 'Same decoded buffer + same gain → destination (bypasses sfxBus/compressor).'
+        : 'Same decoded buffer + same gain → sfxBus → DynamicsCompressor → destination.',
+  };
 }
