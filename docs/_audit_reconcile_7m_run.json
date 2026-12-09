@@ -1,0 +1,100 @@
+{
+  "runId": "3156f936-a39b-436f-8af9-858c72ca7d1c",
+  "achievedAt": "2026-12-08T23:57:26.429Z",
+  "verified": 1007000000,
+  "serverSeatSum": 1007000000,
+  "clientSum": 1010000000,
+  "clientSurplus": 10000000,
+  "verifiedSurplus": 7000000,
+  "ledger": [
+    {
+      "amount": 7000000,
+      "kind": "classic_run_bonus",
+      "at": "2026-12-08T23:57:26.429Z"
+    }
+  ],
+  "players": [
+    {
+      "player_id": "hist_2020s_GSW_stephen_curry",
+      "slot": "PG",
+      "primary": "PG",
+      "serverSeat": 206000000,
+      "seats": {
+        "PG": 206000000,
+        "SG": 206000000,
+        "SF": 206000000,
+        "PF": 206000000,
+        "C": 206000000
+      },
+      "client": 206000000,
+      "deltaClientMinusServer": 0,
+      "seedSlot": 206000000
+    },
+    {
+      "player_id": "hist_2020s_WAS_trae_young",
+      "slot": "SG",
+      "primary": "PG",
+      "serverSeat": 199000000,
+      "seats": {
+        "PG": 199000000,
+        "SG": 199000000,
+        "SF": 199000000,
+        "PF": 199000000,
+        "C": 199000000
+      },
+      "client": 199000000,
+      "deltaClientMinusServer": 0,
+      "seedSlot": 193000000
+    },
+    {
+      "player_id": "hist_2010s_DAL_luka_doncic",
+      "slot": "SF",
+      "primary": "PG",
+      "serverSeat": 202000000,
+      "seats": {
+        "PG": 202000000,
+        "SG": 202000000,
+        "SF": 202000000,
+        "PF": 202000000,
+        "C": 202000000
+      },
+      "client": 202000000,
+      "deltaClientMinusServer": 0,
+      "seedSlot": 196000000
+    },
+    {
+      "player_id": "hist_2020s_PHX_kevin_durant",
+      "slot": "PF",
+      "primary": "SF",
+      "serverSeat": 202000000,
+      "seats": {
+        "PG": 202000000,
+        "SG": 202000000,
+        "SF": 202000000,
+        "PF": 202000000,
+        "C": 202000000
+      },
+      "client": 202000000,
+      "deltaClientMinusServer": 0,
+      "seedSlot": 196000000
+    },
+    {
+      "player_id": "hist_2010s_DAL_dirk_nowitzki",
+      "slot": "C",
+      "primary": "PF",
+      "serverSeat": 198000000,
+      "seats": {
+        "PG": 198000000,
+        "SG": 198000000,
+        "SF": 198000000,
+        "PF": 198000000,
+        "C": 198000000
+      },
+      "client": 201000000,
+      "deltaClientMinusServer": 3000000,
+      "seedSlot": 192000000
+    }
+  ],
+  "probeStderr": "npm notice\nnpm notice New major version of npm available! 10.9.3 -> 12.2.3\nnpm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n",
+  "probeStatus": 0
+}

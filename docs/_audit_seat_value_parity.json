@@ -1,0 +1,1024 @@
+{
+  "staging": {
+    "label": "staging",
+    "hostHint": "staging",
+    "bird": {
+      "player_id": "hist_1980s_BOS_larry_bird",
+      "primary_position": "PF",
+      "value_pg": "204000000",
+      "value_sg": "204000000",
+      "value_sf": "204000000",
+      "value_pf": "204000000",
+      "value_c": "204000000"
+    },
+    "spread": {
+      "total": 4147,
+      "with_slot_diff": 0,
+      "max_spread": "0"
+    },
+    "recentNear1010": [],
+    "ledgerClassic7to10m": []
+  },
+  "production": {
+    "label": "production",
+    "hostHint": "production",
+    "bird": {
+      "player_id": "hist_1980s_BOS_larry_bird",
+      "primary_position": "PF",
+      "value_pg": "204000000",
+      "value_sg": "204000000",
+      "value_sf": "204000000",
+      "value_pf": "204000000",
+      "value_c": "204000000"
+    },
+    "spread": {
+      "total": 4147,
+      "with_slot_diff": 0,
+      "max_spread": "0"
+    },
+    "recentNear1010": [
+      {
+        "id": "3156f936",
+        "verified": 1007000000,
+        "surplus": 7000000,
+        "at": "2026-12-08T23:57:26.429Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2020s_GSW_stephen_curry"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2020s_WAS_trae_young"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2010s_DAL_luka_doncic"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2020s_PHX_kevin_durant"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2010s_DAL_dirk_nowitzki"
+          }
+        ]
+      },
+      {
+        "id": "cb984fe0",
+        "verified": 1014000000,
+        "surplus": 14000000,
+        "at": "2026-12-08T05:49:53.364Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_1970s_SAC_oscar_robertson"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2010s_PHX_devin_booker"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2010s_SAS_kawhi_leonard"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2010s_SAS_tim_duncan"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2010s_CLE_lebron_james"
+          }
+        ]
+      },
+      {
+        "id": "db36a588",
+        "verified": 1006000000,
+        "surplus": 6000000,
+        "at": "2026-12-08T04:50:02.130Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2020s_PHI_tyrese_maxey"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2020s_ATL_trae_young"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2000s_CLE_lebron_james"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2000s_DAL_dirk_nowitzki"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2020s_SAS_victor_wembanyama"
+          }
+        ]
+      },
+      {
+        "id": "cb09bca6",
+        "verified": 1010000000,
+        "surplus": 10000000,
+        "at": "2026-12-08T04:43:49.788Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2020s_WAS_trae_young"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_1970s_MIL_oscar_robertson"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2010s_SAS_kawhi_leonard"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2010s_SAS_tim_duncan"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2020s_MIL_giannis_antetokounmpo"
+          }
+        ]
+      },
+      {
+        "id": "7564ecd6",
+        "verified": 1006000000,
+        "surplus": 6000000,
+        "at": "2026-12-08T04:40:41.512Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2010s_CLE_kyrie_irving"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2010s_ATL_trae_young"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2020s_MIN_anthony_edwards"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2010s_CLE_lebron_james"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2010s_SAS_tim_duncan"
+          }
+        ]
+      },
+      {
+        "id": "05b1285d",
+        "verified": 1010000000,
+        "surplus": 10000000,
+        "at": "2026-12-08T04:36:55.896Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2020s_BKN_kyrie_irving"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2010s_CLE_lebron_james"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2020s_BKN_kevin_durant"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_1960s_WAS_walt_bellamy"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2010s_MIL_giannis_antetokounmpo"
+          }
+        ]
+      },
+      {
+        "id": "1052bb80",
+        "verified": 1011000000,
+        "surplus": 11000000,
+        "at": "2026-12-08T04:22:52.133Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2010s_OKC_russell_westbrook"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2010s_CLE_kyrie_irving"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2000s_OKC_kevin_durant"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2010s_CLE_lebron_james"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_1960s_PHI_wilt_chamberlain"
+          }
+        ]
+      },
+      {
+        "id": "00bb0d54",
+        "verified": 1011000000,
+        "surplus": 11000000,
+        "at": "2026-12-07T02:52:21.034Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2020s_HOU_james_harden"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2020s_HOU_kevin_durant"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2020s_MIL_giannis_antetokounmpo"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2010s_NOP_anthony_davis"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_1960s_PHI_wilt_chamberlain"
+          }
+        ]
+      },
+      {
+        "id": "b783f561",
+        "verified": 1010000000,
+        "surplus": 10000000,
+        "at": "2026-12-06T20:54:39.426Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2020s_NYK_jalen_brunson"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_1980s_CHI_michael_jordan"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_1980s_IND_reggie_miller"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2010s_CLE_lebron_james"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_1960s_HOU_elvin_hayes"
+          }
+        ]
+      },
+      {
+        "id": "0dcb4b02",
+        "verified": 1006000000,
+        "surplus": 6000000,
+        "at": "2026-12-06T09:43:58.524Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2010s_DAL_luka_doncic"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2020s_CLE_donovan_mitchell"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_1990s_LAL_kobe_bryant"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2000s_DAL_dirk_nowitzki"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_1990s_ORL_shaquille_o_neal"
+          }
+        ]
+      },
+      {
+        "id": "63479ccd",
+        "verified": 1005000000,
+        "surplus": 5000000,
+        "at": "2026-12-06T09:42:11.654Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2010s_ATL_trae_young"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2010s_HOU_james_harden"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2010s_DAL_luka_doncic"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_1990s_UTA_karl_malone"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2010s_MIL_giannis_antetokounmpo"
+          }
+        ]
+      },
+      {
+        "id": "05808ba6",
+        "verified": 1008000000,
+        "surplus": 8000000,
+        "at": "2026-12-05T11:09:28.989Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2000s_DEN_allen_iverson"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_1980s_CHI_michael_jordan"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2020s_LAC_kawhi_leonard"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2000s_CLE_lebron_james"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2000s_PHX_shaquille_o_neal"
+          }
+        ]
+      },
+      {
+        "id": "88abf711",
+        "verified": 1013000000,
+        "surplus": 13000000,
+        "at": "2026-12-05T11:03:37.250Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2020s_GSW_stephen_curry"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2000s_MIA_dwyane_wade"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2020s_LAL_lebron_james"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_1990s_SAS_tim_duncan"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_1990s_SAS_david_robinson"
+          }
+        ]
+      },
+      {
+        "id": "9d40c51a",
+        "verified": 1011000000,
+        "surplus": 11000000,
+        "at": "2026-12-05T07:20:47.593Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_1970s_LAL_jerry_west"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2000s_MIA_dwyane_wade"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2000s_OKC_kevin_durant"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2020s_SAS_victor_wembanyama"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2000s_MIA_shaquille_o_neal"
+          }
+        ]
+      },
+      {
+        "id": "5ea7300c",
+        "verified": 1014000000,
+        "surplus": 14000000,
+        "at": "2026-12-03T08:21:22.995Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_1960s_LAL_jerry_west"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_1990s_LAL_kobe_bryant"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2000s_HOU_tracy_mcgrady"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2020s_SAS_victor_wembanyama"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_1960s_LAL_wilt_chamberlain"
+          }
+        ]
+      }
+    ],
+    "ledgerClassic7to10m": [
+      {
+        "amount": 7000000,
+        "verified": 1007000000,
+        "surplus": 7000000,
+        "at": "2026-12-08T23:57:26.429Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2020s_GSW_stephen_curry"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2020s_WAS_trae_young"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2010s_DAL_luka_doncic"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2020s_PHX_kevin_durant"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2010s_DAL_dirk_nowitzki"
+          }
+        ]
+      },
+      {
+        "amount": 6000000,
+        "verified": 1006000000,
+        "surplus": 6000000,
+        "at": "2026-12-08T04:50:02.130Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2020s_PHI_tyrese_maxey"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2020s_ATL_trae_young"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2000s_CLE_lebron_james"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2000s_DAL_dirk_nowitzki"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2020s_SAS_victor_wembanyama"
+          }
+        ]
+      },
+      {
+        "amount": 10000000,
+        "verified": 1010000000,
+        "surplus": 10000000,
+        "at": "2026-12-08T04:43:49.788Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2020s_WAS_trae_young"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_1970s_MIL_oscar_robertson"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2010s_SAS_kawhi_leonard"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2010s_SAS_tim_duncan"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2020s_MIL_giannis_antetokounmpo"
+          }
+        ]
+      },
+      {
+        "amount": 6000000,
+        "verified": 1006000000,
+        "surplus": 6000000,
+        "at": "2026-12-08T04:40:41.512Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2010s_CLE_kyrie_irving"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2010s_ATL_trae_young"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2020s_MIN_anthony_edwards"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2010s_CLE_lebron_james"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2010s_SAS_tim_duncan"
+          }
+        ]
+      },
+      {
+        "amount": 10000000,
+        "verified": 1010000000,
+        "surplus": 10000000,
+        "at": "2026-12-08T04:36:55.896Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2020s_BKN_kyrie_irving"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2010s_CLE_lebron_james"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2020s_BKN_kevin_durant"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_1960s_WAS_walt_bellamy"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2010s_MIL_giannis_antetokounmpo"
+          }
+        ]
+      },
+      {
+        "amount": 11000000,
+        "verified": 1011000000,
+        "surplus": 11000000,
+        "at": "2026-12-08T04:22:52.133Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2010s_OKC_russell_westbrook"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2010s_CLE_kyrie_irving"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2000s_OKC_kevin_durant"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2010s_CLE_lebron_james"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_1960s_PHI_wilt_chamberlain"
+          }
+        ]
+      },
+      {
+        "amount": 11000000,
+        "verified": 1011000000,
+        "surplus": 11000000,
+        "at": "2026-12-07T02:52:21.034Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2020s_HOU_james_harden"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2020s_HOU_kevin_durant"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2020s_MIL_giannis_antetokounmpo"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2010s_NOP_anthony_davis"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_1960s_PHI_wilt_chamberlain"
+          }
+        ]
+      },
+      {
+        "amount": 10000000,
+        "verified": 1010000000,
+        "surplus": 10000000,
+        "at": "2026-12-06T20:54:39.426Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2020s_NYK_jalen_brunson"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_1980s_CHI_michael_jordan"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_1980s_IND_reggie_miller"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2010s_CLE_lebron_james"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_1960s_HOU_elvin_hayes"
+          }
+        ]
+      },
+      {
+        "amount": 6000000,
+        "verified": 1006000000,
+        "surplus": 6000000,
+        "at": "2026-12-06T09:43:58.524Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2010s_DAL_luka_doncic"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2020s_CLE_donovan_mitchell"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_1990s_LAL_kobe_bryant"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2000s_DAL_dirk_nowitzki"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_1990s_ORL_shaquille_o_neal"
+          }
+        ]
+      },
+      {
+        "amount": 5000000,
+        "verified": 1005000000,
+        "surplus": 5000000,
+        "at": "2026-12-06T09:42:11.654Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2010s_ATL_trae_young"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2010s_HOU_james_harden"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2010s_DAL_luka_doncic"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_1990s_UTA_karl_malone"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2010s_MIL_giannis_antetokounmpo"
+          }
+        ]
+      },
+      {
+        "amount": 8000000,
+        "verified": 1008000000,
+        "surplus": 8000000,
+        "at": "2026-12-05T11:09:28.989Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2000s_DEN_allen_iverson"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_1980s_CHI_michael_jordan"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2020s_LAC_kawhi_leonard"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2000s_CLE_lebron_james"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2000s_PHX_shaquille_o_neal"
+          }
+        ]
+      },
+      {
+        "amount": 11000000,
+        "verified": 1011000000,
+        "surplus": 11000000,
+        "at": "2026-12-05T07:20:47.593Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_1970s_LAL_jerry_west"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2000s_MIA_dwyane_wade"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2000s_OKC_kevin_durant"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2020s_SAS_victor_wembanyama"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2000s_MIA_shaquille_o_neal"
+          }
+        ]
+      },
+      {
+        "amount": 9000000,
+        "verified": 1009000000,
+        "surplus": 9000000,
+        "at": "2026-12-03T04:26:54.631Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_1960s_SAC_oscar_robertson"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2020s_MEM_ja_morant"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2010s_OKC_kevin_durant"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2020s_MIL_giannis_antetokounmpo"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_1990s_HOU_hakeem_olajuwon"
+          }
+        ]
+      },
+      {
+        "amount": 7000000,
+        "verified": 1007000000,
+        "surplus": 7000000,
+        "at": "2026-12-02T04:56:02.921Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2010s_GSW_stephen_curry"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_1970s_UTA_pete_maravich"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2020s_LAC_kawhi_leonard"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_1990s_ORL_shaquille_o_neal"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2020s_SAS_victor_wembanyama"
+          }
+        ]
+      },
+      {
+        "amount": 7000000,
+        "verified": 1007000000,
+        "surplus": 7000000,
+        "at": "2026-12-01T06:27:59.645Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_1980s_LAL_magic_johnson"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2020s_SAC_de_aaron_fox"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_1990s_CHI_michael_jordan"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_1990s_ORL_shaquille_o_neal"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_1980s_LAL_kareem_abdul_jabbar"
+          }
+        ]
+      },
+      {
+        "amount": 7000000,
+        "verified": 1007000000,
+        "surplus": 7000000,
+        "at": "2026-12-01T06:06:42.183Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2020s_PHI_tyrese_maxey"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2000s_LAL_kobe_bryant"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2020s_BOS_jayson_tatum"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2020s_PHI_joel_embiid"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2000s_LAL_shaquille_o_neal"
+          }
+        ]
+      },
+      {
+        "amount": 11000000,
+        "verified": 1011000000,
+        "surplus": 11000000,
+        "at": "2026-11-30T07:13:32.101Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_1970s_MIL_oscar_robertson"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2010s_GSW_stephen_curry"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2010s_BOS_paul_pierce"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2020s_HOU_kevin_durant"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2010s_MIL_giannis_antetokounmpo"
+          }
+        ]
+      },
+      {
+        "amount": 5000000,
+        "verified": 1005000000,
+        "surplus": 5000000,
+        "at": "2026-11-30T07:13:32.101Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2000s_MIA_dwyane_wade"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_2020s_LAL_lebron_james"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2020s_TOR_kawhi_leonard"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2020s_NOP_zion_williamson"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2000s_PHX_shaquille_o_neal"
+          }
+        ]
+      },
+      {
+        "amount": 9000000,
+        "verified": 1009000000,
+        "surplus": 9000000,
+        "at": "2026-11-30T07:13:32.101Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2010s_GSW_stephen_curry"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_1990s_LAC_dominique_wilkins"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2020s_PHX_kevin_durant"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_2020s_MIL_giannis_antetokounmpo"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_1970s_LAL_wilt_chamberlain"
+          }
+        ]
+      },
+      {
+        "amount": 5000000,
+        "verified": 1005000000,
+        "surplus": 5000000,
+        "at": "2026-11-30T07:13:32.101Z",
+        "lineup": [
+          {
+            "slot": "PG",
+            "player_id": "hist_2010s_GSW_stephen_curry"
+          },
+          {
+            "slot": "SG",
+            "player_id": "hist_1990s_CHI_michael_jordan"
+          },
+          {
+            "slot": "SF",
+            "player_id": "hist_2010s_DAL_luka_doncic"
+          },
+          {
+            "slot": "PF",
+            "player_id": "hist_1990s_DEN_orlando_woolridge"
+          },
+          {
+            "slot": "C",
+            "player_id": "hist_2020s_DAL_anthony_davis"
+          }
+        ]
+      }
+    ]
+  }
+}

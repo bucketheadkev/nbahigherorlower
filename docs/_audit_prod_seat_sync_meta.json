@@ -1,0 +1,97 @@
+{
+  "mismatchCount": 115,
+  "includesDirk": true,
+  "sample": [
+    {
+      "id": "hist_1970s_ATL_pete_maravich",
+      "kind": "value_mismatch",
+      "stgPf": 190000000,
+      "prodPf": 187000000
+    },
+    {
+      "id": "hist_1970s_HOU_moses_malone",
+      "kind": "value_mismatch",
+      "stgPf": 192000000,
+      "prodPf": 164000000
+    },
+    {
+      "id": "hist_1970s_LAL_elgin_baylor",
+      "kind": "value_mismatch",
+      "stgPf": 190000000,
+      "prodPf": 183000000
+    },
+    {
+      "id": "hist_1980s_ATL_moses_malone",
+      "kind": "value_mismatch",
+      "stgPf": 189000000,
+      "prodPf": 164000000
+    },
+    {
+      "id": "hist_1980s_CLE_world_b_free",
+      "kind": "value_mismatch",
+      "stgPf": 188000000,
+      "prodPf": 165000000
+    },
+    {
+      "id": "hist_1980s_DET_bob_mcadoo",
+      "kind": "value_mismatch",
+      "stgPf": 191000000,
+      "prodPf": 154000000
+    },
+    {
+      "id": "hist_1980s_GSW_world_b_free",
+      "kind": "value_mismatch",
+      "stgPf": 188000000,
+      "prodPf": 164000000
+    },
+    {
+      "id": "hist_1980s_HOU_hakeem_olajuwon",
+      "kind": "value_mismatch",
+      "stgPf": 199000000,
+      "prodPf": 184000000
+    },
+    {
+      "id": "hist_1980s_LAC_world_b_free",
+      "kind": "value_mismatch",
+      "stgPf": 188000000,
+      "prodPf": 164000000
+    },
+    {
+      "id": "hist_1980s_LAL_orlando_woolridge",
+      "kind": "value_mismatch",
+      "stgPf": 189000000,
+      "prodPf": 151000000
+    },
+    {
+      "id": "hist_1980s_NYK_kiki_vandeweghe",
+      "kind": "value_mismatch",
+      "stgPf": 189000000,
+      "prodPf": 132000000
+    },
+    {
+      "id": "hist_1980s_PHI_julius_erving",
+      "kind": "value_mismatch",
+      "stgPf": 192000000,
+      "prodPf": 180000000
+    },
+    {
+      "id": "hist_1980s_WAS_elvin_hayes",
+      "kind": "value_mismatch",
+      "stgPf": 184000000,
+      "prodPf": 161000000
+    },
+    {
+      "id": "hist_1990s_BKN_jason_kidd",
+      "kind": "value_mismatch",
+      "stgPf": 191000000,
+      "prodPf": 132000000
+    },
+    {
+      "id": "hist_1990s_BOS_larry_bird",
+      "kind": "value_mismatch",
+      "stgPf": 189000000,
+      "prodPf": 188000000
+    }
+  ],
+  "sqlPath": "C:\\Users\\swang\\nbahigherorlower\\supabase\\admin\\2026-12-08_PRODUCTION_SYNC_SEAT_VALUES_STAGING_PARITY.sql"
+}
