@@ -172,6 +172,7 @@ export function TradeUpApp() {
     void import('@/lib/tradeup/gameAudio').then((mod) => {
       mod.syncAudioSettings();
       mod.unlockGameAudio();
+      mod.warmSplashSignatureSound();
       if (bootCancelled) return;
       removeAudioUnlock = mod.installPhoneAudioUnlock();
     });

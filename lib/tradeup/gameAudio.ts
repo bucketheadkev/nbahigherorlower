@@ -1127,6 +1127,16 @@ export function playUiBackSound(): void {
   playCue('menu_close');
 }
 
+/** Brief signature sting as the launch splash opens. Safe to call once per load. */
+export function playSplashSignatureSound(): void {
+  playCue('splash_signature', { force: true });
+}
+
+/** Prefetch the splash sting during boot so the open is never late. */
+export function warmSplashSignatureSound(): void {
+  void ensureCueBuffer('splash_signature');
+}
+
 /** Settings gear opens the Settings sheet. Call from the tap. */
 export function playSettingsOpenSound(): void {
   playCue('settings_open');

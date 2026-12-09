@@ -138,6 +138,13 @@ export const SOUND_CUES = {
   settings_tap: ui('Settings row / button tap'),
   settings_close: ui('Settings close / back / cancel'),
   settings_confirm: ui('Settings primary confirm (save, sign out, delete)'),
+
+  // Launch intro
+  splash_signature: {
+    ...celebration('Splash opening signature sting'),
+    cooldownMs: 4000,
+    maxLateMs: 2200,
+  },
 } as const satisfies Record<string, SoundCueDef>;
 
 export type SoundCue = keyof typeof SOUND_CUES;
@@ -154,6 +161,7 @@ export const SOUND_WARM_FIRST: readonly SoundCue[] = [
   'spin_press', 'reroll', 'jersey_tap', 'player_select', 'ball_bounce',
   'perk_tray_open', 'perk_tray_close', 'trivia_select', 'countdown_tick', 'meter_tick',
   'settings_open', 'settings_tap', 'settings_close', 'settings_confirm',
+  'splash_signature',
 ];
 
 /** The preserved continuous wheel loop (not part of the rendered palette). */

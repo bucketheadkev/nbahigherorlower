@@ -647,6 +647,21 @@ const CUES = {
     tone(b, { f: N.D5, a: 0.3, attack: 0.002, tau: 0.06, partials: [[1, 1, 1], [2, 0.12, 0.5]] });
     tone(b, { t0: 0.035, f: N.A5, a: 0.22, attack: 0.002, tau: 0.08, partials: [[1, 1, 1], [2, 0.1, 0.5]] });
   } },
+
+  // Launch intro — brief signature sting (plays once as the splash opens)
+  splash_signature: { len: 1.55, target: -33.2, fx: { lp: 9500, hp: 40, wet: 0.14 }, build: (b) => {
+    knock(b, { f: 68, a: 0.55, tau: 0.055, click: 0.22, clickF: 980 });
+    tone(b, { f: 52, to: 38, sweep: 0.22, a: 0.42, attack: 0.008, tau: 0.38 });
+    noise(b, { t0: 0.02, dur: 0.28, a: 0.14, attack: 0.06, tau: 0.1, type: 'bp', f: 700, to: 2600, q: 0.75 });
+    pad(b, { t0: 0.1, f: N.D4, a: 0.15, tau: 0.55 });
+    pad(b, { t0: 0.2, f: N.A4, a: 0.12, tau: 0.5 });
+    bell(b, { t0: 0.24, f: N.D6, a: 0.24, tau: 0.34 });
+    mallet(b, { t0: 0.36, f: N.Fs5, a: 0.18, tau: 0.28, bright: 0.45 });
+    mallet(b, { t0: 0.5, f: N.A5, a: 0.14, tau: 0.4, bright: 0.32 });
+    tone(b, { t0: 0.58, f: N.D5, a: 0.22, attack: 0.02, tau: 0.48, partials: [[1, 1, 1], [2, 0.14, 0.55]] });
+    tone(b, { t0: 0.66, f: N.A4, a: 0.16, attack: 0.02, tau: 0.52 });
+    tone(b, { t0: 0.78, f: N.D4, a: 0.1, attack: 0.03, tau: 0.55 });
+  } },
 };
 
 /* ---------- render ---------- */
