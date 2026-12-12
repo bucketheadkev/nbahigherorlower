@@ -33,6 +33,8 @@
     "check:xp-isolation": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/check-xp-account-isolation.ts",
     "check:secure": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/check-secure-coin-bank.ts",
     "check:secure:pg": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/check-secure-coin-bank-pg.ts",
+    "check:tycoon": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/check-franchise-tycoon-pg.ts",
+    "check:tycoon:phase2": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/check-franchise-tycoon-phase2-pg.ts",
     "staging:validate": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/staging-validate.ts",
     "generate:leaderboard-values": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/generate-classic-seat-values.ts",
     "generate:sound-palette": "node scripts/generate-sound-palette.mjs",
@@ -64,6 +66,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.0",
+    "@electric-sql/pglite": "^0.2.17",
     "@tailwindcss/postcss": "^4.1.8",
     "@types/node": "^22.15.21",
     "@types/react": "^19.1.2",
