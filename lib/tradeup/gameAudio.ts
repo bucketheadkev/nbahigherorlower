@@ -192,6 +192,10 @@ function isNativeCapacitorShell(): boolean {
 }
 
 let graphPrimed = false;
+/** Near-silent oscillator that keeps the context from idling out while the tab is visible. */
+let sessionKeepAlive: { osc: OscillatorNode; gain: GainNode } | null = null;
+let resumeWatchdogId: number | null = null;
+let ctxStateHooked = false;
 
 /**
  * iOS drops HTMLAudioElement.play() that starts after a tap's task ends
@@ -199,7 +203,7 @@ let graphPrimed = false;
  * buffer without a new gesture — prime it during the tap, without playing a sample.
  */
 function primeAudioContext(audio: AudioContext): void {
-  if (audio.state === 'suspended') void audio.resume();
+  if (audio.state === 'suspended' || String(audio.state) === 'interrupted') void audio.resume();
   if (graphPrimed || audio.state !== 'running') return;
   graphPrimed = true;
   try {
@@ -217,6 +221,135 @@ function primeAudioContext(audio: AudioContext): void {
   }
 }
 
+function stopSessionKeepAlive(): void {
+  if (!sessionKeepAlive) return;
+  try {
+    sessionKeepAlive.osc.stop();
+  } catch {
+    /* ignore */
+  }
+  try {
+    sessionKeepAlive.osc.disconnect();
+    sessionKeepAlive.gain.disconnect();
+  } catch {
+    /* ignore */
+  }
+  sessionKeepAlive = null;
+}
+
+/** Tiny inaudible tone — browsers/WKWebView are less eager to suspend a "live" graph. */
+function startSessionKeepAlive(): void {
+  if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+  if (!unlocked) return;
+  const audio = getCtx();
+  if (!audio || audio.state !== 'running') return;
+  if (sessionKeepAlive) return;
+  try {
+    const gain = audio.createGain();
+    gain.gain.value = 0.00005;
+    const osc = audio.createOscillator();
+    osc.frequency.value = 20;
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start();
+    sessionKeepAlive = { osc, gain };
+  } catch {
+    sessionKeepAlive = null;
+  }
+}
+
+function hookAudioContextState(audio: AudioContext): void {
+  if (ctxStateHooked) return;
+  ctxStateHooked = true;
+  try {
+    audio.addEventListener('statechange', () => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+        if (audio.state !== 'running') stopSessionKeepAlive();
+        return;
+      }
+      if (audio.state === 'running') {
+        startSessionKeepAlive();
+        return;
+      }
+      // Suspended/interrupted while the game tab is still visible — pull it back up.
+      if (audio.state === 'suspended' || String(audio.state) === 'interrupted') {
+        stopSessionKeepAlive();
+        void ensureGameAudioRunning();
+      }
+    });
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * Make sure the shared AudioContext is running. Retries once on the next frame
+ * after backgrounding / other-tab interruptions so SFX don't stay dead until a reload.
+ */
+export function ensureGameAudioRunning(): Promise<boolean> {
+  if (typeof window === 'undefined') return Promise.resolve(false);
+  const audio = getCtx();
+  if (!audio) return Promise.resolve(false);
+  hookAudioContextState(audio);
+
+  const finishOk = () => {
+    graphPrimed = false;
+    primeAudioContext(audio);
+    startSessionKeepAlive();
+    return true;
+  };
+
+  if (audio.state === 'running') {
+    startSessionKeepAlive();
+    return Promise.resolve(true);
+  }
+
+  const tryResume = () =>
+    audio
+      .resume()
+      .then(() => audio.state === 'running')
+      .catch(() => false);
+
+  return tryResume().then((ok) => {
+    if (ok) return finishOk();
+    return new Promise<boolean>((resolve) => {
+      window.requestAnimationFrame(() => {
+        void tryResume().then((ok2) => {
+          if (ok2) {
+            resolve(finishOk());
+            return;
+          }
+          // Last chance after a short beat (Chrome sometimes needs it post-tab-switch).
+          window.setTimeout(() => {
+            void tryResume().then((ok3) => resolve(ok3 ? finishOk() : false));
+          }, 120);
+        });
+      });
+    });
+  });
+}
+
+function startResumeWatchdog(): void {
+  if (typeof window === 'undefined' || resumeWatchdogId != null) return;
+  resumeWatchdogId = window.setInterval(() => {
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+    if (!unlocked) return;
+    const audio = getCtx();
+    if (!audio) return;
+    if (audio.state === 'suspended' || String(audio.state) === 'interrupted') {
+      void ensureGameAudioRunning();
+    } else if (audio.state === 'running' && !sessionKeepAlive) {
+      startSessionKeepAlive();
+    }
+  }, 1500);
+}
+
+function stopResumeWatchdog(): void {
+  if (resumeWatchdogId == null) return;
+  window.clearInterval(resumeWatchdogId);
+  resumeWatchdogId = null;
+}
+
 function fitSpinRate(naturalSec: number, targetMs: number): number {
   if (!Number.isFinite(naturalSec) || naturalSec <= 0.05) return 1;
   const fitted = naturalSec / (targetMs / 1000);
@@ -227,7 +360,12 @@ function fitSpinRate(naturalSec: number, targetMs: number): number {
 function getCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   if (!ctx) {
-    ctx = new AudioContext();
+    const AC =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return null;
+    ctx = new AC();
+    hookAudioContextState(ctx);
   }
   return ctx;
 }
@@ -502,19 +640,20 @@ export function playCue(
     });
     startCueElement(cue, opts.gain ?? 1);
     void ensureCueBuffer(cue);
+    void ensureGameAudioRunning();
     return NOOP_HANDLE;
   }
   let handle: Voice | null = null;
   let cancelled = false;
   const resumeStarted = performance.now();
-  const wake = audio.state === 'running' ? Promise.resolve() : audio.resume().catch(() => undefined);
+  const wake = ensureGameAudioRunning();
   emit({
     phase: 'async_schedule',
     contextState: audio.state,
     bufferCached: Boolean(buf),
     maxLateMs: def.maxLateMs,
   });
-  void Promise.all([wake, ensureCueBuffer(cue)]).then(([, ready]) => {
+  void Promise.all([wake, ensureCueBuffer(cue)]).then(([running, ready]) => {
     const resumeMs = performance.now() - resumeStarted;
     const lateMs = performance.now() - now;
     if (cancelled) {
@@ -532,7 +671,7 @@ export function playCue(
       });
       return;
     }
-    if (audio.state !== 'running') {
+    if (!running || audio.state !== 'running') {
       emit({
         phase: 'async_drop',
         reason: 'context_not_running_after_resume',
@@ -662,44 +801,32 @@ function stopWheelElement(): void {
 }
 
 /**
- * Resume a suspended AudioContext after backgrounding / app switch.
- * Safe to call often — never re-decodes samples.
+ * Resume a suspended AudioContext after backgrounding / other-tab interruptions.
+ * Safe to call often — never re-decodes samples unless the graph came back dead.
  */
 export function resumeGameAudio(): void {
   if (typeof window === 'undefined') return;
-  const audio = getCtx();
-  if (!audio) return;
-  if (audio.state !== 'suspended' && String(audio.state) !== 'interrupted') {
-    if (unlocked && audio.state === 'running') {
-      graphPrimed = false;
-      primeAudioContext(audio);
-    }
-    return;
-  }
-  void audio
-    .resume()
-    .then(() => {
-      // iOS may need a silent kick after a long background so buffer sources start again.
-      const ctx = getCtx();
-      if (unlocked && ctx?.state === 'running') {
-        graphPrimed = false;
-        primeAudioContext(ctx);
-        // Keep decoded buffers warm — after interrupt iOS can drop the graph.
-        void ensureWheelSpinBuffer();
-        SOUND_WARM_FIRST.forEach((cue) => void ensureCueBuffer(cue));
-      }
-    })
-    .catch(() => undefined);
+  void ensureGameAudioRunning().then((ok) => {
+    if (!ok || !unlocked) return;
+    // Keep decoded buffers warm — after interrupt iOS can drop the graph.
+    void ensureWheelSpinBuffer();
+    SOUND_WARM_FIRST.forEach((cue) => void ensureCueBuffer(cue));
+  });
 }
 
 /** Resume audio on a tap without decoding samples — that hitch was delaying navigation. */
 export function installPhoneAudioUnlock(): () => void {
   if (typeof document === 'undefined') return () => {};
-  const onPointerDown = () => {
-    const audio = getCtx();
-    if (!audio) return;
+  const kick = () => {
     unlocked = true;
-    if (audio.state === 'suspended' || String(audio.state) === 'interrupted') void audio.resume();
+    void ensureGameAudioRunning();
+    startResumeWatchdog();
+  };
+  const onPointerDown = () => {
+    kick();
+  };
+  const onKeyDown = () => {
+    kick();
   };
   const wakeMotion = () => {
     void import('gsap')
@@ -718,19 +845,32 @@ export function installPhoneAudioUnlock(): () => void {
   const onVisible = () => {
     if (document.visibilityState === 'visible') {
       resumeGameAudio();
+      startResumeWatchdog();
       wakeMotion();
     } else {
+      stopSessionKeepAlive();
+      stopResumeWatchdog();
       sleepMotion();
     }
   };
   const onPageShow = () => {
     resumeGameAudio();
+    startResumeWatchdog();
+    wakeMotion();
+  };
+  const onFocus = () => {
+    resumeGameAudio();
+    startResumeWatchdog();
     wakeMotion();
   };
   document.addEventListener('pointerdown', onPointerDown, true);
+  document.addEventListener('touchstart', onPointerDown, { capture: true, passive: true });
+  document.addEventListener('keydown', onKeyDown, true);
   document.addEventListener('visibilitychange', onVisible);
   window.addEventListener('pageshow', onPageShow);
+  window.addEventListener('focus', onFocus);
   warmSoundPalette();
+  if (document.visibilityState === 'visible') startResumeWatchdog();
 
   let removeApp: (() => void) | undefined;
   if (isNativeCapacitorShell()) {
@@ -739,8 +879,11 @@ export function installPhoneAudioUnlock(): () => void {
         App.addListener('appStateChange', ({ isActive }) => {
           if (isActive) {
             resumeGameAudio();
+            startResumeWatchdog();
             wakeMotion();
           } else {
+            stopSessionKeepAlive();
+            stopResumeWatchdog();
             sleepMotion();
           }
         }),
@@ -753,8 +896,13 @@ export function installPhoneAudioUnlock(): () => void {
 
   return () => {
     document.removeEventListener('pointerdown', onPointerDown, true);
+    document.removeEventListener('touchstart', onPointerDown, true);
+    document.removeEventListener('keydown', onKeyDown, true);
     document.removeEventListener('visibilitychange', onVisible);
     window.removeEventListener('pageshow', onPageShow);
+    window.removeEventListener('focus', onFocus);
+    stopSessionKeepAlive();
+    stopResumeWatchdog();
     removeApp?.();
   };
 }
@@ -766,12 +914,15 @@ export function unlockGameAudio(): void {
   // After the first unlock, only resume a suspended context — never re-kick
   // buffer fetches / H2H decode on every nav tap (that was the Shop/Coins hitch).
   if (unlocked) {
-    if (audio.state === 'suspended' || String(audio.state) === 'interrupted') void audio.resume();
+    void ensureGameAudioRunning();
     return;
   }
 
   unlocked = true;
+  hookAudioContextState(audio);
   primeAudioContext(audio);
+  void ensureGameAudioRunning();
+  startResumeWatchdog();
   void ensureWheelSpinBuffer();
   warmSoundPalette();
   // Do not call element.load() here. Every spin used to reload the sample

@@ -8,13 +8,20 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     /// Keep WKWebView Web Audio / HTMLMediaElement routed after backgrounding.
+    /// duckOthers keeps 1B Run SFX audible over other apps instead of going silent.
     private func activateGameAudioSession() {
         let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            try session.setCategory(.playback, mode: .default, options: [.duckOthers])
             try session.setActive(true, options: [])
         } catch {
-            // Non-fatal — JS resumeGameAudio still attempts AudioContext.resume().
+            // Fallback without ducking if the category is rejected on this OS.
+            do {
+                try session.setCategory(.playback, mode: .default, options: [])
+                try session.setActive(true, options: [])
+            } catch {
+                // Non-fatal — JS resumeGameAudio still attempts AudioContext.resume().
+            }
         }
     }
 
