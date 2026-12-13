@@ -17,6 +17,8 @@ export interface SubmitLineupResult {
   verifiedValue: number;
   isNewBest: boolean;
   verifiedBest: number;
+  /** Server user_leaderboard_runs.id when the RPC returns it. */
+  runId?: string;
 }
 
 type LineupSeat = { player_id: string; slot: Position };
@@ -117,10 +119,12 @@ export async function submitVerifiedClassicLineup(
       console.error('[leaderboard] submit rejected by server', payload);
       return { ok: false, message: 'submit_rejected' };
     }
+    const runIdRaw = payload.run_id == null ? '' : String(payload.run_id).trim();
     console.info('[leaderboard] submit ok', {
       verifiedValue: payload.verified_value,
       isNewBest: payload.is_new_best,
       verifiedBest: payload.verified_best,
+      runId: runIdRaw || null,
     });
     // Recording the run is what pays its rollover on the server: every Bank display re-reads now.
     if (typeof window !== 'undefined') window.dispatchEvent(new Event(BANK_CHANGED_EVENT));
@@ -129,6 +133,7 @@ export async function submitVerifiedClassicLineup(
       verifiedValue: Math.max(0, Math.round(Number(payload.verified_value) || 0)),
       isNewBest: Boolean(payload.is_new_best),
       verifiedBest: Math.max(0, Math.round(Number(payload.verified_best) || 0)),
+      runId: runIdRaw || undefined,
     };
   } catch (err) {
     console.error('[leaderboard] submit error', err);

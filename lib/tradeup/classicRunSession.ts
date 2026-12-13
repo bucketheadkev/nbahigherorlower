@@ -194,6 +194,8 @@ export async function completeClassicRunSession(_ignored?: string): Promise<{
   ok: boolean;
   verifiedValue?: number;
   coinsBalance?: number;
+  /** Server user_leaderboard_runs.id — needed to read Franchise / rollover ledger rows. */
+  runId?: string;
   /** True when this call owned the session submit (not a missing/stale session). */
   submitted?: boolean;
 }> {
@@ -218,12 +220,14 @@ export async function completeClassicRunSession(_ignored?: string): Promise<{
       // Session is spent — clear so a later fallback cannot reuse this UUID.
       clearClassicRunSession();
     }
+    const runIdRaw = row.run_id == null ? '' : String(row.run_id).trim();
     return {
       ok,
       submitted: ok,
       verifiedValue: Math.max(0, Math.floor(Number(row.verified_value) || 0)),
       coinsBalance:
         row.coins_balance == null ? undefined : Math.max(0, Math.floor(Number(row.coins_balance) || 0)),
+      runId: runIdRaw || undefined,
     };
   } catch {
     return { ok: false };

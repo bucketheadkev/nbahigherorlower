@@ -31,7 +31,7 @@ const TIP_DISTANCE = 64;
 const TIP_SPEED = 0.55;
 const TAP_SLOP = 8;
 
-/** Rail ticks at each $250M Bank milestone inside the $1B cycle. */
+/** Rail ticks at each $250M Bank milestone on the lifetime $1B track. */
 const RAIL_TICKS = [0.25, 0.5, 0.75] as const;
 const FINAL_STEP_COINS = BANK_STEP_COINS[BANK_STEP_COINS.length - 1];
 

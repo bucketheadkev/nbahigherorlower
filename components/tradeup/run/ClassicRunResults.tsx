@@ -82,6 +82,8 @@ interface Props {
   coins?: number | null;
   /** Value over $1B that rolls into the Bank. */
   bankRollover?: number;
+  /** Franchise Classic completion bonus when the server credited it. */
+  franchiseBonus?: number;
 }
 
 interface Row {
@@ -167,6 +169,7 @@ export function ClassicRunResults({
   xpKey = null,
   coins = null,
   bankRollover = 0,
+  franchiseBonus = 0,
 }: Props) {
   const rows = useMemo<Row[]>(
     () =>
@@ -212,6 +215,7 @@ export function ClassicRunResults({
     ];
   }, [teamValue, xpGain]);
   const bankAdd = Math.max(0, Math.round(bankRollover));
+  const franchiseAdd = Math.max(0, Math.round(franchiseBonus));
   const coinAdd = coins != null && coins > 0 ? Math.round(coins) : 0;
 
   const [shown, setShown] = useState(0);
@@ -500,7 +504,7 @@ export function ClassicRunResults({
                   className="cr-xp"
                 />
               ) : null}
-              {showCoins || bankAdd > 0 || showBonusTrivia ? (
+              {showCoins || bankAdd > 0 || franchiseAdd > 0 || showBonusTrivia ? (
                 <ul className="cr-earn" aria-label="Run earnings">
                   {showCoins ? (
                     <li className={`cr-earn__item cr-earn__item--coins${coinsFading ? ' is-leaving' : ''}`}>
@@ -509,7 +513,13 @@ export function ClassicRunResults({
                   ) : null}
                   {bankAdd > 0 ? (
                     <li className="cr-earn__item cr-earn__item--bank">
-                      +{bankAdd >= 1_000_000 ? millions(bankAdd) : formatDollarsExact(bankAdd)} to Bank
+                      Rollover +{bankAdd >= 1_000_000 ? millions(bankAdd) : formatDollarsExact(bankAdd)}
+                    </li>
+                  ) : null}
+                  {franchiseAdd > 0 ? (
+                    <li className="cr-earn__item cr-earn__item--franchise">
+                      Franchise +
+                      {franchiseAdd >= 1_000_000 ? millions(franchiseAdd) : formatDollarsExact(franchiseAdd)}
                     </li>
                   ) : null}
                   {showBonusTrivia ? (

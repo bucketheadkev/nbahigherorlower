@@ -10,6 +10,7 @@ export const BANK_CHANGE_RECHECK_MS = [0, 1500, 4000, 10_000] as const;
 
 export type BankOptimisticSource =
   | 'classic_rollover'
+  | 'tycoon_classic_bonus'
   | 'trivia_bonus'
   | 'level_reward'
   | 'other';

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Staging only: level rewards, Bank milestone cycles, profile icons and server XP sources.
+ * Staging only: level rewards, lifetime Bank milestones (bank:1..4), profile icons and server XP.
  *
  *   node scripts/staging-progression-test.mjs
  */
@@ -171,15 +171,33 @@ try {
 
   await bankPost(b, 1_000_000_000);
   s = await prog(b);
-  check('$1.3B peak → bank:2..5 claimable', s?.claimable?.join() === 'bank:2,bank:3,bank:4,bank:5', JSON.stringify(s?.claimable));
-  const pays = [];
-  for (const k of ['bank:2', 'bank:3', 'bank:4', 'bank:5']) pays.push((await claim(b, k)).data);
   check(
-    'Cycle 1 pays 400 / 600 / 1,000 and cycle 2 restarts at 200',
-    pays.map((p) => p?.coins).join() === '400,600,1000,200' && pays[2]?.wall_of_fame === true && pays[3]?.cycle === 2 && pays[3]?.step === 1,
+    '$1.3B peak → bank:2..4 claimable only (lifetime cap)',
+    s?.claimable?.join() === 'bank:2,bank:3,bank:4',
+    JSON.stringify(s?.claimable),
+  );
+  const pays = [];
+  for (const k of ['bank:2', 'bank:3', 'bank:4']) pays.push((await claim(b, k)).data);
+  const step4Coins = Number(pays[2]?.coins);
+  check(
+    'Lifetime track pays 400 / 600 / final-step coins',
+    pays.map((p) => p?.coins).join() === `400,600,${step4Coins}` &&
+      (step4Coins === 1000 || step4Coins === 5000) &&
+      pays[2]?.wall_of_fame === true &&
+      pays[2]?.step === 4,
     JSON.stringify(pays),
   );
-  check('Coins add up (200+400+600+1000+200)', (await coins(b)) === bc0 + 2400, `${await coins(b)}`);
+  const bank5 = await claim(b, 'bank:5');
+  check(
+    'bank:5 never claimable after extra billions',
+    /invalid_reward|reward_locked/.test(errMsg(bank5)),
+    errMsg(bank5) || 'accepted',
+  );
+  check(
+    'Coins add up for lifetime track only',
+    (await coins(b)) === bc0 + 200 + 400 + 600 + step4Coins,
+    `${await coins(b)}`,
+  );
   const wof = await db.query('select 1 from public.wall_of_fame where user_id=$1', [b.userId]);
   check('Wall of Fame induction at $1B', wof.rowCount === 1, 'not inducted');
 
@@ -187,17 +205,32 @@ try {
   await bankPost(b, 200_000_000);
   s = await prog(b);
   check('Spending never re-arms milestones', s?.claimable?.length === 0 && s?.bank_peak >= 1_300_000_000, JSON.stringify(s));
-  const reArm = await claim(b, 'bank:6');
-  check('bank:6 locked below new peak', /reward_locked/.test(errMsg(reArm)), errMsg(reArm) || 'accepted');
+  const reArm = await claim(b, 'bank:1');
+  check('already-claimed bank:1 stays claimed', reArm.data?.already === true || /reward_locked|invalid_reward/.test(errMsg(reArm)), errMsg(reArm) || JSON.stringify(reArm.data));
 
-  // Pre-launch baseline: completed cycles are not back-paid.
+  // Extra billions after $1B never open bank:5+.
   const c = await makeUser('c');
-  await bankPost(c, 2_600_000_000);
-  await db.query('insert into public.progression_state (user_id, bank_ms_baseline) values ($1, 8) on conflict (user_id) do update set bank_ms_baseline = 8', [c.userId]);
+  await bankPost(c, 10_000_000_000);
   s = await prog(c);
-  check('Baseline 8 → only bank:9, bank:10 claimable', s?.claimable?.join() === 'bank:9,bank:10', JSON.stringify(s?.claimable));
-  const old = await claim(c, 'bank:4');
-  check('Pre-launch milestone not claimable', /reward_locked/.test(errMsg(old)), errMsg(old) || 'accepted');
+  check(
+    '$10B peak → only bank:1..4 claimable',
+    s?.claimable?.join() === 'bank:1,bank:2,bank:3,bank:4',
+    JSON.stringify(s?.claimable),
+  );
+  const bank40 = await claim(c, 'bank:40');
+  check('bank:40 rejected', /invalid_reward|reward_locked/.test(errMsg(bank40)), errMsg(bank40) || 'accepted');
+
+  // Pre-launch baseline past the lifetime track → nothing bank-claimable.
+  const c2 = await makeUser('c2');
+  await bankPost(c2, 2_600_000_000);
+  await db.query(
+    'insert into public.progression_state (user_id, bank_ms_baseline) values ($1, 8) on conflict (user_id) do update set bank_ms_baseline = 8',
+    [c2.userId],
+  );
+  s = await prog(c2);
+  check('Baseline 8 → no bank milestones claimable', (s?.claimable || []).filter((k) => String(k).startsWith('bank:')).length === 0, JSON.stringify(s?.claimable));
+  const old = await claim(c2, 'bank:4');
+  check('Pre-launch milestone not claimable', /reward_locked|invalid_reward/.test(errMsg(old)), errMsg(old) || 'accepted');
 
   // Level Bank money can cross a milestone: $245M + level 5 ($5M) = $250M.
   const d = await makeUser('d');

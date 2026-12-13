@@ -34,6 +34,7 @@ import {
   getWorldRank,
 } from '@/lib/tradeup/worldLeaderboard';
 import { submitVerifiedClassicLineup } from '@/lib/account/leaderboardCloud';
+import { fetchClassicRunBankCreditsWithRetry } from '@/lib/account/tycoonClassicRunBonus';
 import { isDynastyPreview, previewRecordRun } from '@/lib/account/dynastyPreview';
 import { announceOptimisticBankCreditForRun, BANK_CHANGED_EVENT } from '@/lib/tradeup/bank';
 import { classicRolloverOptimisticAmount } from '@/lib/tradeup/bankOptimistic';
@@ -1397,6 +1398,7 @@ export function BillionTradeEngine({
               fromLevel: 1,
               toLevel: 1,
               bankRollover: rolloverFor(settledTeamValueRef.current),
+              franchiseBonus: 0,
               triviaBonus: bonus,
             },
       );
@@ -1481,6 +1483,7 @@ export function BillionTradeEngine({
         fromLevel: award.fromLevel ?? endProgress.level,
         toLevel: award.toLevel ?? endProgress.level,
         bankRollover: rolloverFor(total),
+        franchiseBonus: 0,
         triviaBonus: 0,
         xpKey: `classic:${runRef}`,
       });
@@ -1545,6 +1548,7 @@ export function BillionTradeEngine({
                     isNewBest: false,
                     verifiedBest: submitted.verifiedValue ?? total,
                     clientRunId: sessionId,
+                    runId: submitted.runId,
                   };
                 }
               }
@@ -1631,6 +1635,34 @@ export function BillionTradeEngine({
                 console.info('[classic] bank optimistic skipped (duplicate run ref)');
               }
             }
+            // Franchise Classic bonus is a separate ledger credit — surface + floor it once known.
+            const serverRunId =
+              'runId' in result && typeof result.runId === 'string' ? result.runId : null;
+            void fetchClassicRunBankCreditsWithRetry(serverRunId).then((credits) => {
+              const franchise = Math.max(0, Math.round(credits.franchiseBonus || 0));
+              const ledgerRollover = Math.max(0, Math.round(credits.rollover || 0));
+              if (ledgerRollover > 0 || franchise > 0) {
+                setRunRewards((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        bankRollover: ledgerRollover > 0 ? ledgerRollover : prev.bankRollover,
+                        franchiseBonus: franchise,
+                      }
+                    : prev,
+                );
+              }
+              if (franchise > 0) {
+                announceOptimisticBankCreditForRun(`${creditedRef}:tycoon`, franchise, {
+                  source: 'tycoon_classic_bonus',
+                  verifiedAmount: franchise,
+                  submitOutcome: 'ok',
+                });
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new Event(BANK_CHANGED_EVENT));
+                }
+              }
+            });
             if (typeof window !== 'undefined') {
               window.dispatchEvent(new Event(BANK_CHANGED_EVENT));
             }
@@ -2321,6 +2353,7 @@ export function BillionTradeEngine({
           xpKey={runRewards?.xpKey ?? null}
           coins={runRewards?.coins ?? null}
           bankRollover={runRewards?.bankRollover ?? 0}
+          franchiseBonus={runRewards?.franchiseBonus ?? 0}
         />
       ) : null}
 

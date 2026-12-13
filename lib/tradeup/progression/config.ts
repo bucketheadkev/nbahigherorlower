@@ -61,9 +61,13 @@ export const LEVEL_REWARDS: readonly LevelRewardDef[] = [
   { level: 50, coins: 1_000, bank: 0, icon: 'crown' },
 ];
 
-/** Bank milestone step size; four steps make one $1B cycle. */
+/**
+ * Bank milestones are lifetime, one-time per account:
+ * bank:1..4 → $250M / $500M / $750M / $1B peak. Extra billions never re-arm them.
+ */
 export const BANK_MILESTONE_STEP = 250_000_000;
-export const BANK_CYCLE = BANK_MILESTONE_STEP * 4;
+export const BANK_MILESTONE_MAX_INDEX = 4;
+export const BANK_CYCLE = BANK_MILESTONE_STEP * BANK_MILESTONE_MAX_INDEX;
 export const BANK_STEP_COINS = [200, 400, 600, 5_000] as const;
 
 export type RewardKey = `level:${number}` | `bank:${number}`;
@@ -76,8 +80,9 @@ export interface RewardDef {
   coins: number;
   bank: number;
   icon: ProfileIconId | null;
-  /** Bank only: 1-based $1B cycle and step 1–4 inside it. */
+  /** Bank only: always 1 for the lifetime track (bank:1..4). */
   cycle?: number;
+  /** Bank only: step 1–4 ($250M / $500M / $750M / $1B). */
   step?: number;
   /** Bank only: the peak Bank this milestone needs. */
   threshold?: number;
@@ -101,8 +106,8 @@ export function levelRewardDef(level: number): RewardDef | null {
 
 export function bankMilestoneDef(index: number): RewardDef | null {
   const n = Math.floor(index);
-  if (!(n >= 1)) return null;
-  const step = ((n - 1) % 4) + 1;
+  if (!(n >= 1) || n > BANK_MILESTONE_MAX_INDEX) return null;
+  const step = n;
   return {
     key: `bank:${n}`,
     kind: 'bank',
@@ -110,10 +115,10 @@ export function bankMilestoneDef(index: number): RewardDef | null {
     coins: BANK_STEP_COINS[step - 1],
     bank: 0,
     icon: null,
-    cycle: Math.floor((n - 1) / 4) + 1,
+    cycle: 1,
     step,
     threshold: n * BANK_MILESTONE_STEP,
-    major: step === 4,
+    major: step === BANK_MILESTONE_MAX_INDEX,
   };
 }
 
@@ -132,14 +137,23 @@ export function compareRewardKeys(a: string, b: string): number {
   return ra.index - rb.index;
 }
 
-/** Bank steps reached by this peak. */
+/** Bank steps reached by this peak (capped at the lifetime bank:1..4 track). */
 export function bankStepsForPeak(peak: number): number {
-  return Math.max(0, Math.floor(Math.max(0, peak) / BANK_MILESTONE_STEP));
+  return Math.min(
+    BANK_MILESTONE_MAX_INDEX,
+    Math.max(0, Math.floor(Math.max(0, peak) / BANK_MILESTONE_STEP)),
+  );
 }
 
-/** Completed whole $1B cycles (used as the launch baseline). */
+/**
+ * Guest / launch baseline: once peak has cleared the $1B lifetime track, treat all
+ * four milestones as already past (never unlock bank:5+).
+ */
 export function completedCycleSteps(peak: number): number {
-  return Math.floor(Math.max(0, peak) / BANK_CYCLE) * 4;
+  return Math.min(
+    BANK_MILESTONE_MAX_INDEX,
+    Math.floor(Math.max(0, peak) / BANK_CYCLE) * BANK_MILESTONE_MAX_INDEX,
+  );
 }
 
 /** Short money label for absolute cash: $250M, $1B, $1.25B. */
@@ -152,8 +166,7 @@ export function formatMilestoneCash(value: number): string {
 }
 
 /**
- * Player-facing Bank milestone label inside each $1B cycle: $250M / $500M / $750M / $1B.
- * Absolute thresholds keep growing (`n × $250M`) for claiming; UI always shows the step.
+ * Player-facing Bank milestone label: $250M / $500M / $750M / $1B (lifetime track).
  */
 export function formatBankStepLabel(def: Pick<RewardDef, 'step' | 'threshold'> | null | undefined): string {
   const step = def?.step;

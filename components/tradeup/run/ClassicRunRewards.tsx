@@ -22,6 +22,8 @@ export type ClassicRunRewardsModel = {
   toLevel: number;
   /** Rollover from the Classic finish (above $1B). */
   bankRollover: number;
+  /** Franchise Tycoon Classic completion bonus (0 when not earned). */
+  franchiseBonus: number;
   /** Bonus Bank money from trivia this run (0 if skipped/missed). */
   triviaBonus: number;
   /** XP meter play-once key (the evaluation screen already played it). */
@@ -68,7 +70,9 @@ export function ClassicRunRewards({
   }, [ready, skipped]);
 
   const leveled = model.toLevel > model.fromLevel;
-  const bankMoney = Math.max(0, model.bankRollover) + Math.max(0, model.triviaBonus);
+  const franchiseBonus = Math.max(0, Math.round(model.franchiseBonus || 0));
+  const bankMoney =
+    Math.max(0, model.bankRollover) + franchiseBonus + Math.max(0, model.triviaBonus);
 
   const skip = useCallback(() => {
     if (skipped) return;
@@ -96,17 +100,15 @@ export function ClassicRunRewards({
               {bankMoney > 0 ? `+${formatCash(bankMoney)}` : `+${formatCash(0)}`}
             </p>
             <p className="cr-rewards-screen__bank-breakdown">
-              {model.bankRollover > 0 ? (
-                <span>Rollover {formatCash(model.bankRollover)}</span>
-              ) : (
-                <span>Rollover {formatCash(0)}</span>
-              )}
+              <span>Rollover {formatCash(Math.max(0, model.bankRollover))}</span>
+              {franchiseBonus > 0 ? (
+                <>
+                  <span> · </span>
+                  <span>Franchise {formatCash(franchiseBonus)}</span>
+                </>
+              ) : null}
               <span> · </span>
-              {model.triviaBonus > 0 ? (
-                <span>Trivia {formatCash(model.triviaBonus)}</span>
-              ) : (
-                <span>Trivia {formatCash(0)}</span>
-              )}
+              <span>Trivia {formatCash(Math.max(0, model.triviaBonus))}</span>
             </p>
           </div>
 

@@ -93,6 +93,7 @@ export function RunResultsPreview() {
           fromLevel: 2,
           toLevel: 3,
           bankRollover: 42_000_000,
+          franchiseBonus: 20_000_000,
           triviaBonus: 0,
         }}
         onBuildAnother={() => setShow(null)}

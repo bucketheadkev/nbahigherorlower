@@ -167,11 +167,10 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
   const nextFill = next ? (progress.totalXp - nextFrom) / Math.max(1, nextTo - nextFrom) : 1;
   const levelsAway = next ? next.index - level : 0;
 
-  const cycle = bankNext?.cycle ?? 1;
-  const cycleStart = (cycle - 1) * BANK_CYCLE;
-  const cycleFill = Math.max(0, Math.min(1, (view.bankPeak - cycleStart) / BANK_CYCLE));
+  // Lifetime Bank track only (bank:1..4). Fill is progress toward $1B peak.
+  const cycleFill = Math.max(0, Math.min(1, view.bankPeak / BANK_CYCLE));
   const bankRows = [1, 2, 3, 4]
-    .map((s) => bankMilestoneDef((cycle - 1) * 4 + s))
+    .map((s) => bankMilestoneDef(s))
     .filter((d): d is RewardDef => d != null);
 
   const equip = async (id: ProfileIconId) => {
@@ -318,7 +317,8 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
                 ))}
               </span>
               <span className="pp-bank__meta">
-                Peak Bank {formatCash(view.bankPeak)} · {bankNext.step === 4 ? '$1B adds Wall of Fame' : `Cycle ${cycle}`}
+                Peak Bank {formatCash(view.bankPeak)} ·{' '}
+                {bankNext.step === 4 ? '$1B adds Wall of Fame' : 'Lifetime $250M → $1B track'}
               </span>
             </span>
           </div>
@@ -396,8 +396,8 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
               })}
             </ul>
             <p className="pp__label">
-              Bank milestones · cycle {cycle}
-              <span className="pp__label-note">Repeats every $1B</span>
+              Bank milestones
+              <span className="pp__label-note">One-time · $250M → $1B</span>
             </p>
             <ul className="pp-road__list">
               {bankRows.map((def) => {
