@@ -1565,10 +1565,9 @@ export function playTriviaIncorrectSound(): void {
   playCue('trivia_incorrect');
 }
 
-/** Each ladder step sits a half-step higher (step 0–9). */
-export function playTriviaMilestoneSound(step: number): void {
-  const s = Math.min(9, Math.max(0, step));
-  playCue('trivia_milestone', { rate: Math.pow(2, s / 24) });
+/** Soft ladder settle after a correct answer — no pitch climb (step kept for call-site compat). */
+export function playTriviaMilestoneSound(_step?: number): void {
+  playCue('trivia_milestone');
 }
 
 export function playTriviaCountdownSound(): void {

@@ -44,7 +44,7 @@ export const PERK_DEFS: readonly PerkDef[] = [
     id: 'player_swap',
     title: 'Player Swap',
     shopTitle: 'Player Swaps',
-    blurb: 'After a roll, replace a drafted player with one from that board. Rerolling cancels it.',
+    blurb: 'After a roll, replace a same-position drafted player. Spin/reroll cancels without charging.',
     tapLine: 'Swap player',
     cost: COINS_PERK_COST,
   },

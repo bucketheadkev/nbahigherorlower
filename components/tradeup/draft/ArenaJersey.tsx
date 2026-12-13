@@ -13,10 +13,9 @@ const BACK_EDGE = 'M36 0L78 0';
 const ARMHOLES =
   'M37 0C30 0.5 23.5 3.5 21.5 8C20.2 13 17.5 19.5 15 23.5C12 27.5 6 33 1.4 37Q0 39 0.6 43M77 0C84 0.5 90.5 3.5 92.5 8C93.8 13 96.5 19.5 99 23.5C102 27.5 108 33 112.6 37Q114 39 113.4 43';
 const HEM = 'M7.2 125C7 131 7.5 135 13 139.5Q17 142 23 142L91 142Q97 142 101 139.5C106.5 135 107 131 106.8 125';
-/** Twin-needle stitch lines just inside the trim and above the hem. */
+/** Twin-needle stitch lines just inside the trim (no hem dash — it read as a dotted under-jersey line). */
 const STITCH_ARM_L = 'M37 0C30 0.5 23.5 3.5 21.5 8C20.2 13 17.5 19.5 15 23.5C12 27.5 6 33 1.4 37';
 const STITCH_ARM_R = 'M77 0C84 0.5 90.5 3.5 92.5 8C93.8 13 96.5 19.5 99 23.5C102 27.5 108 33 112.6 37';
-const STITCH_HEM = 'M9 132.5L105 132.5';
 const FOLDS = 'M12 52C19 80 21 108 17 132M102 52C95 80 93 108 97 132';
 
 /** Front: deep scoop with the inside of the back showing. Back: shallow collar. */
@@ -66,13 +65,11 @@ function Stitches({ collar, opacity }: { collar: string; opacity: number }) {
         <path d={STITCH_ARM_L} transform="translate(6.6 2.4)" {...line} />
         <path d={STITCH_ARM_R} transform="translate(-6.6 2.4)" {...line} />
         <path d={collar} transform="translate(0 5.2)" {...line} />
-        <path d={STITCH_HEM} {...line} />
       </g>
       <g stroke="#fff" strokeOpacity={opacity}>
         <path d={STITCH_ARM_L} transform="translate(6.6 2.4)" {...line} />
         <path d={STITCH_ARM_R} transform="translate(-6.6 2.4)" {...line} />
         <path d={collar} transform="translate(0 5.2)" {...line} />
-        <path d={STITCH_HEM} {...line} />
       </g>
     </g>
   );

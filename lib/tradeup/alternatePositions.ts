@@ -257,6 +257,14 @@ export function playerFitsSlot(player: TradePlayer, slot: Position): boolean {
   return getEligiblePositions(player).includes(slot);
 }
 
+/**
+ * Player Swap: only the matching position seat (primary).
+ * Keeps swap targets predictable — never gray out the same-position jersey.
+ */
+export function swapFitsSeat(player: TradePlayer, slot: Position): boolean {
+  return player.primaryPosition === slot;
+}
+
 export function canMoveToSlot(
   player: TradePlayer,
   fromSlot: Position,

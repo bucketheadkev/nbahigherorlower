@@ -302,10 +302,11 @@ const CUES = {
     mallet(b, { t0: 0.06, f: N.A4, a: 0.22, tau: 0.12, bright: 0.5 });
     mallet(b, { t0: 0.1, f: N.D5, a: 0.16, tau: 0.16, bright: 0.5 });
   } },
-  menu_close: { len: 0.34, target: -39.8, fx: { lp: 5000, wet: 0.08 }, build: (b) => {
-    noise(b, { dur: 0.2, a: 0.42, attack: 0.02, tau: 0.06, type: 'bp', f: 2200, to: 500, q: 0.8 });
-    mallet(b, { t0: 0, f: N.D5, a: 0.14, tau: 0.08, bright: 0.4 });
-    mallet(b, { t0: 0.05, f: N.A4, a: 0.16, tau: 0.12, bright: 0.4 });
+  // Short, dry back tick — no whoosh/air (was reading cloudy/foggy).
+  menu_close: { len: 0.09, target: -39.6, fx: { lp: 9800, hp: 140, wet: 0.02 }, build: (b) => {
+    noise(b, { dur: 0.003, a: 0.18, attack: 0.00015, tau: 0.0006, type: 'hp', f: 3200 });
+    tone(b, { f: 1680, to: 1180, sweep: 0.012, a: 0.42, attack: 0.00035, tau: 0.008, partials: [[1, 1, 1], [1.48, 0.22, 0.5]] });
+    tone(b, { f: 420, to: 340, sweep: 0.014, a: 0.28, attack: 0.0005, tau: 0.012 });
   } },
   confirm: { len: 0.55, target: -35.7, fx: { lp: 5000, wet: 0.1 }, build: (b) => {
     tone(b, { f: 160, to: 92, sweep: 0.06, a: 0.7, attack: 0.002, tau: 0.05 });
@@ -525,9 +526,11 @@ const CUES = {
     tone(b, { f: 620, to: 560, sweep: 0.01, a: 0.4, attack: 0.001, tau: 0.014 });
     noise(b, { dur: 0.02, a: 0.2, attack: 0.0006, tau: 0.003, type: 'bp', f: 1800 });
   } },
-  trivia_milestone: { len: 0.58, target: -34, fx: { lp: 6000, wet: 0.12 }, build: (b) => {
-    mallet(b, { f: N.A4, a: 0.3, tau: 0.22, bright: 0.6 });
-    mallet(b, { t0: 0.04, f: N.E5, a: 0.24, tau: 0.26, bright: 0.6 });
+  // Soft ladder settle after trivia_correct — no bright second pitch / no climb.
+  trivia_milestone: { len: 0.22, target: -40.5, fx: { lp: 3200, hp: 80, wet: 0.04 }, build: (b) => {
+    tone(b, { f: 210, to: 170, sweep: 0.04, a: 0.34, attack: 0.004, tau: 0.055 });
+    noise(b, { dur: 0.04, a: 0.12, attack: 0.002, tau: 0.012, type: 'lp', f: 900 });
+    tone(b, { t0: 0.02, f: N.D4, a: 0.1, attack: 0.01, tau: 0.09, partials: [[1, 1, 1]] });
   } },
   vote_raise: { len: 0.48, target: -35, fx: { lp: 6000, wet: 0.1 }, build: (b) => {
     mallet(b, { f: N.A4, a: 0.3, tau: 0.12 });
@@ -636,11 +639,11 @@ const CUES = {
     tone(b, { f: 1480, to: 1400, sweep: 0.005, a: 0.42, attack: 0.0005, tau: 0.008, partials: [[1, 1, 1], [2.02, 0.18, 0.5]] });
     tone(b, { f: 520, a: 0.22, attack: 0.0008, tau: 0.012 });
   } },
-  settings_close: { len: 0.15, target: -39.8, fx: { lp: 10500, hp: 120, wet: 0.05 }, build: (b) => {
-    tone(b, { f: N.A5 * 2, a: 0.3, attack: 0.0005, tau: 0.009 });
-    tone(b, { f: N.A5, a: 0.1, attack: 0.0008, tau: 0.014 });
-    tone(b, { t0: 0.04, f: N.D6, a: 0.3, attack: 0.0005, tau: 0.011 });
-    tone(b, { t0: 0.04, f: N.A4, a: 0.14, attack: 0.0008, tau: 0.014 });
+  // Same short back family as menu_close (Settings dismiss / cancel).
+  settings_close: { len: 0.09, target: -39.6, fx: { lp: 9800, hp: 140, wet: 0.02 }, build: (b) => {
+    noise(b, { dur: 0.003, a: 0.18, attack: 0.00015, tau: 0.0006, type: 'hp', f: 3200 });
+    tone(b, { f: 1680, to: 1180, sweep: 0.012, a: 0.42, attack: 0.00035, tau: 0.008, partials: [[1, 1, 1], [1.48, 0.22, 0.5]] });
+    tone(b, { f: 420, to: 340, sweep: 0.014, a: 0.28, attack: 0.0005, tau: 0.012 });
   } },
   settings_confirm: { len: 0.3, target: -35.7, fx: { lp: 10000, hp: 80, wet: 0.06 }, build: (b) => {
     tone(b, { f: N.D6, a: 0.35, attack: 0.0005, tau: 0.01 });

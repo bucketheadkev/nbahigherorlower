@@ -20,6 +20,8 @@ import {
 import { subscribeLeaderboardRealtime } from '@/lib/account/leaderboardRealtime';
 import { flushPendingTriviaBonuses } from '@/lib/tradeup/trivia/bankTrivia';
 import { formatCash } from '@/lib/tradeup/bank';
+import { playWallTapSound } from '@/lib/tradeup/gameAudio';
+import { hapticLight } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
 import { HomeProfileMark } from './home/HomeProfileMark';
@@ -198,6 +200,10 @@ function FilterSelect<T extends string>({
                   type="button"
                   className={`wb-filter__option${value === opt.id ? ' is-selected' : ''}`}
                   onClick={() => {
+                    if (opt.id !== value) {
+                      hapticLight();
+                      playWallTapSound();
+                    }
                     onChange(opt.id);
                     setOpen(false);
                   }}
@@ -506,7 +512,12 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
               role="tab"
               aria-selected={period === 'daily'}
               className={`wb-period__btn${period === 'daily' ? ' is-on' : ''}`}
-              onClick={() => setPeriod('daily')}
+              onClick={() => {
+                if (period === 'daily') return;
+                hapticLight();
+                playWallTapSound();
+                setPeriod('daily');
+              }}
             >
               {t('leaderboard.dailyWins')}
             </button>
@@ -515,7 +526,12 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
               role="tab"
               aria-selected={period === 'allTime'}
               className={`wb-period__btn${period === 'allTime' ? ' is-on' : ''}`}
-              onClick={() => setPeriod('allTime')}
+              onClick={() => {
+                if (period === 'allTime') return;
+                hapticLight();
+                playWallTapSound();
+                setPeriod('allTime');
+              }}
             >
               {t('leaderboard.allTimeWins')}
             </button>

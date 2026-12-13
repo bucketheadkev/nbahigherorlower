@@ -64,7 +64,7 @@ export const SOUND_CUES = {
   nav_tick: ui('Bottom nav / tab switch'),
   ui_tap: ui('Secondary button / list row tap'),
   menu_open: ui('Settings / menu / sheet open'),
-  menu_close: ui('Menu close / back / cancel'),
+  menu_close: ui('Menu close / back / cancel (short dry tick)'),
   confirm: ui('PLAY / mode pick / primary confirm'),
   success: event('Account action complete (signed in, saved)'),
   error: ui('Unavailable action / invalid move'),
@@ -110,7 +110,7 @@ export const SOUND_CUES = {
   trivia_correct: event('Trivia correct'),
   trivia_incorrect: event('Trivia incorrect'),
   countdown_tick: tick('Countdown tick (trivia, 1v1 clock)', 250),
-  trivia_milestone: event('Trivia ladder step'),
+  trivia_milestone: event('Trivia ladder settle (soft, after correct)'),
   vote_raise: event('Community Voting: raise'),
   vote_lower: event('Community Voting: lower'),
   wall_enter: event('Wall of Fame opens'),
@@ -136,7 +136,7 @@ export const SOUND_CUES = {
   // Settings sheet only (gear button + everything inside Settings)
   settings_open: ui('Settings open (gear)'),
   settings_tap: ui('Settings row / button tap'),
-  settings_close: ui('Settings close / back / cancel'),
+  settings_close: ui('Settings close / back / cancel (short dry tick)'),
   settings_confirm: ui('Settings primary confirm (save, sign out, delete)'),
 
   // Launch intro

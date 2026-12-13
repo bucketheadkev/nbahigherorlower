@@ -130,8 +130,18 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
   );
 
   const onLock = useCallback(
-    async (position: H2HPosition, selection: H2HPickSelection, rawValue: number) => {
+    async (
+      position: H2HPosition,
+      selection: H2HPickSelection,
+      rawValue: number,
+      opts?: { endTurn?: boolean },
+    ) => {
       const seq = v2?.turn_seq ?? null;
+      // Local-only seat (Double Draft first pick) — do not hand off the turn.
+      if (opts?.endTurn === false) {
+        await match.lockPick(position, selection, rawValue, { endTurn: false });
+        return;
+      }
       setHandoffSeq(seq);
       try {
         await match.lockPick(position, selection, rawValue);

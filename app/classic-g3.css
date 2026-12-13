@@ -491,8 +491,8 @@
   --aj-trim: #4a4e55 !important;
 }
 
-/* Eligible seat for the selected player: the silver brightens inside a very-bright orange ring. */
-.billion-shell--arena .draft-hub-court--arena .draft-hub-court__slot.is-target .aj {
+/* Empty eligible seat: silver brightens inside a very-bright orange ring. */
+.billion-shell--arena .draft-hub-court--arena .draft-hub-court__slot.is-empty.is-target .aj {
   --aj-body: #c9cdd3;
   --aj-trim: #4a4e55;
   --aj-ring-outer: #ff9a28;
@@ -500,7 +500,14 @@
   filter: none;
 }
 
-.billion-shell--arena .draft-hub-court--arena .draft-hub-court__slot.is-target .aj__shade {
+/* Filled swap target: keep team colors; only ring. */
+.billion-shell--arena .draft-hub-court--arena .draft-hub-court__slot.is-filled.is-target .aj {
+  --aj-ring-outer: #ff9a28;
+  --aj-ring-inner: #fff3e0;
+  filter: none;
+}
+
+.billion-shell--arena .draft-hub-court--arena .draft-hub-court__slot.is-empty.is-target .aj__shade {
   fill: #ffffff !important;
   opacity: 0.12 !important;
   mix-blend-mode: normal;

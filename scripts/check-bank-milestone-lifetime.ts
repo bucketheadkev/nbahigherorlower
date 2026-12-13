@@ -7,7 +7,7 @@ import {
   bankMilestoneDef,
   bankStepsForPeak,
   completedCycleSteps,
-} from '../lib/tradeup/progression/config.ts';
+} from '../lib/tradeup/progression/config';
 
 assert.equal(BANK_MILESTONE_MAX_INDEX, 4);
 assert.equal(bankStepsForPeak(249_999_999), 0);

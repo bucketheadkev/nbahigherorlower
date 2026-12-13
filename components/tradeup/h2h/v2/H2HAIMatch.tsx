@@ -91,6 +91,8 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
   myRef.current = myPicks;
   const aiRef = useRef(aiPicks);
   aiRef.current = aiPicks;
+  const turnWhoRef = useRef(turn.who);
+  turnWhoRef.current = turn.who;
 
   const finished = myPicks.length >= 5 && aiPicks.length >= 5;
 
@@ -169,9 +171,21 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
   }, []);
 
   const onLock = useCallback(
-    async (position: H2HPosition, selection: H2HPickSelection, rawValue: number) => {
-      const next = [...myRef.current.filter((p) => p.position !== position), { position, selection, raw_value: rawValue }];
+    async (
+      position: H2HPosition,
+      selection: H2HPickSelection,
+      rawValue: number,
+      opts?: { endTurn?: boolean },
+    ) => {
+      const next = [
+        ...myRef.current.filter((p) => p.position !== position),
+        { position, selection, raw_value: rawValue },
+      ];
       setMyPicks(next);
+      // Double Draft first of two keeps the clock — second pick ends the turn.
+      if (opts?.endTurn === false) return;
+      // Parallel double-lock: only the first call may hand off the turn.
+      if (turnWhoRef.current !== 'me') return;
       passTurn('me', next.length, aiRef.current.length);
     },
     [passTurn],

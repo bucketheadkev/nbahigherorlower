@@ -50,7 +50,12 @@ interface H2HTurnMatchViewProps {
   myPicks: SyncedH2HPick[];
   opponentPicks: Array<{ position: H2HPosition; selection: H2HPickSelection }>;
   error: string | null;
-  onLock: (position: H2HPosition, selection: H2HPickSelection, rawValue: number) => Promise<void>;
+  onLock: (
+    position: H2HPosition,
+    selection: H2HPickSelection,
+    rawValue: number,
+    opts?: { endTurn?: boolean },
+  ) => Promise<void>;
   onReplace?: (
     position: H2HPosition,
     selection: H2HPickSelection,
