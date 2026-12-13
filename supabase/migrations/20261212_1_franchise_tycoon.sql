@@ -9,7 +9,7 @@
 --   * Permanent accounts only. Prices and rates come only from tycoon_levels.
 --   * Debits via bank_post (overdraft → insufficient_funds). Idempotent request_id + level once.
 --   * Spending never touches Wall of Fame rows or progression_claims.
---   * Coins are never used. Leaderboard still ranks current bank_accounts.balance.
+--   * Coins are never used. Bank leaderboard ranks peak (see 20261213_2); spendable balance is separate.
 --
 -- In-game Cash only. Safe to re-run.
 

@@ -369,7 +369,8 @@ const EN: Record<MessageKey, string> = {
     'Finish a Classic Run above $1,000,000,000 and every dollar over $1B is banked forever.',
   'home.bankExplainTrivia':
     'After Build Another, you can play trivia for an extra Bank bonus — Easy +$10M, Medium +$25M, Hard +$45M. Wrong or timed-out answers keep your rollover but add no bonus.',
-  'home.bankExplainBoard': 'Climb the Bank Money leaderboard by total Bank saved.',
+  'home.bankExplainBoard':
+    'Climb the Bank Money leaderboard by your highest Bank ever — spending never lowers your rank.',
   'home.dynastyRoad': 'Dynasty Road',
   'home.dynastyUnsigned': 'a $1B run is waiting to be signed',
   'home.dynastyChestReady': 'a chest is ready to open',
@@ -667,7 +668,8 @@ const ES: Record<MessageKey, string> = {
     'Si terminas un Classic Run por encima de $1,000,000,000, cada dólar sobre $1B se guarda para siempre.',
   'home.bankExplainTrivia':
     'Después de Build Another puedes jugar trivia por un bono extra — Fácil +$10M, Media +$25M, Difícil +$45M. Fallar o agotar el tiempo no quita el rollover.',
-  'home.bankExplainBoard': 'Sube en la clasificación del Banco por el total acumulado.',
+  'home.bankExplainBoard':
+    'Sube en la clasificación del Banco por tu máximo histórico — gastar no baja tu puesto.',
   'home.dynastyRoad': 'Ruta de Dinastías',
   'home.dynastyUnsigned': 'una partida de $1B espera su fichaje',
   'home.dynastyChestReady': 'un cofre está listo para abrir',

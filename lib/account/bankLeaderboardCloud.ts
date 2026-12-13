@@ -1,9 +1,10 @@
 /**
- * Global Bank leaderboard — top players by Bank total (in-game Cash).
+ * Global Bank leaderboard — top players by highest-ever Bank (peak).
  *
  * Reads two server functions:
- *   get_bank_leaderboard_top(p_limit int) → rank, username, bank_total
- *   get_my_bank_leaderboard_rank()        → rank, username, bank_total
+ *   get_bank_leaderboard_top(p_limit int) → rank, username, bank_total (peak)
+ *   get_my_bank_leaderboard_rank()        → rank, username, bank_total (peak)
+ * Spendable balance stays on get_my_bank_balance() / useBankBalance.
  * Until they exist on the database, callers get `{ ok: false, reason: 'unavailable' }`.
  */
 
