@@ -20,10 +20,12 @@ import { HomeHubTopChrome } from './HomeHubTopChrome';
 
 interface HomeHubChromeHostProps {
   onOpenShop?: () => void;
+  /** Opens full My Runs (used when Franchise replaces that hub tab). */
+  onOpenMyRuns?: () => void;
 }
 
 /** Sticky top chrome for Leaderboard / Shop — matches Play exactly. */
-export function HomeHubChromeHost({ onOpenShop }: HomeHubChromeHostProps) {
+export function HomeHubChromeHost({ onOpenShop, onOpenMyRuns }: HomeHubChromeHostProps) {
   const { t } = useLocale();
   const { state: accountState, setState: setAccountState } = useAccountAuth();
   const permanent = accountState.status === 'permanent';
@@ -120,6 +122,7 @@ export function HomeHubChromeHost({ onOpenShop }: HomeHubChromeHostProps) {
         onClose={closeCard}
         onAccount={() => openSheet(permanent ? 'menu' : 'signup')}
         onOpenRewards={openRewards}
+        onOpenMyRuns={onOpenMyRuns}
       />
       <ProgressionPanel
         open={rewardsOpen}

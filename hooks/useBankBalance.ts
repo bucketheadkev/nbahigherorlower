@@ -322,6 +322,33 @@ const getNull = () => null;
 export type { BankAuthStatus };
 
 /**
+ * Apply a just-confirmed server ledger total (e.g. tycoon purchase / collect / upgrade).
+ * Keeps Home + Franchise on the same number without waiting for the next poll.
+ * Does not invent money — callers must pass the RPC's authoritative bank.balance.
+ */
+export function applyAuthoritativeServerBankBalance(balance: number): void {
+  if (typeof window === 'undefined') return;
+  if (!Number.isFinite(balance) || balance < 0) return;
+  if (!store.wired) wire();
+  if (!store.userId) {
+    const cached = readCache();
+    if (cached) store.userId = cached.userId;
+  }
+  if (!store.userId) return;
+  const next = Math.floor(balance);
+  store.server = next;
+  maybeClearFloor(next);
+  writeCache(store.userId, next);
+  bankDiag('authoritative_seed', {
+    balance: next,
+    floor: store.floor,
+    device: getPermanentDeviceBankCredit(),
+    display: displayBalance(),
+  });
+  emit();
+}
+
+/**
  * Bank balance to display.
  * - Auth still loading / unavailable → null (never guest, never forced $0).
  * - Permanent → server ledger + device-only credits (trivia), floored through rollover.

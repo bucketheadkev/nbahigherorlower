@@ -2,6 +2,7 @@ export type Locale = 'en' | 'es';
 
 export type MessageKey =
   | 'nav.myRuns'
+  | 'nav.franchise'
   | 'nav.wall'
   | 'nav.play'
   | 'nav.home'
@@ -10,6 +11,7 @@ export type MessageKey =
   | 'nav.shop'
   | 'nav.rank'
   | 'nav.main'
+  | 'profile.viewAllRuns'
   | 'shop.comingSoon'
   | 'shop.comingSoonCopy'
   | 'shop.coins'
@@ -271,12 +273,14 @@ export type MessageKey =
 
 const EN: Record<MessageKey, string> = {
   'nav.myRuns': 'My Runs',
+  'nav.franchise': 'Franchise',
   'nav.wall': 'Wall of Fame',
   'nav.play': 'Play',
   'nav.home': 'Home',
   'nav.challenges': 'Achievements',
   'nav.leaderboard': 'Leaderboard',
   'nav.shop': 'Shop',
+  'profile.viewAllRuns': 'View all My Runs',
   'shop.comingSoon': 'Coming Soon',
   'shop.comingSoonCopy': 'The Shop opens soon. Your coins stay safe.',
   'shop.coins': 'Coins',
@@ -567,12 +571,14 @@ const EN: Record<MessageKey, string> = {
 
 const ES: Record<MessageKey, string> = {
   'nav.myRuns': 'Mis Partidas',
+  'nav.franchise': 'Franquicia',
   'nav.wall': 'Muro de la Fama',
   'nav.play': 'Jugar',
   'nav.home': 'Inicio',
   'nav.challenges': 'Logros',
   'nav.leaderboard': 'Clasificación',
   'nav.shop': 'Tienda',
+  'profile.viewAllRuns': 'Ver todas Mis Partidas',
   'shop.comingSoon': 'Próximamente',
   'shop.comingSoonCopy': 'La tienda abre pronto. Tus monedas están seguras.',
   'shop.coins': 'Monedas',

@@ -43,6 +43,8 @@ interface AccountProfileScreenProps {
   onClose: () => void;
   onAccount: () => void;
   onOpenRewards: () => void;
+  /** When Franchise replaces the My Runs tab, keep full history reachable from Home. */
+  onOpenMyRuns?: () => void;
 }
 
 function formatRunDate(ts: number, locale: string): string {
@@ -82,8 +84,9 @@ export function AccountProfileScreen({
   onClose,
   onAccount,
   onOpenRewards,
+  onOpenMyRuns,
 }: AccountProfileScreenProps) {
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
   const { setState: setAccountState } = useAccountAuth();
   const progression = useProgression();
   const [mounted, setMounted] = useState(false);
@@ -344,6 +347,31 @@ export function AccountProfileScreen({
             <h2 className="ap__section-title">Recent games</h2>
             <span className="ap__section-note">Last 10 · least → most value</span>
           </div>
+
+          {onOpenMyRuns ? (
+            <button
+              type="button"
+              className="ap__link ui-tap"
+              style={{
+                margin: '0 0 10px',
+                padding: 0,
+                border: 0,
+                background: 'none',
+                color: 'inherit',
+                font: 'inherit',
+                textDecoration: 'underline',
+                cursor: 'pointer',
+              }}
+              onClick={() => {
+                playUiTapSound();
+                hapticLight();
+                onClose();
+                onOpenMyRuns();
+              }}
+            >
+              {t('profile.viewAllRuns')}
+            </button>
+          ) : null}
 
           {stats.recentRuns.length === 0 ? (
             <p className="ap__empty">

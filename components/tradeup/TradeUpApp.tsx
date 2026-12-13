@@ -32,12 +32,14 @@ import { RunResultsPreview } from './dev/RunResultsPreview';
 import type { CircuitRunConfig } from '@/lib/account/circuitCloud';
 import { LeaderboardScreen } from './LeaderboardScreen';
 import { MyRunsScreen } from './MyRunsScreen';
+import { FranchiseScreen } from './FranchiseScreen';
 import { WallOfFamePage } from './WallOfFameScreen';
 import { MobileBottomNav, type HubTab } from './MobileBottomNav';
 import { HomeHubChromeHost } from './home/HomeHubChromeHost';
 import { ShopScreen } from './ShopScreen';
 import { TradeUpHome } from './TradeUpHome';
 import { TradeUpLoading } from './TradeUpLoading';
+import { isFranchiseTycoonUiEnabled } from '@/lib/tradeup/tycoon/featureFlag';
 
 const BillionTradeEngine = dynamic(
   () => import('./BillionTradeEngine').then((mod) => ({ default: mod.BillionTradeEngine })),
@@ -102,9 +104,11 @@ export function TradeUpApp() {
   const reduceMotion = useGameReducedMotion();
   const [screen, setScreen] = useState<Screen>('hub');
   const [hubTab, setHubTab] = useState<HubTab>('home');
-  /** My Runs / Wall of Fame mount on first visit, then stay laid out like the other panes. */
+  /** My Runs / Wall of Fame / Franchise mount on first visit, then stay laid out like the other panes. */
   const [visitedRuns, setVisitedRuns] = useState(false);
   const [visitedWall, setVisitedWall] = useState(false);
+  const [visitedFranchise, setVisitedFranchise] = useState(false);
+  const franchiseUi = isFranchiseTycoonUiEnabled();
   const [engineKey, setEngineKey] = useState(0);
   const [circuitRun, setCircuitRun] = useState<CircuitRunConfig | null>(null);
   const [h2hKey, setH2hKey] = useState(0);
@@ -304,12 +308,14 @@ export function TradeUpApp() {
   const handleHubChange = useCallback((tab: HubTab) => {
     if (tab === 'runs') setVisitedRuns(true);
     if (tab === 'wall') setVisitedWall(true);
+    if (tab === 'franchise') setVisitedFranchise(true);
     setHubTab(tab);
     setScreen('hub');
   }, []);
 
   const handleOpenShop = useCallback(() => handleHubChange('shop'), [handleHubChange]);
   const handleOpenWall = useCallback(() => handleHubChange('wall'), [handleHubChange]);
+  const handleOpenMyRuns = useCallback(() => handleHubChange('runs'), [handleHubChange]);
   const handleOpenBoard = useCallback(() => {
     try {
       sessionStorage.setItem('oneb_board_metric', 'bank');
@@ -449,6 +455,14 @@ export function TradeUpApp() {
                   <MyRunsScreen />
                 </div>
               ) : null}
+              {franchiseUi && visitedFranchise ? (
+                <div
+                  className={`hub-pane${hubTab === 'franchise' ? ' is-active' : ''}`}
+                  aria-hidden={hubTab !== 'franchise'}
+                >
+                  <FranchiseScreen active={hubTab === 'franchise'} />
+                </div>
+              ) : null}
               {visitedWall ? (
                 <div
                   className={`hub-pane${hubTab === 'wall' ? ' is-active' : ''}`}
@@ -470,8 +484,12 @@ export function TradeUpApp() {
         hubTab === 'board' ||
         hubTab === 'shop' ||
         hubTab === 'runs' ||
+        hubTab === 'franchise' ||
         hubTab === 'wall') ? (
-        <HomeHubChromeHost onOpenShop={handleOpenShop} />
+        <HomeHubChromeHost
+          onOpenShop={handleOpenShop}
+          onOpenMyRuns={franchiseUi ? handleOpenMyRuns : undefined}
+        />
       ) : null}
 
       {showSplash ? (
