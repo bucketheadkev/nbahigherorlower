@@ -22,6 +22,9 @@ interface H2HTriviaResultsProps {
   xpAwarded?: number;
   xpGain?: XpGain | null;
   xpKey?: string | null;
+  /** Server-confirmed private 1v1 Bank reward line (e.g. +$5M BANK · 1/3). */
+  bankRewardLine?: string | null;
+  bankRewardAwarded?: boolean;
   actions: ReactNode;
 }
 
@@ -36,6 +39,8 @@ export function H2HTriviaResults({
   xpAwarded = 0,
   xpGain = null,
   xpKey = null,
+  bankRewardLine = null,
+  bankRewardAwarded = false,
   actions,
 }: H2HTriviaResultsProps) {
   useEffect(() => holdInterruptions(), []);
@@ -90,6 +95,15 @@ export function H2HTriviaResults({
         {myScore}–{oppScore} of {questionCount}
         {xpAwarded > 0 ? ` · +${xpAwarded} XP` : ''}
       </p>
+
+      {bankRewardLine ? (
+        <p
+          className={`h2h-triv-results__bank${bankRewardAwarded ? ' is-paid' : ' is-capped'}`}
+          aria-live="polite"
+        >
+          {bankRewardLine}
+        </p>
+      ) : null}
 
       {xpGain && xpKey ? (
         <div className="h2h-triv-results__xp">

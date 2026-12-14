@@ -53,6 +53,9 @@ interface H2HV2ResultsProps {
   /** Before/after totals for the XP meter (null hides it). */
   xpGain?: XpGain | null;
   xpKey?: string | null;
+  /** Server-confirmed private 1v1 Bank reward line (e.g. +$5M BANK · 1/3). */
+  bankRewardLine?: string | null;
+  bankRewardAwarded?: boolean;
   actions: ReactNode;
   footnote?: ReactNode;
 }
@@ -101,6 +104,8 @@ export function H2HV2Results({
   xpAwarded = 0,
   xpGain = null,
   xpKey = null,
+  bankRewardLine = null,
+  bankRewardAwarded = false,
   actions,
   footnote,
 }: H2HV2ResultsProps) {
@@ -309,6 +314,13 @@ export function H2HV2Results({
             <span className="h2h-sd__chip h2h-sd__chip--margin">
               <small>BY</small>
               {formatDollars(margin)}
+            </span>
+          ) : null}
+          {bankRewardLine ? (
+            <span
+              className={`h2h-sd__chip h2h-sd__chip--bank${bankRewardAwarded ? ' is-paid' : ' is-capped'}`}
+            >
+              {bankRewardLine}
             </span>
           ) : null}
           {coinLine ? (

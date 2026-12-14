@@ -11,6 +11,11 @@ import {
   H2H_PUBLIC_MATCHMAKING_ENABLED,
 } from '@/lib/multiplayer/h2hRelease';
 import { claimTurnTimeout, entryFeeLabel, reportSpin } from '@/lib/multiplayer/h2hV2';
+import {
+  formatH2HBankRewardLine,
+  loadH2HBankRewardAfterFinish,
+  type H2HBankRewardStatus,
+} from '@/lib/multiplayer/h2hBankReward';
 import { syncCloudCoinsIntoLocal } from '@/lib/tradeup/xp/cloudCoins';
 import { awardH2HMatchXp } from '@/lib/tradeup/xp';
 import { h2hXpGain, type XpGain } from '@/lib/tradeup/xp/gain';
@@ -49,9 +54,11 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
   const opponentNameRef = useRef('Opponent');
   const coinsSynced = useRef('');
   const xpAwardedRef = useRef('');
+  const bankRewardRef = useRef('');
   const [xpAwarded, setXpAwarded] = useState(0);
   const [xpGain, setXpGain] = useState<XpGain | null>(null);
   const [xpKey, setXpKey] = useState<string | null>(null);
+  const [bankReward, setBankReward] = useState<H2HBankRewardStatus | null>(null);
   const rerollTurnRef = useRef<number | null>(null);
 
   const me = v2?.my_player_number ?? 1;
@@ -96,6 +103,20 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
     setXpGain(h2hXpGain(result, outcome));
     setXpKey(key);
   }, [finished, me, roomId, v2]);
+
+  useEffect(() => {
+    if (!v2 || !finished) return;
+    const key = `h2h_bank:classic:${roomId}:m${v2.match_seq}`;
+    if (bankRewardRef.current === key) return;
+    bankRewardRef.current = key;
+    let cancelled = false;
+    void loadH2HBankRewardAfterFinish('classic', roomId, v2.match_seq).then((status) => {
+      if (!cancelled) setBankReward(status);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [finished, roomId, v2]);
 
   const myTurn = serverMyTurn && handoffSeq !== v2?.turn_seq;
   const phase = v2?.turn_phase === 'spin' || v2?.turn_phase === 'pick' ? v2.turn_phase : null;
@@ -235,6 +256,7 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
     const isHost = v2.host_user_id === userId;
     // A forfeit (left or timed out) ends the series; only a played-out game offers a rematch.
     const opponentHere = v2.players.length >= 2 && !forfeit;
+    const bankLine = formatH2HBankRewardLine(bankReward, outcome, Boolean(forfeit));
     return (
       <H2HV2Results
         key={`${roomId}:${v2.match_seq}`}
@@ -260,6 +282,8 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
         xpAwarded={xpAwarded}
         xpGain={xpGain}
         xpKey={xpKey}
+        bankRewardLine={bankLine}
+        bankRewardAwarded={Boolean(bankReward?.awarded)}
         footnote={
           actionError ??
           match.error ??

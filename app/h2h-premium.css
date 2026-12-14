@@ -1685,6 +1685,20 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 0 rgba(20, 30, 60, 0.5);
 }
 
+.h2h-sd__chip--bank {
+  color: var(--money-green, #3ddc84);
+  border-color: rgba(61, 220, 132, 0.35);
+  background: rgba(61, 220, 132, 0.12);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.h2h-sd__chip--bank.is-capped {
+  color: rgba(200, 220, 255, 0.78);
+  border-color: rgba(200, 220, 255, 0.22);
+  background: rgba(12, 28, 64, 0.45);
+}
+
 .h2h-sd__chip--xp {
   background: linear-gradient(180deg, var(--h2-orange-hi) 0%, #f26a2c 34%, var(--h2-orange) 62%, var(--h2-orange-lo) 100%);
   box-shadow: inset 0 1px 0 rgba(255, 226, 200, 0.85), 0 2px 0 #7a2406, 0 8px 18px rgba(0, 6, 55, 0.35);

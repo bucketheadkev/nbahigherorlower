@@ -387,6 +387,18 @@
   color: rgba(200, 220, 255, 0.72);
 }
 
+.h2h-triv-results__bank {
+  margin: 0;
+  font: 800 15px/1.25 var(--h2-font, 'Avenir Next', Helvetica, sans-serif);
+  letter-spacing: 0.04em;
+  color: var(--money-green, #3ddc84);
+}
+
+.h2h-triv-results__bank.is-capped {
+  color: rgba(200, 220, 255, 0.78);
+  font-weight: 650;
+}
+
 .h2h-triv-results__xp {
   width: min(100%, 22rem);
   margin: 0 auto;

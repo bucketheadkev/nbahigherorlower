@@ -13,6 +13,11 @@ import {
   playUiConfirmSound,
 } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticMedium, hapticSuccess, hapticWarning } from '@/lib/tradeup/haptics';
+import {
+  formatH2HBankRewardLine,
+  loadH2HBankRewardAfterFinish,
+  type H2HBankRewardStatus,
+} from '@/lib/multiplayer/h2hBankReward';
 import { awardH2HMatchXp } from '@/lib/tradeup/xp';
 import { h2hXpGain, type XpGain } from '@/lib/tradeup/xp/gain';
 import { GameBackground } from '../../game/GameBackground';
@@ -40,7 +45,9 @@ export function H2HTriviaMatch({ roomId, userId, onLeft }: H2HTriviaMatchProps) 
   const [xpAwarded, setXpAwarded] = useState(0);
   const [xpGain, setXpGain] = useState<XpGain | null>(null);
   const [xpKey, setXpKey] = useState<string | null>(null);
+  const [bankReward, setBankReward] = useState<H2HBankRewardStatus | null>(null);
   const xpAwardedRef = useRef<string | null>(null);
+  const bankRewardRef = useRef<string | null>(null);
   const revealCueRef = useRef<string | null>(null);
   const countdownCueRef = useRef<number | null>(null);
 
@@ -118,6 +125,20 @@ export function H2HTriviaMatch({ roomId, userId, onLeft }: H2HTriviaMatchProps) 
     setXpKey(key);
   }, [forfeitSide, outcome, roomId, state]);
 
+  useEffect(() => {
+    if (!state || state.phase !== 'finished') return;
+    const key = `h2h_bank:trivia:${roomId}:m${state.match_seq}`;
+    if (bankRewardRef.current === key) return;
+    bankRewardRef.current = key;
+    let cancelled = false;
+    void loadH2HBankRewardAfterFinish('trivia', roomId, state.match_seq).then((status) => {
+      if (!cancelled) setBankReward(status);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [roomId, state]);
+
   const onPick = (index: number) => {
     if (!state || state.phase !== 'question' || state.my_answered || answerBusy) return;
     playTriviaSelectSound();
@@ -164,6 +185,7 @@ export function H2HTriviaMatch({ roomId, userId, onLeft }: H2HTriviaMatchProps) 
   if (finished && state) {
     const iAsked = me === 1 ? state.p1_rematch : state.p2_rematch;
     const theyAsked = me === 1 ? state.p2_rematch : state.p1_rematch;
+    const bankLine = formatH2HBankRewardLine(bankReward, outcome, Boolean(forfeitSide));
     return (
       <H2HTriviaResults
         myName={myName}
@@ -176,6 +198,8 @@ export function H2HTriviaMatch({ roomId, userId, onLeft }: H2HTriviaMatchProps) 
         xpAwarded={xpAwarded}
         xpGain={xpGain}
         xpKey={xpKey}
+        bankRewardLine={bankLine}
+        bankRewardAwarded={Boolean(bankReward?.awarded)}
         actions={
           <>
             <button
