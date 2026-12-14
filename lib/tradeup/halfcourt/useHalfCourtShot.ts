@@ -77,6 +77,8 @@ export type UseHalfCourtShotOptions = {
   autoRefresh?: boolean;
   /** Publish `liveMeter` React state every frame (dev playground). Default true. */
   liveMeter?: boolean;
+  /** When true, skip network/effects (practice screen mounts this alongside practice). */
+  disabled?: boolean;
   onRelease?: (info: HalfCourtReleaseInfo) => void;
 };
 
@@ -130,8 +132,8 @@ export function useHalfCourtShot(opts?: UseHalfCourtShotOptions): HalfCourtUiMod
   clearResult: () => void;
   getMeterSnapshot: () => HalfCourtMeterSnapshot | null;
 } {
-  const enabled = isHalfCourtShotEnabled();
-  const publishLive = opts?.liveMeter !== false;
+  const enabled = isHalfCourtShotEnabled() && !opts?.disabled;
+  const publishLive = opts?.liveMeter !== false && enabled;
   const optsRef = useRef(opts);
   optsRef.current = opts;
 
@@ -290,7 +292,8 @@ export function useHalfCourtShot(opts?: UseHalfCourtShotOptions): HalfCourtUiMod
     const holdMs =
       origin == null ? 0 : rel ? rel.holdMs : Math.max(0, performance.now() - origin);
     const power = halfCourtPower(holdMs, session.chargeMs);
-    const center = halfCourtTargetCenter(holdMs, session.periodMs, session.phaseRad);
+    // Stationary zone — phase alone; hold only drives the marker.
+    const center = halfCourtTargetCenter(0, session.periodMs, session.phaseRad);
     return {
       charging: origin != null && rel == null,
       holdMs,

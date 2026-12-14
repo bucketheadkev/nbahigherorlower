@@ -2,7 +2,8 @@
  * Shared Half-Court meter math (must stay aligned with
  * public._halfcourt_target_center / _halfcourt_is_make in SQL).
  *
- * Timing is elapsed-ms based — not frame-count — so 60Hz / 120Hz devices agree.
+ * Zone center is stationary for an attempt (phase only).
+ * Power marker advances with hold_ms while the button is held.
  */
 
 export type HalfCourtMeterParams = {
@@ -17,10 +18,12 @@ export function halfCourtPower(holdMs: number, chargeMs: number): number {
   return Math.min(1, holdMs / chargeMs);
 }
 
-/** Triangle wave on [0,1], matching SQL _halfcourt_target_center. */
-export function halfCourtTargetCenter(holdMs: number, periodMs: number, phaseRad: number): number {
-  if (!(periodMs > 0)) return 0.5;
-  let u = holdMs / periodMs + phaseRad / (2 * Math.PI);
+/**
+ * Fixed green-zone center for this attempt.
+ * `holdMs` / `periodMs` are ignored (kept for call-site compatibility).
+ */
+export function halfCourtTargetCenter(_holdMs: number, _periodMs: number, phaseRad: number): number {
+  let u = phaseRad / (2 * Math.PI);
   u = u - Math.floor(u);
   const tri = u < 0.5 ? u * 2 : (1 - u) * 2;
   return Math.max(0, Math.min(1, tri));
@@ -28,7 +31,7 @@ export function halfCourtTargetCenter(holdMs: number, periodMs: number, phaseRad
 
 export function halfCourtIsMake(holdMs: number, params: HalfCourtMeterParams): boolean {
   const power = halfCourtPower(holdMs, params.chargeMs);
-  const center = halfCourtTargetCenter(holdMs, params.periodMs, params.phaseRad);
+  const center = halfCourtTargetCenter(0, params.periodMs, params.phaseRad);
   return Math.abs(power - center) <= params.targetHalfWidth;
 }
 
@@ -37,7 +40,7 @@ export function halfCourtSample(
   params: HalfCourtMeterParams,
 ): { power: number; targetCenter: number; inZone: boolean } {
   const power = halfCourtPower(holdMs, params.chargeMs);
-  const targetCenter = halfCourtTargetCenter(holdMs, params.periodMs, params.phaseRad);
+  const targetCenter = halfCourtTargetCenter(0, params.periodMs, params.phaseRad);
   return {
     power,
     targetCenter,

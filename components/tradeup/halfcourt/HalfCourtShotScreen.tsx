@@ -188,6 +188,7 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
       hapticLight();
       playCue('whoosh', { gain: 0.32, rate: 1.12 });
       if (snap) {
+        // Freeze marker + stationary zone at the exact release sample — never reset mid-flight.
         frozenRef.current = {
           power: snap.power,
           center: snap.targetCenter,
@@ -207,17 +208,27 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
     [reduced],
   );
 
-  const liveHc = useHalfCourtShot({ autoRefresh: !practice, liveMeter: false, onRelease });
+  const liveHc = useHalfCourtShot({
+    autoRefresh: !practice,
+    liveMeter: false,
+    disabled: practice,
+    onRelease,
+  });
   const practiceHc = useHalfCourtPractice({ liveMeter: false, onRelease });
   const hc = practice ? practiceHc : liveHc;
   getSnapRef.current = hc.getMeterSnapshot;
 
-  // Lock page scroll underneath the immersive screen.
+  // Lock page scroll; tear down flight/timers on unmount so lag cannot persist.
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = prev;
+      flightRef.current?.abort();
+      flightRef.current = null;
+      frozenRef.current = null;
+      releaseSnapRef.current = null;
+      plannedForRef.current = null;
     };
   }, []);
 
@@ -315,15 +326,12 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
       ? planShot(Boolean(res.make), serverHold, meter, sessionKey)
       : { make: Boolean(res.make), style: res.make ? 'swish' : 'front-rim', side: 1, jitter: 0.5, errorHalfWidths: 0 } as const;
 
-    if (meter) {
+    // Keep the release-frozen meter visible; only annotate server power for diagnostics.
+    if (meter && frozenRef.current) {
       const sp = halfCourtPower(serverHold, meter.chargeMs);
-      const sc = halfCourtTargetCenter(serverHold, meter.periodMs, meter.phaseRad);
-      const prev = frozenRef.current;
       frozenRef.current = {
-        power: prev?.power ?? sp,
-        center: sc,
-        half: meter.targetHalfWidth,
-        serverPower: sp,
+        ...frozenRef.current,
+        serverPower: DEV ? sp : null,
       };
     }
     setScoredAmount(res.prizeAwarded ?? 0);
@@ -405,15 +413,19 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
     [reduced],
   );
 
-  // Single rAF loop: ball, shadow and meter are written straight to the DOM.
+  // Single rAF at display refresh (≥60Hz). DOM writes only — no React state per frame.
   useEffect(() => {
     let raf = 0;
+    let running = true;
     let lastStalled = false;
     const loop = (now: number) => {
+      if (!running) return;
       raf = requestAnimationFrame(loop);
       const g = geoRef.current;
       if (!g) return;
       const flight = flightRef.current;
+      const snap = getSnapRef.current();
+
       let frame: BallFrame;
       if (flight) {
         const r = flight.frame(now);
@@ -426,20 +438,21 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
         }
         if (r.done) {
           flightRef.current = null;
-          restAppearAtRef.current = now + 250;
+          restAppearAtRef.current = now + 180;
           lastStalled = false;
           setStalled(false);
           setFlying(false);
           setRevealed(true);
         }
       } else {
-        const snap = getSnapRef.current();
-        const ramp = reduced ? 1 : Math.max(0, Math.min(1, (now - restAppearAtRef.current) / 380));
+        const ramp = reduced ? 1 : Math.max(0, Math.min(1, (now - restAppearAtRef.current) / 320));
         const appear = restVisibleRef.current ? ramp : 0;
-        frame = currentRestFrame(g, now, snap?.charging ? snap : null, reduced, appear);
+        // While frozen (post-release / result), keep rest ball still — no charge squash.
+        const chargeSnap = frozenRef.current ? null : snap?.charging ? snap : null;
+        frame = currentRestFrame(g, now, chargeSnap, reduced, appear);
       }
       writeBall(frame, g);
-      writeMeter();
+      writeMeter(snap);
     };
 
     const writeBall = (f: BallFrame, g: FlightGeometry) => {
@@ -458,32 +471,31 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
       shadow.style.opacity = String(f.shadowOpacity);
     };
 
-    const writeMeter = () => {
+    const writeMeter = (snap: HalfCourtMeterSnapshot | null) => {
       const W = trackWRef.current;
       const fill = fillRef.current;
       const zone = zoneRef.current;
       const needle = needleRef.current;
       const mark = markRef.current;
       if (!W || !fill || !zone || !needle || !mark) return;
-      const snap = getSnapRef.current();
       let power = 0;
       let center: number | null = null;
       let half = 0.055;
       let serverPower: number | null = null;
-      if (snap) {
+      // Frozen release wins until the next attempt clears it.
+      if (frozenRef.current) {
+        ({ power, center, half, serverPower } = frozenRef.current);
+      } else if (snap) {
         power = snap.power;
         center = snap.targetCenter;
         half = snap.halfWidth;
-      } else if (frozenRef.current) {
-        ({ power, center, half, serverPower } = frozenRef.current);
       }
       fill.style.transform = `scaleX(${power})`;
       needle.style.transform = `translate3d(${power * W}px, 0, 0)`;
       if (center != null) {
         zone.style.transform = `translate3d(${(center - half) * W}px, 0, 0)`;
         zone.style.opacity = '1';
-        const inZone = Math.abs(power - center) <= half;
-        zone.classList.toggle('is-hit', inZone);
+        zone.classList.toggle('is-hit', Math.abs(power - center) <= half);
       } else {
         zone.style.opacity = '0';
       }
@@ -496,7 +508,12 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
     };
 
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      running = false;
+      cancelAnimationFrame(raf);
+      flightRef.current?.abort();
+      flightRef.current = null;
+    };
   }, [handleEvents, reduced]);
 
   // Interrupted armed attempt: poll until the server resolves/expires it.
@@ -578,8 +595,11 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
 
   const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     e.preventDefault();
+    e.stopPropagation();
     if (!canPress) return;
     frozenRef.current = null;
+    setScoredKey(0);
+    setScoredAmount(0);
     // Arm first so the server plausibility clock starts with the press.
     hc.pressShoot();
     try {
@@ -594,6 +614,7 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
   };
   const onPointerUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
     e.preventDefault();
+    e.stopPropagation();
     void hc.releaseShoot();
   };
   const onKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
@@ -644,6 +665,8 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
       aria-label={practice ? 'Half-Court Shot practice' : 'Daily Half-Court Shot'}
       data-view={view}
       data-practice={practice ? '1' : undefined}
+      onContextMenu={(e) => e.preventDefault()}
+      onSelectCapture={(e) => e.preventDefault()}
     >
       <div className="hc-stage hc-stage--court" style={stageStyle} aria-hidden>
         <img className="hc-court" src={COURT_SRC} alt="" width={576} height={1024} draggable={false} decoding="async" />
@@ -879,6 +902,11 @@ function pulseClass(el: HTMLElement | null, cls: string) {
   el.classList.remove(cls);
   void el.offsetWidth;
   el.classList.add(cls);
+  const clear = () => {
+    el.classList.remove(cls);
+    el.removeEventListener('animationend', clear);
+  };
+  el.addEventListener('animationend', clear);
 }
 
 /** Ball resting in the foreground: idle breathing, pulled down while charging. */

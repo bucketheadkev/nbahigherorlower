@@ -131,7 +131,7 @@ export function useHalfCourtPractice(opts?: UseHalfCourtShotOptions): HalfCourtU
     const rel = releaseRef.current;
     const holdMs = origin == null ? 0 : rel ? rel.holdMs : Math.max(0, performance.now() - origin);
     const power = halfCourtPower(holdMs, sess.chargeMs);
-    const center = halfCourtTargetCenter(holdMs, sess.periodMs, sess.phaseRad);
+    const center = halfCourtTargetCenter(0, sess.periodMs, sess.phaseRad);
     return {
       charging: origin != null && rel == null,
       holdMs,

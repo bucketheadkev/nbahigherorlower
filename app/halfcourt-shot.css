@@ -23,7 +23,23 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+  -webkit-user-drag: none;
   animation: hc-enter 0.32s ease-out both;
+}
+
+/* Scoped WKWebView selection / callout lock (do not apply app-wide). */
+.hc-shot,
+.hc-shot * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-drag: none !important;
+}
+.hc-shot img {
+  pointer-events: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
 }
 
 @keyframes hc-enter {
@@ -104,15 +120,13 @@
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(48% 26% at 50% 36%, rgba(255, 232, 196, 0.14), transparent 70%),
-    radial-gradient(70% 30% at 50% 78%, rgba(26, 125, 255, 0.08), transparent 72%);
-  mix-blend-mode: screen;
-  animation: hc-breathe 6s ease-in-out infinite;
+    radial-gradient(48% 26% at 50% 36%, rgba(255, 232, 196, 0.12), transparent 70%),
+    radial-gradient(70% 30% at 50% 78%, rgba(26, 125, 255, 0.07), transparent 72%);
+  /* No mix-blend / infinite animation — both were GPU-heavy on long practice sessions. */
+  opacity: 0.85;
 }
-@keyframes hc-breathe {
-  50% {
-    opacity: 0.7;
-  }
+.hc-shot.is-flying .hc-light {
+  opacity: 0.7;
 }
 .hc-vignette {
   position: absolute;
@@ -145,14 +159,13 @@
   width: 100%;
   height: 100%;
   will-change: transform;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+  /* Transform-only; drop-shadow filter was a major compositing cost on iPhone. */
 }
 .hc-shadow {
   z-index: 1;
   border-radius: 50%;
   transform-origin: 50% 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.32) 55%, transparent 100%);
-  filter: blur(2px);
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.28) 55%, transparent 100%);
 }
 
 /* ── HUD ──────────────────────────────────────────────── */
@@ -195,9 +208,7 @@
   place-items: center;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(3, 16, 44, 0.55);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: rgba(3, 16, 44, 0.88);
   color: #fff;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 16px rgba(0, 0, 0, 0.3);
   cursor: pointer;
@@ -237,10 +248,8 @@
   height: 34px;
   padding: 0 9px 0 6px;
   border-radius: 999px;
-  background: rgba(3, 16, 44, 0.55);
+  background: rgba(3, 16, 44, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
 }
 .hc-streak.is-on {
   border-color: rgba(255, 109, 40, 0.45);
@@ -261,10 +270,14 @@
   width: 18px;
   height: 22px;
   overflow: visible;
-  filter: grayscale(1) brightness(0.6);
+}
+.hc-flame:not(.is-lit) .hc-flame__outer,
+.hc-flame:not(.is-lit) .hc-flame__inner {
+  fill: #4a5568;
+  opacity: 0.55;
 }
 .hc-flame.is-lit {
-  filter: drop-shadow(0 0 6px rgba(255, 109, 40, 0.75));
+  /* No CSS filters — keep streak flames cheap over long practice sessions. */
 }
 .hc-flame__body {
   transform-origin: 50% 92%;
@@ -277,6 +290,10 @@
   transform-origin: 50% 95%;
   transform-box: fill-box;
   animation: hc-flicker-core 0.7s ease-in-out infinite alternate;
+}
+.hc-shot.is-flying .hc-flame__body,
+.hc-shot.is-flying .hc-flame__inner {
+  animation: none !important;
 }
 @keyframes hc-flicker {
   0%,
@@ -694,9 +711,12 @@
   text-transform: uppercase;
   text-shadow: 0 2px 0 rgba(120, 36, 6, 0.6);
 }
+.hc-shot.is-flying .hc-shoot::before {
+  animation: none;
+  opacity: 0;
+}
 .hc-shoot.is-charging {
   transform: scale(0.97) translateY(2px);
-  filter: brightness(1.08);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.4),
     inset 0 -2px 0 rgba(120, 36, 6, 0.55),
@@ -851,9 +871,7 @@
   height: 56px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(3, 16, 44, 0.6);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: rgba(3, 16, 44, 0.88);
   color: #fff;
   font: inherit;
   font-size: 18px;

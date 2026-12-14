@@ -41,15 +41,16 @@ const check = (name, ok, detail) => {
   if (!ok) fails += 1;
 };
 
-function targetCenter(holdMs, periodMs, phaseRad) {
-  let u = holdMs / periodMs + phaseRad / (2 * Math.PI);
+/** Stationary zone: phase alone (hold ignored). */
+function targetCenter(_holdMs, _periodMs, phaseRad) {
+  let u = phaseRad / (2 * Math.PI);
   u = u - Math.floor(u);
   const tri = u < 0.5 ? u * 2 : (1 - u) * 2;
   return Math.max(0, Math.min(1, tri));
 }
 function isMake(holdMs, chargeMs, periodMs, phaseRad, halfWidth) {
   const power = Math.min(1, holdMs / chargeMs);
-  return Math.abs(power - targetCenter(holdMs, periodMs, phaseRad)) <= halfWidth;
+  return Math.abs(power - targetCenter(0, periodMs, phaseRad)) <= halfWidth;
 }
 function findHold(wantMake, chargeMs, periodMs, phaseRad, halfWidth, minHold = 40) {
   for (let hold = minHold; hold <= chargeMs; hold += 1) {
@@ -119,6 +120,7 @@ try {
     'supabase/migrations/20261214_3_halfcourt_harden.sql',
     'supabase/migrations/20261214_4_halfcourt_fair_timing.sql',
     'supabase/migrations/20261214_5_halfcourt_recovery_cap.sql',
+    'supabase/migrations/20261214_6_halfcourt_stationary_zone.sql',
   ]) {
     console.log(`Applying ${mig}…`);
     await db.query(fs.readFileSync(path.join(ROOT, mig), 'utf8'));

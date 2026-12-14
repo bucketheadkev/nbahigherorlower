@@ -40,15 +40,16 @@ const check = (name, ok, detail) => {
   if (!ok) fails += 1;
 };
 
-function targetCenter(holdMs, periodMs, phaseRad) {
-  let u = holdMs / periodMs + phaseRad / (2 * Math.PI);
+/** Stationary zone: phase alone (hold/period ignored). Matches _halfcourt_target_center. */
+function targetCenter(_holdMs, _periodMs, phaseRad) {
+  let u = phaseRad / (2 * Math.PI);
   u = u - Math.floor(u);
   const tri = u < 0.5 ? u * 2 : (1 - u) * 2;
   return Math.max(0, Math.min(1, tri));
 }
 function isMake(holdMs, chargeMs, periodMs, phaseRad, halfWidth) {
   const power = Math.min(1, holdMs / chargeMs);
-  return Math.abs(power - targetCenter(holdMs, periodMs, phaseRad)) <= halfWidth;
+  return Math.abs(power - targetCenter(0, periodMs, phaseRad)) <= halfWidth;
 }
 function findHold(wantMake, chargeMs, periodMs, phaseRad, halfWidth, minHold = 40) {
   for (let hold = minHold; hold <= chargeMs; hold += 1) {
@@ -113,6 +114,7 @@ try {
     'supabase/migrations/20261214_3_halfcourt_harden.sql',
     'supabase/migrations/20261214_4_halfcourt_fair_timing.sql',
     'supabase/migrations/20261214_5_halfcourt_recovery_cap.sql',
+    'supabase/migrations/20261214_6_halfcourt_stationary_zone.sql',
   ]) {
     console.log(`Applying ${mig}…`);
     await db.query(fs.readFileSync(path.join(ROOT, mig), 'utf8'));
@@ -133,6 +135,23 @@ try {
   const s0 = settings.rows[0];
   check('difficulty preserved', Number(s0.charge_ms) === 1100 && Number(s0.period_ms) === 1450 && Number(s0.target_half_width) === 0.055);
   check('second chance coins 100', Number(s0.second_chance_coins) === 100);
+
+  // Stationary zone: center depends only on phase (hold ignored).
+  const zone = await db.query(`
+    select
+      public._halfcourt_target_center(0, 1450, 1.2)::float8 as c0,
+      public._halfcourt_target_center(400, 1450, 1.2)::float8 as c400,
+      public._halfcourt_target_center(900, 1450, 1.2)::float8 as c900,
+      public._halfcourt_is_make(550, 1100, 1450, 1.2, 0.055) as m_mid`);
+  const z = zone.rows[0];
+  check(
+    'zone center stationary across holds',
+    Math.abs(z.c0 - z.c400) < 1e-9 && Math.abs(z.c0 - z.c900) < 1e-9,
+    `c0=${z.c0} c400=${z.c400} c900=${z.c900}`,
+  );
+  const powerMid = 550 / 1100;
+  const expectMake = Math.abs(powerMid - z.c0) <= 0.055;
+  check('is_make matches stationary center', Boolean(z.m_mid) === expectMake, `make=${z.m_mid} expect=${expectMake}`);
 
   const prizes = await db.query(`select s, public._halfcourt_prize_for_streak(s) as prize from generate_series(1, 5) s`);
   check(
