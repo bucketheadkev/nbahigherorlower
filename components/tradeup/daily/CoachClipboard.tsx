@@ -24,6 +24,8 @@ import {
 } from '@/lib/tradeup/gameAudio';
 import { hapticError, hapticLight, hapticSelection, hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
 import { RunCoinIcon } from '@/components/tradeup/xp/RunCoinIcon';
+import { isHalfCourtShotEnabled } from '@/lib/tradeup/halfcourt/featureFlag';
+import { HalfCourtDailyPrepRow } from '@/components/tradeup/halfcourt/HalfCourtDailyPrepRow';
 
 export { DAILY_STATE_EVENT };
 
@@ -172,6 +174,8 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
           ) : (
             <>
               <StreakRow state={state} busy={busy === 'login'} onClaim={() => void claimLogin()} />
+
+              {isHalfCourtShotEnabled() && signedIn ? <HalfCourtDailyPrepRow /> : null}
 
               <section className="cc-sec" aria-label="Daily challenges">
                 <h3 className="cc-sec__title">Today’s plays</h3>

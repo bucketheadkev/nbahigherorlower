@@ -1,0 +1,915 @@
+'use client';
+
+/* eslint-disable @next/next/no-img-element -- static-export art layers positioned in image space */
+
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+import { createPortal } from 'react-dom';
+import {
+  HALFCOURT_ART,
+  HALFCOURT_PRIZE_LADDER_USD,
+  ShotFlight,
+  buildFlightGeometry,
+  computeCourtLayout,
+  halfCourtPower,
+  halfCourtPrizeForStreak,
+  halfCourtTargetCenter,
+  planShot,
+  isHalfCourtPracticeEnabled,
+  useHalfCourtPractice,
+  useHalfCourtShot,
+  type BallFrame,
+  type CourtLayout,
+  type FlightEvent,
+  type FlightGeometry,
+  type HalfCourtMeterSnapshot,
+  type HalfCourtReleaseInfo,
+} from '@/lib/tradeup/halfcourt';
+import { playCue, playRewardClaimSound, unlockGameAudio } from '@/lib/tradeup/gameAudio';
+import { hapticLight, hapticSelection, hapticSuccess } from '@/lib/tradeup/haptics';
+import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
+import { RunCoinIcon } from '@/components/tradeup/xp/RunCoinIcon';
+
+const COURT_SRC = '/images/halfcourt/court.webp';
+const BALL_SRC = '/images/halfcourt/ball.webp';
+const RIM_FRONT_SRC = '/images/halfcourt/rim-front.webp';
+
+const DEV = process.env.NODE_ENV !== 'production';
+
+function formatPrize(n: number): string {
+  if (n >= 1_000_000) return `$${Math.round(n / 1_000_000)}M`;
+  if (n >= 1_000) return `$${Math.round(n / 1_000)}K`;
+  return `$${n.toLocaleString()}`;
+}
+
+function formatClock(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+}
+
+const ERROR_COPY: Record<string, string> = {
+  insufficient_coins: 'Not enough coins.',
+  timing_mismatch: 'Connection hiccup — try that shot again.',
+  session_expired: 'That attempt timed out.',
+  auth_required: 'Sign in to take today’s shot.',
+};
+
+function errorCopy(code: string | null): string | null {
+  if (!code) return null;
+  return ERROR_COPY[code] ?? 'Connection hiccup. Try again.';
+}
+
+type View = 'loading' | 'signin' | 'unavailable' | 'shoot' | 'pending' | 'made' | 'missed' | 'done';
+
+type FrozenMeter = { power: number; center: number | null; half: number; serverPower: number | null };
+
+type ShotDiag = {
+  at: string;
+  clientHoldMs: number;
+  serverHoldMs: number | null;
+  beforeArm: boolean;
+  late: boolean;
+  clientInZone: boolean | null;
+  make: boolean;
+  style: string | null;
+  errorHalfWidths: number | null;
+};
+
+declare global {
+  interface Window {
+    __hcShotDiag?: ShotDiag[];
+  }
+}
+
+export function HalfCourtShotScreen({
+  open,
+  onClose,
+  practice = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  /** Staging-only local practice (no Bank / coins / streak). */
+  practice?: boolean;
+}) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!open || !mounted) return null;
+  const allowPractice = practice && isHalfCourtPracticeEnabled();
+  return createPortal(<HalfCourtShotScene onClose={onClose} practice={allowPractice} />, document.body);
+}
+
+export function Flame({ lit }: { lit: boolean }) {
+  return (
+    <svg className={`hc-flame${lit ? ' is-lit' : ''}`} viewBox="0 0 24 30" aria-hidden>
+      <defs>
+        <linearGradient id="hcFlameOuter" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#c44512" />
+          <stop offset="0.55" stopColor="#ff6d28" />
+          <stop offset="1" stopColor="#ffb057" />
+        </linearGradient>
+        <linearGradient id="hcFlameInner" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#ffd27a" />
+          <stop offset="1" stopColor="#fff6e2" />
+        </linearGradient>
+      </defs>
+      <g className="hc-flame__body">
+        <path
+          className="hc-flame__outer"
+          d="M12 1.2c1.6 5.1 7.4 8.6 7.4 16.6 0 5.9-3.3 10-7.4 10s-7.4-4.1-7.4-9.7c0-4.1 2.2-6.4 3.8-8.7.4 2.5 1.6 3.9 2.7 4.4C10.4 9.4 10.9 4.8 12 1.2Z"
+          fill="url(#hcFlameOuter)"
+        />
+        <path
+          className="hc-flame__inner"
+          d="M12 13c1.3 2.8 3.8 4.4 3.8 8 0 2.9-1.7 4.9-3.8 4.9s-3.8-2-3.8-4.6c0-2.1 1.3-3.3 2.1-4.6.4 1.2 1 1.9 1.6 2.1-.3-2.1-.3-4 .1-5.8Z"
+          fill="url(#hcFlameInner)"
+        />
+      </g>
+    </svg>
+  );
+}
+
+function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practice: boolean }) {
+  const reduced = useMemo(() => getPrefersReducedMotion(), []);
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  const ballRef = useRef<HTMLDivElement>(null);
+  const ballSpinRef = useRef<HTMLImageElement>(null);
+  const shadowRef = useRef<HTMLDivElement>(null);
+  const rimFrontRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const fillRef = useRef<HTMLDivElement>(null);
+  const zoneRef = useRef<HTMLDivElement>(null);
+  const needleRef = useRef<HTMLDivElement>(null);
+  const markRef = useRef<HTMLDivElement>(null);
+
+  const [layout, setLayout] = useState<CourtLayout | null>(null);
+  const [geo, setGeo] = useState<FlightGeometry | null>(null);
+  const geoRef = useRef<FlightGeometry | null>(null);
+  const trackWRef = useRef(0);
+
+  const flightRef = useRef<ShotFlight | null>(null);
+  const [flying, setFlying] = useState(false);
+  const [stalled, setStalled] = useState(false);
+  const [revealed, setRevealed] = useState(true);
+  const [scoredKey, setScoredKey] = useState(0);
+  const [scoredAmount, setScoredAmount] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
+  const [beginBusy, setBeginBusy] = useState(false);
+  const restAppearAtRef = useRef(0);
+  const frozenRef = useRef<FrozenMeter | null>(null);
+  const releaseSnapRef = useRef<{ info: HalfCourtReleaseInfo; snap: HalfCourtMeterSnapshot | null } | null>(null);
+  const plannedForRef = useRef<string | null>(null);
+  const autoBeganAtRef = useRef(-Infinity);
+  const restVisibleRef = useRef(false);
+  const shootPanelRef = useRef<HTMLDivElement>(null);
+
+  const getSnapRef = useRef<() => HalfCourtMeterSnapshot | null>(() => null);
+  type HudValues = { prize: number; streak: number; made: boolean };
+  const [hudFreeze, setHudFreeze] = useState<HudValues | null>(null);
+  const hudLiveRef = useRef<HudValues>({ prize: 0, streak: 0, made: false });
+
+  const onRelease = useCallback(
+    (info: HalfCourtReleaseInfo) => {
+      const g = geoRef.current;
+      const snap = getSnapRef.current();
+      releaseSnapRef.current = { info, snap };
+      hapticLight();
+      playCue('whoosh', { gain: 0.32, rate: 1.12 });
+      if (snap) {
+        frozenRef.current = {
+          power: snap.power,
+          center: snap.targetCenter,
+          half: snap.halfWidth,
+          serverPower: null,
+        };
+      }
+      if (!g) return;
+      const from = currentRestFrame(g, performance.now(), snap, reduced, 1);
+      flightRef.current = new ShotFlight(g, { x: from.x, y: from.y, rot: from.rot }, { reducedMotion: reduced });
+      plannedForRef.current = null;
+      setHudFreeze({ ...hudLiveRef.current });
+      setRevealed(false);
+      setStalled(false);
+      setFlying(true);
+    },
+    [reduced],
+  );
+
+  const liveHc = useHalfCourtShot({ autoRefresh: !practice, liveMeter: false, onRelease });
+  const practiceHc = useHalfCourtPractice({ liveMeter: false, onRelease });
+  const hc = practice ? practiceHc : liveHc;
+  getSnapRef.current = hc.getMeterSnapshot;
+
+  // Lock page scroll underneath the immersive screen.
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
+
+  // Layout: cover-fit the court in image space; derive hoop + ball rest from it.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const measure = () => {
+      const w = root.clientWidth;
+      const h = root.clientHeight;
+      if (!w || !h) return;
+      const l = computeCourtLayout(w, h);
+      const hud = root.querySelector<HTMLElement>('.hc-hud');
+      const safeTop = hud ? parseFloat(getComputedStyle(hud).paddingTop) || 0 : 0;
+      const controlsTop = shootPanelRef.current?.getBoundingClientRect().top ?? h * 0.8;
+      const rootTop = root.getBoundingClientRect().top;
+      const d = Math.round(Math.max(84, Math.min(w * 0.27, h * 0.135, 152)));
+      const rest = { x: w / 2, y: controlsTop - rootTop - d * 0.62 - 6, d };
+      const g = buildFlightGeometry(l, rest, safeTop + 64);
+      geoRef.current = g;
+      trackWRef.current = trackRef.current?.clientWidth ?? 0;
+      if (zoneRef.current && trackWRef.current) {
+        const half = hc.openSession?.targetHalfWidth ?? hc.state?.difficulty.targetHalfWidth ?? 0.055;
+        zoneRef.current.style.width = `${half * 2 * trackWRef.current}px`;
+      }
+      setLayout(l);
+      setGeo(g);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(root);
+    if (shootPanelRef.current) ro.observe(shootPanelRef.current);
+    window.addEventListener('orientationchange', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('orientationchange', measure);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- zone width refreshed below
+  }, []);
+
+  const halfWidth = hc.openSession?.targetHalfWidth ?? hc.state?.difficulty.targetHalfWidth ?? 0.055;
+  useEffect(() => {
+    if (zoneRef.current && trackWRef.current) {
+      zoneRef.current.style.width = `${halfWidth * 2 * trackWRef.current}px`;
+    }
+  }, [halfWidth, layout]);
+
+  // Auto-issue today's free attempt so the first press only has to arm.
+  const { beginFree } = hc;
+  const autoBeginReady =
+    !practice &&
+    Boolean(hc.state?.ok) &&
+    !hc.openSession &&
+    hc.freeAttemptsRemaining > 0 &&
+    !hc.madeToday &&
+    (hc.phase === 'idle' || hc.phase === 'ready');
+  useEffect(() => {
+    if (!autoBeginReady || beginBusy) return;
+    if (performance.now() - autoBeganAtRef.current < 4000) return;
+    autoBeganAtRef.current = performance.now();
+    setBeginBusy(true);
+    void beginFree().finally(() => setBeginBusy(false));
+  }, [autoBeginReady, beginBusy, beginFree, practice]);
+
+  // Practice: after the flight settles, roll a fresh local session (unlimited, no economy).
+  const clearPracticeResult = hc.clearResult;
+  const practiceResultKey = practice && hc.confirmedResult?.ok ? `${hc.confirmedResult.result}:${hc.confirmedResult.holdMs}` : null;
+  useEffect(() => {
+    if (!practice || !revealed || !practiceResultKey || flying) return;
+    const t = window.setTimeout(() => {
+      flightRef.current = null;
+      frozenRef.current = null;
+      setScoredKey(0);
+      setScoredAmount(0);
+      setHudFreeze(null);
+      clearPracticeResult();
+      setRevealed(true);
+      setFlying(false);
+      setStalled(false);
+    }, 1200);
+    return () => window.clearTimeout(t);
+  }, [practice, revealed, practiceResultKey, flying, clearPracticeResult]);
+
+  // Server-confirmed result → choose the flight branch (never before).
+  useEffect(() => {
+    const res = hc.confirmedResult;
+    if (!res?.ok) return;
+    const key = `${releaseSnapRef.current?.info.sessionId ?? res.holdMs}:${res.result}`;
+    if (plannedForRef.current === key) return;
+    plannedForRef.current = key;
+    const meter = res.meter;
+    const serverHold = res.holdMs ?? 0;
+    const sessionKey = releaseSnapRef.current?.info.sessionId ?? key;
+    const plan = meter
+      ? planShot(Boolean(res.make), serverHold, meter, sessionKey)
+      : { make: Boolean(res.make), style: res.make ? 'swish' : 'front-rim', side: 1, jitter: 0.5, errorHalfWidths: 0 } as const;
+
+    if (meter) {
+      const sp = halfCourtPower(serverHold, meter.chargeMs);
+      const sc = halfCourtTargetCenter(serverHold, meter.periodMs, meter.phaseRad);
+      const prev = frozenRef.current;
+      frozenRef.current = {
+        power: prev?.power ?? sp,
+        center: sc,
+        half: meter.targetHalfWidth,
+        serverPower: sp,
+      };
+    }
+    setScoredAmount(res.prizeAwarded ?? 0);
+
+    const rel = releaseSnapRef.current;
+    const diag: ShotDiag = {
+      at: new Date().toISOString(),
+      clientHoldMs: Math.round(rel?.info.holdMs ?? res.clientHoldMs ?? 0),
+      serverHoldMs: res.holdMs ?? null,
+      beforeArm: Boolean(rel?.info.beforeArm),
+      late: Boolean(res.late),
+      clientInZone: rel?.snap?.inZone ?? null,
+      make: Boolean(res.make),
+      style: plan.style,
+      errorHalfWidths: Number.isFinite(plan.errorHalfWidths) ? Number(plan.errorHalfWidths.toFixed(2)) : null,
+    };
+    if (DEV) {
+      window.__hcShotDiag = [...(window.__hcShotDiag ?? []), diag].slice(-50);
+      if (diag.clientInZone != null && diag.clientInZone !== diag.make) {
+        console.warn('[halfcourt] meter/server disagreement', diag);
+      }
+    }
+
+    const flight = flightRef.current;
+    if (flight) {
+      flight.setOutcome(plan);
+    } else {
+      setRevealed(true);
+    }
+  }, [hc.confirmedResult]);
+
+  // Release failed before a result: drop the flight and return the ball.
+  useEffect(() => {
+    const flight = flightRef.current;
+    if (!flight || !flight.waiting) return;
+    if (hc.phase === 'ready' || hc.phase === 'idle' || hc.phase === 'error') {
+      flight.abort();
+      const msg = errorCopy(hc.error);
+      if (msg) setToast(msg);
+    }
+  }, [hc.phase, hc.error]);
+
+  useEffect(() => {
+    if (revealed) setHudFreeze(null);
+  }, [revealed]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  const handleEvents = useCallback(
+    (events: FlightEvent[]) => {
+      for (const ev of events) {
+        if (ev.type === 'rim') {
+          playCue('ball_bounce', { gain: 0.45 + ev.strength * 0.4, rate: 1.42 });
+          hapticLight();
+          pulseClass(rimFrontRef.current, 'is-clank');
+        } else if (ev.type === 'board') {
+          playCue('ball_bounce', { gain: 0.4 + ev.strength * 0.4, rate: 0.82 });
+          hapticLight();
+        } else if (ev.type === 'floor') {
+          playCue('ball_bounce', { gain: 0.2 + ev.strength * 0.45 });
+        } else if (ev.type === 'net') {
+          if (!reduced) pulseClass(rimFrontRef.current, 'is-swish');
+          playCue('whoosh', { gain: 0.42, rate: 1.38 });
+        } else if (ev.type === 'score') {
+          setHudFreeze(null);
+          hapticSuccess();
+          setScoredKey((k) => k + 1);
+          window.setTimeout(() => playRewardClaimSound('bank'), 220);
+          window.setTimeout(() => setRevealed(true), reduced ? 300 : 900);
+        } else if (ev.type === 'settled') {
+          setRevealed(true);
+        }
+      }
+    },
+    [reduced],
+  );
+
+  // Single rAF loop: ball, shadow and meter are written straight to the DOM.
+  useEffect(() => {
+    let raf = 0;
+    let lastStalled = false;
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      const g = geoRef.current;
+      if (!g) return;
+      const flight = flightRef.current;
+      let frame: BallFrame;
+      if (flight) {
+        const r = flight.frame(now);
+        frame = r.frame;
+        if (r.events.length) handleEvents(r.events);
+        const st = flight.stalled;
+        if (st !== lastStalled) {
+          lastStalled = st;
+          setStalled(st);
+        }
+        if (r.done) {
+          flightRef.current = null;
+          restAppearAtRef.current = now + 250;
+          lastStalled = false;
+          setStalled(false);
+          setFlying(false);
+          setRevealed(true);
+        }
+      } else {
+        const snap = getSnapRef.current();
+        const ramp = reduced ? 1 : Math.max(0, Math.min(1, (now - restAppearAtRef.current) / 380));
+        const appear = restVisibleRef.current ? ramp : 0;
+        frame = currentRestFrame(g, now, snap?.charging ? snap : null, reduced, appear);
+      }
+      writeBall(frame, g);
+      writeMeter();
+    };
+
+    const writeBall = (f: BallFrame, g: FlightGeometry) => {
+      const ball = ballRef.current;
+      const spin = ballSpinRef.current;
+      const shadow = shadowRef.current;
+      if (!ball || !spin || !shadow) return;
+      const base = g.rest.d;
+      const k = f.d / base;
+      const lift = (1 - f.sy) * f.d * 0.5;
+      ball.style.transform = `translate3d(${f.x - base / 2}px, ${f.y - base / 2 + lift}px, 0) scale(${k * f.sx}, ${k * f.sy})`;
+      ball.style.opacity = String(f.opacity);
+      ball.style.zIndex = f.front ? '6' : '2';
+      spin.style.transform = `rotate(${f.rot}deg)`;
+      shadow.style.transform = `translate3d(${f.x - base * 0.55}px, ${f.shadowY - base * 0.11}px, 0) scale(${f.shadowScale})`;
+      shadow.style.opacity = String(f.shadowOpacity);
+    };
+
+    const writeMeter = () => {
+      const W = trackWRef.current;
+      const fill = fillRef.current;
+      const zone = zoneRef.current;
+      const needle = needleRef.current;
+      const mark = markRef.current;
+      if (!W || !fill || !zone || !needle || !mark) return;
+      const snap = getSnapRef.current();
+      let power = 0;
+      let center: number | null = null;
+      let half = 0.055;
+      let serverPower: number | null = null;
+      if (snap) {
+        power = snap.power;
+        center = snap.targetCenter;
+        half = snap.halfWidth;
+      } else if (frozenRef.current) {
+        ({ power, center, half, serverPower } = frozenRef.current);
+      }
+      fill.style.transform = `scaleX(${power})`;
+      needle.style.transform = `translate3d(${power * W}px, 0, 0)`;
+      if (center != null) {
+        zone.style.transform = `translate3d(${(center - half) * W}px, 0, 0)`;
+        zone.style.opacity = '1';
+        const inZone = Math.abs(power - center) <= half;
+        zone.classList.toggle('is-hit', inZone);
+      } else {
+        zone.style.opacity = '0';
+      }
+      if (serverPower != null && Math.abs(serverPower - power) > 0.004) {
+        mark.style.transform = `translate3d(${serverPower * W}px, 0, 0)`;
+        mark.style.opacity = '1';
+      } else {
+        mark.style.opacity = '0';
+      }
+    };
+
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [handleEvents, reduced]);
+
+  // Interrupted armed attempt: poll until the server resolves/expires it.
+  const pending =
+    Boolean(hc.openSession?.armed) && !flying && hc.phase !== 'charging' && hc.phase !== 'resolving';
+  const refreshState = hc.refresh;
+  useEffect(() => {
+    if (!pending) return;
+    const id = window.setInterval(() => void refreshState(), 3000);
+    return () => window.clearInterval(id);
+  }, [pending, refreshState]);
+
+  // An unarmed session that sits past its TTL is voided server-side; pick that up.
+  const openExpiresAt = hc.openSession && !hc.openSession.armed ? hc.openSession.expiresAt : null;
+  useEffect(() => {
+    if (!openExpiresAt) return;
+    const ms = Date.parse(openExpiresAt) - Date.now();
+    if (!Number.isFinite(ms)) return;
+    const id = window.setTimeout(() => void refreshState(), Math.max(1000, ms + 1500));
+    return () => window.clearTimeout(id);
+  }, [openExpiresAt, refreshState]);
+
+  // Escape closes (capture so the Coach's Clipboard underneath stays open).
+  const charging = hc.phase === 'charging';
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      if (!charging) onClose();
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [charging, onClose]);
+
+  const state = hc.state;
+  const shotToday = hc.lastResult != null;
+  const liveTodayPrize = hc.madeToday
+    ? hc.lastPrizeAwarded || halfCourtPrizeForStreak(hc.displayStreak)
+    : shotToday
+      ? halfCourtPrizeForStreak(hc.displayStreak)
+      : hc.openSession?.prizeAmount ?? state?.nextPrize ?? halfCourtPrizeForStreak(hc.streak + 1);
+  // The confirmed state lands mid-flight; hold the HUD until the ball tells the story.
+  const hud = hudFreeze ?? { prize: liveTodayPrize, streak: hc.displayStreak, made: hc.madeToday };
+  const todayPrize = hud.prize;
+  const ladderIndex = Math.max(
+    0,
+    HALFCOURT_PRIZE_LADDER_USD.findIndex((v) => v === todayPrize),
+  );
+  const tomorrowPrize = HALFCOURT_PRIZE_LADDER_USD[Math.min(HALFCOURT_PRIZE_LADDER_USD.length - 1, ladderIndex + 1)];
+  const streakShown = hud.streak;
+  hudLiveRef.current = { prize: liveTodayPrize, streak: hc.displayStreak, made: hc.madeToday };
+
+  let view: View;
+  if (!hc.enabled) view = 'unavailable';
+  else if (state && !state.ok) view = state.error === 'auth_required' ? 'signin' : 'unavailable';
+  else if (!state) view = hc.phase === 'error' ? 'unavailable' : 'loading';
+  else if (flying || charging || hc.phase === 'resolving' || !revealed) view = 'shoot';
+  else if (pending) view = 'pending';
+  else if (hc.openSession) view = 'shoot';
+  else if (hc.madeToday) view = 'made';
+  else if (hc.lastResult === 'miss' && hc.secondChanceRemaining > 0) view = 'missed';
+  else if (hc.freeAttemptsRemaining > 0) view = 'shoot';
+  else view = 'done';
+
+  const restVisible = view === 'shoot' && !!hc.openSession;
+  useEffect(() => {
+    if (restVisible && !restVisibleRef.current && !flightRef.current) {
+      restAppearAtRef.current = performance.now();
+    }
+    restVisibleRef.current = restVisible;
+  }, [restVisible]);
+
+  const canPress =
+    view === 'shoot' &&
+    !flying &&
+    !!hc.openSession &&
+    !hc.openSession.armed &&
+    (hc.phase === 'ready' || hc.phase === 'idle' || hc.phase === 'error');
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    if (!canPress) return;
+    frozenRef.current = null;
+    // Arm first so the server plausibility clock starts with the press.
+    hc.pressShoot();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* capture unsupported */
+    }
+    window.setTimeout(() => {
+      unlockGameAudio();
+      hapticSelection();
+    }, 0);
+  };
+  const onPointerUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    void hc.releaseShoot();
+  };
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+      e.preventDefault();
+      if (!canPress) return;
+      frozenRef.current = null;
+      hc.pressShoot();
+      window.setTimeout(unlockGameAudio, 0);
+    }
+  };
+  const onKeyUp = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      void hc.releaseShoot();
+    }
+  };
+
+  const takeSecondChance = async () => {
+    unlockGameAudio();
+    hapticSelection();
+    setBeginBusy(true);
+    const ok = await hc.beginCoinSecondChance();
+    setBeginBusy(false);
+    if (ok) frozenRef.current = null;
+  };
+
+  useEffect(() => {
+    if (hc.error === 'insufficient_coins' || hc.error === 'coin_post_failed') setToast(errorCopy(hc.error));
+  }, [hc.error]);
+
+  const stageStyle: CSSProperties | undefined = layout
+    ? {
+        width: HALFCOURT_ART.width,
+        height: HALFCOURT_ART.height,
+        transform: `translate3d(${layout.ox}px, ${layout.oy}px, 0) scale(${layout.scale})`,
+      }
+    : { opacity: 0 };
+  const rf = HALFCOURT_ART.rimFront;
+  const ballBase = geo?.rest.d ?? 110;
+
+  return (
+    <div
+      ref={rootRef}
+      className={`hc-shot${reduced ? ' is-reduced' : ''}${flying ? ' is-flying' : ''}${practice ? ' is-practice' : ''}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={practice ? 'Half-Court Shot practice' : 'Daily Half-Court Shot'}
+      data-view={view}
+      data-practice={practice ? '1' : undefined}
+    >
+      <div className="hc-stage hc-stage--court" style={stageStyle} aria-hidden>
+        <img className="hc-court" src={COURT_SRC} alt="" width={576} height={1024} draggable={false} decoding="async" />
+      </div>
+      <div className="hc-light" aria-hidden />
+
+      <div ref={shadowRef} className="hc-shadow" style={{ width: ballBase * 1.1, height: ballBase * 0.22 }} aria-hidden />
+      <div ref={ballRef} className="hc-ball" style={{ width: ballBase, height: ballBase }} aria-hidden>
+        <img ref={ballSpinRef} src={BALL_SRC} alt="" draggable={false} decoding="async" />
+      </div>
+
+      <div className="hc-stage hc-stage--rim" style={stageStyle} aria-hidden>
+        <div
+          ref={rimFrontRef}
+          className="hc-rimfront"
+          style={{ left: rf.left, top: rf.top, width: rf.width, height: rf.height }}
+        >
+          <img src={RIM_FRONT_SRC} alt="" width={rf.width} height={rf.height} draggable={false} />
+        </div>
+      </div>
+
+      <div className="hc-vignette" aria-hidden />
+
+      {scoredKey > 0 && geo ? (
+        <div
+          key={scoredKey}
+          className="hc-score"
+          style={
+            {
+              left: geo.hoop.x,
+              top: geo.hoop.y,
+              '--hc-board-rise': `${geo.hoop.y - (layout ? layout.oy + 326 * layout.scale : geo.hoop.y - 64) + 22}px`,
+            } as CSSProperties
+          }
+          aria-hidden
+        >
+          <span className="hc-score__ring" />
+          <span className="hc-score__sparks">
+            {Array.from({ length: 10 }, (_, i) => (
+              <i key={i} style={{ '--a': `${i * 36 + 8}deg`, '--d': `${0.55 + (i % 3) * 0.18}` } as CSSProperties} />
+            ))}
+          </span>
+          <strong className="hc-score__amt">+{formatPrize(scoredAmount || todayPrize)}</strong>
+        </div>
+      ) : null}
+
+      <header className="hc-hud">
+        <div className="hc-hud__bar">
+          <button
+            type="button"
+            className="hc-back ui-tap"
+            onClick={onClose}
+            disabled={charging}
+            aria-label="Back"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M15 5 8 12l7 7" />
+            </svg>
+          </button>
+          <h1 className="hc-title">
+            <span>{practice ? 'Practice' : 'Daily'}</span> Half-Court Shot
+          </h1>
+          {practice ? (
+            <div className="hc-streak is-on hc-streak--practice" aria-label="Practice mode">
+              <span className="hc-streak__n">∞</span>
+            </div>
+          ) : (
+            <div className={`hc-streak${streakShown > 0 ? ' is-on' : ''}`} aria-label={`${streakShown}-day streak`}>
+              <Flame lit={streakShown > 0} />
+              <span className="hc-streak__n">{streakShown}</span>
+            </div>
+          )}
+        </div>
+
+        <div className="hc-prize">
+          <span className="hc-prize__label">
+            {practice ? 'Practice prize' : hud.made ? 'Banked today' : 'Today’s prize'}
+          </span>
+          <strong className="hc-prize__amt">{formatPrize(todayPrize)}</strong>
+        </div>
+
+        <ol className="hc-ladder" aria-label="Streak prizes">
+          {HALFCOURT_PRIZE_LADDER_USD.map((v, i) => (
+            <li
+              key={v}
+              className={`hc-ladder__step${i < ladderIndex ? ' is-past' : ''}${i === ladderIndex ? ' is-now' : ''}`}
+            >
+              <span className="hc-ladder__day">{i === 4 ? 'Day 5+' : `Day ${i + 1}`}</span>
+              <span className="hc-ladder__amt">{formatPrize(v)}</span>
+            </li>
+          ))}
+        </ol>
+      </header>
+
+      {stalled ? (
+        <p className="hc-confirm" role="status">
+          Confirming shot…
+        </p>
+      ) : null}
+
+      <footer className="hc-controls">
+        {toast ? (
+          <p className="hc-toast" role="status">
+            {toast}
+          </p>
+        ) : null}
+
+        <div
+          ref={shootPanelRef}
+          className={`hc-panel hc-panel--shoot${view === 'shoot' || view === 'loading' ? ' is-on' : ''}`}
+          aria-hidden={view !== 'shoot'}
+        >
+          <div className="hc-meter">
+            <div ref={trackRef} className="hc-meter__track">
+              <div ref={fillRef} className="hc-meter__fill" />
+              <i className="hc-meter__ticks" aria-hidden />
+              <div ref={zoneRef} className="hc-meter__zone" />
+              <div ref={markRef} className="hc-meter__mark" />
+            </div>
+            <div ref={needleRef} className="hc-meter__needle" />
+          </div>
+          <p className="hc-hint">Release in the green.</p>
+          <button
+            type="button"
+            className={`hc-shoot${charging ? ' is-charging' : ''}`}
+            disabled={!canPress && !charging}
+            onPointerDown={onPointerDown}
+            onPointerUp={onPointerUp}
+            onPointerCancel={() => hc.cancelCharge()}
+            onLostPointerCapture={() => {
+              if (charging) void hc.releaseShoot();
+            }}
+            onKeyDown={onKeyDown}
+            onKeyUp={onKeyUp}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            <span className="hc-shoot__label">Hold to shoot</span>
+          </button>
+        </div>
+
+        {view === 'made' ? (
+          <div className="hc-panel is-on hc-result hc-result--made">
+            <span className="hc-result__kicker">{revealed && hc.confirmedResult ? 'Bucket' : 'Shot made today'}</span>
+            <strong className="hc-result__money">+{formatPrize(hc.lastPrizeAwarded || todayPrize)}</strong>
+            <span className="hc-result__sub">Added to your Bank</span>
+            <TomorrowLine prize={tomorrowPrize} ms={hc.resetCountdownMs} />
+            <button type="button" className="hc-ghost ui-tap" onClick={onClose}>
+              Done
+            </button>
+          </div>
+        ) : null}
+
+        {view === 'missed' ? (
+          <div className="hc-panel is-on hc-result hc-result--miss">
+            <strong className="hc-result__title">Missed</strong>
+            <span className="hc-result__streak">
+              <Flame lit /> Streak safe · Day {Math.max(1, hc.displayStreak)}
+            </span>
+            <button
+              type="button"
+              className="hc-shoot hc-shoot--chance"
+              disabled={beginBusy}
+              onClick={() => void takeSecondChance()}
+            >
+              <span className="hc-shoot__label">Second chance</span>
+              <span className="hc-shoot__cost">
+                <RunCoinIcon size={22} glint={false} />
+                {hc.secondChanceCoins}
+              </span>
+            </button>
+            <button type="button" className="hc-text ui-tap" onClick={onClose}>
+              Not now
+            </button>
+          </div>
+        ) : null}
+
+        {view === 'done' ? (
+          <div className="hc-panel is-on hc-result hc-result--done">
+            <strong className="hc-result__title">{hc.lastResult === 'miss' ? 'Back tomorrow' : 'Come back tomorrow'}</strong>
+            {hc.lastResult === 'miss' ? (
+              <span className="hc-result__streak">
+                <Flame lit /> Streak safe · Day {Math.max(1, hc.displayStreak)}
+              </span>
+            ) : null}
+            <TomorrowLine prize={tomorrowPrize} ms={hc.resetCountdownMs} big />
+            <button type="button" className="hc-ghost ui-tap" onClick={onClose}>
+              Done
+            </button>
+          </div>
+        ) : null}
+
+        {view === 'pending' ? (
+          <div className="hc-panel is-on hc-result hc-result--pending" role="status">
+            <span className="hc-spinner" aria-hidden />
+            <strong className="hc-result__title hc-result__title--sm">Confirming your shot</strong>
+            <span className="hc-result__sub">Your last attempt was interrupted.</span>
+          </div>
+        ) : null}
+
+        {view === 'signin' || view === 'unavailable' ? (
+          <div className="hc-panel is-on hc-result">
+            <strong className="hc-result__title hc-result__title--sm">
+              {view === 'signin' ? 'Sign in to shoot' : 'Shot unavailable'}
+            </strong>
+            <button type="button" className="hc-ghost ui-tap" onClick={onClose}>
+              Back
+            </button>
+          </div>
+        ) : null}
+      </footer>
+    </div>
+  );
+}
+
+function TomorrowLine({ prize, ms, big }: { prize: number; ms: number; big?: boolean }) {
+  return (
+    <div className={`hc-tomorrow${big ? ' is-big' : ''}`}>
+      <span className="hc-tomorrow__col">
+        <span className="hc-tomorrow__label">Tomorrow</span>
+        <strong className="hc-tomorrow__prize">{formatPrize(prize)}</strong>
+      </span>
+      <span className="hc-tomorrow__rule" aria-hidden />
+      <span className="hc-tomorrow__col">
+        <span className="hc-tomorrow__label">Resets in</span>
+        <strong className="hc-tomorrow__clock">{formatClock(ms)}</strong>
+      </span>
+    </div>
+  );
+}
+
+function pulseClass(el: HTMLElement | null, cls: string) {
+  if (!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+
+/** Ball resting in the foreground: idle breathing, pulled down while charging. */
+function currentRestFrame(
+  g: FlightGeometry,
+  now: number,
+  snap: HalfCourtMeterSnapshot | null,
+  reduced: boolean,
+  appear: number,
+): BallFrame {
+  const { rest } = g;
+  const t = now / 1000;
+  const bob = reduced ? 0 : Math.sin(t * 2.1) * 0.5 + 0.5; // 0..1
+  const sway = reduced ? 0 : Math.sin(t * 0.9) * 4;
+  const p = snap ? 1 - Math.pow(1 - Math.min(1, snap.power), 2) : 0;
+  const hover = rest.d * 0.035 * bob * (1 - p);
+  const pull = rest.d * 0.05 * p;
+  const sy = 1 - 0.07 * p;
+  const sx = 1 + 0.045 * p;
+  const pop = 0.9 + 0.1 * appear;
+  return {
+    x: rest.x,
+    y: rest.y - hover + pull,
+    d: rest.d * pop,
+    rot: sway - 16 * p,
+    sx,
+    sy,
+    opacity: appear,
+    front: true,
+    shadowY: g.restFloorY + rest.d * 0.04,
+    shadowOpacity: (0.62 - 0.14 * bob * (1 - p) + 0.12 * p) * appear,
+    shadowScale: 1 - 0.07 * bob * (1 - p) + 0.08 * p,
+  };
+}

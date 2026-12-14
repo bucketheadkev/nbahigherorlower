@@ -345,6 +345,7 @@ export function TradeUpApp() {
       '.settings-name-modal',
       '.rh3-sheet',
       '.cc-sheet',
+      '.hc-shot',
       '.hof-overlay',
       '.ap[role="dialog"]',
       '.pp[role="dialog"]',

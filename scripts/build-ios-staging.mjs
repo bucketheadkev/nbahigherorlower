@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 /**
- * Fail-closed Capacitor iOS build pointed exclusively at staging, with Franchise UI on.
+ * Fail-closed Capacitor iOS build pointed exclusively at staging, with:
+ *   - Franchise Tycoon UI on
+ *   - Daily Half-Court Shot on
+ *   - Half-Court practice mode on (local unlimited shots; no Bank/coins/streak)
  *
  *   node scripts/build-ios-staging.mjs
  *
@@ -61,6 +64,8 @@ if (!host.includes(STG) || host.includes(PROD) || stagingUrl.includes(PROD)) {
 
 console.log(`build-ios-staging → ${host}`);
 console.log('Franchise UI forced ON for this build only (NEXT_PUBLIC_FRANCHISE_TYCOON_UI=1)');
+console.log('Half-Court Shot ON (NEXT_PUBLIC_HALFCOURT_SHOT=1)');
+console.log('Half-Court practice ON (NEXT_PUBLIC_HALFCOURT_PRACTICE=1) — staging host required at runtime');
 console.log('Preview fixtures remain fail-closed (NODE_ENV=production).');
 
 const env = {
@@ -70,6 +75,8 @@ const env = {
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: stagingKey,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: stagingKey,
   NEXT_PUBLIC_FRANCHISE_TYCOON_UI: '1',
+  NEXT_PUBLIC_HALFCOURT_SHOT: '1',
+  NEXT_PUBLIC_HALFCOURT_PRACTICE: '1',
   // Capacitor export uses a separate .next stash inside build-ios.mjs
 };
 
