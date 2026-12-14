@@ -48,9 +48,15 @@ function targetCenter(_holdMs, _periodMs, phaseRad) {
   const tri = u < 0.5 ? u * 2 : (1 - u) * 2;
   return Math.max(0, Math.min(1, tri));
 }
+function powerAt(holdMs, chargeMs) {
+  if (!(chargeMs > 0) || !(holdMs >= 0)) return 0;
+  const cycle = chargeMs * 2;
+  const t = holdMs % cycle;
+  if (t <= chargeMs) return Math.min(1, t / chargeMs);
+  return Math.max(0, 1 - (t - chargeMs) / chargeMs);
+}
 function isMake(holdMs, chargeMs, periodMs, phaseRad, halfWidth) {
-  const power = Math.min(1, holdMs / chargeMs);
-  return Math.abs(power - targetCenter(0, periodMs, phaseRad)) <= halfWidth;
+  return Math.abs(powerAt(holdMs, chargeMs) - targetCenter(0, periodMs, phaseRad)) <= halfWidth;
 }
 function findHold(wantMake, chargeMs, periodMs, phaseRad, halfWidth, minHold = 40) {
   for (let hold = minHold; hold <= chargeMs; hold += 1) {
@@ -121,6 +127,7 @@ try {
     'supabase/migrations/20261214_4_halfcourt_fair_timing.sql',
     'supabase/migrations/20261214_5_halfcourt_recovery_cap.sql',
     'supabase/migrations/20261214_6_halfcourt_stationary_zone.sql',
+    'supabase/migrations/20261214_7_halfcourt_oscillate_harder.sql',
   ]) {
     console.log(`Applying ${mig}…`);
     await db.query(fs.readFileSync(path.join(ROOT, mig), 'utf8'));
@@ -132,8 +139,8 @@ try {
   );
   const s0 = settings.rows[0];
   check(
-    'difficulty preserved',
-    Number(s0.charge_ms) === 1100 && Number(s0.period_ms) === 1450 && Number(s0.target_half_width) === 0.055,
+    'difficulty: 1100ms one-way, 4% zone',
+    Number(s0.charge_ms) === 1100 && Number(s0.period_ms) === 1450 && Number(s0.target_half_width) === 0.02,
   );
   check(
     'network slack covers 500ms asymmetric arm',

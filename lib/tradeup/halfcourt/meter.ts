@@ -1,21 +1,31 @@
 /**
  * Shared Half-Court meter math (must stay aligned with
- * public._halfcourt_target_center / _halfcourt_is_make in SQL).
+ * public._halfcourt_power / _halfcourt_target_center / _halfcourt_is_make in SQL).
  *
  * Zone center is stationary for an attempt (phase only).
- * Power marker advances with hold_ms while the button is held.
+ * Power marker oscillates left↔right for the entire hold (no auto-release).
  */
 
 export type HalfCourtMeterParams = {
+  /** One-way travel time across the meter (ms). Full round-trip = 2× chargeMs. */
   chargeMs: number;
   periodMs: number;
+  /** Half-width of the green zone (total width = 2 × this). */
   targetHalfWidth: number;
   phaseRad: number;
 };
 
+/**
+ * Oscillating marker position in [0, 1].
+ * Starts at 0 (far left), travels to 1 in `chargeMs`, reverses to 0, repeats.
+ * Never clamps hold — long holds keep sweeping.
+ */
 export function halfCourtPower(holdMs: number, chargeMs: number): number {
   if (!(chargeMs > 0) || !(holdMs >= 0)) return 0;
-  return Math.min(1, holdMs / chargeMs);
+  const cycle = chargeMs * 2;
+  const t = holdMs % cycle;
+  if (t <= chargeMs) return Math.min(1, t / chargeMs);
+  return Math.max(0, 1 - (t - chargeMs) / chargeMs);
 }
 
 /**

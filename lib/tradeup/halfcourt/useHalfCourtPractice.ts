@@ -235,10 +235,7 @@ export function useHalfCourtPractice(opts?: UseHalfCourtShotOptions): HalfCourtU
     setError(null);
     setPhase('charging');
     startMeterLoop();
-    autoReleaseTimerRef.current = window.setTimeout(() => {
-      autoReleaseTimerRef.current = null;
-      void releaseShootRef.current(true);
-    }, sess.chargeMs);
+    // Marker oscillates until intentional release — no auto-fire.
   }, [phase, startMeterLoop]);
 
   const cancelCharge = useCallback(() => {

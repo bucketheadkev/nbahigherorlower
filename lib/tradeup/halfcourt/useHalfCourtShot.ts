@@ -355,13 +355,14 @@ export function useHalfCourtShot(opts?: UseHalfCourtShotOptions): HalfCourtUiMod
         !mismatchRetried &&
         res.skewMs != null &&
         res.skewMs > 0 &&
-        (res.elapsedMs == null || res.elapsedMs <= session.chargeMs + lateSlackRef.current)
+        res.skewMs <= lateSlackRef.current + 250
       ) {
         // Positive skew: arm uplink was late / resolve raced ahead of elapsed growth.
         // Waiting briefly lets elapsed catch the claimed hold; never rewrite holdMs.
+        // Oscillating meter allows long holds — retry is skew-bounded, not charge-capped.
         mismatchRetried = true;
         late = true;
-        await wait(Math.min(120, Math.max(40, res.skewMs)));
+        await wait(Math.min(200, Math.max(40, res.skewMs)));
         continue;
       }
       if (res.error === 'timing_mismatch') break;
@@ -444,12 +445,7 @@ export function useHalfCourtShot(opts?: UseHalfCourtShotOptions): HalfCourtUiMod
     setConfirmedResult(null);
     setPhase('charging');
     startMeterLoop();
-    // Holding past full charge can only produce timing_mismatch (claim cap is
-    // charge + late slack), so the shot fires itself at full power.
-    autoReleaseTimerRef.current = window.setTimeout(() => {
-      autoReleaseTimerRef.current = null;
-      void releaseShootRef.current(true);
-    }, session.chargeMs);
+    // Marker oscillates until the player releases — never auto-fire at either end.
 
     let settleArm: (ok: boolean) => void = () => {};
     armPromiseRef.current = new Promise<boolean>((r) => {

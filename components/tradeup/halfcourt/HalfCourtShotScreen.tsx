@@ -251,7 +251,7 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
       geoRef.current = g;
       trackWRef.current = trackRef.current?.clientWidth ?? 0;
       if (zoneRef.current && trackWRef.current) {
-        const half = hc.openSession?.targetHalfWidth ?? hc.state?.difficulty.targetHalfWidth ?? 0.055;
+        const half = hc.openSession?.targetHalfWidth ?? hc.state?.difficulty.targetHalfWidth ?? 0.02;
         zoneRef.current.style.width = `${half * 2 * trackWRef.current}px`;
       }
       setLayout(l);
@@ -269,7 +269,7 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
     // eslint-disable-next-line react-hooks/exhaustive-deps -- zone width refreshed below
   }, []);
 
-  const halfWidth = hc.openSession?.targetHalfWidth ?? hc.state?.difficulty.targetHalfWidth ?? 0.055;
+  const halfWidth = hc.openSession?.targetHalfWidth ?? hc.state?.difficulty.targetHalfWidth ?? 0.02;
   useEffect(() => {
     if (zoneRef.current && trackWRef.current) {
       zoneRef.current.style.width = `${halfWidth * 2 * trackWRef.current}px`;
@@ -480,7 +480,7 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
       if (!W || !fill || !zone || !needle || !mark) return;
       let power = 0;
       let center: number | null = null;
-      let half = 0.055;
+      let half = 0.02;
       let serverPower: number | null = null;
       // Frozen release wins until the next attempt clears it.
       if (frozenRef.current) {

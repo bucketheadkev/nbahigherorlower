@@ -11,10 +11,13 @@ export const HALFCOURT_PRIZE_LADDER_USD = [
 export const HALFCOURT_SECOND_CHANCE_COINS_DEFAULT = 100;
 
 export const HALFCOURT_DEFAULT_DIFFICULTY = {
+  /** One-way marker travel time (ms). Oscillation round-trip = 2× this. */
   chargeMs: 1100,
   periodMs: 1450,
-  targetHalfWidth: 0.055,
-  sessionTtlSec: 90,
+  /** Half-width → total green zone = 4% of meter. */
+  targetHalfWidth: 0.02,
+  /** Long holds (60s+) need headroom after arm. */
+  sessionTtlSec: 180,
 } as const;
 
 export function halfCourtPrizeForStreak(streak: number): number {

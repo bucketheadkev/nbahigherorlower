@@ -47,9 +47,16 @@ function targetCenter(_holdMs, _periodMs, phaseRad) {
   const tri = u < 0.5 ? u * 2 : (1 - u) * 2;
   return Math.max(0, Math.min(1, tri));
 }
+/** Oscillating marker: chargeMs = one-way travel. */
+function powerAt(holdMs, chargeMs) {
+  if (!(chargeMs > 0) || !(holdMs >= 0)) return 0;
+  const cycle = chargeMs * 2;
+  const t = holdMs % cycle;
+  if (t <= chargeMs) return Math.min(1, t / chargeMs);
+  return Math.max(0, 1 - (t - chargeMs) / chargeMs);
+}
 function isMake(holdMs, chargeMs, periodMs, phaseRad, halfWidth) {
-  const power = Math.min(1, holdMs / chargeMs);
-  return Math.abs(power - targetCenter(0, periodMs, phaseRad)) <= halfWidth;
+  return Math.abs(powerAt(holdMs, chargeMs) - targetCenter(0, periodMs, phaseRad)) <= halfWidth;
 }
 function findHold(wantMake, chargeMs, periodMs, phaseRad, halfWidth, minHold = 40) {
   for (let hold = minHold; hold <= chargeMs; hold += 1) {
@@ -115,6 +122,7 @@ try {
     'supabase/migrations/20261214_4_halfcourt_fair_timing.sql',
     'supabase/migrations/20261214_5_halfcourt_recovery_cap.sql',
     'supabase/migrations/20261214_6_halfcourt_stationary_zone.sql',
+    'supabase/migrations/20261214_7_halfcourt_oscillate_harder.sql',
   ]) {
     console.log(`Applying ${mig}…`);
     await db.query(fs.readFileSync(path.join(ROOT, mig), 'utf8'));
@@ -131,27 +139,39 @@ try {
   check('RPCs exist', fns.rows[0].state_ok && fns.rows[0].begin_ok && fns.rows[0].arm_ok && fns.rows[0].resolve_ok);
 
   // Difficulty / prizes unchanged
-  const settings = await db.query(`select charge_ms, period_ms, target_half_width, second_chance_coins from halfcourt_settings where id`);
+  const settings = await db.query(
+    `select charge_ms, period_ms, target_half_width, second_chance_coins, session_ttl_sec from halfcourt_settings where id`,
+  );
   const s0 = settings.rows[0];
-  check('difficulty preserved', Number(s0.charge_ms) === 1100 && Number(s0.period_ms) === 1450 && Number(s0.target_half_width) === 0.055);
+  check(
+    'difficulty: 1100ms one-way, 4% zone',
+    Number(s0.charge_ms) === 1100 && Number(s0.period_ms) === 1450 && Number(s0.target_half_width) === 0.02,
+    `half=${s0.target_half_width}`,
+  );
+  check('session TTL ≥ 180s for long holds', Number(s0.session_ttl_sec) >= 180, `ttl=${s0.session_ttl_sec}`);
   check('second chance coins 100', Number(s0.second_chance_coins) === 100);
 
-  // Stationary zone: center depends only on phase (hold ignored).
+  // Stationary zone + oscillating power.
   const zone = await db.query(`
     select
       public._halfcourt_target_center(0, 1450, 1.2)::float8 as c0,
       public._halfcourt_target_center(400, 1450, 1.2)::float8 as c400,
       public._halfcourt_target_center(900, 1450, 1.2)::float8 as c900,
-      public._halfcourt_is_make(550, 1100, 1450, 1.2, 0.055) as m_mid`);
+      public._halfcourt_power(550, 1100)::float8 as p550,
+      public._halfcourt_power(1650, 1100)::float8 as p1650,
+      public._halfcourt_power(2200, 1100)::float8 as p2200,
+      public._halfcourt_is_make(550, 1100, 1450, 1.2, 0.02) as m_mid`);
   const z = zone.rows[0];
   check(
     'zone center stationary across holds',
     Math.abs(z.c0 - z.c400) < 1e-9 && Math.abs(z.c0 - z.c900) < 1e-9,
     `c0=${z.c0} c400=${z.c400} c900=${z.c900}`,
   );
-  const powerMid = 550 / 1100;
-  const expectMake = Math.abs(powerMid - z.c0) <= 0.055;
-  check('is_make matches stationary center', Boolean(z.m_mid) === expectMake, `make=${z.m_mid} expect=${expectMake}`);
+  check('power mid outbound', Math.abs(z.p550 - 0.5) < 1e-9, `p550=${z.p550}`);
+  check('power mid inbound (reverse)', Math.abs(z.p1650 - 0.5) < 1e-9, `p1650=${z.p1650}`);
+  check('power full cycle back to 0', Math.abs(z.p2200) < 1e-9, `p2200=${z.p2200}`);
+  const expectMake = Math.abs(0.5 - z.c0) <= 0.02;
+  check('is_make matches oscillating power', Boolean(z.m_mid) === expectMake, `make=${z.m_mid} expect=${expectMake}`);
 
   const prizes = await db.query(`select s, public._halfcourt_prize_for_streak(s) as prize from generate_series(1, 5) s`);
   check(
@@ -520,6 +540,42 @@ try {
   await db.query(`update halfcourt_progress set free_used_day = null where user_id=$1`, [e.userId]);
   st = await rpc(e.client, 'halfcourt_state');
   check('skipped day resets streak', Number(st.data?.participation_streak) === 0);
+
+  // Long hold (5s): no auto-cap; oscillating power; skew vs full claim.
+  const long = await makeUser('long');
+  users.push(long);
+  beg = await rpc(long.client, 'halfcourt_begin_attempt', { p_kind: 'free' });
+  const longSess = beg.data.session;
+  const longHold = 5000;
+  const longExpect = isMake(
+    longHold,
+    longSess.charge_ms,
+    longSess.period_ms,
+    Number(longSess.phase_rad),
+    Number(longSess.target_half_width),
+  );
+  await rpc(long.client, 'halfcourt_arm_attempt', { p_session_id: longSess.id });
+  await sleep(longHold);
+  let longRes = await rpc(long.client, 'halfcourt_resolve_attempt', {
+    p_session_id: longSess.id,
+    p_hold_ms: longHold,
+  });
+  if (longRes.data?.error === 'timing_mismatch' && longRes.data?.retryable) {
+    longRes = await rpc(long.client, 'halfcourt_resolve_attempt', {
+      p_session_id: longSess.id,
+      p_hold_ms: longHold,
+    });
+  }
+  check(
+    '5s hold resolves without charge clamp',
+    longRes.data?.ok === true && Number(longRes.data?.hold_ms) === longHold,
+    JSON.stringify(longRes.data),
+  );
+  check(
+    '5s hold scoring matches oscillating meter',
+    longRes.data?.ok === true && Boolean(longRes.data?.make) === longExpect,
+    `make=${longRes.data?.make} expect=${longExpect}`,
+  );
 
   // Account isolation
   const steal = await rpc(a.client, 'halfcourt_arm_attempt', { p_session_id: c1.data.session.id });

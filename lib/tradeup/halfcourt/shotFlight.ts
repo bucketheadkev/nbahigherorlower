@@ -1,10 +1,10 @@
 /**
  * Presentation-only ball flight for the Daily Half-Court Shot.
  *
- * One continuous ballistic arc from release toward the hoop. Outcome branches
- * only attach after (or at) rim/board contact — never a mid-air direction snap
- * when the server confirms. Hang time near the apex slows the same arc; it does
- * not rewrite velocity.
+ * The flight starts on release with a shared rise toward an apex above the hoop.
+ * The outcome branch (make / rim / board / airball) is only appended once the
+ * server has confirmed the result; until then the clock eases into hang time at
+ * the apex. Nothing here decides an outcome.
  */
 
 import { halfCourtPower, halfCourtTargetCenter } from './meter';
@@ -72,10 +72,7 @@ export function buildFlightGeometry(
   const A = HALFCOURT_ART;
   const hoopX = artX(layout, A.rim.cx);
   const rimY = artY(layout, A.rim.cy);
-  // Aim apex on the release→rim line so the approach never yaws mid-air.
   const apexY = Math.max(safeTop + layout.h * 0.04, rimY - layout.h * 0.17);
-  const tApex = 0.55;
-  const apexX = rest.x + (hoopX - rest.x) * tApex;
   return {
     w: layout.w,
     h: layout.h,
@@ -93,7 +90,7 @@ export function buildFlightGeometry(
       boardHalfW: A.board.halfW * layout.scale,
       floorY: artY(layout, A.floorY),
     },
-    apex: { x: apexX, y: apexY },
+    apex: { x: hoopX + (rest.x - hoopX) * 0.08, y: apexY },
   };
 }
 
@@ -172,344 +169,386 @@ export type FlightEvent =
   | { type: 'score' }
   | { type: 'settled' };
 
+type P = { x: number; y: number; u: number };
+
+type Segment = {
+  dur: number;
+  /** s in [0, dur] seconds. */
+  at: (s: number) => P;
+  spin: number;
+  front: boolean | ((k: number) => boolean);
+  fade?: boolean;
+  onStart?: FlightEvent[];
+};
+
 export type FlightOptions = { reducedMotion?: boolean };
-
-type Body = { x: number; y: number; vx: number; vy: number; u: number; rot: number; spin: number };
-
-/**
- * Quadratic Bezier position + analytic derivative (for continuous velocity).
- * p(t) = (1-t)² A + 2(1-t)t B + t² C
- */
-function bezier(
-  a: { x: number; y: number },
-  b: { x: number; y: number },
-  c: { x: number; y: number },
-  t: number,
-): { x: number; y: number; dx: number; dy: number } {
-  const u = 1 - t;
-  const x = u * u * a.x + 2 * u * t * b.x + t * t * c.x;
-  const y = u * u * a.y + 2 * u * t * b.y + t * t * c.y;
-  const dx = 2 * u * (b.x - a.x) + 2 * t * (c.x - b.x);
-  const dy = 2 * u * (b.y - a.y) + 2 * t * (c.y - b.y);
-  return { x, y, dx, dy };
-}
 
 export class ShotFlight {
   private readonly geo: FlightGeometry;
   private readonly reduced: boolean;
-  private readonly approachDur: number;
-  private readonly start: { x: number; y: number; rot: number };
-  private readonly ctrl: { x: number; y: number };
-  private readonly aim: { x: number; y: number };
-
+  private readonly g: number;
+  private readonly upDur: number;
+  private readonly start: P & { rot: number };
+  private segments: Segment[] = [];
+  private segStarts: number[] = [];
   private plan: ShotPlan | null = null;
-  private phase: 'approach' | 'hang' | 'branch' | 'done' | 'abort' = 'approach';
-  private t = 0;
+  private tAnim = 0;
   private lastNow: number | null = null;
-  private body: Body;
-  private branchT = 0;
-  private branchDur = 0;
-  private branchFrom: Body | null = null;
-  private branchPts: { x: number; y: number; u: number; front: boolean; event?: FlightEvent }[] = [];
-  private branchEventsEmitted = new Set<number>();
-  private settled = false;
+  private emitted = new Set<number>();
+  private rot0: number;
+  private settledAt: number | null = null;
+  private aborted = false;
   private abortT = 0;
-  private fade = 1;
 
   constructor(geo: FlightGeometry, from: { x: number; y: number; rot: number }, opts: FlightOptions = {}) {
     this.geo = geo;
     this.reduced = Boolean(opts.reducedMotion);
-    this.approachDur = this.reduced ? 0.7 : 1.15;
-    this.start = { x: from.x, y: from.y, rot: from.rot };
-    // Control point above the release→rim chord → one smooth basketball arc.
-    this.ctrl = {
-      x: from.x + (geo.apex.x - from.x) * 0.92,
-      y: Math.min(from.y, geo.apex.y) - geo.h * 0.02,
+    this.upDur = this.reduced ? 0.55 : 0.82;
+    this.start = { x: from.x, y: from.y, u: 0, rot: from.rot };
+    this.rot0 = from.rot;
+    const rise = Math.max(1, from.y - geo.apex.y);
+    this.g = (2 * rise) / (this.upDur * this.upDur);
+    const vy = (2 * rise) / this.upDur;
+    const apexU = 0.8;
+    const up: Segment = {
+      dur: this.upDur,
+      at: (s) => ({
+        x: from.x + (geo.apex.x - from.x) * (s / this.upDur),
+        y: from.y - vy * s + 0.5 * this.g * s * s,
+        u: apexU * Math.min(1, s / this.upDur),
+      }),
+      spin: this.reduced ? 0 : -560,
+      front: true,
     };
-    this.aim = {
-      x: geo.hoop.x,
-      y: geo.hoop.rimTopY - this.dOfU(0.98) * 0.35,
-    };
-    this.body = {
-      x: from.x,
-      y: from.y,
-      vx: 0,
-      vy: 0,
-      u: 0,
-      rot: from.rot,
-      spin: this.reduced ? 0 : -420,
-    };
+    this.segments = [up];
+    this.segStarts = [0];
   }
 
   get waiting(): boolean {
-    return this.plan == null && this.phase !== 'abort' && this.phase !== 'done';
+    return this.plan == null && !this.aborted;
   }
 
   get outcomePlan(): ShotPlan | null {
     return this.plan;
   }
 
+  /** Apex hang time has gone long enough to warrant a "confirming" cue. */
   get stalled(): boolean {
-    return this.waiting && this.phase === 'hang';
+    return this.waiting && this.tAnim >= this.upDur - 0.002;
   }
 
   abort(): void {
-    if (this.phase === 'abort' || this.phase === 'done') return;
-    this.phase = 'abort';
-    this.abortT = 0;
+    if (this.aborted) return;
+    this.aborted = true;
+    this.abortT = this.tAnim;
   }
 
   dOfU(u: number): number {
     const { rest, hoopD } = this.geo;
-    const uu = Math.max(0, Math.min(1.15, u));
-    return 1 / (1 / rest.d + (1 / hoopD - 1 / rest.d) * Math.min(1, uu));
+    return 1 / (1 / rest.d + (1 / hoopD - 1 / rest.d) * u);
   }
 
   floorOfU(u: number): number {
     const { rest, hoopD, restFloorY, hoop } = this.geo;
-    const d = this.dOfU(u);
-    const k = (d - hoopD) / Math.max(1e-6, rest.d - hoopD);
-    return hoop.floorY + (restFloorY - hoop.floorY) * Math.max(0, Math.min(1, k));
+    const k = (this.dOfU(u) - hoopD) / (rest.d - hoopD);
+    return hoop.floorY + (restFloorY - hoop.floorY) * k;
+  }
+
+  private arc(from: P, to: P, rise: number, gScale = 1): (s: number) => P & { dur: number } {
+    const g = this.g * gScale;
+    const r = Math.max(rise, from.y - to.y + 0.5, 0);
+    const vy = Math.sqrt(2 * g * r);
+    const ta = vy / g;
+    const tf = Math.sqrt(Math.max(0, (2 * (to.y - (from.y - r))) / g));
+    const dur = Math.max(0.05, ta + tf);
+    return (s: number) => ({
+      x: from.x + (to.x - from.x) * (s / dur),
+      y: from.y - vy * s + 0.5 * g * s * s,
+      u: from.u + (to.u - from.u) * (s / dur),
+      dur,
+    });
+  }
+
+  private push(seg: Omit<Segment, 'dur' | 'at'> & { path: (s: number) => P & { dur: number } }): P {
+    const dur = seg.path(0).dur;
+    const end = seg.path(dur);
+    const last = this.segStarts.length - 1;
+    this.segStarts.push(this.segStarts[last] + this.segments[last].dur);
+    this.segments.push({ ...seg, dur, at: seg.path });
+    return { x: end.x, y: end.y, u: end.u };
+  }
+
+  private pushLinear(
+    from: P,
+    to: P,
+    dur: number,
+    ease: (k: number) => number,
+    rest: Omit<Segment, 'dur' | 'at'>,
+  ): P {
+    const last = this.segStarts.length - 1;
+    this.segStarts.push(this.segStarts[last] + this.segments[last].dur);
+    this.segments.push({
+      ...rest,
+      dur,
+      at: (s) => {
+        const k = ease(Math.min(1, s / dur));
+        return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, u: from.u + (to.u - from.u) * k };
+      },
+    });
+    return to;
+  }
+
+  private ballR(u: number): number {
+    return this.dOfU(u) / 2;
+  }
+
+  private floorPoint(x: number, u: number): P {
+    return { x, y: this.floorOfU(u) - this.ballR(u) * 0.92, u };
+  }
+
+  private bounces(from: P, dx: number, du: number, rises: number[], front: boolean): P {
+    let p = from;
+    const h = this.geo.h;
+    rises.forEach((r, i) => {
+      const u = Math.max(0, p.u + du);
+      const to = this.floorPoint(p.x + dx * (1 - i * 0.35), u);
+      p = this.push({
+        path: this.arc(p, to, r * h, 1.15),
+        spin: (dx >= 0 ? 1 : -1) * 260 * (1 - i * 0.4),
+        front,
+        onStart: [{ type: 'floor', strength: Math.max(0.25, 0.85 - i * 0.3) }],
+      });
+    });
+    return p;
+  }
+
+  private fadeOut(from: P, dx: number, front: boolean): void {
+    this.pushLinear(from, { x: from.x + dx, y: from.y, u: from.u }, this.reduced ? 0.25 : 0.42, (k) => 1 - (1 - k) * (1 - k), {
+      spin: dx >= 0 ? 160 : -160,
+      front,
+      fade: true,
+    });
   }
 
   setOutcome(plan: ShotPlan): void {
-    if (this.plan || this.phase === 'abort' || this.phase === 'done') return;
+    if (this.plan || this.aborted) return;
     this.plan = plan;
-    // Capture continuous state at the moment of confirmation — never snap.
-    this.branchFrom = { ...this.body };
-    this.branchT = 0;
-    this.branchEventsEmitted.clear();
-    this.buildBranch(plan, this.branchFrom);
-    this.phase = 'branch';
-  }
-
-  private buildBranch(plan: ShotPlan, from: Body): void {
     const { hoop, w, h } = this.geo;
+    const apex: P = { x: this.geo.apex.x, y: this.geo.apex.y, u: 0.8 };
     const side = plan.side;
     const j = plan.jitter;
-    const pts: typeof this.branchPts = [];
-    const push = (
-      x: number,
-      y: number,
-      u: number,
-      front: boolean,
-      event?: FlightEvent,
-    ) => {
-      pts.push({ x, y, u, front, event });
-    };
+    const rH = (u: number) => this.ballR(u);
+    const reduced = this.reduced;
 
-    const floorY = (x: number, u: number) => this.floorOfU(u) - this.dOfU(u) * 0.46;
+    const throughNet = (from: P) => {
+      const entry: P = { x: hoop.x, y: hoop.rimTopY - rH(1) * 0.15, u: 1 };
+      const into = this.push({ path: this.arc(from, entry, 0), spin: -420, front: false });
+      const exit: P = { x: hoop.x + side * hoop.rimHalfW * 0.05, y: hoop.netBottomY + rH(1) * 0.15, u: 1 };
+      const out = this.pushLinear(into, exit, reduced ? 0.18 : 0.26, (k) => 1 - Math.pow(1 - k, 2.2), {
+        spin: -140,
+        front: false,
+        onStart: [{ type: 'net' }, { type: 'score' }],
+      });
+      if (reduced) {
+        this.fadeOut(out, 0, false);
+        return;
+      }
+      const land = this.floorPoint(out.x + side * w * 0.015, 1);
+      const floor = this.push({ path: this.arc(out, land, 0, 0.9), spin: -120, front: false });
+      const end = this.bounces(floor, side * w * 0.04, -0.03, [0.03, 0.012], false);
+      this.fadeOut(end, side * w * 0.03, false);
+    };
 
     if (plan.style === 'swish') {
-      push(hoop.x, hoop.rimTopY - this.dOfU(1) * 0.1, 1, false);
-      push(hoop.x + side * hoop.rimHalfW * 0.04, hoop.netBottomY + this.dOfU(1) * 0.2, 1, false, {
-        type: 'net',
-      });
-      push(hoop.x + side * w * 0.02, floorY(hoop.x, 1), 1, false, { type: 'score' });
-      if (!this.reduced) {
-        push(hoop.x + side * w * 0.05, floorY(hoop.x, 0.95) - h * 0.02, 0.95, false, {
-          type: 'floor',
-          strength: 0.55,
-        });
-        push(hoop.x + side * w * 0.08, floorY(hoop.x, 0.9), 0.9, false, { type: 'floor', strength: 0.3 });
-      }
+      throughNet(apex);
     } else if (plan.style === 'rattle-in') {
-      const hitX = hoop.x + side * hoop.rimHalfW * (0.2 + 0.25 * j);
-      push(hitX, hoop.rimTopY - this.dOfU(1) * 0.55, 1.02, false);
-      push(hoop.x - side * hoop.rimHalfW * 0.08, hoop.rimTopY - this.dOfU(1) * 0.4, 1, false, {
-        type: 'rim',
-        strength: 0.5,
+      const contact: P = { x: hoop.x + side * hoop.rimHalfW * (0.15 + 0.2 * j), y: hoop.rimTopY - rH(1.02) * 0.7, u: 1.02 };
+      const c = this.push({
+        path: this.arc(apex, contact, 0),
+        spin: -480,
+        front: false,
       });
-      push(hoop.x, hoop.netBottomY + this.dOfU(1) * 0.15, 1, false, { type: 'net' });
-      push(hoop.x + side * w * 0.02, floorY(hoop.x, 1), 1, false, { type: 'score' });
-      if (!this.reduced) {
-        push(hoop.x + side * w * 0.06, floorY(hoop.x, 0.92), 0.92, false, { type: 'floor', strength: 0.35 });
-      }
+      const hopTo: P = { x: hoop.x - side * hoop.rimHalfW * 0.12, y: hoop.rimTopY - rH(1) * 0.55, u: 1 };
+      const hop = this.push({
+        path: this.arc(c, hopTo, h * 0.018),
+        spin: 300,
+        front: false,
+        onStart: [{ type: 'rim', strength: 0.45 }],
+      });
+      throughNet(hop);
     } else if (plan.style === 'front-rim' || plan.style === 'rattle-out') {
-      const hitX = hoop.x + side * hoop.rimHalfW * (0.15 + 0.4 * j);
-      push(hitX, hoop.rimFrontY - this.dOfU(0.99) * 0.9, 0.99, false);
+      const contact: P = {
+        x: hoop.x + side * hoop.rimHalfW * (0.1 + 0.45 * j),
+        y: hoop.rimFrontY - rH(0.99) * 0.95,
+        u: 0.99,
+      };
+      let p = this.push({ path: this.arc(apex, contact, 0), spin: -520, front: false });
       if (plan.style === 'rattle-out') {
-        push(hoop.x - side * hoop.rimHalfW * 0.25, hoop.rimTopY - this.dOfU(1) * 0.7, 1.02, false, {
-          type: 'rim',
-          strength: 0.85,
+        const back: P = { x: hoop.x - side * hoop.rimHalfW * 0.2, y: hoop.rimTopY - rH(1.03) * 0.8, u: 1.03 };
+        p = this.push({
+          path: this.arc(p, back, h * 0.026),
+          spin: 380,
+          front: false,
+          onStart: [{ type: 'rim', strength: 0.8 }],
         });
-      }
-      const outX = hoop.x + side * w * (0.14 + 0.1 * j);
-      push(outX, floorY(outX, 0.85) - h * 0.04, 0.88, true, { type: 'rim', strength: 0.9 });
-      push(outX + side * w * 0.04, floorY(outX, 0.8), 0.82, true, { type: 'floor', strength: 0.7 });
-      if (!this.reduced) {
-        push(outX + side * w * 0.07, floorY(outX, 0.75), 0.78, true, { type: 'floor', strength: 0.35 });
-      }
-    } else if (plan.style === 'back-rim') {
-      const hitX = hoop.x + side * hoop.rimHalfW * (0.08 + 0.3 * j);
-      push(hitX, hoop.rimTopY - this.dOfU(1.03) * 0.8, 1.03, false);
-      const outX = hoop.x + side * w * (0.2 + 0.08 * j);
-      push(outX, floorY(outX, 0.9) - h * 0.06, 0.92, true, { type: 'rim', strength: 1 });
-      push(outX + side * w * 0.04, floorY(outX, 0.85), 0.86, true, { type: 'floor', strength: 0.65 });
-      if (!this.reduced) {
-        push(outX + side * w * 0.07, floorY(outX, 0.8), 0.8, true, { type: 'floor', strength: 0.3 });
-      }
-    } else if (plan.style === 'board' || plan.style === 'board-rim') {
-      const hitX = hoop.x + side * hoop.boardHalfW * (0.2 + 0.45 * j);
-      push(hitX, hoop.boardY, 1.08, false);
-      if (plan.style === 'board-rim') {
-        push(hoop.x + side * hoop.rimHalfW * 0.5, hoop.rimFrontY - this.dOfU(0.99) * 0.9, 0.99, false, {
-          type: 'board',
-          strength: 0.9,
+        const outTo = this.floorPoint(hoop.x + side * w * (0.2 + 0.08 * j), 0.92);
+        p = this.push({
+          path: this.arc(p, outTo, h * 0.05),
+          spin: side * 420,
+          front: (k) => k > 0.35,
+          onStart: [{ type: 'rim', strength: 0.55 }],
         });
-        const outX = hoop.x + side * w * 0.18;
-        push(outX, floorY(outX, 0.85) - h * 0.03, 0.88, true, { type: 'rim', strength: 0.7 });
-        push(outX + side * w * 0.04, floorY(outX, 0.8), 0.82, true, { type: 'floor', strength: 0.55 });
       } else {
-        const outX = hoop.x + side * w * (0.05 + 0.08 * j);
-        push(outX, floorY(outX, 0.86) - h * 0.02, 0.9, true, { type: 'board', strength: 1 });
-        push(outX + side * w * 0.04, floorY(outX, 0.82), 0.84, true, { type: 'floor', strength: 0.6 });
+        const outTo = this.floorPoint(hoop.x + side * w * (0.12 + 0.1 * j), 0.82);
+        p = this.push({
+          path: this.arc(p, outTo, h * (0.055 + 0.02 * j)),
+          spin: side * 520,
+          front: (k) => k > 0.28,
+          onStart: [{ type: 'rim', strength: 0.9 }],
+        });
       }
+      if (reduced) return this.fadeOut(p, 0, true);
+      const end = this.bounces(p, side * w * 0.05, -0.05, [0.04, 0.016], true);
+      this.fadeOut(end, side * w * 0.04, true);
+    } else if (plan.style === 'back-rim') {
+      const contact: P = {
+        x: hoop.x + side * hoop.rimHalfW * (0.05 + 0.35 * j),
+        y: hoop.rimTopY - rH(1.03) * 0.85,
+        u: 1.03,
+      };
+      let p = this.push({ path: this.arc(apex, contact, 0), spin: -540, front: false });
+      const outTo = this.floorPoint(hoop.x + side * w * (0.22 + 0.08 * j), 0.95);
+      p = this.push({
+        path: this.arc(p, outTo, h * (0.085 + 0.03 * j)),
+        spin: side * 480,
+        front: (k) => k > 0.45,
+        onStart: [{ type: 'rim', strength: 1 }],
+      });
+      if (reduced) return this.fadeOut(p, 0, true);
+      const end = this.bounces(p, side * w * 0.05, -0.04, [0.035, 0.014], true);
+      this.fadeOut(end, side * w * 0.04, true);
+    } else if (plan.style === 'board' || plan.style === 'board-rim') {
+      const hit: P = {
+        x: hoop.x + side * hoop.boardHalfW * (0.15 + 0.5 * j),
+        y: hoop.boardY - h * 0.004 * j,
+        u: 1.08,
+      };
+      let p = this.push({ path: this.arc(apex, hit, 0, 0.85), spin: -560, front: false });
+      if (plan.style === 'board-rim') {
+        const rim: P = { x: hoop.x + side * hoop.rimHalfW * 0.55, y: hoop.rimFrontY - rH(0.99) * 0.95, u: 0.99 };
+        p = this.push({
+          path: this.arc(p, rim, h * 0.006),
+          spin: 420,
+          front: false,
+          onStart: [{ type: 'board', strength: 0.9 }],
+        });
+        const outTo = this.floorPoint(hoop.x + side * w * 0.2, 0.86);
+        p = this.push({
+          path: this.arc(p, outTo, h * 0.04),
+          spin: side * 420,
+          front: (k) => k > 0.3,
+          onStart: [{ type: 'rim', strength: 0.7 }],
+        });
+      } else {
+        const outTo = this.floorPoint(hoop.x + side * w * (0.06 + 0.08 * j), 0.86);
+        p = this.push({
+          path: this.arc(p, outTo, h * 0.018),
+          spin: 380,
+          front: (k) => k > 0.22,
+          onStart: [{ type: 'board', strength: 1 }],
+        });
+      }
+      if (reduced) return this.fadeOut(p, 0, true);
+      const end = this.bounces(p, side * w * 0.04, -0.05, [0.04, 0.016], true);
+      this.fadeOut(end, side * w * 0.04, true);
     } else {
-      // Airball: continue the same forward arc, short of the rim — no lateral snap.
-      const landX = hoop.x + side * w * (0.01 + 0.04 * j);
-      const landU = 0.82;
-      push(landX, floorY(landX, landU) - h * 0.02, landU, true);
-      push(landX + side * w * 0.03, floorY(landX, 0.78), 0.78, true, { type: 'floor', strength: 0.75 });
-      if (!this.reduced) {
-        push(landX + side * w * 0.05, floorY(landX, 0.74), 0.74, true, { type: 'floor', strength: 0.35 });
-      }
+      // Airball short: never reaches hoop depth, falls in front of the rim.
+      const land = this.floorPoint(hoop.x + side * w * (0.02 + 0.05 * j), 0.84);
+      const p = this.push({ path: this.arc(apex, land, 0, 0.95), spin: -440, front: true });
+      if (reduced) return this.fadeOut(p, 0, true);
+      const end = this.bounces(p, side * w * 0.04, -0.04, [0.05, 0.02], true);
+      this.fadeOut(end, side * w * 0.04, true);
     }
-
-    // First waypoint is reached from current body — duration from distance / speed.
-    this.branchPts = pts;
-    const speed = Math.max(180, Math.hypot(from.vx, from.vy));
-    let dist = 0;
-    let px = from.x;
-    let py = from.y;
-    for (const p of pts) {
-      dist += Math.hypot(p.x - px, p.y - py);
-      px = p.x;
-      py = p.y;
-    }
-    this.branchDur = Math.max(0.45, Math.min(this.reduced ? 0.9 : 1.55, dist / speed));
   }
 
-  private sampleBranch(k: number): { x: number; y: number; u: number; front: boolean } {
-    const from = this.branchFrom!;
-    const pts = this.branchPts;
-    if (!pts.length) return { x: from.x, y: from.y, u: from.u, front: true };
-    const segCount = pts.length;
-    const f = Math.max(0, Math.min(0.9999, k)) * segCount;
-    const i = Math.min(segCount - 1, Math.floor(f));
-    const local = f - i;
-    const a = i === 0 ? { x: from.x, y: from.y, u: from.u, front: true } : pts[i - 1];
-    const b = pts[i];
-    // Smoothstep for continuous tangents between waypoints.
-    const s = local * local * (3 - 2 * local);
-    return {
-      x: a.x + (b.x - a.x) * s,
-      y: a.y + (b.y - a.y) * s,
-      u: a.u + (b.u - a.u) * s,
-      front: b.front,
-    };
+  private totalDur(): number {
+    const last = this.segments.length - 1;
+    return this.segStarts[last] + this.segments[last].dur;
   }
 
+  /** Advance to `nowMs`; returns the frame plus contact events crossed this tick. */
   frame(nowMs: number): { frame: BallFrame; events: FlightEvent[]; done: boolean } {
-    const dt = this.lastNow == null ? 0 : Math.min(0.05, (nowMs - this.lastNow) / 1000);
+    const dt = this.lastNow == null ? 0 : Math.min(0.1, (nowMs - this.lastNow) / 1000);
     this.lastNow = nowMs;
     const events: FlightEvent[] = [];
 
-    if (this.phase === 'abort') {
-      this.abortT += dt;
-      const k = Math.min(1, this.abortT / 0.3);
-      this.fade = 1 - k;
-      return { frame: this.toFrame(this.body, true), events, done: k >= 1 };
+    if (this.aborted) {
+      this.tAnim += dt;
+      const k = Math.min(1, (this.tAnim - this.abortT) / 0.35);
+      const f = this.sampleAt(Math.min(this.abortT, this.upDur));
+      f.opacity = 1 - k;
+      return { frame: f, events, done: k >= 1 };
     }
 
-    if (this.phase === 'approach' || this.phase === 'hang') {
-      // Same Bezier for the whole approach — hang only slows t, never rewrites path.
-      let rate = 1;
-      if (this.plan == null && this.t > this.approachDur * 0.72) {
-        this.phase = 'hang';
-        rate = 0.06;
-      }
-      this.t = Math.min(this.approachDur * 0.98, this.t + dt * rate);
-      const k = this.t / this.approachDur;
-      const p = bezier(this.start, this.ctrl, this.aim, k);
-      const invDur = 1 / this.approachDur;
-      this.body.x = p.x;
-      this.body.y = p.y;
-      this.body.vx = p.dx * invDur;
-      this.body.vy = p.dy * invDur;
-      this.body.u = Math.min(0.98, k * 1.05);
-      this.body.rot += this.body.spin * dt;
-      // If still waiting at hang, stay on the arc (no lateral drift).
+    if (this.plan == null) {
+      // Ease into hang time as the apex approaches without a confirmed result.
+      const soft = this.upDur * 0.6;
+      let scale = 1;
+      if (this.tAnim > soft) scale = Math.max(0.08, 1 - ((this.tAnim - soft) / (this.upDur - soft)) * 0.92);
+      this.tAnim = Math.min(this.upDur - 0.001, this.tAnim + dt * scale);
+    } else {
+      this.tAnim += dt;
     }
 
-    if (this.phase === 'branch' && this.branchFrom) {
-      this.branchT += dt;
-      const k = Math.min(1, this.branchT / this.branchDur);
-      // Emit contact events when crossing waypoint boundaries.
-      const segCount = this.branchPts.length;
-      const crossed = Math.min(segCount, Math.floor(k * segCount + 1e-6));
-      for (let i = 0; i < crossed; i++) {
-        if (this.branchEventsEmitted.has(i)) continue;
-        this.branchEventsEmitted.add(i);
-        const ev = this.branchPts[i]?.event;
-        if (ev) events.push(ev);
-      }
-      const p = this.sampleBranch(k);
-      // Velocity from finite difference for spin continuity.
-      const prev = { x: this.body.x, y: this.body.y };
-      this.body.x = p.x;
-      this.body.y = p.y;
-      this.body.u = p.u;
-      if (dt > 0) {
-        this.body.vx = (p.x - prev.x) / dt;
-        this.body.vy = (p.y - prev.y) / dt;
-      }
-      this.body.rot += this.body.spin * dt;
-      this.body.spin *= 0.995;
-
-      if (k >= 1) {
-        this.phase = 'done';
-        if (!this.settled) {
-          this.settled = true;
-          events.push({ type: 'settled' });
-        }
-        // Soft fade after settle.
-        this.fade = Math.max(0, this.fade - dt * 1.6);
+    for (let i = 1; i < this.segments.length; i++) {
+      if (this.emitted.has(i)) continue;
+      if (this.tAnim >= this.segStarts[i]) {
+        this.emitted.add(i);
+        const ev = this.segments[i].onStart;
+        if (ev) events.push(...ev);
       }
     }
 
-    if (this.phase === 'done') {
-      this.fade = Math.max(0, this.fade - dt * 1.8);
-      if (!this.settled) {
-        this.settled = true;
-        events.push({ type: 'settled' });
-      }
-      return { frame: this.toFrame(this.body, true), events, done: this.fade <= 0.02 };
+    const total = this.totalDur();
+    const done = this.plan != null && this.tAnim >= total;
+    if (done && this.settledAt == null) {
+      this.settledAt = nowMs;
+      events.push({ type: 'settled' });
     }
-
-    return {
-      frame: this.toFrame(this.body, this.phase === 'branch' ? this.sampleBranch(Math.min(1, this.branchT / this.branchDur)).front : true),
-      events,
-      done: false,
-    };
+    return { frame: this.sampleAt(Math.min(this.tAnim, total)), events, done };
   }
 
-  private toFrame(b: Body, front: boolean): BallFrame {
-    const d = this.dOfU(b.u);
-    const floorY = this.floorOfU(b.u);
-    const lift = Math.max(0, floorY - (b.y + d / 2));
+  private sampleAt(t: number): BallFrame {
+    let i = this.segments.length - 1;
+    while (i > 0 && t < this.segStarts[i]) i--;
+    const seg = this.segments[i];
+    const s = Math.max(0, Math.min(seg.dur, t - this.segStarts[i]));
+    const p = seg.at(s);
+    const k = seg.dur > 0 ? s / seg.dur : 1;
+
+    let rot = this.rot0;
+    for (let j = 0; j < i; j++) rot += this.segments[j].spin * this.segments[j].dur;
+    rot += seg.spin * s;
+
+    const d = this.dOfU(p.u);
+    const floorY = this.floorOfU(p.u);
+    const lift = Math.max(0, floorY - (p.y + d / 2));
     const near = Math.max(0, 1 - lift / (this.geo.h * 0.14));
+    const front = typeof seg.front === 'function' ? seg.front(k) : seg.front;
+    const opacity = seg.fade ? 1 - k : 1;
+    // Squash slightly right after the launch.
+    const launch = i === 0 ? Math.max(0, 1 - s / 0.12) : 0;
     return {
-      x: b.x,
-      y: b.y,
+      x: p.x,
+      y: p.y,
       d,
-      rot: b.rot,
-      sx: 1,
-      sy: 1,
-      opacity: this.fade,
+      rot,
+      sx: 1 - launch * 0.04,
+      sy: 1 + launch * 0.06,
+      opacity,
       front,
       shadowY: floorY,
-      shadowOpacity: near * near * 0.5 * this.fade,
+      shadowOpacity: near * near * 0.55 * opacity,
       shadowScale: (d / this.geo.rest.d) * (0.75 + 0.25 * near),
     };
   }
