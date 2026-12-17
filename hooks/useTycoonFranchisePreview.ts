@@ -7,14 +7,23 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { TycoonSnapshot } from '@/lib/account/tycoonCloud';
+import type { TycoonCategoryState, TycoonSnapshot } from '@/lib/account/tycoonCloud';
 import { tycoonArenaImageForLevel } from '@/lib/tradeup/tycoon/assets';
 import {
+  TYCOON_ACQUIRE_COST,
+  TYCOON_ARENA_STAGES,
+  TYCOON_CATEGORIES,
+  TYCOON_CATEGORY_MAX_LEVEL,
   TYCOON_CLASSIC_BONUS_DAILY_CAP,
-  TYCOON_LEVELS,
-  TYCOON_MAX_LEVEL,
   TYCOON_PASSIVE_CAP_HOURS,
-  tycoonLevelDef,
+  TYCOON_UPGRADE_STEPS,
+  emptyUpgradeLevels,
+  tycoonArenaProgress,
+  tycoonArenaStage,
+  tycoonDailyIncome,
+  tycoonUpgradeStep,
+  tycoonUpgradesPurchased,
+  type TycoonCategoryCode,
 } from '@/lib/tradeup/tycoon/config';
 import { isFranchiseTycoonUiEnabled } from '@/lib/tradeup/tycoon/featureFlag';
 import { estimateLiveTycoonEarnings } from '@/lib/tradeup/tycoon/liveEarnings';
@@ -29,6 +38,7 @@ export const TYCOON_PREVIEW_KINDS = [
   'l5',
   'l6',
   'l7',
+  'l10',
   'capped',
   'paused',
   'loading',
@@ -40,7 +50,6 @@ export type TycoonPreviewKind = (typeof TYCOON_PREVIEW_KINDS)[number];
 const HOUR = 3_600_000;
 
 export function readTycoonPreviewKind(): TycoonPreviewKind | null {
-  // Fail closed in any production / release / Capacitor export build.
   if (process.env.NODE_ENV === 'production') return null;
   if (process.env.NEXT_PUBLIC_VERCEL_ENV === 'production') return null;
   if (typeof window === 'undefined' || !isFranchiseTycoonUiEnabled()) return null;
@@ -54,37 +63,101 @@ export function readTycoonPreviewKind(): TycoonPreviewKind | null {
   }
 }
 
-function nextFor(level: number | null, balance: number) {
-  const def = tycoonLevelDef(level == null ? 1 : level + 1);
-  if (!def) return null;
-  return {
-    level: def.level,
-    code: def.code,
-    title: def.title,
-    cost: def.cost,
-    passivePerHour: def.passivePerHour,
-    classicBonus: def.classicBonus,
-    canAfford: balance >= def.cost,
-    isAcquire: def.level === 1,
-  };
+function levelsForUpgrades(total: number): Record<TycoonCategoryCode, number> {
+  const levels = emptyUpgradeLevels();
+  let left = Math.max(0, Math.floor(total));
+  for (const category of TYCOON_CATEGORIES) {
+    if (left <= 0) break;
+    const take = Math.min(TYCOON_CATEGORY_MAX_LEVEL, left);
+    levels[category.code] = take;
+    left -= take;
+  }
+  return levels;
+}
+
+function fixtureUpgrades(kindLevel: number | null): number {
+  if (kindLevel == null) return 0;
+  if (kindLevel <= 1) return 0;
+  if (kindLevel === 2) return 7;
+  if (kindLevel === 3) return 12;
+  if (kindLevel === 4) return 22;
+  if (kindLevel === 5) return 33;
+  if (kindLevel === 6) return 44;
+  if (kindLevel === 7) return 77;
+  if (kindLevel >= 10) return 100;
+  return 0;
+}
+
+function categoriesFrom(
+  levels: Record<TycoonCategoryCode, number>,
+  balance: number,
+): TycoonCategoryState[] {
+  return TYCOON_CATEGORIES.map((category) => {
+    const level = levels[category.code] ?? 0;
+    const next = level >= TYCOON_CATEGORY_MAX_LEVEL ? null : tycoonUpgradeStep(level + 1);
+    return {
+      code: category.code,
+      title: category.title,
+      blurb: category.blurb,
+      level,
+      maxLevel: TYCOON_CATEGORY_MAX_LEVEL,
+      completed: level >= TYCOON_CATEGORY_MAX_LEVEL,
+      nextLevel: next?.level ?? null,
+      nextCost: next?.cost ?? null,
+      canAfford: Boolean(next && balance >= next.cost),
+    };
+  });
 }
 
 interface FixtureInput {
-  level: number | null;
+  owned: boolean;
+  upgrades: number;
   balance: number;
   peak?: number;
-  /** Hours since the accrual window opened. */
   hoursIn?: number;
   passive?: boolean;
   runsUsed?: number;
   name?: string;
 }
 
+function fixtureFor(kind: TycoonPreviewKind): FixtureInput {
+  switch (kind) {
+    case 'locked':
+      return { owned: false, upgrades: 0, balance: 12_400_000, peak: 18_000_000 };
+    case 'ready':
+      return { owned: false, upgrades: 0, balance: 86_000_000, peak: 86_000_000 };
+    case 'l1':
+      return { owned: true, upgrades: 0, balance: 62_000_000, hoursIn: 2.4, runsUsed: 1 };
+    case 'l2':
+      return { owned: true, upgrades: fixtureUpgrades(2), balance: 90_000_000, hoursIn: 4 };
+    case 'l3':
+      return { owned: true, upgrades: fixtureUpgrades(3), balance: 140_000_000, hoursIn: 7.5, runsUsed: 3 };
+    case 'l5':
+      return { owned: true, upgrades: fixtureUpgrades(5), balance: 420_000_000, hoursIn: 9, runsUsed: 4 };
+    case 'l6':
+      return { owned: true, upgrades: fixtureUpgrades(6), balance: 510_000_000, hoursIn: 11, runsUsed: 2 };
+    case 'l7':
+      return { owned: true, upgrades: 77, balance: 680_000_000, hoursIn: 5 };
+    case 'l10':
+      return { owned: true, upgrades: 100, balance: 1_250_000_000, hoursIn: 6 };
+    case 'capped':
+      return { owned: true, upgrades: 22, balance: 210_000_000, hoursIn: 26, runsUsed: 5 };
+    case 'paused':
+      return { owned: true, upgrades: 7, balance: 140_000_000, hoursIn: 3, passive: false };
+    case 'loading':
+    case 'error':
+      return { owned: true, upgrades: 7, balance: 140_000_000, hoursIn: 3 };
+  }
+}
+
 function buildSnapshot(input: FixtureInput, nowMs: number): TycoonSnapshot {
-  const { level, balance } = input;
-  const peak = Math.max(balance, input.peak ?? balance);
+  const levels = input.owned ? levelsForUpgrades(input.upgrades) : emptyUpgradeLevels();
+  const upgrades = input.owned ? tycoonUpgradesPurchased(levels) : 0;
+  const progress = tycoonArenaProgress(upgrades);
+  const stage = tycoonArenaStage(progress.level)!;
+  const daily = tycoonDailyIncome(levels);
+  const peak = Math.max(input.balance, input.peak ?? input.balance);
   const passive = input.passive ?? true;
-  const def = level == null ? null : tycoonLevelDef(level);
   const startedMs = nowMs - (input.hoursIn ?? 0) * HOUR;
   const iso = new Date(nowMs).toISOString();
   const used = input.runsUsed ?? 0;
@@ -98,22 +171,36 @@ function buildSnapshot(input: FixtureInput, nowMs: number): TycoonSnapshot {
       classicBonusEnabled: true,
       classicBonusDailyCap: TYCOON_CLASSIC_BONUS_DAILY_CAP,
       classicBonusActivatedAt: iso,
-      acquirePeakRequired: TYCOON_LEVELS[0].cost,
+      acquirePeakRequired: TYCOON_ACQUIRE_COST,
+      acquireCost: TYCOON_ACQUIRE_COST,
     },
-    levels: TYCOON_LEVELS.map((l) => ({ ...l })),
-    bank: { balance, peak },
-    eligible: peak >= TYCOON_LEVELS[0].cost,
-    owned: def
+    levels: TYCOON_ARENA_STAGES.map((row) => ({
+      level: row.level,
+      code: `arena_${row.level}`,
+      title: row.name,
+      cost: row.level === 1 ? TYCOON_ACQUIRE_COST : 0,
+      passivePerHour: 0,
+      classicBonus: row.classicBonus,
+    })),
+    upgradeSteps: TYCOON_UPGRADE_STEPS.map((step) => ({ ...step })),
+    categories: input.owned ? categoriesFrom(levels, input.balance) : [],
+    bank: { balance: input.balance, peak },
+    eligible: input.balance >= TYCOON_ACQUIRE_COST,
+    owned: input.owned
       ? {
-          level: def.level,
+          level: progress.level,
+          arenaName: stage.name,
+          upgradesPurchased: upgrades,
+          upgradeLevels: levels,
           displayName: input.name ?? 'Harbor City Kings',
           primaryColor: '#0B1F3A',
           secondaryColor: '#F26A2C',
-          passivePerHour: def.passivePerHour,
-          classicBonus: def.classicBonus,
+          passivePerDay: daily,
+          passivePerHour: daily,
+          classicBonus: stage.classicBonus,
           incomeAccrued: 0,
           incomeCarryUnits: 0,
-          incomeRateSnapshot: def.passivePerHour,
+          incomeRateSnapshot: daily,
           incomeAccrualStartedAt: new Date(startedMs).toISOString(),
           incomeLastSettledAt: new Date(startedMs).toISOString(),
           classicBonusDay: iso.slice(0, 10),
@@ -122,19 +209,20 @@ function buildSnapshot(input: FixtureInput, nowMs: number): TycoonSnapshot {
           upgradedAt: null,
         }
       : null,
-    earnings: def
+    earnings: input.owned
       ? {
           collectible: 0,
-          hourlyIncome: def.passivePerHour,
+          dailyIncome: daily,
+          hourlyIncome: 0,
           capRemainingMs: Math.max(0, (TYCOON_PASSIVE_CAP_HOURS - (input.hoursIn ?? 0)) * HOUR),
           capHours: TYCOON_PASSIVE_CAP_HOURS,
           capped: (input.hoursIn ?? 0) >= TYCOON_PASSIVE_CAP_HOURS,
           passiveEnabled: passive,
         }
       : null,
-    classicRevenue: def
+    classicRevenue: input.owned
       ? {
-          bonusPerRun: def.classicBonus,
+          bonusPerRun: stage.classicBonus,
           dailyCap: TYCOON_CLASSIC_BONUS_DAILY_CAP,
           usedToday: used,
           remainingToday: Math.max(0, TYCOON_CLASSIC_BONUS_DAILY_CAP - used),
@@ -142,7 +230,18 @@ function buildSnapshot(input: FixtureInput, nowMs: number): TycoonSnapshot {
           pacificDay: iso.slice(0, 10),
         }
       : null,
-    next: nextFor(level, balance),
+    next: input.owned
+      ? null
+      : {
+          level: 1,
+          code: 'acquisition',
+          title: 'Community Arena',
+          cost: TYCOON_ACQUIRE_COST,
+          passivePerHour: 0,
+          classicBonus: 1_000_000,
+          canAfford: input.balance >= TYCOON_ACQUIRE_COST,
+          isAcquire: true,
+        },
     phase: {
       earningsActive: passive,
       passiveEnabled: passive,
@@ -152,32 +251,41 @@ function buildSnapshot(input: FixtureInput, nowMs: number): TycoonSnapshot {
   };
 }
 
-function fixtureFor(kind: TycoonPreviewKind): FixtureInput {
-  switch (kind) {
-    case 'locked':
-      return { level: null, balance: 412_500_000, peak: 640_000_000 };
-    case 'ready':
-      return { level: null, balance: 1_240_000_000 };
-    case 'l1':
-      return { level: 1, balance: 62_000_000, hoursIn: 2.4, runsUsed: 1 };
-    case 'l2':
-      return { level: 2, balance: 310_000_000, hoursIn: 4, runsUsed: 0 };
-    case 'l3':
-      return { level: 3, balance: 780_000_000, hoursIn: 7.5, runsUsed: 3 };
-    case 'l5':
-      return { level: 5, balance: 2_300_000_000, hoursIn: 9, runsUsed: 4 };
-    case 'l6':
-      return { level: 6, balance: 1_600_000_000, hoursIn: 11, runsUsed: 2 };
-    case 'l7':
-      return { level: 7, balance: 4_250_000_000, hoursIn: 5, runsUsed: 0 };
-    case 'capped':
-      return { level: 4, balance: 1_350_000_000, hoursIn: 26, runsUsed: 5 };
-    case 'paused':
-      return { level: 2, balance: 140_000_000, hoursIn: 3, passive: false };
-    case 'loading':
-    case 'error':
-      return { level: 2, balance: 140_000_000, hoursIn: 3 };
+function snapshotFromOwned(
+  previous: TycoonSnapshot,
+  levels: Record<string, number>,
+  balance: number,
+  now: number,
+  carried?: number,
+): TycoonSnapshot {
+  const typed = { ...emptyUpgradeLevels(), ...levels } as Record<TycoonCategoryCode, number>;
+  const next = buildSnapshot(
+    {
+      owned: true,
+      upgrades: tycoonUpgradesPurchased(typed),
+      balance,
+      peak: Math.max(previous.bank.peak, balance),
+      runsUsed: previous.classicRevenue?.usedToday ?? 0,
+      name: previous.owned?.displayName,
+      passive: previous.settings.passiveEnabled,
+    },
+    now,
+  );
+  if (next.owned && previous.owned) {
+    next.owned.upgradeLevels = typed;
+    next.owned.primaryColor = previous.owned.primaryColor;
+    next.owned.secondaryColor = previous.owned.secondaryColor;
+    next.owned.classicBonus = Math.max(previous.owned.classicBonus, next.owned.classicBonus);
+    next.categories = categoriesFrom(typed, balance);
+    if (carried != null) {
+      next.owned.incomeAccrued = carried;
+      next.owned.incomeAccrualStartedAt = previous.owned.incomeAccrualStartedAt;
+      next.owned.incomeLastSettledAt = new Date(now).toISOString();
+      next.owned.incomeCarryUnits = 0;
+      if (next.earnings) next.earnings.capRemainingMs = previous.earnings?.capRemainingMs ?? 0;
+    }
   }
+  return next;
 }
 
 export function useTycoonFranchisePreview(
@@ -236,19 +344,6 @@ export function useTycoonFranchisePreview(
     [],
   );
 
-  const rebuild = (s: TycoonSnapshot, level: number | null, balance: number, now: number, name?: string) =>
-    buildSnapshot(
-      {
-        level,
-        balance,
-        peak: Math.max(s.bank.peak, balance),
-        runsUsed: s.classicRevenue?.usedToday ?? 0,
-        name: name ?? s.owned?.displayName,
-        passive: s.settings.passiveEnabled,
-      },
-      now,
-    );
-
   const live = estimateLiveTycoonEarnings(state, nowMs);
 
   if (!kind) return null;
@@ -270,41 +365,40 @@ export function useTycoonFranchisePreview(
     },
     purchase: (input) =>
       simulate('purchase', (s, now) => {
-        const cost = TYCOON_LEVELS[0].cost;
-        if (s.owned || s.bank.balance < cost) return null;
-        const next = rebuild(s, 1, s.bank.balance - cost, now, input?.displayName);
+        if (s.owned || s.bank.balance < TYCOON_ACQUIRE_COST) return null;
+        const next = buildSnapshot(
+          {
+            owned: true,
+            upgrades: 0,
+            balance: s.bank.balance - TYCOON_ACQUIRE_COST,
+            peak: s.bank.peak,
+            name: input?.displayName,
+            passive: s.settings.passiveEnabled,
+          },
+          now,
+        );
         if (next.owned) {
           next.owned.primaryColor = input?.primaryColor ?? next.owned.primaryColor;
           next.owned.secondaryColor = input?.secondaryColor ?? next.owned.secondaryColor;
         }
         return next;
       }),
-    upgrade: (toLevel) =>
+    upgrade: (category, toLevel) =>
       simulate('upgrade', (s, now) => {
-        const def = tycoonLevelDef(toLevel);
-        if (!s.owned || !def || toLevel !== s.owned.level + 1 || toLevel > TYCOON_MAX_LEVEL) return null;
-        if (s.bank.balance < def.cost) return null;
+        if (!s.owned) return null;
+        const current = Math.floor(s.owned.upgradeLevels[category] ?? 0);
+        const step = tycoonUpgradeStep(toLevel);
+        if (!step || toLevel !== current + 1) return null;
+        if (s.bank.balance < step.cost) return null;
         const carried = estimateLiveTycoonEarnings(s, now).collectible;
-        const next = rebuild(s, toLevel, s.bank.balance - def.cost, now);
-        if (next.owned) {
-          next.owned.primaryColor = s.owned.primaryColor;
-          next.owned.secondaryColor = s.owned.secondaryColor;
-          next.owned.incomeAccrued = carried;
-          next.owned.incomeAccrualStartedAt = s.owned.incomeAccrualStartedAt;
-          next.earnings!.capRemainingMs = s.earnings?.capRemainingMs ?? 0;
-        }
-        return next;
+        const levels = { ...s.owned.upgradeLevels, [category]: toLevel };
+        return snapshotFromOwned(s, levels, s.bank.balance - step.cost, now, carried);
       }),
     collect: () =>
       simulate('collect', (s, now) => {
         const amount = estimateLiveTycoonEarnings(s, now).collectible;
         if (!s.owned || amount <= 0) return null;
-        const next = rebuild(s, s.owned.level, s.bank.balance + amount, now);
-        if (next.owned) {
-          next.owned.primaryColor = s.owned.primaryColor;
-          next.owned.secondaryColor = s.owned.secondaryColor;
-        }
-        return next;
+        return snapshotFromOwned(s, s.owned.upgradeLevels, s.bank.balance + amount, now);
       }),
     setIdentity: (input) =>
       simulate('identity', (s) => {

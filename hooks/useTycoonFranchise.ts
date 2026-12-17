@@ -35,7 +35,7 @@ export interface TycoonFranchiseModel {
     primaryColor?: string;
     secondaryColor?: string;
   }) => TycoonMutationResult;
-  upgrade: (toLevel: number) => TycoonMutationResult;
+  upgrade: (category: string, toLevel: number) => TycoonMutationResult;
   collect: () => TycoonMutationResult;
   setIdentity: (input: {
     displayName: string;
@@ -173,7 +173,8 @@ export function useTycoonFranchise(opts?: { active?: boolean; skip?: boolean }):
   );
 
   const upgrade = useCallback(
-    (toLevel: number) => runMutate('upgrade', () => upgradeTycoon(toLevel), { bank: true }),
+    (category: string, toLevel: number) =>
+      runMutate('upgrade', () => upgradeTycoon(category, toLevel), { bank: true }),
     [runMutate],
   );
 

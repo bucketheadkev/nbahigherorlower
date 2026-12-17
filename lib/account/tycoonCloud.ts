@@ -8,28 +8,52 @@
  */
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
-import type { TycoonLevelCode } from '@/lib/tradeup/tycoon/config';
+import type { TycoonCategoryCode } from '@/lib/tradeup/tycoon/config';
 
 export interface TycoonLevelRow {
   level: number;
-  code: TycoonLevelCode | string;
+  code: string;
   title: string;
   cost: number;
   passivePerHour: number;
   classicBonus: number;
 }
 
-export interface TycoonOwned {
+export interface TycoonUpgradeStepRow {
   level: number;
+  cost: number;
+  incomeAddDaily: number;
+}
+
+export interface TycoonCategoryState {
+  code: TycoonCategoryCode | string;
+  title: string;
+  blurb: string;
+  level: number;
+  maxLevel: number;
+  completed: boolean;
+  nextLevel: number | null;
+  nextCost: number | null;
+  canAfford: boolean;
+}
+
+export interface TycoonOwned {
+  /** Arena stage 1–10. Distinct from account XP. */
+  level: number;
+  arenaName: string;
+  upgradesPurchased: number;
+  upgradeLevels: Record<string, number>;
   displayName: string;
   primaryColor: string;
   secondaryColor: string;
-  /** Current level hourly income (replaces prior; does not stack). */
+  /** Authoritative daily passive income. Not shown in the Franchise UI. */
+  passivePerDay: number;
+  /** Legacy alias of the daily rate for older callers. */
   passivePerHour: number;
-  /** Classic completion bonus at current level. */
   classicBonus: number;
   incomeAccrued: number;
   incomeCarryUnits: number;
+  /** Daily rate for the open accrual segment. */
   incomeRateSnapshot: number;
   incomeAccrualStartedAt: string | null;
   incomeLastSettledAt: string | null;
@@ -41,6 +65,7 @@ export interface TycoonOwned {
 
 export interface TycoonEarnings {
   collectible: number;
+  dailyIncome: number;
   hourlyIncome: number;
   capRemainingMs: number;
   capHours: number;
@@ -78,12 +103,15 @@ export interface TycoonSnapshot {
     classicBonusEnabled: boolean;
     classicBonusDailyCap: number;
     classicBonusActivatedAt: string | null;
-    acquirePeakRequired: number;
-  };
-  levels: TycoonLevelRow[];
-  bank: { balance: number; peak: number };
-  eligible: boolean;
-  owned: TycoonOwned | null;
+      acquirePeakRequired: number;
+      acquireCost: number;
+    };
+    levels: TycoonLevelRow[];
+    upgradeSteps: TycoonUpgradeStepRow[];
+    categories: TycoonCategoryState[];
+    bank: { balance: number; peak: number };
+    eligible: boolean;
+    owned: TycoonOwned | null;
   earnings: TycoonEarnings | null;
   classicRevenue: TycoonClassicRevenue | null;
   next: TycoonNext | null;
@@ -136,12 +164,25 @@ function mapLevel(row: Record<string, unknown>): TycoonLevelRow {
 
 function mapOwned(row: Record<string, unknown> | null): TycoonOwned | null {
   if (!row || typeof row !== 'object') return null;
+  const levelsRaw =
+    row.upgrade_levels && typeof row.upgrade_levels === 'object'
+      ? (row.upgrade_levels as Record<string, unknown>)
+      : {};
+  const upgradeLevels: Record<string, number> = {};
+  for (const [key, value] of Object.entries(levelsRaw)) {
+    upgradeLevels[key] = Math.max(0, Math.floor(num(value)));
+  }
+  const daily = num(row.passive_per_day, num(row.passive_per_hour));
   return {
     level: Math.floor(num(row.level)),
+    arenaName: String(row.arena_name ?? ''),
+    upgradesPurchased: Math.floor(num(row.upgrades_purchased)),
+    upgradeLevels,
     displayName: String(row.display_name ?? ''),
     primaryColor: String(row.primary_color ?? '#0B1F3A'),
     secondaryColor: String(row.secondary_color ?? '#F26A2C'),
-    passivePerHour: num(row.passive_per_hour),
+    passivePerDay: daily,
+    passivePerHour: daily,
     classicBonus: num(row.classic_bonus),
     incomeAccrued: num(row.income_accrued),
     incomeCarryUnits: num(row.income_carry_units),
@@ -159,6 +200,7 @@ function mapEarnings(row: Record<string, unknown> | null): TycoonEarnings | null
   if (!row || typeof row !== 'object') return null;
   return {
     collectible: num(row.collectible),
+    dailyIncome: num(row.daily_income),
     hourlyIncome: num(row.hourly_income),
     capRemainingMs: Math.floor(num(row.cap_remaining_ms)),
     capHours: Math.floor(num(row.cap_hours, 24)),
@@ -202,6 +244,8 @@ export function mapTycoonState(raw: unknown): TycoonSnapshot {
   const bank = (o.bank && typeof o.bank === 'object' ? o.bank : {}) as Record<string, unknown>;
   const phase = (o.phase && typeof o.phase === 'object' ? o.phase : {}) as Record<string, unknown>;
   const levelsRaw = Array.isArray(o.levels) ? o.levels : [];
+  const stepsRaw = Array.isArray(o.upgrade_steps) ? o.upgrade_steps : [];
+  const categoriesRaw = Array.isArray(o.categories) ? o.categories : [];
   return {
     serverTime: str(o.server_time) ?? new Date().toISOString(),
     pacificDay: str(o.pacific_day),
@@ -212,11 +256,32 @@ export function mapTycoonState(raw: unknown): TycoonSnapshot {
       classicBonusEnabled: Boolean(settings.classic_bonus_enabled),
       classicBonusDailyCap: Math.floor(num(settings.classic_bonus_daily_cap, 5)),
       classicBonusActivatedAt: str(settings.classic_bonus_activated_at),
-      acquirePeakRequired: num(settings.acquire_peak_required, 1_000_000_000),
+      acquirePeakRequired: num(settings.acquire_cost ?? settings.acquire_peak_required, 25_000_000),
+      acquireCost: num(settings.acquire_cost ?? settings.acquire_peak_required, 25_000_000),
     },
     levels: levelsRaw
       .filter((r): r is Record<string, unknown> => Boolean(r) && typeof r === 'object')
       .map(mapLevel),
+    upgradeSteps: stepsRaw
+      .filter((r): r is Record<string, unknown> => Boolean(r) && typeof r === 'object')
+      .map((row) => ({
+        level: Math.floor(num(row.level)),
+        cost: num(row.cost),
+        incomeAddDaily: num(row.income_add_daily),
+      })),
+    categories: categoriesRaw
+      .filter((r): r is Record<string, unknown> => Boolean(r) && typeof r === 'object')
+      .map((row) => ({
+        code: String(row.code ?? ''),
+        title: String(row.title ?? ''),
+        blurb: String(row.blurb ?? ''),
+        level: Math.floor(num(row.level)),
+        maxLevel: Math.floor(num(row.max_level, 10)),
+        completed: Boolean(row.completed),
+        nextLevel: row.next_level == null ? null : Math.floor(num(row.next_level)),
+        nextCost: row.next_cost == null ? null : num(row.next_cost),
+        canAfford: Boolean(row.can_afford),
+      })),
     bank: {
       balance: num(bank.balance),
       peak: num(bank.peak),
@@ -257,7 +322,7 @@ function mapError(err: unknown): { code: TycoonFailure; message: string } {
     return { code: 'permanent_account_required', message: 'Sign in to own a Franchise Tycoon.' };
   }
   if (lower.includes('not_eligible')) {
-    return { code: 'not_eligible', message: 'Reach $1B Bank peak before purchasing.' };
+    return { code: 'not_eligible', message: 'You need $25M available in your Bank.' };
   }
   if (lower.includes('already_owned')) {
     return { code: 'already_owned', message: 'You already own a Franchise Tycoon.' };
@@ -324,10 +389,15 @@ export async function purchaseTycoon(input?: {
   }
 }
 
-export async function upgradeTycoon(toLevel: number, requestId?: string): Promise<TycoonResult> {
+export async function upgradeTycoon(
+  category: string,
+  toLevel: number,
+  requestId?: string,
+): Promise<TycoonResult> {
   try {
     const { data, error } = await getSupabaseBrowserClient().rpc('tycoon_upgrade', {
       p_request_id: requestId ?? newRequestId(),
+      p_category: category,
       p_to_level: Math.floor(toLevel),
     });
     if (error) return { ok: false, ...mapError(error) };
@@ -372,8 +442,13 @@ export function tycoonCurrentLevel(state: TycoonSnapshot): number | null {
   return state.owned?.level ?? null;
 }
 
+export function tycoonDailyIncome(state: TycoonSnapshot): number {
+  return state.earnings?.dailyIncome ?? state.owned?.passivePerDay ?? 0;
+}
+
+/** @deprecated Franchise UI must not display a rate. */
 export function tycoonHourlyIncome(state: TycoonSnapshot): number {
-  return state.earnings?.hourlyIncome ?? state.owned?.passivePerHour ?? 0;
+  return tycoonDailyIncome(state);
 }
 
 export function tycoonCollectibleEarnings(state: TycoonSnapshot): number {
