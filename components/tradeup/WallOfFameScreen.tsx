@@ -14,8 +14,6 @@ import { createPortal } from 'react-dom';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useBankBalance } from '@/hooks/useBankBalance';
 import { useLocale } from '@/hooks/useLocale';
-import { useProfileIcons } from '@/hooks/useProfileIcons';
-import { useProgression } from '@/hooks/useProgression';
 import {
   fetchMyWallStatus,
   fetchWallPage,
@@ -33,7 +31,6 @@ import {
 } from '@/lib/tradeup/gameAudio';
 import { hapticHeavy, hapticLight, hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
-import { DEFAULT_PROFILE_ICON, type ProfileIconId } from '@/lib/tradeup/progression/config';
 import {
   normalizeSignature,
   previewWall,
@@ -43,7 +40,6 @@ import {
 } from '@/lib/tradeup/wallOfFame';
 import { AccountAuthSheet } from './AccountAuthSheet';
 import { BillionCelebration } from './BillionCelebration';
-import { ProfileEmblem } from './progression/ProfileEmblem';
 
 const signatureFont = localFont({
   src: '../../node_modules/@fontsource/mr-dafoe/files/mr-dafoe-latin-400-normal.woff2',
@@ -207,7 +203,6 @@ interface HallOfFameProps {
 
 function HallOfFame({ active, username, permanent, bank, onSignIn, onBack }: HallOfFameProps) {
   const { locale } = useLocale();
-  const progression = useProgression();
   const [previewCount, setPreviewCount] = useState<number | null>(null);
   const [flagsReady, setFlagsReady] = useState(false);
   useEffect(() => {
@@ -231,7 +226,6 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack }: Hal
   const pageCache = useRef(new Map<number, WallEntry[]>());
   const wasActive = useRef(false);
 
-  const iconFor = useProfileIcons(useMemo(() => entries.map((e) => e.username), [entries]));
   const pageCount = Math.max(1, Math.ceil(total / PAGE));
   const showPager = total > PAGE;
 
@@ -477,8 +471,6 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack }: Hal
                   const mine =
                     (status?.number != null && status.number === entry.number) ||
                     Boolean(username && username === entry.username);
-                  const icon: ProfileIconId =
-                    (mine ? progression.icon : iconFor(entry.username)) ?? DEFAULT_PROFILE_ICON;
                   const medal = entry.number === 1 ? ' is-gold' : entry.number === 2 ? ' is-silver' : entry.number === 3 ? ' is-bronze' : '';
                   return (
                     <li key={`${entry.number}-${entry.username}`} data-number={entry.number}>
@@ -491,7 +483,6 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack }: Hal
                           {entry.number.toLocaleString('en-US')}
                         </span>
                         <span className="hof-row__player">
-                          <ProfileEmblem icon={icon} className="hof-row__icon" />
                           <span className="hof-row__name">{entry.username}</span>
                         </span>
                         <span className="hof-row__when">{formatInducted(entry.inductedAt, locale)}</span>
@@ -533,11 +524,6 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack }: Hal
         <div className="hof-profile" role="dialog" aria-modal="true" aria-label={openEntry.username}>
           <button type="button" className="hof-profile__scrim" aria-label={pick(COPY.close, locale)} onClick={closeProfile} />
           <div className="hof-profile__card">
-            <ProfileEmblem
-              icon={(username && username === openEntry.username ? progression.icon : iconFor(openEntry.username)) ?? DEFAULT_PROFILE_ICON}
-              large
-              className="hof-profile__icon"
-            />
             <p className="hof-profile__rank">#{openEntry.number.toLocaleString('en-US')}</p>
             <h2 className="hof-profile__name">{openEntry.username}</h2>
             <p className="hof-profile__when">
@@ -560,7 +546,6 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack }: Hal
               <SignTheWall
                 key="sign"
                 username={username}
-                icon={progression.icon}
                 demo={demo}
                 demoNumber={total + 1}
                 onCancel={() => setSigning(false)}
@@ -581,7 +566,6 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack }: Hal
 
 function SignTheWall({
   username,
-  icon,
   demo,
   demoNumber,
   onCancel,
@@ -589,7 +573,6 @@ function SignTheWall({
   onDone,
 }: {
   username: string | null;
-  icon: ProfileIconId;
   demo: boolean;
   demoNumber: number;
   onCancel: () => void;
@@ -665,7 +648,6 @@ function SignTheWall({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
           >
-            <ProfileEmblem icon={icon} large className="hof-sign__emblem" />
             <p className="hof-sign__kicker">{pick(COPY.welcome, locale)}</p>
             <p className="hof-sign__signed">{done.signature}</p>
             {done.number != null ? (

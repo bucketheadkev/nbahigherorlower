@@ -1,11 +1,15 @@
 'use client';
 
 import {
+  useEffect,
+  useLayoutEffect,
   useRef,
+  useState,
   type MouseEventHandler,
   type PointerEvent as ReactPointerEvent,
   type PointerEventHandler,
 } from 'react';
+import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
@@ -15,14 +19,12 @@ import { useProgression } from '@/hooks/useProgression';
 import { formatCash } from '@/lib/tradeup/bank';
 import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
-import {
-  BANK_STEP_COINS,
-  bankMilestoneDef,
-  bankStepsForPeak,
-  formatBankStepLabel,
-} from '@/lib/tradeup/progression/config';
+import { bankMilestoneDef, type RewardDef } from '@/lib/tradeup/progression/config';
+import { PROGRESSION_PRESENT_EVENT } from '@/lib/tradeup/progression/state';
 import { ROLLOVER_GOAL } from '@/lib/tradeup/rollover';
-import { RunCoinIcon } from '../xp/RunCoinIcon';
+import { RewardInspect, type RewardRowState } from '../progression/RewardInspect';
+import { WallOfFameGlyph } from '../WallOfFameGlyph';
+import { PresentIcon, type PresentTier } from './PresentIcon';
 
 gsap.registerPlugin(useGSAP);
 
@@ -33,23 +35,27 @@ const TAP_SLOP = 8;
 
 /** Rail ticks at each $250M Bank milestone on the lifetime $1B track. */
 const RAIL_TICKS = [0.25, 0.5, 0.75] as const;
-const FINAL_STEP_COINS = BANK_STEP_COINS[BANK_STEP_COINS.length - 1];
+const PRESENT_TIERS: Record<1 | 2 | 3, PresentTier> = {
+  1: 'sapphire',
+  2: 'epic',
+  3: 'legendary',
+};
 
-function GiftIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 16 16" width="12" height="12" aria-hidden>
-      <rect x="1.6" y="5.2" width="12.8" height="3.2" rx="0.8" fill="currentColor" />
-      <rect x="2.6" y="8.4" width="10.8" height="6.2" rx="0.9" fill="currentColor" opacity="0.82" />
-      <rect x="7.1" y="5.2" width="1.8" height="9.4" fill="#ffffff" opacity="0.9" />
-      <path
-        d="M8 5.1C6.9 3 4.6 2.2 4 3.3c-.6 1.1 1.4 1.9 4 1.8Zm0 0c1.1-2.1 3.4-2.9 4-1.8.6 1.1-1.4 1.9-4 1.8Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+function bankMilestoneDone(index: number, claimed: Set<string>, baseline: number): boolean {
+  return claimed.has(`bank:${index}`) || index <= baseline;
+}
+
+function bankMilestoneState(
+  def: RewardDef,
+  claimed: Set<string>,
+  claimable: RewardDef[],
+  baseline: number,
+  nextIndex: number | null,
+): RewardRowState {
+  if (bankMilestoneDone(def.index, claimed, baseline)) return 'claimed';
+  if (claimable.some((row) => row.key === def.key)) return 'ready';
+  if (nextIndex === def.index) return 'next';
+  return 'locked';
 }
 
 function TrophyIcon({ className }: { className?: string }) {
@@ -106,20 +112,19 @@ export function HomeVault({
   const hasFill = !pending && fill > 0.004;
   const pct = pending ? null : Math.min(100, Math.max(0, Math.round(fill * 100)));
 
-  /**
-   * Forward $250M target from the live Bank readout (e.g. $786M → Next $1B + 5,000).
-   * Driven by displayed Bank Money — not by an older unclaimed step or a skipped claim index.
-   */
-  const nextReward = (() => {
-    const live = Math.max(0, balance ?? progression.bankPeak);
-    const nextIdx = bankStepsForPeak(live) + 1;
-    const def = bankMilestoneDef(nextIdx);
-    if (!def) return null;
-    const ready = progression.claimable.some((r) => r.kind === 'bank' && r.index === def.index);
-    return { label: formatBankStepLabel(def), coins: def.coins, ready };
-  })();
+  const milestones = [1, 2, 3, 4]
+    .map((index) => bankMilestoneDef(index))
+    .filter((def): def is RewardDef => def != null);
+  const nextUnearned = milestones.find(
+    (def) => !bankMilestoneDone(def.index, progression.claimed, progression.bankBaseline),
+  )?.index ?? null;
 
   const rootRef = useRef<HTMLDivElement>(null);
+  const goalRef = useRef<HTMLSpanElement>(null);
+  const [goalWidth, setGoalWidth] = useState<number | null>(null);
+  const [preview, setPreview] = useState<RewardDef | null>(null);
+  const [pulseKey, setPulseKey] = useState<string | null>(null);
+  const reachedRef = useRef<number | null>(null);
   const countRef = useRef({ v: 0, p: 0 });
   const swept = useRef(false);
   const drag = useRef<{ id: number; y0: number; t0: number; y: number; t: number; vy: number } | null>(null);
@@ -169,6 +174,28 @@ export function HomeVault({
     },
     { scope: rootRef, dependencies: [revealed, pending, balance, fill] },
   );
+
+  useLayoutEffect(() => {
+    const goal = goalRef.current;
+    if (!goal) return;
+    const sync = () => setGoalWidth(Math.round(goal.getBoundingClientRect().width));
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(goal);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const peak = progression.bankPeak;
+    const previous = reachedRef.current;
+    reachedRef.current = peak;
+    if (previous == null || peak <= previous) return;
+    const crossed = milestones.find((def) => previous < (def.threshold ?? 0) && peak >= (def.threshold ?? 0));
+    if (!crossed) return;
+    setPulseKey(crossed.key);
+    const id = window.setTimeout(() => setPulseKey(null), 900);
+    return () => window.clearTimeout(id);
+  }, [milestones, progression.bankPeak]);
 
   const parts = () => {
     const root = rootRef.current;
@@ -358,46 +385,96 @@ export function HomeVault({
                 ))}
               </span>
             </span>
-            <span className={`rh9-vault__goal${!pending && fill >= 1 ? ' is-reached' : ''}`}>
+            <span ref={goalRef} className={`rh9-vault__goal${!pending && fill >= 1 ? ' is-reached' : ''}`}>
               <TrophyIcon className="rh9-vault__goal-icon" />
               $1B
             </span>
           </span>
         </button>
-        <div className="rh9-vault__rewards">
-          {nextReward ? (
-            <span className={`rh9-vault__reward rh9-vault__reward--next${nextReward.ready ? ' is-ready' : ''}`}>
-              <span className="rh9-vault__reward-kicker">
-                {nextReward.ready ? t('home.railReady') : t('home.railNext')}
-              </span>
-              <span className="rh9-vault__reward-amt">{nextReward.label}</span>
-              <span className="rh9-vault__reward-coins">
-                <GiftIcon className="rh9-vault__gift" />
-                +{nextReward.coins.toLocaleString('en-US')}
-                <RunCoinIcon className="rh9-vault__coin" size={11} glint={false} />
-              </span>
-            </span>
-          ) : (
-            <span />
-          )}
+        <div className="rh9-vault__prizes">
+          <div className="rh9-vault__prize-rail">
+            {milestones.slice(0, 3).map((def) => {
+              const state = bankMilestoneState(
+                def,
+                progression.claimed,
+                progression.claimable,
+                progression.bankBaseline,
+                nextUnearned,
+              );
+              const step = (def.step ?? 1) as 1 | 2 | 3;
+              return (
+                <button
+                  key={def.key}
+                  type="button"
+                  className={`rh9-vault__prize${state === 'claimed' ? ' is-claimed' : ''}${
+                    nextUnearned === def.index ? ' is-next' : ''
+                  }${pulseKey === def.key ? ' is-pulse' : ''}`}
+                  style={{ left: `${(def.step ?? 1) * 25}%` }}
+                  aria-label={`${def.step === 1 ? '$250M' : def.step === 2 ? '$500M' : '$750M'} Bank milestone reward${
+                    state === 'claimed' ? ', claimed' : ''
+                  }`}
+                  onClick={() => setPreview(def)}
+                  onPointerDown={onPressIn}
+                  onPointerUp={onPressOut}
+                  onPointerLeave={onPressOut}
+                  onPointerCancel={onPressOut}
+                >
+                  <PresentIcon tier={PRESENT_TIERS[step]} className="rh9-vault__present" />
+                  {state === 'claimed' ? (
+                    <span className="rh9-vault__check" aria-hidden>
+                      <svg viewBox="0 0 12 12" width="10" height="10">
+                        <path d="M2.4 6.2 4.8 8.6 9.6 3.4" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
           <button
             type="button"
-            className="rh9-vault__reward rh9-vault__reward--final rh9-press"
-            aria-label={`${t('home.wallOfFame')}. ${t('home.wallOfFameBlurb')}`}
+            className={`rh9-vault__prize rh9-vault__prize--wall${
+              bankMilestoneDone(4, progression.claimed, progression.bankBaseline) ? ' is-claimed' : ''
+            }${nextUnearned === 4 ? ' is-next' : ''}${pulseKey === 'bank:4' ? ' is-pulse' : ''}`}
+            style={goalWidth ? { width: goalWidth } : undefined}
+            aria-label={t('home.wallOfFame')}
             onClick={onOpenWall}
             onPointerDown={onPressIn}
             onPointerUp={onPressOut}
             onPointerLeave={onPressOut}
             onPointerCancel={onPressOut}
           >
-            <span className="rh9-vault__reward-kicker">{t('home.railFinal')}</span>
-            <span className="rh9-vault__reward-coins">
-              +{FINAL_STEP_COINS.toLocaleString('en-US')}
-              <RunCoinIcon className="rh9-vault__coin" size={11} glint={false} />
-            </span>
+            <WallOfFameGlyph className="rh9-vault__wall" />
+            {bankMilestoneDone(4, progression.claimed, progression.bankBaseline) ? (
+              <span className="rh9-vault__check" aria-hidden>
+                <svg viewBox="0 0 12 12" width="10" height="10">
+                  <path d="M2.4 6.2 4.8 8.6 9.6 3.4" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+            ) : null}
           </button>
         </div>
       </div>
+      {preview && typeof document !== 'undefined'
+        ? createPortal(
+            <RewardInspect
+              def={preview}
+              state={bankMilestoneState(
+                preview,
+                progression.claimed,
+                progression.claimable,
+                progression.bankBaseline,
+                nextUnearned,
+              )}
+              onClose={() => setPreview(null)}
+              onClaim={() => {
+                setPreview(null);
+                window.dispatchEvent(new Event(PROGRESSION_PRESENT_EVENT));
+              }}
+            />,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

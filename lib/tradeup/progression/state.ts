@@ -240,7 +240,7 @@ export function getProgressionView(): ProgressionView {
   const claimable = claimableKeys
     .sort(compareRewardKeys)
     .map((k) => rewardDefForKey(k))
-    .filter((d): d is RewardDef => d != null);
+    .filter((d): d is RewardDef => d != null && (d.coins > 0 || d.bank > 0 || (d.kind === 'bank' && d.step === 4)));
 
   const nextLevel = LEVEL_REWARDS.find((r) => r.level > level && !claimed.has(`level:${r.level}`));
   const nextBankIndex = Math.max(bankBaseline, bankStepsForPeak(bankPeak)) + 1;
@@ -368,7 +368,7 @@ async function runClaim(key: string): Promise<ClaimResult> {
       {
         ...state,
         claimed: [...state.claimed, key],
-        unlocked: def.icon ? sanitizeIcons([...state.unlocked, def.icon]) : state.unlocked,
+        unlocked: state.unlocked,
       },
       owner,
     );

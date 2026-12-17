@@ -6,17 +6,14 @@ import { useGSAP } from '@gsap/react';
 import { playLevelChargeSound, playLevelUpSound } from '@/lib/tradeup/gameAudio';
 import { hapticHeavy, hapticSuccess } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
-import { profileIconDef, type ProfileIconId } from '@/lib/tradeup/progression/config';
-import { ProfileEmblem } from './ProfileEmblem';
 
 gsap.registerPlugin(useGSAP);
 
 interface LevelUpSequenceProps {
   from: number;
   to: number;
-  /** Icon tier or every-tenth level: gold shockwave, rays and the GOAT stinger. */
+  /** Former icon-unlock levels and every tenth level: gold shockwave, rays and the GOAT stinger. */
   major: boolean;
-  icon: ProfileIconId;
   /** XP fill inside the new level (0–1). */
   endFill: number;
   rewardsReady: number;
@@ -27,7 +24,7 @@ interface LevelUpSequenceProps {
 
 const PARTICLES = 18;
 
-export function LevelUpSequence({ from, to, major, icon, endFill, rewardsReady, charged = false, onDone }: LevelUpSequenceProps) {
+export function LevelUpSequence({ from, to, major, endFill, rewardsReady, charged = false, onDone }: LevelUpSequenceProps) {
   const root = useRef<HTMLDivElement>(null);
   const tl = useRef<gsap.core.Timeline | null>(null);
   const [shown, setShown] = useState(from);
@@ -150,7 +147,7 @@ export function LevelUpSequence({ from, to, major, icon, endFill, rewardsReady, 
     onDone();
   });
 
-  const accent = profileIconDef(icon).accent;
+  const accent = major ? '#ffd76a' : '#4da3ff';
 
   return (
     <div
@@ -180,10 +177,7 @@ export function LevelUpSequence({ from, to, major, icon, endFill, rewardsReady, 
         <p className="plu__kicker">{major ? 'Milestone level' : 'Level up'}</p>
         <div className="plu__plate">
           <span className="plu__ring" aria-hidden />
-          <span className="plu__face">
-            <span className="plu__emblem" aria-hidden>
-              <ProfileEmblem icon={icon} large />
-            </span>
+            <span className="plu__face">
             <span className="plu__lv">LV</span>
             <span key={shown} className="plu__num">
               {shown}

@@ -769,11 +769,6 @@ html[data-platform='web'] .oneb-hub.wfp {
   text-align: center;
 }
 
-.hof-sign__emblem {
-  width: 4.6rem !important;
-  height: 4.6rem !important;
-}
-
 .hof-sign__kicker {
   margin: 0;
   font-size: 0.62rem;
@@ -1078,19 +1073,6 @@ html[data-platform='web'] .oneb-hub.wfp {
   min-width: 0;
 }
 
-.hof-row .pe,
-.hof-row__icon {
-  width: 1.7rem !important;
-  height: 1.7rem !important;
-  flex: none;
-}
-
-.hof-row .pe .pe__img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 .hof-row__name {
   overflow: hidden;
   font-size: 0.9rem;
@@ -1219,12 +1201,6 @@ html[data-platform='web'] .oneb-hub.wfp {
     linear-gradient(180deg, #0a2fae 0%, #061f85 50%, #031459 100%);
   box-shadow: 0 18px 40px rgba(0, 6, 40, 0.5);
   text-align: center;
-}
-
-.hof-profile .pe,
-.hof-profile__icon {
-  width: 3.4rem !important;
-  height: 3.4rem !important;
 }
 
 .hof-profile__rank {

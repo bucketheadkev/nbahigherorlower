@@ -142,13 +142,6 @@
   50% { box-shadow: 0 0 14px rgba(255, 140, 70, 0.9); }
 }
 
-/* Leaderboard / settings marks: the emblem fills the old SVG slot */
-.wb-row__mark .pe,
-.wb-podium__mark .pe,
-.sm-avatar-mark .pe {
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--pe-accent) 75%, #fff 25%);
-}
-
 /* ---------- Reward glyphs ---------- */
 
 .pg-glyph {
@@ -244,20 +237,6 @@
   display: flex;
   align-items: center;
   gap: 0.8rem;
-}
-
-.pp__emblem {
-  flex: 0 0 auto;
-  width: 4.1rem;
-  height: 4.1rem;
-  border-radius: 50%;
-  box-shadow: 0 0 22px rgba(120, 170, 255, 0.35);
-}
-
-.pp__emblem .pe {
-  box-shadow:
-    0 0 0 2.5px color-mix(in srgb, var(--pe-accent) 85%, #fff 15%),
-    0 0 20px color-mix(in srgb, var(--pe-accent) 45%, transparent);
 }
 
 .pp__who {
@@ -982,19 +961,8 @@
     0 12px 30px rgba(0, 4, 40, 0.6);
 }
 
-.plu__emblem {
-  position: absolute;
-  left: 50%;
-  bottom: -1.1rem;
-  width: 3.1rem;
-  height: 3.1rem;
-  margin-left: -1.55rem;
-  border-radius: 50%;
-  box-shadow: 0 0 0 3px var(--cb-deep, #00157b), 0 6px 14px rgba(0, 4, 40, 0.6);
-}
-
 .plu__lv {
-  margin-top: -0.6rem;
+  margin-top: 0;
   font-family: var(--pg-display);
   font-size: 0.95rem;
   font-weight: 900;

@@ -10,7 +10,6 @@ import {
   playUiConfirmSound,
   playUiTapSound,
 } from '@/lib/tradeup/gameAudio';
-import { ProfileEmblem } from '../../progression/ProfileEmblem';
 
 interface H2HHubProps {
   playerName: string;
@@ -112,10 +111,7 @@ export function H2HHub({
 
       <section className="h2x-party" aria-label="Players">
         <div className="h2x-seat h2x-seat--you">
-          <span className="h2x-seat__icon">
-            <ProfileEmblem icon={progression.icon} />
-            <span className="h2x-seat__lv">LV {progression.level}</span>
-          </span>
+          <span className="h2x-seat__lv">LV {progression.level}</span>
           {editing ? (
             <form className="h2x-seat__form" onSubmit={saveName}>
               <input

@@ -89,7 +89,7 @@ const layout = await page.evaluate(() => {
     play: box(q('.home-play')),
     modes: box(q('.home-modes-btn')),
     coin: box(q('.home-coin')),
-    profile: box(q('.home-profile')),
+    profile: box(q('.rh5-player__meta--btn')),
     tabbar: box(q('.oneb-tabbar')),
     tabs,
     hasAwaiting: !!q('.home-stage-art--awaiting'),
@@ -132,7 +132,7 @@ if (await page.locator('.home-coin__plus').count()) {
   await waitHome(page);
 }
 
-await page.locator('.home-profile--btn, button.home-profile').first().click();
+await page.locator('.rh5-player__meta--btn').first().click();
 await page.waitForTimeout(700);
 const profileOk = await page.evaluate(() => /Account|Sign|Log in|Guest|Create|SAVE YOUR PROGRESS/i.test(document.body.innerText));
 await shot(page, 'profile-sheet.png');

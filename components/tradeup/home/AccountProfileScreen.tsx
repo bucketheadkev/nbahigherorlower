@@ -34,7 +34,6 @@ import { holdInterruptions } from '@/lib/tradeup/interruptions';
 import { refreshProgression } from '@/lib/tradeup/progression/state';
 import { CLASSIC_PROGRESS_EVENT } from '@/lib/tradeup/storage';
 import { teamRowStyle } from '@/lib/tradeup/teamColors';
-import { HomeProfileMark } from './HomeProfileMark';
 
 interface AccountProfileScreenProps {
   open: boolean;
@@ -255,9 +254,6 @@ export function AccountProfileScreen({
 
       <main className="ap__scroll">
         <div className="ap__hero">
-          <span className={`ap__mark${ready > 0 ? ' is-ready' : ''}`}>
-            <HomeProfileMark label="" icon={progression.icon} badge={ready} />
-          </span>
           <div className="ap__name-row">
             <h1 className="ap__name">{username}</h1>
             {permanent ? (
@@ -311,7 +307,7 @@ export function AccountProfileScreen({
             <span className="ap__rewards-glow" aria-hidden />
             <span className="ap__rewards-copy">
               <strong>{ready > 0 ? `Claim ${ready} reward${ready === 1 ? '' : 's'}` : 'View rewards'}</strong>
-              <em>{ready > 0 ? 'Ready to collect' : 'Levels · Bank milestones · icons'}</em>
+              <em>{ready > 0 ? 'Ready to collect' : 'Levels · Bank milestones'}</em>
             </span>
             <span className="ap__rewards-chevron" aria-hidden>
               ›

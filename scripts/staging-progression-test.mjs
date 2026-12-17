@@ -145,18 +145,22 @@ try {
   await giveXp(a, 1000);
   s = await prog(a);
   const l10 = await claim(a, 'level:10');
-  check('Level 10 pays 250 coins + Golden icon', s?.level >= 10 && l10.data?.coins === 250 && l10.data?.icon === 'gold', JSON.stringify(l10.data));
+  check('Level 10 pays 250 coins and no profile icon', s?.level >= 10 && l10.data?.coins === 250 && l10.data?.icon == null, JSON.stringify(l10.data));
   const setGold = await a.client.rpc('set_my_profile_icon', { p_icon: 'gold' });
-  check('Golden icon selectable after unlock', setGold.data === 'gold', errMsg(setGold));
+  check('Level 10 no longer unlocks a profile icon', /icon_locked/.test(errMsg(setGold)), errMsg(setGold) || JSON.stringify(setGold.data));
   const setCrown = await a.client.rpc('set_my_profile_icon', { p_icon: 'crown' });
   check('Crown still locked', /icon_locked/.test(errMsg(setCrown)), errMsg(setCrown) || 'accepted');
   s = await prog(a);
-  check('Unlocked icons = chrome + gold, selected gold', s?.unlocked_icons?.join() === 'chrome,gold' && s?.profile_icon === 'gold', JSON.stringify(s));
+  check('New claims leave the default icon in place', s?.unlocked_icons?.join() === 'chrome' && s?.profile_icon === 'chrome', JSON.stringify(s));
 
   await db.query('insert into public.profiles (user_id, username) values ($1, $2) on conflict do nothing', [a.userId, a.name]);
   const pub = createClient(url, anon, { auth: { persistSession: false } });
   const icons = await pub.rpc('get_profile_icons', { p_usernames: [a.name.toLowerCase(), 'nobody_here'] });
-  check('Public icon lookup returns gold', icons.data?.length === 1 && icons.data[0].icon === 'gold', errMsg(icons) || JSON.stringify(icons.data));
+  check(
+    'Public icon lookup does not invent a newly issued icon',
+    !icons.error && (icons.data?.length ?? 0) <= 1 && (icons.data?.[0]?.icon == null || icons.data?.[0]?.icon === 'chrome'),
+    errMsg(icons) || JSON.stringify(icons.data),
+  );
 
   // --- Bank milestones --------------------------------------------------------
   const b = await makeUser('b');

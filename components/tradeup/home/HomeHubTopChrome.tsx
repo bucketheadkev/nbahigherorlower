@@ -5,7 +5,6 @@ import { useProgression } from '@/hooks/useProgression';
 import { useXpProfile } from '@/hooks/useXpProfile';
 import { SoundSettings, type SettingsLink } from '../SoundSettings';
 import { HomeCoinChip } from './HomeCoinChip';
-import { HomeProfileMark } from './HomeProfileMark';
 import { HomeProfileXp } from './HomeProfileXp';
 
 interface HomeHubTopChromeProps {
@@ -29,7 +28,6 @@ interface HomeHubTopChromeProps {
  * Shared hub top chrome — identical markup/spacing on Home · Leaderboard · Shop.
  */
 export function HomeHubTopChrome({
-  profileLabel,
   username,
   coinsLabel,
   coinPlusLabel,
@@ -49,13 +47,6 @@ export function HomeHubTopChrome({
   return (
     <header className="home-hub-top home-hub-top--live rh5-top" aria-label="Player status">
       <div className={`rh5-player${profileOpen ? ' is-open' : ''}`}>
-        <HomeProfileMark
-          label={profileLabel}
-          icon={progression.icon}
-          badge={ready}
-          onClick={onProfile}
-          onPointerDown={onProfilePointerDown}
-        />
         <button
           type="button"
           className="rh5-player__meta rh5-player__meta--btn"

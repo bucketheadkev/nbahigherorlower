@@ -353,27 +353,17 @@ html[data-platform="native"] .rh5-fx__subtitle {
   min-width: 0;
 }
 
-.rh5-player .home-profile {
-  width: 2.65rem;
-  height: 2.65rem;
-  flex: 0 0 auto;
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
-}
-
-.rh5-player .home-profile--btn {
+.rh5-player__meta--btn {
   appearance: none;
   margin: 0;
-  padding: 0;
+  padding: 0.12rem 0.2rem 0.12rem 0;
   border: 0;
   background: transparent;
+  color: inherit;
+  text-align: left;
   cursor: pointer;
+  min-height: 2.75rem;
   -webkit-tap-highlight-color: transparent;
-}
-
-.rh5-player .home-profile__svg {
-  display: block;
-  width: 100%;
-  height: 100%;
 }
 
 .rh5-player__meta {

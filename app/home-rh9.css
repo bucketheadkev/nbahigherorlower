@@ -613,100 +613,138 @@
 
 /* ---------- Milestone rewards (under the bar) ---------- */
 
-.rh9-vault__rewards {
+.rh9-vault__prizes {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  align-items: flex-start;
+  gap: 0.4rem;
   width: 100%;
-  margin-top: 0.55rem;
-  padding: 0 0.1rem;
-  box-sizing: border-box;
+  margin-top: 0.28rem;
+  overflow: visible;
 }
 
-.rh9-vault__reward {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.28rem;
+.rh9-vault__prize-rail {
+  position: relative;
+  flex: 1 1 auto;
   min-width: 0;
-  font-family: var(--rh7-ui);
-  font-size: clamp(0.62rem, 2.75vw, 0.68rem);
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-  color: rgba(222, 233, 255, 0.86);
-  text-shadow: 0 1px 0 rgba(0, 6, 55, 0.7);
+  height: 2.45rem;
+  overflow: visible;
 }
 
-.rh9-vault__gift {
+.rh9-vault__prize {
+  position: absolute;
+  top: -0.12rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.45rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: translateX(-50%);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rh9-vault__prize--wall {
+  position: relative;
+  left: auto;
   flex: none;
+  height: 2.45rem;
+  transform: none;
+  color: #ffd56a;
+  filter: drop-shadow(0 0 8px rgba(255, 200, 80, 0.45));
+}
+
+.rh9-vault__present {
+  width: 1.9rem;
+  height: 1.9rem;
+  overflow: visible;
+}
+
+.rh9-vault__wall {
+  width: 2.05rem;
+  height: 2.05rem;
+  overflow: visible;
+}
+
+.rh9-vault__prize.is-next .rh9-vault__present,
+.rh9-vault__prize.is-next .rh9-vault__wall {
+  animation: rh9-prize-breathe 2.4s ease-in-out infinite;
+}
+
+.rh9-vault__prize.is-pulse .rh9-vault__present,
+.rh9-vault__prize.is-pulse .rh9-vault__wall {
+  animation: rh9-prize-pulse 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rh9-vault__check {
+  position: absolute;
+  right: 0.28rem;
+  bottom: 0.02rem;
+  display: grid;
+  place-items: center;
   width: 0.82rem;
   height: 0.82rem;
-  color: var(--rh9-bank-green-hi);
-  filter: drop-shadow(0 1px 0 rgba(0, 6, 55, 0.6));
+  border-radius: 50%;
+  background: linear-gradient(180deg, #4ae08c 0%, #129a52 100%);
+  box-shadow: 0 0 0 1.5px rgba(0, 20, 10, 0.55);
 }
 
-.rh9-vault__reward-kicker {
-  color: rgba(200, 214, 255, 0.78);
+.rh9-gift__spark {
+  transform-origin: 37px 12px;
+  animation: rh9-gift-spark 5.6s ease-in-out infinite;
 }
 
-.rh9-vault__reward-amt {
-  font-weight: 800;
-  color: #ffffff;
-}
-
-.rh9-vault__reward--next .rh9-vault__reward-amt {
-  color: var(--rh9-bank-green-hi);
-}
-
-.rh9-vault__reward--final {
-  padding: 0.16rem 0.1rem;
-  border-radius: 0.4rem;
-}
-
-.rh9-vault__reward--final .rh9-vault__reward-kicker {
-  font-weight: 800;
-  color: var(--rh9-gold);
-  text-shadow:
-    0 1px 0 rgba(0, 6, 55, 0.75),
-    0 0 8px rgba(255, 200, 80, 0.3);
-}
-
-.rh9-vault__reward-coins {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.14rem;
-  font-weight: 800;
-  color: #ffffff;
-}
-
-.rh9-vault__coin {
-  flex: none;
-}
-
-.rh9-vault__reward--next.is-ready .rh9-vault__reward-kicker {
-  color: #ffb27a;
-}
-
-.rh9-vault__reward--next.is-ready .rh9-vault__gift {
-  color: #ff8b4a;
-  animation: rh9-gift-ready 1.4s ease-in-out infinite;
-}
-
-@keyframes rh9-gift-ready {
+@keyframes rh9-prize-breathe {
   0%,
   100% {
     transform: scale(1);
   }
   50% {
-    transform: scale(1.22) rotate(-8deg);
+    transform: scale(1.06);
+  }
+}
+
+@keyframes rh9-prize-pulse {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes rh9-gift-spark {
+  0%,
+  72%,
+  100% {
+    opacity: 0.15;
+  }
+  80% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 0.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-full-motion]) .rh9-vault__prize.is-next .rh9-vault__present,
+  html:not([data-full-motion]) .rh9-vault__prize.is-next .rh9-vault__wall,
+  html:not([data-full-motion]) .rh9-vault__prize.is-pulse .rh9-vault__present,
+  html:not([data-full-motion]) .rh9-vault__prize.is-pulse .rh9-vault__wall,
+  html:not([data-full-motion]) .rh9-gift__spark {
+    animation: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html:not([data-full-motion]) .rh9-vault__rail-fill::after,
-  html:not([data-full-motion]) .rh9-vault__rail-head,
-  html:not([data-full-motion]) .rh9-vault__reward--next.is-ready .rh9-vault__gift {
+  html:not([data-full-motion]) .rh9-vault__rail-head {
     animation: none;
   }
 }
@@ -883,8 +921,8 @@
     margin-top: 0.4rem;
   }
 
-  .rh9-vault__rewards {
-    margin-top: 0.45rem;
+  .rh9-vault__prizes {
+    margin-top: 0.2rem;
   }
 
   .rh9-actions {

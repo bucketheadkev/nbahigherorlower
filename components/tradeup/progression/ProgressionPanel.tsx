@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useProgression } from '@/hooks/useProgression';
 import { formatCash } from '@/lib/tradeup/bank';
@@ -13,19 +13,14 @@ import {
   formatBankStepLabel,
   LEVEL_REWARDS,
   levelRewardDef,
-  PROFILE_ICONS,
-  profileIconDef,
-  type ProfileIconId,
   type RewardDef,
 } from '@/lib/tradeup/progression/config';
 import {
   PROGRESSION_PRESENT_EVENT,
   refreshProgression,
-  setProfileIcon,
   type ProgressionView,
 } from '@/lib/tradeup/progression/state';
 import { xpToAdvance } from '@/lib/tradeup/xp/config';
-import { ProfileEmblem } from './ProfileEmblem';
 import { PartGlyph, RewardGlyph } from './RewardGlyph';
 import { partLabel, rewardParts, rewardSummary, rewardTitle } from './rewardCopy';
 
@@ -51,9 +46,7 @@ const STATE_LABEL: Record<RowState, string> = {
   locked: '',
 };
 
-type Inspect =
-  | { kind: 'reward'; def: RewardDef; state: RowState; label: string }
-  | { kind: 'icon'; id: ProfileIconId };
+type Inspect = { def: RewardDef; state: RowState; label: string };
 
 function RewardRow({
   def,
@@ -122,12 +115,11 @@ interface ProgressionPanelProps {
   onAccount: () => void;
 }
 
-/** Player card dropdown under the hub chrome: level, next reward, icons and the full reward road. */
+/** Player card dropdown under the hub chrome: level, next reward, and the full reward road. */
 export function ProgressionPanel({ open, username, permanent, onClose, onAccount }: ProgressionPanelProps) {
   const view = useProgression();
   const [mounted, setMounted] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [saving, setSaving] = useState<ProfileIconId | null>(null);
   const [inspect, setInspect] = useState<Inspect | null>(null);
   const inspectRef = useRef<Inspect | null>(null);
   inspectRef.current = inspect;
@@ -173,15 +165,6 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
     .map((s) => bankMilestoneDef(s))
     .filter((d): d is RewardDef => d != null);
 
-  const equip = async (id: ProfileIconId) => {
-    if (id === view.icon || saving) return;
-    playUiTapSound();
-    hapticMedium();
-    setSaving(id);
-    await setProfileIcon(id);
-    setSaving(null);
-  };
-
   const claimNow = () => {
     hapticMedium();
     onClose();
@@ -191,7 +174,7 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
   const openReward = (def: RewardDef, state: RowState, label: string) => {
     hapticLight();
     playUiTapSound();
-    setInspect({ kind: 'reward', def, state, label });
+    setInspect({ def, state, label });
   };
 
   const closeInspect = () => {
@@ -218,9 +201,6 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
       <section className="pp__card">
         <span className="pp__sheen" aria-hidden />
         <header className="pp__head">
-          <span className="pp__emblem">
-            <ProfileEmblem icon={view.icon} large />
-          </span>
           <span className="pp__who">
             <span className="pp__name">{username}</span>
             <span className="pp__lvl">
@@ -324,41 +304,6 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
           </div>
         ) : null}
 
-        <div className="pp-icons">
-          <p className="pp__label">Profile icon</p>
-          <ul className="pp-icons__list">
-            {PROFILE_ICONS.map((def) => {
-              const unlocked = view.unlockedIcons.includes(def.id);
-              const equipped = view.icon === def.id;
-              return (
-                <li key={def.id}>
-                  <button
-                    type="button"
-                    className={`pp-icon ui-tap${equipped ? ' is-equipped' : ''}${unlocked ? '' : ' is-locked'}`}
-                    style={{ '--pe-accent': def.accent } as CSSProperties}
-                    disabled={unlocked && saving != null}
-                    aria-pressed={equipped}
-                    aria-label={unlocked ? `${def.name}${equipped ? ' (equipped)' : ''}` : `${def.name} · unlocks at level ${def.level}`}
-                    onClick={() => {
-                      if (unlocked) {
-                        void equip(def.id);
-                        return;
-                      }
-                      hapticLight();
-                      playUiTapSound();
-                      setInspect({ kind: 'icon', id: def.id });
-                    }}
-                  >
-                    <ProfileEmblem icon={def.id} locked={!unlocked} />
-                    {unlocked ? null : <span className="pp-icon__lv">LV {def.level}</span>}
-                    {equipped ? <span className="pp-icon__check" aria-hidden /> : null}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-
         <button
           type="button"
           className={`pp-all ui-tap${expanded ? ' is-open' : ''}`}
@@ -435,57 +380,31 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
         {inspect ? (
           <div className="pp-inspect" role="dialog" aria-modal="true" aria-label="Reward details">
             <button type="button" className="pp-inspect__scrim" aria-label="Close details" onClick={closeInspect} />
-            {inspect.kind === 'icon' ? (
-              (() => {
-                const def = profileIconDef(inspect.id);
-                const unlocked = view.unlockedIcons.includes(def.id);
-                const away = Math.max(0, def.level - level);
-                return (
-                  <div
-                    className={`pp-inspect__card is-icon${unlocked ? '' : ' is-locked'}`}
-                    style={{ '--pe-accent': def.accent } as CSSProperties}
-                  >
-                    <span className="pp-inspect__art pp-inspect__art--emblem">
-                      <ProfileEmblem icon={def.id} large locked={!unlocked} />
-                    </span>
-                    <span className="pp-inspect__kicker">Profile icon · Level {def.level}</span>
-                    <strong className="pp-inspect__title">{def.name}</strong>
-                    <span className="pp-inspect__state">
-                      {unlocked ? 'Unlocked' : `${away} level${away === 1 ? '' : 's'} to go`}
-                    </span>
-                    <button type="button" className="pp-inspect__close ui-tap" onClick={closeInspect}>
-                      Close
-                    </button>
-                  </div>
-                );
-              })()
-            ) : (
-              <div className={`pp-inspect__card is-${inspect.state}${inspect.def.major ? ' is-major' : ''}`}>
-                <span className="pp-inspect__art">
-                  <RewardGlyph def={inspect.def} size={76} large />
-                </span>
-                <span className="pp-inspect__kicker">{rewardTitle(inspect.def)}</span>
-                <ul className="pp-inspect__parts">
-                  {rewardParts(inspect.def).map((part, i) => (
-                    <li key={i}>
-                      <PartGlyph part={part} size={18} />
-                      {partLabel(part)}
-                    </li>
-                  ))}
-                  {inspect.def.kind === 'bank' && inspect.def.step === 4 ? <li>Wall of Fame</li> : null}
-                </ul>
-                <span className="pp-inspect__state">{rewardProgressCopy(inspect.def, inspect.state)}</span>
-                {inspect.state === 'ready' ? (
-                  <button type="button" className="pp-inspect__claim ui-tap" onClick={claimNow}>
-                    Tap to claim
-                  </button>
-                ) : (
-                  <button type="button" className="pp-inspect__close ui-tap" onClick={closeInspect}>
-                    Close
-                  </button>
-                )}
-              </div>
-            )}
+            <div className={`pp-inspect__card is-${inspect.state}${inspect.def.major ? ' is-major' : ''}`}>
+              <span className="pp-inspect__art">
+                <RewardGlyph def={inspect.def} size={76} large />
+              </span>
+              <span className="pp-inspect__kicker">{rewardTitle(inspect.def)}</span>
+              <ul className="pp-inspect__parts">
+                {rewardParts(inspect.def).map((part, i) => (
+                  <li key={i}>
+                    <PartGlyph part={part} size={18} />
+                    {partLabel(part)}
+                  </li>
+                ))}
+                {inspect.def.kind === 'bank' && inspect.def.step === 4 ? <li>Wall of Fame</li> : null}
+              </ul>
+              <span className="pp-inspect__state">{rewardProgressCopy(inspect.def, inspect.state)}</span>
+              {inspect.state === 'ready' ? (
+                <button type="button" className="pp-inspect__claim ui-tap" onClick={claimNow}>
+                  Tap to claim
+                </button>
+              ) : (
+                <button type="button" className="pp-inspect__close ui-tap" onClick={closeInspect}>
+                  Close
+                </button>
+              )}
+            </div>
           </div>
         ) : null}
     </div>,

@@ -190,10 +190,8 @@ html body .h2h-lobby.h2h-lobby--v2 {
 }
 
 .h2x-seat__lv {
-  position: absolute;
-  left: 50%;
-  bottom: -7px;
-  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
   padding: 3px 7px;
   border-radius: 999px;
   background: var(--pp-cb-ink);
@@ -627,31 +625,13 @@ html body .h2h-lobby.h2h-lobby--v2 {
   text-transform: none;
 }
 
-.h2h-lobby__seat-badge,
 .h2h-lobby__vs {
   font-style: normal;
 }
 
-.h2h-lobby__seat-badge.has-emblem {
-  position: relative;
-  width: 60px;
-  height: 60px;
-  margin-bottom: 8px;
-  background: none;
-  box-shadow: none;
-}
-
-.h2h-lobby__seat-badge.has-emblem .pe {
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--pe-accent, #9fb8e0) 85%, #fff 15%),
-    0 6px 14px rgba(0, 6, 55, 0.4);
-}
-
 .h2h-lobby__seat-lv {
-  position: absolute;
-  left: 50%;
-  bottom: -7px;
-  transform: translateX(-50%);
+  position: static;
+  transform: none;
   padding: 3px 7px;
   border-radius: 999px;
   background: var(--pp-cb-ink);

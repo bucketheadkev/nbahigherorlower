@@ -791,7 +791,7 @@
   isolation: isolate;
   gap: 0.5rem;
   margin: 1.4rem 0 1.4rem;
-  min-height: 16.5rem;
+  min-height: 12.4rem;
 }
 
 .wb-podium__beam {
@@ -858,64 +858,6 @@
     translate: 0 -3px;
     rotate: 4deg;
   }
-}
-
-.wb-screen .wb-podium__mark {
-  position: relative;
-  padding: 0.22rem;
-  border-radius: 50%;
-  filter: drop-shadow(0 8px 14px rgba(0, 6, 55, 0.55));
-}
-
-.wb-podium__ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  overflow: hidden;
-  background: conic-gradient(from 0deg, var(--m-a), var(--m-b), var(--m-c), var(--m-b), var(--m-a));
-}
-
-.wb-podium__ring::after {
-  content: "";
-  position: absolute;
-  inset: -20%;
-  background: conic-gradient(from 0deg, transparent 0deg, rgba(255, 255, 255, 0.75) 22deg, transparent 50deg);
-  animation: rh10-spin 3.6s linear infinite;
-}
-
-@keyframes rh10-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.wb-screen .wb-podium__mark .home-profile {
-  position: relative;
-  border-radius: 50%;
-}
-
-.wb-podium__mark.is-place-1 {
-  --m-a: #fff3c4;
-  --m-b: #e8b93a;
-  --m-c: #9c6e12;
-}
-
-.wb-podium__mark.is-place-2 {
-  --m-a: #ffffff;
-  --m-b: #b9c6d8;
-  --m-c: #66778f;
-}
-
-.wb-podium__mark.is-place-3 {
-  --m-a: #ffd9b0;
-  --m-b: #d08a4a;
-  --m-c: #84461c;
-}
-
-.wb-screen .wb-podium__slot.is-you .wb-podium__mark {
-  filter:
-    drop-shadow(0 0 6px rgba(255, 139, 74, 0.7))
-    drop-shadow(0 8px 14px rgba(0, 6, 55, 0.55));
 }
 
 .wb-screen .wb-podium__name {

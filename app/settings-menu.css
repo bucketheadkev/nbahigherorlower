@@ -182,42 +182,6 @@
   min-width: 0;
 }
 
-.sm-avatar-mark {
-  flex: 0 0 auto;
-  width: 3.35rem;
-  height: 3.35rem;
-  display: grid;
-  place-items: center;
-}
-
-.sm-avatar-mark .home-profile,
-.sm-avatar-mark .home-profile__svg {
-  width: 3.35rem;
-  height: 3.35rem;
-  display: block;
-}
-
-.sm-avatar {
-  flex: 0 0 auto;
-  width: 3.35rem;
-  height: 3.35rem;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 1.05rem;
-  font-weight: 850;
-  letter-spacing: 0.02em;
-  color: #fff;
-  background: linear-gradient(160deg, #ff8a3a 0%, #c94a10 100%);
-  box-shadow: 0 0 0 2px rgba(255, 160, 90, 0.35);
-}
-
-.sm-avatar--guest {
-  background: linear-gradient(160deg, #2a3d66 0%, #15213d 100%);
-  box-shadow: 0 0 0 2px rgba(140, 170, 220, 0.25);
-  color: rgba(220, 230, 255, 0.85);
-}
-
 .sm-profile__meta {
   min-width: 0;
   flex: 1 1 auto;

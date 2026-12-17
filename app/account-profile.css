@@ -117,39 +117,6 @@
   padding: 0.35rem 0 0.2rem;
 }
 
-.ap__mark {
-  width: 5.1rem;
-  height: 5.1rem;
-  display: grid;
-  place-items: center;
-  border-radius: 999px;
-  border: 2px solid rgba(150, 182, 255, 0.62);
-  background:
-    radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.22), transparent 42%),
-    linear-gradient(160deg, rgba(0, 59, 235, 0.62) 0%, rgba(0, 21, 123, 0.92) 100%);
-  box-shadow:
-    0 0 0 5px rgba(0, 59, 235, 0.2),
-    0 14px 32px rgba(0, 6, 40, 0.5);
-}
-
-.ap__mark.is-ready {
-  border-color: rgba(255, 180, 90, 0.7);
-  box-shadow:
-    0 0 0 5px rgba(229, 86, 34, 0.22),
-    0 14px 32px rgba(0, 6, 40, 0.5),
-    0 0 24px rgba(255, 140, 50, 0.35);
-}
-
-.ap__mark .home-profile {
-  width: 4rem;
-  height: 4rem;
-}
-
-.ap__mark .home-profile__svg {
-  width: 100%;
-  height: 100%;
-}
-
 .ap__name-row {
   display: inline-flex;
   align-items: center;

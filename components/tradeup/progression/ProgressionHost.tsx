@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { BANK_CHANGED_EVENT } from '@/lib/tradeup/bank';
 import { warmProgressionSounds } from '@/lib/tradeup/gameAudio';
 import { holdInterruptions, INTERRUPTIONS_CHANGED_EVENT, interruptionsHeld } from '@/lib/tradeup/interruptions';
-import { LEVEL_REWARDS, type RewardDef } from '@/lib/tradeup/progression/config';
+import { levelRewardDef, type RewardDef } from '@/lib/tradeup/progression/config';
 import {
   claimProgressionReward,
   ensureCelebrationBaseline,
@@ -15,7 +15,6 @@ import {
   PROGRESSION_PRESENT_EVENT,
   refreshProgression,
   type ProgressionPresentDetail,
-  setProfileIcon,
 } from '@/lib/tradeup/progression/state';
 import { XP_CHANGED_EVENT } from '@/lib/tradeup/xp/storage';
 import { LevelUpSequence } from './LevelUpSequence';
@@ -30,7 +29,11 @@ const SETTLE_MS = 700;
 const REFRESH_DEBOUNCE_MS = 1200;
 
 function isMajorLevel(from: number, to: number): boolean {
-  return LEVEL_REWARDS.some((r) => r.level > from && r.level <= to && r.icon != null) || Math.floor(to / 10) > Math.floor(from / 10);
+  if (Math.floor(to / 10) > Math.floor(from / 10)) return true;
+  for (let level = from + 1; level <= to; level += 1) {
+    if (levelRewardDef(level)?.major) return true;
+  }
+  return false;
 }
 
 function buildStages(): Stage[] {
@@ -73,7 +76,6 @@ export function ProgressionHost({ enabled }: ProgressionHostProps) {
   /** "Claim later" after failed claims: stop auto-presenting for a while (manual still works). */
   const snoozeUntil = useRef(0);
   const chargedRef = useRef(false);
-  const icon = getProgressionView().icon;
 
   useEffect(() => {
     setMounted(true);
@@ -181,7 +183,6 @@ export function ProgressionHost({ enabled }: ProgressionHostProps) {
           from={stage.from}
           to={stage.to}
           major={stage.major}
-          icon={icon}
           endFill={stage.endFill}
           rewardsReady={stage.ready}
           charged={stage.charged === true}
@@ -197,9 +198,6 @@ export function ProgressionHost({ enabled }: ProgressionHostProps) {
           position={stage.position}
           total={stage.total}
           onClaim={() => claimProgressionReward(stage.def.key)}
-          onEquip={() => {
-            if (stage.def.icon) void setProfileIcon(stage.def.icon);
-          }}
           onNext={advance}
           onLater={() => {
             snoozeUntil.current = Date.now() + 3 * 60_000;

@@ -30,13 +30,6 @@ interface H2HTriviaMatchProps {
   onLeft: () => void;
 }
 
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
-  return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase();
-}
-
 export function H2HTriviaMatch({ roomId, userId, onLeft }: H2HTriviaMatchProps) {
   const { state, loading, error, answerBusy, rematchBusy, answer, rematch, forfeit, refetch } =
     useH2HTriviaMatch({ roomId, userId });
@@ -235,9 +228,6 @@ export function H2HTriviaMatch({ roomId, userId, onLeft }: H2HTriviaMatchProps) 
 
       <header className="h2h-triv__hud">
         <div className="h2h-triv__seat h2h-triv__seat--me">
-          <span className="h2h-triv__avatar" aria-hidden>
-            {initials(myName)}
-          </span>
           <div className="h2h-triv__seat-meta">
             <strong>{myName}</strong>
             <em>You</em>
@@ -262,9 +252,6 @@ export function H2HTriviaMatch({ roomId, userId, onLeft }: H2HTriviaMatchProps) 
               {state?.opponent_answered ? 'Answered' : 'Thinking…'}
             </em>
           </div>
-          <span className="h2h-triv__avatar" aria-hidden>
-            {initials(oppName)}
-          </span>
         </div>
       </header>
 

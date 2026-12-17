@@ -24,10 +24,6 @@ import { playWallTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
-import { HomeProfileMark } from './home/HomeProfileMark';
-import { useProfileIcons } from '@/hooks/useProfileIcons';
-import { useProgression } from '@/hooks/useProgression';
-import type { ProfileIconId } from '@/lib/tradeup/progression/config';
 
 type LoadState = 'loading' | 'ready' | 'empty' | 'unavailable' | 'error';
 type BoardMetric = 'wins' | 'bank';
@@ -223,7 +219,6 @@ function PodiumSlot({
   entry,
   place,
   isYou,
-  icon,
   youLabel,
   scoreText,
   isBank,
@@ -233,7 +228,6 @@ function PodiumSlot({
   entry: BoardEntry;
   place: 1 | 2 | 3;
   isYou: boolean;
-  icon: ProfileIconId | null;
   youLabel: string;
   scoreText: string;
   isBank: boolean;
@@ -249,10 +243,6 @@ function PodiumSlot({
     >
       <div className="wb-podium__player">
         {place === 1 ? <PodiumCrown /> : null}
-        <span className={`wb-podium__mark is-place-${place}`}>
-          <span className="wb-podium__ring" aria-hidden />
-          <HomeProfileMark label={entry.username} icon={icon} />
-        </span>
         <h2 className="wb-podium__name">
           {entry.username}
           {isYou ? <em className="wb-you">{youLabel}</em> : null}
@@ -295,7 +285,6 @@ function PodiumCrown() {
 function BoardRow({
   entry,
   isYou,
-  icon,
   youLabel,
   scoreText,
   isBank,
@@ -304,7 +293,6 @@ function BoardRow({
 }: {
   entry: BoardEntry;
   isYou: boolean;
-  icon: ProfileIconId | null;
   youLabel: string;
   scoreText: string;
   isBank: boolean;
@@ -319,9 +307,6 @@ function BoardRow({
       transition={{ duration: 0.35, ease: EASE, delay: Math.min(0.5, 0.12 + index * 0.02) }}
     >
       <span className="wb-row__rank">{entry.rank}</span>
-      <span className="wb-row__mark">
-        <HomeProfileMark label={entry.username} icon={icon} />
-      </span>
       <span className="wb-row__name">
         <strong>{entry.username}</strong>
         {isYou ? <em className="wb-you">{youLabel}</em> : null}
@@ -457,12 +442,6 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
 
   const isYou = (entry: BoardEntry) =>
     myUsername != null && entry.username.toLowerCase() === myUsername.toLowerCase();
-  const progression = useProgression();
-  const boardNames = useMemo(() => rows.map((r) => r.username), [rows]);
-  const publicIcon = useProfileIcons(boardNames);
-  const iconFor = (entry: BoardEntry): ProfileIconId | null =>
-    isYou(entry) ? progression.icon : publicIcon(entry.username);
-
   // Bank board is server-only — never overlay local optimistic floors (those
   // made "my" row disagree with what everyone else sees).
   const displayMine = mine;
@@ -600,7 +579,6 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
                         entry={entry}
                         place={place}
                         isYou={isYou(entry)}
-                        icon={iconFor(entry)}
                         youLabel={t('leaderboard.you')}
                         scoreText={formatScore(entry)}
                         isBank={isBank}
@@ -620,7 +598,6 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
                     key={`${boardKey}-${entry.username}`}
                     entry={entry}
                     isYou={isYou(entry)}
-                    icon={iconFor(entry)}
                     youLabel={t('leaderboard.you')}
                     scoreText={formatScore(entry)}
                     isBank={isBank}
@@ -642,7 +619,6 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
                   <BoardRow
                     entry={displayMine}
                     isYou
-                    icon={progression.icon}
                     youLabel={t('leaderboard.you')}
                     scoreText={formatScore(displayMine)}
                     isBank={isBank}

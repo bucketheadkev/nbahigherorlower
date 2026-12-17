@@ -1,7 +1,9 @@
 /**
- * Level rewards, Bank milestones and profile icons.
+ * Level rewards and Bank milestones.
+ * Profile icon ids remain only so stored historical data can still be read.
+ * Active rewards no longer issue or display profile icons.
  * Server copy (authoritative for signed-in players):
- * supabase/migrations/20261205_1_level_bank_progression.sql — keep both in sync.
+ * supabase/migrations/20261216_3_remove_avatar_rewards.sql — keep both in sync.
  */
 
 export type ProfileIconId = 'chrome' | 'gold' | 'emerald' | 'inferno' | 'diamond' | 'crown';
@@ -46,19 +48,22 @@ export interface LevelRewardDef {
   icon: ProfileIconId | null;
 }
 
+/** Former icon-unlock levels stay major celebrations without granting an icon. */
+const MAJOR_LEVELS = new Set([10, 20, 30, 40, 50]);
+
 export const LEVEL_REWARDS: readonly LevelRewardDef[] = [
   { level: 3, coins: 100, bank: 0, icon: null },
   { level: 5, coins: 0, bank: 5_000_000, icon: null },
   { level: 7, coins: 150, bank: 0, icon: null },
-  { level: 10, coins: 250, bank: 0, icon: 'gold' },
+  { level: 10, coins: 250, bank: 0, icon: null },
   { level: 15, coins: 0, bank: 10_000_000, icon: null },
-  { level: 20, coins: 300, bank: 0, icon: 'emerald' },
+  { level: 20, coins: 300, bank: 0, icon: null },
   { level: 25, coins: 400, bank: 0, icon: null },
-  { level: 30, coins: 0, bank: 15_000_000, icon: 'inferno' },
+  { level: 30, coins: 0, bank: 15_000_000, icon: null },
   { level: 35, coins: 500, bank: 0, icon: null },
-  { level: 40, coins: 500, bank: 0, icon: 'diamond' },
+  { level: 40, coins: 500, bank: 0, icon: null },
   { level: 45, coins: 0, bank: 20_000_000, icon: null },
-  { level: 50, coins: 1_000, bank: 0, icon: 'crown' },
+  { level: 50, coins: 1_000, bank: 0, icon: null },
 ];
 
 /**
@@ -99,8 +104,8 @@ export function levelRewardDef(level: number): RewardDef | null {
     index: hit.level,
     coins: hit.coins,
     bank: hit.bank,
-    icon: hit.icon,
-    major: hit.icon != null,
+    icon: null,
+    major: MAJOR_LEVELS.has(hit.level),
   };
 }
 

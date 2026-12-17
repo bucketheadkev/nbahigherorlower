@@ -9,7 +9,6 @@ import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import {
   formatBankStepLabel,
   formatMilestoneCash,
-  profileIconDef,
   type RewardDef,
 } from '@/lib/tradeup/progression/config';
 import type { ClaimResult } from '@/lib/tradeup/progression/state';
@@ -25,31 +24,28 @@ interface RewardRevealProps {
   position: number;
   total: number;
   onClaim: () => Promise<ClaimResult>;
-  onEquip: () => void;
   onNext: () => void;
   onLater: () => void;
 }
 
 const SPARKS = 14;
-const TONE: Record<'coins' | 'bank' | 'icon', string> = {
+const TONE: Record<'coins' | 'bank', string> = {
   coins: '#ffc94a',
   bank: '#29e490',
-  icon: '#ffd76a',
 };
 
-export function RewardReveal({ def, position, total, onClaim, onEquip, onNext, onLater }: RewardRevealProps) {
+export function RewardReveal({ def, position, total, onClaim, onNext, onLater }: RewardRevealProps) {
   const root = useRef<HTMLDivElement>(null);
   const reduce = getPrefersReducedMotion();
   const parts = rewardParts(def);
   const lead = parts[0];
   const extras = parts.slice(1);
   const leadKind = lead?.kind ?? 'coins';
-  const accent = lead?.kind === 'icon' ? profileIconDef(lead.icon).accent : TONE[leadKind];
-  const amount = lead && lead.kind !== 'icon' ? lead.amount : 0;
+  const accent = TONE[leadKind];
+  const amount = lead?.amount ?? 0;
   const [phase, setPhase] = useState<Phase>(reduce ? 'ready' : 'intro');
   const [count, setCount] = useState(reduce ? amount : 0);
   const [failures, setFailures] = useState(0);
-  const [equipped, setEquipped] = useState(false);
   const phaseRef = useRef<Phase>(phase);
   const introTl = useRef<gsap.core.Timeline | null>(null);
   const advanceTimer = useRef(0);
@@ -154,7 +150,7 @@ export function RewardReveal({ def, position, total, onClaim, onEquip, onNext, o
     hapticHeavy();
     window.setTimeout(hapticSuccess, 120);
     burst();
-    if (!def.icon) advanceTimer.current = window.setTimeout(onNext, reduce ? 700 : 1250);
+    advanceTimer.current = window.setTimeout(onNext, reduce ? 700 : 1250);
   };
 
   const tap = contextSafe(() => {
@@ -176,11 +172,9 @@ export function RewardReveal({ def, position, total, onClaim, onEquip, onNext, o
   });
 
   const headline =
-    lead?.kind === 'icon'
-      ? profileIconDef(lead.icon).name
-      : lead?.kind === 'bank'
-        ? `+${count >= amount ? formatMilestoneCash(amount) : `$${(count / 1_000_000).toFixed(1)}M`}`
-        : `+${count.toLocaleString('en-US')}`;
+    lead?.kind === 'bank'
+      ? `+${count >= amount ? formatMilestoneCash(amount) : `$${(count / 1_000_000).toFixed(1)}M`}`
+      : `+${count.toLocaleString('en-US')}`;
 
   const kicker =
     def.kind === 'level'
@@ -193,9 +187,7 @@ export function RewardReveal({ def, position, total, onClaim, onEquip, onNext, o
       : phase === 'error'
         ? 'Couldn’t claim. Tap to try again'
         : phase === 'claimed'
-          ? def.icon
-            ? 'Tap anywhere to continue'
-            : 'Claimed'
+          ? 'Claimed'
           : 'Tap to claim';
 
   return (
@@ -232,7 +224,7 @@ export function RewardReveal({ def, position, total, onClaim, onEquip, onNext, o
         </div>
         <p className="prr__title">{headline}</p>
         <p className="prr__unit">
-          {lead?.kind === 'icon' ? 'Profile icon unlocked' : lead?.kind === 'bank' ? 'Bank money' : 'Coins'}
+          {lead?.kind === 'bank' ? 'Bank money' : 'Coins'}
         </p>
         {extras.length > 0 || (def.kind === 'bank' && def.step === 4) ? (
           <ul className="prr__extras">
@@ -248,21 +240,6 @@ export function RewardReveal({ def, position, total, onClaim, onEquip, onNext, o
               </li>
             ) : null}
           </ul>
-        ) : null}
-        {phase === 'claimed' && def.icon ? (
-          <button
-            type="button"
-            className={`prr__equip ui-tap${equipped ? ' is-equipped' : ''}`}
-            disabled={equipped}
-            onClick={(e) => {
-              e.stopPropagation();
-              hapticMedium();
-              setEquipped(true);
-              onEquip();
-            }}
-          >
-            {equipped ? 'Equipped' : 'Equip icon'}
-          </button>
         ) : null}
       </div>
       <div className="prr__flash" aria-hidden />
