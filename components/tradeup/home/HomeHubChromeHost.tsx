@@ -22,10 +22,11 @@ interface HomeHubChromeHostProps {
   onOpenShop?: () => void;
   /** Opens full My Runs (used when Franchise replaces that hub tab). */
   onOpenMyRuns?: () => void;
+  hideToolbar?: boolean;
 }
 
 /** Sticky top chrome for Leaderboard / Shop — matches Play exactly. */
-export function HomeHubChromeHost({ onOpenShop, onOpenMyRuns }: HomeHubChromeHostProps) {
+export function HomeHubChromeHost({ onOpenShop, onOpenMyRuns, hideToolbar = false }: HomeHubChromeHostProps) {
   const { t } = useLocale();
   const { state: accountState, setState: setAccountState } = useAccountAuth();
   const permanent = accountState.status === 'permanent';
@@ -114,6 +115,7 @@ export function HomeHubChromeHost({ onOpenShop, onOpenMyRuns }: HomeHubChromeHos
         onCoinPlus={onOpenShop ? go(onOpenShop, playNavTickSound) : undefined}
         onCoinPlusPointerDown={onOpenShop ? goPointer(onOpenShop, playNavTickSound) : undefined}
         profileOpen={cardOpen}
+        hideToolbar={hideToolbar}
       />
       <AccountProfileScreen
         open={cardOpen}

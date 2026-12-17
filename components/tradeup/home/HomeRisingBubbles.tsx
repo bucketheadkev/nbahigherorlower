@@ -18,27 +18,37 @@ const BUBBLES = Array.from({ length: 22 }, (_, i) => {
 });
 
 /**
- * Tiny bubbles rising quickly over the arena — Home and Classic evaluation.
+ * Tiny bubbles rising over the arena — Home, Classic evaluation, Franchise.
  * Transform/opacity only; compositor work, no paint thrash.
  */
-export function HomeRisingBubbles() {
+export function HomeRisingBubbles({
+  tone = 'mixed',
+  pace = 'fast',
+}: {
+  tone?: 'mixed' | 'white';
+  pace?: 'fast' | 'slow';
+}) {
   return (
-    <div className="rh5-bubbles" aria-hidden>
-      {BUBBLES.map((b, i) => (
-        <span
-          key={i}
-          className={`rh5-bubble${b.green ? ' rh5-bubble--green' : ' rh5-bubble--white'}`}
-          style={{
-            left: `${b.left.toFixed(2)}%`,
-            width: b.size,
-            height: b.size,
-            animationDuration: `${b.dur.toFixed(2)}s`,
-            animationDelay: `${b.delay.toFixed(2)}s`,
-            ['--rh5-bubble-drift' as string]: `${b.drift.toFixed(1)}px`,
-            ['--rh5-bubble-a' as string]: b.alpha.toFixed(2),
-          }}
-        />
-      ))}
+    <div className={`rh5-bubbles${pace === 'slow' ? ' rh5-bubbles--slow' : ''}`} aria-hidden>
+      {BUBBLES.map((b, i) => {
+        const white = tone === 'white' || !b.green;
+        const dur = pace === 'slow' ? b.dur * 3.4 : b.dur;
+        return (
+          <span
+            key={i}
+            className={`rh5-bubble${white ? ' rh5-bubble--white' : ' rh5-bubble--green'}`}
+            style={{
+              left: `${b.left.toFixed(2)}%`,
+              width: b.size,
+              height: b.size,
+              animationDuration: `${dur.toFixed(2)}s`,
+              animationDelay: `${b.delay.toFixed(2)}s`,
+              ['--rh5-bubble-drift' as string]: `${b.drift.toFixed(1)}px`,
+              ['--rh5-bubble-a' as string]: (pace === 'slow' ? Math.min(0.48, b.alpha * 0.9) : b.alpha).toFixed(2),
+            }}
+          />
+        );
+      })}
     </div>
   );
 }

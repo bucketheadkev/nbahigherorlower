@@ -490,6 +490,7 @@ export function TradeUpApp() {
         <HomeHubChromeHost
           onOpenShop={handleOpenShop}
           onOpenMyRuns={franchiseUi ? handleOpenMyRuns : undefined}
+          hideToolbar={hubTab === 'franchise'}
         />
       ) : null}
 

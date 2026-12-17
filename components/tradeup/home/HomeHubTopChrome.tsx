@@ -21,6 +21,8 @@ interface HomeHubTopChromeProps {
   onCoinPlusPointerDown?: PointerEventHandler<HTMLButtonElement>;
   /** Player card open — the profile block reads as pressed. */
   profileOpen?: boolean;
+  /** Franchise: keep identity, hide coins and the main menu. */
+  hideToolbar?: boolean;
 }
 
 /**
@@ -38,6 +40,7 @@ export function HomeHubTopChrome({
   onCoinPlus,
   onCoinPlusPointerDown,
   profileOpen = false,
+  hideToolbar = false,
 }: HomeHubTopChromeProps) {
   const { coins, progress } = useXpProfile();
   const progression = useProgression();
@@ -67,16 +70,18 @@ export function HomeHubTopChrome({
           <HomeProfileXp progress={progress} ready={ready} />
         </button>
       </div>
-      <div className="rh5-toolbar">
-        <HomeCoinChip
-          value={coins}
-          label={coinsLabel}
-          plusLabel={coinPlusLabel}
-          onPlus={onCoinPlus}
-          onPlusPointerDown={onCoinPlusPointerDown}
-        />
-        <SoundSettings variant="gear" links={menuLinks} linksLabel={menuLinksLabel} />
-      </div>
+      {hideToolbar ? null : (
+        <div className="rh5-toolbar">
+          <HomeCoinChip
+            value={coins}
+            label={coinsLabel}
+            plusLabel={coinPlusLabel}
+            onPlus={onCoinPlus}
+            onPlusPointerDown={onCoinPlusPointerDown}
+          />
+          <SoundSettings variant="gear" links={menuLinks} linksLabel={menuLinksLabel} />
+        </div>
+      )}
     </header>
   );
 }

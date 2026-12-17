@@ -42,6 +42,7 @@ import {
 } from '@/lib/tradeup/tycoon/assets';
 import { TYCOON_LEVELS, TYCOON_MAX_LEVEL } from '@/lib/tradeup/tycoon/config';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
+import { HomeRisingBubbles } from './home/HomeRisingBubbles';
 
 interface FranchiseScreenProps {
   active?: boolean;
@@ -115,7 +116,7 @@ function friendlyError(code: string): string {
 
 /* ───────────────────────── number tween ───────────────────────── */
 
-/** Small leaf that eases its own number — the screen never re-renders per frame. */
+/** Leaf tween that writes the DOM on rAF — no React state per frame. */
 const TweenNumber = memo(function TweenNumber({
   value,
   format,
@@ -131,17 +132,24 @@ const TweenNumber = memo(function TweenNumber({
   delayMs?: number;
   from?: number;
 }) {
-  const [shown, setShown] = useState(from ?? value);
+  const ref = useRef<HTMLSpanElement>(null);
   const shownRef = useRef(from ?? value);
+  const formatRef = useRef(format);
+  formatRef.current = format;
 
   useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
     if (instant) {
       shownRef.current = value;
-      setShown(value);
+      el.textContent = formatRef.current(value);
       return;
     }
     const start = shownRef.current;
-    if (start === value) return;
+    if (start === value) {
+      el.textContent = formatRef.current(value);
+      return;
+    }
     let raf = 0;
     let t0 = 0;
     const step = (t: number) => {
@@ -150,7 +158,7 @@ const TweenNumber = memo(function TweenNumber({
       const e = 1 - Math.pow(1 - p, 3);
       const v = Math.round(start + (value - start) * e);
       shownRef.current = v;
-      setShown(v);
+      el.textContent = formatRef.current(v);
       if (p < 1) raf = requestAnimationFrame(step);
     };
     const timer = window.setTimeout(() => {
@@ -162,7 +170,7 @@ const TweenNumber = memo(function TweenNumber({
     };
   }, [value, durationMs, instant, delayMs]);
 
-  return <>{format(shown)}</>;
+  return <span ref={ref}>{format(from ?? value)}</span>;
 });
 
 /* ───────────────────────── icons ───────────────────────── */
@@ -212,53 +220,97 @@ function LockIcon() {
   );
 }
 
-const UPGRADE_ICON_PATHS: Record<string, ReactNode> = {
-  concessions: (
-    <>
-      <path d="M7 8h10l-1.3 12.2a1 1 0 0 1-1 .8H9.3a1 1 0 0 1-1-.8Z" />
-      <path d="M6 8h12M12 8l1.6-4.6 2.4.6" fill="none" />
-    </>
-  ),
-  suites: (
-    <>
-      <path d="M4 18h16M5 18V9l7-4.5L19 9v9" fill="none" />
-      <path d="M9 18v-5h6v5" />
-    </>
-  ),
-  seating: (
-    <>
-      <path d="M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4" fill="none" />
-      <path d="M4 11h16v5H4Z" />
-      <path d="M6 16v3M18 16v3" fill="none" />
-    </>
-  ),
-  broadcast: (
-    <>
-      <rect x="3.5" y="8" width="12" height="9" rx="1.6" />
-      <path d="m15.5 11 5-3v9l-5-3" fill="none" />
-    </>
-  ),
-  district: (
-    <>
-      <path d="M3.5 20h17M5 20V10h5v10M10 20V5h6v15M16 20v-8h3.5v8" fill="none" />
-    </>
-  ),
-  arena: (
-    <>
-      <path d="M7 4h10v4a5 5 0 0 1-10 0Z" />
-      <path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 3M17 6h2.5a2.5 2.5 0 0 1-2.6 3M12 13v4M8.5 20h7" fill="none" />
-    </>
-  ),
+const UPGRADE_META: Record<
+  string,
+  { blurb: string; accent: string; art: ReactNode }
+> = {
+  concessions: {
+    blurb: 'Turn every sold-out night into a richer take.',
+    accent: '#ffc35a',
+    art: (
+      <>
+        <path d="M8.2 10.2h15.6l-1.5 16.2a1.4 1.4 0 0 1-1.4 1.2H11.1a1.4 1.4 0 0 1-1.4-1.2Z" fill="currentColor" opacity="0.28" />
+        <path d="M8.2 10.2h15.6l-1.5 16.2a1.4 1.4 0 0 1-1.4 1.2H11.1a1.4 1.4 0 0 1-1.4-1.2Z" fill="none" stroke="currentColor" strokeWidth="1.7" />
+        <path d="M7.2 10.2h17.6M16 10.2 18.2 4.8l3.2.8" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+        <circle cx="16" cy="18.4" r="2.1" fill="currentColor" />
+      </>
+    ),
+  },
+  suites: {
+    blurb: 'Private boxes that lift every Classic finish.',
+    accent: '#4da3ff',
+    art: (
+      <>
+        <path d="M5 27h22M7 27V14.2L16 8.4l9 5.8V27" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M12.2 27v-7.4h7.6V27" fill="currentColor" opacity="0.35" />
+        <rect x="12.2" y="19.6" width="7.6" height="7.4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M10 16.2h12" stroke="currentColor" strokeWidth="1.5" />
+      </>
+    ),
+  },
+  seating: {
+    blurb: 'More seats, more nights, more franchise heat.',
+    accent: '#ff8b4a',
+    art: (
+      <>
+        <path d="M7 15.4V11a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v4.4" fill="none" stroke="currentColor" strokeWidth="1.7" />
+        <rect x="5.4" y="15.4" width="21.2" height="7.4" rx="1.4" fill="currentColor" opacity="0.28" />
+        <rect x="5.4" y="15.4" width="21.2" height="7.4" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.7" />
+        <path d="M8.4 22.8v4.2M23.6 22.8v4.2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      </>
+    ),
+  },
+  broadcast: {
+    blurb: 'National cameras that follow the whole run.',
+    accent: '#7ad0ff',
+    art: (
+      <>
+        <rect x="4.6" y="11.2" width="16.4" height="12.2" rx="2" fill="currentColor" opacity="0.28" />
+        <rect x="4.6" y="11.2" width="16.4" height="12.2" rx="2" fill="none" stroke="currentColor" strokeWidth="1.7" />
+        <path d="m21 14.4 6.4-3.6v13.2L21 20.4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+        <circle cx="12.6" cy="17.2" r="2.2" fill="currentColor" />
+      </>
+    ),
+  },
+  district: {
+    blurb: 'A destination that keeps the arena alive.',
+    accent: '#e55622',
+    art: (
+      <>
+        <path d="M4.6 27.2h22.8" stroke="currentColor" strokeWidth="1.7" />
+        <path d="M6.4 27.2V15.2h6.4v12" fill="currentColor" opacity="0.28" />
+        <path d="M6.4 27.2V15.2h6.4v12M12.8 27.2V9.2h8.4v18M21.2 27.2v-8.2h5.2v8.2" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M15.2 13.4h3.6M15.2 17.2h3.6" stroke="currentColor" strokeWidth="1.4" />
+      </>
+    ),
+  },
+  arena: {
+    blurb: 'The crown jewel of a world-class franchise.',
+    accent: '#29e490',
+    art: (
+      <>
+        <path d="M9.2 6.4h13.6v5.2a6.8 6.8 0 0 1-13.6 0Z" fill="currentColor" opacity="0.3" />
+        <path d="M9.2 6.4h13.6v5.2a6.8 6.8 0 0 1-13.6 0Z" fill="none" stroke="currentColor" strokeWidth="1.7" />
+        <path d="M9.2 9.2H6.2A3.2 3.2 0 0 0 9.4 13M22.8 9.2h3A3.2 3.2 0 0 1 22.6 13M16 18.4v5.2M10.8 27.2h10.4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      </>
+    ),
+  },
 };
 
 function UpgradeIcon({ code }: { code: string }) {
+  const art = UPGRADE_META[code]?.art ?? UPGRADE_META.arena.art;
   return (
-    <svg className="frx-ico frx-ico--upgrade" viewBox="0 0 24 24" aria-hidden>
-      <g fill="currentColor" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        {UPGRADE_ICON_PATHS[code] ?? UPGRADE_ICON_PATHS.arena}
-      </g>
+    <svg className="frx-ico frx-ico--upgrade" viewBox="0 0 32 32" aria-hidden>
+      {art}
     </svg>
   );
+}
+
+function bankScaleClass(value: number): string {
+  const n = formatCash(value).length;
+  if (n >= 16) return ' is-tight';
+  if (n >= 14) return ' is-mid';
+  return '';
 }
 
 function Crest({ name, primary, secondary }: { name: string; primary: string; secondary: string }) {
@@ -566,31 +618,17 @@ function CelebrationOverlay({
         <div className="frx-cele__rates">
           <div className="frx-cele__rate">
             <span className="frx-cele__rate-val">
-              <TweenNumber
-                from={data.fromRate}
-                value={data.toRate}
-                instant={reduced}
-                delayMs={700}
-                durationMs={1100}
-                format={compactCash}
-              />
-              <small>/hr</small>
-            </span>
-            <span className="frx-cele__rate-lbl">Hourly income</span>
-          </div>
-          <div className="frx-cele__rate">
-            <span className="frx-cele__rate-val">
               +
               <TweenNumber
                 from={data.fromBonus}
                 value={data.toBonus}
                 instant={reduced}
-                delayMs={820}
-                durationMs={1100}
+                delayMs={720}
+                durationMs={980}
                 format={compactCash}
               />
             </span>
-            <span className="frx-cele__rate-lbl">Classic bonus</span>
+            <span className="frx-cele__rate-lbl">Classic finish bonus</span>
           </div>
         </div>
         <button
@@ -615,40 +653,80 @@ function CelebrationOverlay({
 
 interface Flight {
   id: number;
-  x0: number;
-  y0: number;
-  dx: number;
-  dy: number;
+  from: { x: number; y: number };
+  to: { x: number; y: number };
 }
 
-function MoneyFlight({ flight }: { flight: Flight }) {
+function CollectFlight({
+  flight,
+  originRef,
+  destRef,
+  onArrive,
+  onDone,
+}: {
+  flight: Flight;
+  originRef: { current: HTMLElement | null };
+  destRef: { current: HTMLElement | null };
+  onArrive: () => void;
+  onDone: () => void;
+}) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const arriveRef = useRef(onArrive);
+  const doneRef = useRef(onDone);
+  arriveRef.current = onArrive;
+  doneRef.current = onDone;
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const nodes = [...root.querySelectorAll<HTMLElement>('.frx-flight__bill')];
+    const count = nodes.length;
+    let arrived = false;
+    let raf = 0;
+    const t0 = performance.now();
+    const point = (el: HTMLElement | null, fallback: { x: number; y: number }) => {
+      const r = el?.getBoundingClientRect();
+      if (!r || r.width <= 0) return fallback;
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    };
+    const tick = (now: number) => {
+      const elapsed = now - t0;
+      const from = point(originRef.current, flight.from);
+      const to = point(destRef.current, flight.to);
+      for (let i = 0; i < count; i++) {
+        const delay = i * 36;
+        const dur = 760 + (i % 3) * 46;
+        const p = Math.max(0, Math.min(1, (elapsed - delay) / dur));
+        const e = p * p; // accelerate toward the Bank number
+        const x0 = from.x + (i - (count - 1) / 2) * 8;
+        const y0 = from.y;
+        const cx = (x0 + to.x) / 2 + (i % 2 === 0 ? 34 : -30) + (i % 3) * 6;
+        const cy = Math.min(y0, to.y) - 52 - (i % 4) * 10;
+        const x = (1 - e) * (1 - e) * x0 + 2 * (1 - e) * e * cx + e * e * to.x;
+        const y = (1 - e) * (1 - e) * y0 + 2 * (1 - e) * e * cy + e * e * to.y;
+        const fade = p < 0.08 ? p / 0.08 : p > 0.86 ? (1 - p) / 0.14 : 1;
+        nodes[i].style.transform = `translate3d(${x}px, ${y}px, 0) scale(${0.7 + e * 0.32})`;
+        nodes[i].style.opacity = String(Math.max(0, fade));
+      }
+      if (!arrived && elapsed >= 680) {
+        arrived = true;
+        arriveRef.current();
+      }
+      if (elapsed < 1120) raf = requestAnimationFrame(tick);
+      else doneRef.current();
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [destRef, flight, originRef]);
+
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <div className="frx-flight" aria-hidden>
-      {Array.from({ length: 8 }, (_, i) => {
-        const spread = (i - 3.5) * 9;
-        return (
-          <span
-            key={`${flight.id}-${i}`}
-            className="frx-flight__x"
-            style={
-              {
-                left: `${flight.x0 + spread}px`,
-                top: `${flight.y0}px`,
-                '--dx': `${flight.dx - spread}px`,
-                animationDelay: `${i * 45}ms`,
-              } as CSSProperties
-            }
-          >
-            <span
-              className="frx-flight__y"
-              style={{ '--dy': `${flight.dy}px`, animationDelay: `${i * 45}ms` } as CSSProperties}
-            >
-              <i className="frx-flight__bill">$</i>
-            </span>
-          </span>
-        );
-      })}
+    <div ref={rootRef} className="frx-flight" aria-hidden>
+      {Array.from({ length: 11 }, (_, i) => (
+        <i key={`${flight.id}-${i}`} className="frx-flight__bill">
+          $
+        </i>
+      ))}
     </div>,
     document.body,
   );
@@ -671,6 +749,8 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
   const [buyOpen, setBuyOpen] = useState(false);
   const [buyStep, setBuyStep] = useState<'identity' | 'confirm'>('identity');
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [upgradeFlash, setUpgradeFlash] = useState(0);
+  const [collecting, setCollecting] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
   const [celebration, setCelebration] = useState<Celebration | null>(null);
   const [flight, setFlight] = useState<Flight | null>(null);
@@ -685,6 +765,8 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
 
   const bankRef = useRef<HTMLDivElement | null>(null);
   const collectRef = useRef<HTMLButtonElement | null>(null);
+  const collectAmtRef = useRef<HTMLParagraphElement | null>(null);
+  const collectingRef = useRef(false);
   const timers = useRef<number[]>([]);
 
   useEffect(
@@ -717,56 +799,73 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
   const guestBlocked = !permanent || error?.code === 'permanent_account_required';
   // Same display path as Home (server + device trivia + optimistic floor).
   // Preview fixtures have no auth bank store — fall back to the fixture snapshot.
-  const bankActual = authBank ?? state?.bank.balance ?? 0;
+  // Same display path as Home (server + device trivia + optimistic floor).
+  // Preview fixtures have no live bank store — use the fixture snapshot.
+  const bankActual = previewKind ? (state?.bank.balance ?? 0) : (authBank ?? state?.bank.balance ?? 0);
   const bankShown = bankFreeze ?? bankActual;
   const mutating = busy != null && busy !== 'refresh';
   const visibleError = error && error.code !== 'permanent_account_required' ? error : null;
 
+  const pulseBank = useCallback(() => {
+    setBankPulse(true);
+    later(() => setBankPulse(false), 700);
+  }, [later]);
+
   /* ── collect ── */
   const onCollect = useCallback(async () => {
-    if (mutating || !owned) return;
+    if (mutating || collectingRef.current || !owned) return;
+    collectingRef.current = true;
+    setCollecting(true);
     hapticTap();
     const beforeDisplay = bankActual;
     const beforeServer = state?.bank.balance ?? beforeDisplay;
-    const btn = collectRef.current?.getBoundingClientRect();
     setBankFreeze(beforeDisplay);
     const res = await model.collect();
     if (!res) {
       setBankFreeze(null);
+      collectingRef.current = false;
+      setCollecting(false);
       playErrorSound();
       hapticError();
       return;
     }
     const gained = Math.max(0, res.bank.balance - beforeServer);
-    playRewardClaimSound('bank');
-    hapticSuccess();
     setGain({ id: Date.now(), amount: gained });
-    later(() => setGain(null), 1600);
+    later(() => setGain(null), 1400);
+    const origin = collectAmtRef.current?.getBoundingClientRect() ?? collectRef.current?.getBoundingClientRect();
     const target = bankRef.current?.getBoundingClientRect();
-    const pulse = () => {
-      setBankPulse(true);
-      later(() => setBankPulse(false), 700);
-    };
-    if (reduced || !btn || !target) {
+    const finish = () => {
       setBankFreeze(null);
-      pulse();
+      collectingRef.current = false;
+      setCollecting(false);
+    };
+    if (reduced || !origin || !target) {
+      playRewardClaimSound('bank');
+      hapticSuccess();
+      finish();
+      pulseBank();
       return;
     }
-    const x0 = btn.left + btn.width / 2;
-    const y0 = btn.top + btn.height / 2;
     setFlight({
       id: Date.now(),
-      x0,
-      y0,
-      dx: target.left + 18 - x0,
-      dy: target.top + target.height / 2 - y0,
+      from: { x: origin.left + origin.width / 2, y: origin.top + origin.height / 2 },
+      to: { x: target.left + target.width / 2, y: target.top + target.height / 2 },
     });
-    later(() => {
-      setBankFreeze(null);
-      pulse();
-    }, 760);
-    later(() => setFlight(null), 1250);
-  }, [bankActual, later, model, mutating, owned, reduced, state?.bank.balance]);
+  }, [bankActual, later, model, mutating, owned, pulseBank, reduced, state?.bank.balance]);
+
+  const onFlightArrive = useCallback(() => {
+    playRewardClaimSound('bank');
+    hapticSuccess();
+    setBankFreeze(null);
+    pulseBank();
+  }, [pulseBank]);
+
+  const onFlightDone = useCallback(() => {
+    setFlight(null);
+    collectingRef.current = false;
+    setCollecting(false);
+    setBankFreeze(null);
+  }, []);
 
   /* ── upgrade ── */
   const openUpgrade = useCallback(() => {
@@ -782,16 +881,21 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
     playUiConfirmSound();
     hapticTap();
     const before = { level: owned.level, rate: owned.passivePerHour, bonus: owned.classicBonus };
+    setBankFreeze(bankActual);
     const res = await model.upgrade(next.level);
     if (!res || !res.owned) {
+      setBankFreeze(null);
       playErrorSound();
       hapticError();
       return;
     }
     setUpgradeOpen(false);
+    setUpgradeFlash((n) => n + 1);
+    later(() => setBankFreeze(null), 40);
     const tierChanged = tycoonArenaTierForLevel(before.level) !== tycoonArenaTierForLevel(res.owned.level);
     playLevelUpSound(tierChanged || res.owned.level >= TYCOON_MAX_LEVEL);
     hapticSuccess();
+    pulseBank();
     setCelebration({
       kind: 'upgrade',
       fromLevel: before.level,
@@ -803,7 +907,7 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
       fromBonus: before.bonus,
       toBonus: res.owned.classicBonus,
     });
-  }, [levels, model, mutating, next, owned]);
+  }, [bankActual, later, levels, model, mutating, next, owned, pulseBank]);
 
   /* ── purchase ── */
   const openBuy = useCallback(() => {
@@ -912,7 +1016,7 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
       (Object.keys(TIER_RANGE) as TycoonArenaTier[]).map((tier) => {
         const [lo, hi] = TIER_RANGE[tier];
         const top = levels.find((l) => l.level === hi);
-        return { tier, lo, hi, topRate: top?.passivePerHour ?? 0 };
+        return { tier, lo, hi, topBonus: top?.classicBonus ?? 0 };
       }),
     [levels],
   );
@@ -930,33 +1034,35 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
   return (
     <div className={`frx${reduced ? ' frx--calm' : ''}`} data-franchise-screen>
       <span className="frx__bg" aria-hidden />
+      <HomeRisingBubbles tone="white" pace="slow" />
       <div className="frx__col">
-        <header className="frx-head">
-          <h1 className="frx-head__title">My Franchise</h1>
-          <div className="frx-head__right">
-            <div
-              ref={bankRef}
-              className={`frx-bank${bankPulse ? ' is-pulse' : ''}`}
-              aria-label={`Bank ${formatCash(bankShown)}`}
+        {owned ? (
+          <header className="frx-head">
+            <span className="frx-head__spacer" aria-hidden />
+            <button
+              type="button"
+              className="frx-head__gear"
+              aria-label="Customize franchise"
+              onClick={openCustomize}
+              disabled={mutating}
             >
-              <MoneyIcon />
-              <span className="frx-bank__val">
-                <TweenNumber value={bankShown} instant={reduced} durationMs={700} format={compactCash} />
-              </span>
-            </div>
-            {owned ? (
-              <button
-                type="button"
-                className="frx-head__gear"
-                aria-label="Customize franchise"
-                onClick={openCustomize}
-                disabled={mutating}
-              >
-                <BrushIcon />
-              </button>
-            ) : null}
+              <BrushIcon />
+            </button>
+          </header>
+        ) : (
+          <header className="frx-head frx-head--quiet" aria-hidden />
+        )}
+
+        <section className="frx-vault" aria-label="Bank balance">
+          <p className="frx-vault__lbl">Bank balance</p>
+          <div
+            ref={bankRef}
+            className={`frx-bank${bankPulse ? ' is-pulse' : ''}${bankScaleClass(bankShown)}`}
+            aria-label={`Bank ${formatCash(bankShown)}`}
+          >
+            <TweenNumber value={bankShown} instant={reduced} durationMs={720} format={formatCash} />
           </div>
-        </header>
+        </section>
 
         {previewKind ? <p className="frx-previewtag">Preview · simulated ({previewKind})</p> : null}
 
@@ -1011,7 +1117,7 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
                 ) : null}
               </div>
               <div className="frx-earn__row">
-                <p className="frx-earn__amount" aria-live="off">
+                <p ref={collectAmtRef} className="frx-earn__amount" aria-live="off">
                   <TweenNumber value={live.collectible} instant={reduced} durationMs={950} format={formatCash} />
                 </p>
                 {gain ? (
@@ -1023,19 +1129,15 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
               <button
                 ref={collectRef}
                 type="button"
-                className={`frx-btn frx-btn--green frx-btn--xl${busy === 'collect' ? ' is-busy' : ''}`}
-                disabled={!live.passiveEnabled || live.collectible <= 0 || mutating}
+                className={`frx-btn frx-btn--green frx-btn--xl${busy === 'collect' || collecting ? ' is-busy' : ''}`}
+                disabled={!live.passiveEnabled || live.collectible <= 0 || mutating || collecting}
                 onClick={() => void onCollect()}
               >
-                {busy === 'collect' ? 'Collecting…' : 'Collect'}
+                {busy === 'collect' || collecting ? 'Collecting…' : 'Collect'}
               </button>
             </section>
 
-            <section className="frx-rev" aria-label="Revenue">
-              <div className="frx-rev__cell">
-                <span className="frx-rev__val is-green">{compactCash(owned.passivePerHour)}</span>
-                <span className="frx-rev__lbl">Per hour</span>
-              </div>
+            <section className="frx-rev" aria-label="Classic rewards">
               <div className="frx-rev__cell">
                 <span className="frx-rev__val is-green">+{compactCash(classic?.bonusPerRun ?? owned.classicBonus)}</span>
                 <span className="frx-rev__lbl">Classic bonus</span>
@@ -1052,63 +1154,81 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
               <Alert message={friendlyError(visibleError.code)} onDismiss={model.clearError} />
             ) : null}
 
-            {next && !next.isAcquire ? (
-              <section className="frx-up" aria-label="Next upgrade">
-                <div className="frx-up__head">
-                  <span className="frx-up__kicker">Next upgrade</span>
-                  <LevelBadge level={next.level} />
-                </div>
-                <div className="frx-up__name">
-                  <span className="frx-up__icon">
-                    <UpgradeIcon code={next.code} />
-                  </span>
-                  <span>{next.title}</span>
-                </div>
-                <div className="frx-up__rates">
-                  <span>
-                    {compactCash(owned.passivePerHour)}
-                    <i className="frx-arrow" aria-hidden>→</i>
-                    <b>{compactCash(next.passivePerHour)}</b>
-                    <small>/hr</small>
-                  </span>
-                  <span>
-                    +{compactCash(owned.classicBonus)}
-                    <i className="frx-arrow" aria-hidden>→</i>
-                    <b>+{compactCash(next.classicBonus)}</b>
-                    <small>Classic</small>
-                  </span>
-                </div>
-                <ProgressBar value={bankActual} max={next.cost} />
-                <div className="frx-up__foot">
-                  <span className="frx-up__price">
-                    {compactCash(Math.min(bankActual, next.cost))}
-                    <span> / {compactCash(next.cost)}</span>
-                  </span>
-                  {next.canAfford ? (
-                    <button
-                      type="button"
-                      className="frx-btn frx-btn--green frx-btn--md"
-                      onClick={openUpgrade}
-                      disabled={mutating}
+            <section className="frx-ups" aria-label="Franchise upgrades">
+              <p className="frx-ups__kicker">Invest in the franchise</p>
+              {levels
+                .filter((row) => row.level > 1)
+                .map((row) => {
+                  const ownedUp = owned.level >= row.level;
+                  const isNext = next?.level === row.level;
+                  const locked = !ownedUp && !isNext;
+                  const meta = UPGRADE_META[row.code] ?? UPGRADE_META.arena;
+                  const affordable = isNext && bankActual >= row.cost;
+                  return (
+                    <article
+                      key={
+                        upgradeFlash > 0 && owned.level === row.level
+                          ? `u-${row.level}-${upgradeFlash}`
+                          : row.level
+                      }
+                      className={`frx-card${ownedUp ? ' is-owned' : ''}${isNext ? ' is-next' : ''}${locked ? ' is-locked' : ''}${row.level >= TYCOON_MAX_LEVEL && ownedUp ? ' is-max' : ''}${upgradeFlash > 0 && owned.level === row.level ? ' is-flash' : ''}`}
+                      data-flash={upgradeFlash > 0 && owned.level === row.level ? upgradeFlash : undefined}
+                      style={{ '--frx-up': meta.accent } as CSSProperties}
                     >
-                      Upgrade
-                    </button>
-                  ) : (
-                    <span className="frx-up__need">{compactCash(next.cost - bankActual)} more</span>
-                  )}
-                </div>
-              </section>
-            ) : (
-              <section className="frx-max" aria-label="Max level">
-                <span className="frx-max__icon">
-                  <UpgradeIcon code="arena" />
-                </span>
-                <div>
-                  <p className="frx-max__title">Max level</p>
-                  <p className="frx-max__sub">{levels.find((l) => l.level === owned.level)?.title}</p>
-                </div>
-              </section>
-            )}
+                      <span className="frx-card__art" aria-hidden>
+                        <UpgradeIcon code={row.code} />
+                      </span>
+                      <div className="frx-card__body">
+                        <div className="frx-card__top">
+                          <h2 className="frx-card__name">{row.title}</h2>
+                          <LevelBadge level={row.level} />
+                        </div>
+                        <p className="frx-card__blurb">{meta.blurb}</p>
+                        <p className="frx-card__bonus">
+                          Classic finish +{formatCash(row.classicBonus)}
+                        </p>
+                        <div className="frx-segs" aria-hidden>
+                          {Array.from({ length: TYCOON_MAX_LEVEL }, (_, i) => (
+                            <i key={i} className={i < owned.level ? 'is-on' : i === owned.level && isNext ? 'is-next' : ''} />
+                          ))}
+                        </div>
+                      </div>
+                      {ownedUp ? (
+                        <span className="frx-card__state">{row.level >= TYCOON_MAX_LEVEL ? 'Max' : 'Owned'}</span>
+                      ) : locked ? (
+                        <span className="frx-card__state">
+                          <LockIcon /> Locked
+                        </span>
+                      ) : (
+                        <div className="frx-card__action">
+                          {!affordable ? (
+                            <span className="frx-card__need">{formatCash(row.cost - bankActual)} more</span>
+                          ) : null}
+                          <button
+                            type="button"
+                            className={`frx-btn frx-btn--green frx-card__buy${!affordable ? ' is-short' : ''}`}
+                            disabled={mutating || collecting || !affordable}
+                            onClick={openUpgrade}
+                          >
+                            {formatCash(row.cost)}
+                          </button>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              {owned.level >= TYCOON_MAX_LEVEL ? (
+                <section className="frx-max" aria-label="Max level">
+                  <span className="frx-max__icon">
+                    <UpgradeIcon code="arena" />
+                  </span>
+                  <div>
+                    <p className="frx-max__title">Franchise complete</p>
+                    <p className="frx-max__sub">{levels.find((l) => l.level === owned.level)?.title}</p>
+                  </div>
+                </section>
+              ) : null}
+            </section>
           </>
         ) : (
           /* ─────────── PROSPECT ─────────── */
@@ -1138,7 +1258,7 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
                   <span className="frx-tier__lv">
                     L{t.lo}–{t.hi}
                   </span>
-                  <span className="frx-tier__rate">up to {compactCash(t.topRate)}/hr</span>
+                  <span className="frx-tier__rate">Classic +{compactCash(t.topBonus)}</span>
                 </button>
               ))}
             </div>
@@ -1149,13 +1269,8 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
 
             <section className="frx-buy">
               <div className="frx-buy__head">
-                <span className="frx-buy__kicker">Bank</span>
-                <span className="frx-buy__price">
-                  <b className={bankActual >= acquireCost ? 'is-green' : ''}>
-                    {compactCash(Math.min(bankActual, acquireCost))}
-                  </b>
-                  <span> / {compactCash(acquireCost)}</span>
-                </span>
+                <span className="frx-buy__kicker">Acquire</span>
+                <span className="frx-buy__price">{formatCash(acquireCost)}</span>
               </div>
               <ProgressBar value={bankActual} max={acquireCost} />
               {guestBlocked ? (
@@ -1235,12 +1350,8 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
                   <dd>{formatCash(Math.max(0, bankActual - (next?.cost ?? acquireCost)))}</dd>
                 </div>
                 <div>
-                  <dt>Hourly income</dt>
-                  <dd className="is-green">+{compactCash(next?.passivePerHour ?? 0)}/hr</dd>
-                </div>
-                <div>
                   <dt>Classic bonus</dt>
-                  <dd className="is-green">+{compactCash(next?.classicBonus ?? 0)}</dd>
+                  <dd className="is-green">+{formatCash(next?.classicBonus ?? 0)}</dd>
                 </div>
               </dl>
             </div>
@@ -1292,17 +1403,14 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
                   <dd>{formatCash(Math.max(0, bankActual - next.cost))}</dd>
                 </div>
                 <div>
-                  <dt>Hourly income</dt>
-                  <dd>
-                    {compactCash(owned.passivePerHour)} <i className="frx-arrow">→</i>{' '}
-                    <b className="is-green">{compactCash(next.passivePerHour)}</b>
-                  </dd>
+                  <dt>Franchise benefit</dt>
+                  <dd>{UPGRADE_META[next.code]?.blurb ?? 'A lasting lift for the franchise.'}</dd>
                 </div>
                 <div>
                   <dt>Classic bonus</dt>
                   <dd>
-                    +{compactCash(owned.classicBonus)} <i className="frx-arrow">→</i>{' '}
-                    <b className="is-green">+{compactCash(next.classicBonus)}</b>
+                    +{formatCash(owned.classicBonus)} <i className="frx-arrow">→</i>{' '}
+                    <b className="is-green">+{formatCash(next.classicBonus)}</b>
                   </dd>
                 </div>
               </dl>
@@ -1371,7 +1479,15 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
       {celebration ? (
         <CelebrationOverlay data={celebration} reduced={reduced} onDone={() => setCelebration(null)} />
       ) : null}
-      {flight ? <MoneyFlight flight={flight} /> : null}
+      {flight ? (
+        <CollectFlight
+          flight={flight}
+          originRef={collectAmtRef}
+          destRef={bankRef}
+          onArrive={onFlightArrive}
+          onDone={onFlightDone}
+        />
+      ) : null}
 
       {!previewKind ? (
         <AccountAuthSheet

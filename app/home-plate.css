@@ -240,6 +240,10 @@ html[data-platform="native"] .rh5-fx__subtitle {
   contain: strict;
 }
 
+.rh5-bubbles--slow .rh5-bubble {
+  will-change: transform, opacity;
+}
+
 .rh5-bubble {
   position: absolute;
   bottom: -12px;
