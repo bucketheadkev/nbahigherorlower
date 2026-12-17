@@ -8,11 +8,12 @@ import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 const MISSING_FUNCTION_CODES = new Set(['PGRST202', '42883']);
 
 export interface WallEntry {
-  /** Signing order: No. 1 signed first. */
+  /** Permanent induction rank: No. 1 first reached a $1B Bank. */
   number: number;
   signature: string;
   username: string;
   signedAt: string;
+  inductedAt: string;
 }
 
 export interface WallPage {
@@ -39,7 +40,7 @@ function failure(error: { code?: string; message?: string }): Failure {
 const str = (v: unknown) => (typeof v === 'string' && v ? v : null);
 const num = (v: unknown) => (typeof v === 'number' ? v : v == null ? null : Number(v) || null);
 
-export async function fetchWallPage(offset: number, limit = 120): Promise<{ ok: true; page: WallPage } | Failure> {
+export async function fetchWallPage(offset: number, limit = 100): Promise<{ ok: true; page: WallPage } | Failure> {
   try {
     const { data, error } = await getSupabaseBrowserClient().rpc('get_wall_of_fame_page', {
       p_offset: offset,
@@ -53,12 +54,13 @@ export async function fetchWallPage(offset: number, limit = 120): Promise<{ ok: 
       page: {
         total: Number(raw.total) || 0,
         entries: rows
-          .filter((row) => str(row.signature) && str(row.username))
+          .filter((row) => str(row.username))
           .map((row) => ({
             number: Number(row.number) || 0,
-            signature: row.signature as string,
+            signature: str(row.signature) ?? '',
             username: row.username as string,
             signedAt: String(row.signed_at ?? ''),
+            inductedAt: String(row.inducted_at ?? row.signed_at ?? ''),
           })),
       },
     };

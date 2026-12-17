@@ -60,14 +60,25 @@ export function recordLocalInduction(bankBalance: number): string | null {
   return at;
 }
 
-/** Dev `?wallPreview=1` — opens the signing flow with sample inductees for design review. */
-export function isWallPreview(): boolean {
-  if (typeof window === 'undefined') return false;
+/** Dev `?wallPreview=<count>` — local inductee fixtures. Fail-closed in production. */
+export function readWallPreviewCount(): number | null {
+  if (process.env.NODE_ENV === 'production') return null;
+  if (process.env.NEXT_PUBLIC_VERCEL_ENV === 'production') return null;
+  if (typeof window === 'undefined') return null;
   try {
-    return new URLSearchParams(window.location.search).get('wallPreview') === '1';
+    const raw = new URLSearchParams(window.location.search).get('wallPreview');
+    if (raw == null || raw === '') return null;
+    if (raw === '1' || raw === 'true') return 1;
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < 0) return null;
+    return Math.min(20_000, Math.floor(n));
   } catch {
-    return false;
+    return null;
   }
+}
+
+export function isWallPreview(): boolean {
+  return readWallPreviewCount() != null;
 }
 
 const PREVIEW_FIRST = [
@@ -76,17 +87,39 @@ const PREVIEW_FIRST = [
   'Priya', 'Leo Marsh', "D'Angelo", 'Skyler', 'Mateo', 'Ivy Chen', 'Nate Harlow', 'Bianca',
 ];
 
-/** Dev-only sample wall (`?wallPreview=1`) for design review; never shown in production. */
-export function previewWall(count = 180): Array<{ number: number; signature: string; username: string; signedAt: string }> {
+export interface WallPreviewEntry {
+  number: number;
+  signature: string;
+  username: string;
+  signedAt: string;
+  inductedAt: string;
+}
+
+/** Dev-only sample wall for design review; never shown in production. Ranked by first induction. */
+export function previewWall(count = 180): WallPreviewEntry[] {
   if (process.env.NODE_ENV === 'production') return [];
-  return Array.from({ length: count }, (_, i) => {
+  const rows = Array.from({ length: Math.max(0, count) }, (_, i) => {
     const base = PREVIEW_FIRST[i % PREVIEW_FIRST.length]!;
     const signature = i < PREVIEW_FIRST.length ? base : `${base} ${Math.floor(i / PREVIEW_FIRST.length) + 1}`;
+    let username = signature.replace(/[^A-Za-z0-9]/g, '').slice(0, 14) || `player${i}`;
+    if (i === 3) username = 'VeryLongUsernameThatShouldStillReadClearly';
+    // Deterministic first-qualification times. Ties share a timestamp and break by username key.
+    const inductedAt = new Date(Date.UTC(2026, 11, 16) + Math.floor(i / 2) * 86_400_000 + (i % 2) * 3_600_000).toISOString();
     return {
-      number: i + 1,
+      number: 0,
       signature,
-      username: signature.replace(/[^A-Za-z0-9]/g, '').slice(0, 14) || `player${i}`,
-      signedAt: new Date(Date.UTC(2026, 6, 1) + i * 9 * 3_600_000).toISOString(),
+      username,
+      inductedAt,
+      signedAt: inductedAt,
+      sortKey: `${inductedAt}|${username.toLowerCase()}|${String(i).padStart(5, '0')}`,
     };
   });
+  rows.sort((a, b) => (a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0));
+  return rows.map((row, i) => ({
+    number: i + 1,
+    signature: row.signature,
+    username: row.username,
+    inductedAt: row.inductedAt,
+    signedAt: row.signedAt,
+  }));
 }

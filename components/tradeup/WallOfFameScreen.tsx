@@ -9,8 +9,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
-  type UIEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
@@ -26,7 +24,6 @@ import {
   type SignFailure,
   type WallEntry,
 } from '@/lib/account/wallOfFameCloud';
-import { formatCash, readBankPreview } from '@/lib/tradeup/bank';
 import {
   playFinalTotalSettleSound,
   playUiBackSound,
@@ -38,12 +35,11 @@ import { hapticHeavy, hapticLight, hapticSuccess, hapticTap } from '@/lib/tradeu
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { DEFAULT_PROFILE_ICON, type ProfileIconId } from '@/lib/tradeup/progression/config';
 import {
-  isWallPreview,
   normalizeSignature,
   previewWall,
   qualifiesForWall,
+  readWallPreviewCount,
   SIGNATURE_MAX,
-  WALL_OF_FAME_GOAL,
 } from '@/lib/tradeup/wallOfFame';
 import { AccountAuthSheet } from './AccountAuthSheet';
 import { BillionCelebration } from './BillionCelebration';
@@ -59,43 +55,25 @@ type Copy = { en: string; es: string };
 
 const COPY = {
   back: { en: 'Back', es: 'Atrás' },
-  kicker: { en: 'Immortalized at $1B', es: 'Inmortalizados en $1B' },
   title: { en: 'Wall of Fame', es: 'Muro de la Fama' },
-  lede: {
-    en: 'Build $1,000,000,000 in Bank Money and your name goes up here — permanently.',
-    es: 'Construye $1,000,000,000 de Dinero del Banco y tu nombre quedará aquí para siempre.',
-  },
-  inducted: { en: 'Inducted', es: 'Inducidos' },
-  requirement: { en: 'Requirement', es: 'Requisito' },
-  requirementValue: { en: '$1B Bank', es: 'Banco de $1B' },
-  section: { en: 'No. {a} – {b}', es: 'N.º {a} – {b}' },
-  firstNo: { en: 'No. 1 · Unclaimed', es: 'N.º 1 · Sin reclamar' },
-  firstTitle: { en: 'The first name on the wall', es: 'El primer nombre del muro' },
-  firstCopy: {
-    en: 'No player has reached $1B yet. Whoever gets there first is No. 1 forever.',
-    es: 'Nadie ha llegado a $1B. Quien llegue primero será el N.º 1 para siempre.',
-  },
+  subtitle: { en: 'Build a $1B Bank to earn your place.', es: 'Construye un Banco de $1B para ganar tu lugar.' },
+  rank: { en: 'Rank', es: 'Rango' },
+  player: { en: 'Player', es: 'Jugador' },
+  inducted: { en: 'Inducted', es: 'Inducido' },
+  first: { en: 'Be the first.', es: 'Sé el primero.' },
   loading: { en: 'Opening the wall…', es: 'Abriendo el muro…' },
   offline: { en: 'The Wall of Fame is coming online.', es: 'El Muro de la Fama está por abrir.' },
-  inductedOn: { en: 'Inducted', es: 'Inducido' },
-  achievement: { en: 'Achievement', es: 'Logro' },
-  achievementValue: { en: '$1,000,000,000 Bank', es: 'Banco de $1,000,000,000' },
+  error: { en: 'Couldn’t load the Wall of Fame.', es: 'No se pudo cargar el Muro de la Fama.' },
+  retry: { en: 'Try again', es: 'Reintentar' },
+  previous: { en: 'Previous', es: 'Anterior' },
+  next: { en: 'Next', es: 'Siguiente' },
+  close: { en: 'Close', es: 'Cerrar' },
   signatureLabel: { en: 'Signature', es: 'Firma' },
   you: { en: 'You', es: 'Tú' },
-  founder: { en: 'Founder', es: 'Fundador' },
-  toTop: { en: 'Back to top', es: 'Volver arriba' },
-  progressLabel: { en: 'Your Bank', es: 'Tu Banco' },
-  toGo: { en: '{amount} to go', es: 'Faltan {amount}' },
   eligibleTitle: { en: 'Your place is waiting', es: 'Tu lugar te espera' },
-  eligibleSub: { en: 'You built a $1,000,000,000 Bank.', es: 'Construiste un Banco de $1,000,000,000.' },
   signCta: { en: 'Sign the wall', es: 'Firma el muro' },
-  signedTitle: { en: 'You’re No. {n} on the wall', es: 'Eres el N.º {n} del muro' },
-  signedTitleNoNum: { en: 'You’re on the wall', es: 'Estás en el muro' },
   findMe: { en: 'Find me', es: 'Ver mi lugar' },
-  guestTitle: { en: 'You reached $1,000,000,000', es: 'Llegaste a $1,000,000,000' },
-  guestSub: { en: 'Create an account to sign the public wall.', es: 'Crea una cuenta para firmar el muro público.' },
   guestCta: { en: 'Create account', es: 'Crear cuenta' },
-  // Signing experience
   signKicker: { en: 'A $1,000,000,000 Bank', es: 'Un Banco de $1,000,000,000' },
   signTitle: { en: 'Sign the Wall of Fame', es: 'Firma el Muro de la Fama' },
   signLead: {
@@ -120,10 +98,7 @@ const COPY = {
   seeWall: { en: 'See my name', es: 'Ver mi nombre' },
 } satisfies Record<string, Copy>;
 
-const PAGE = 120;
-/** Inductees are grouped into numbered sections so a wall of thousands stays easy to scan. */
-const SECTION = 100;
-const FOUNDERS = 3;
+const PAGE = 100;
 
 function pick(copy: Copy, locale: string): string {
   return locale === 'es' ? copy.es : copy.en;
@@ -133,47 +108,38 @@ function fill(text: string, vars: Record<string, string | number>): string {
   return Object.entries(vars).reduce((out, [k, v]) => out.replaceAll(`{${k}}`, String(v)), text);
 }
 
-function useCountUp(target: number, replay: number, reduce: boolean): number {
-  const [value, setValue] = useState(target);
-  useEffect(() => {
-    if (reduce || target <= 0) {
-      setValue(target);
-      return;
-    }
-    let raf = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const k = Math.min(1, (now - start) / 900);
-      setValue(Math.round(target * (1 - (1 - k) ** 3)));
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, replay, reduce]);
-  return value;
+function formatInducted(iso: string, locale: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString(locale === 'es' ? 'es-US' : 'en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
 }
 
-function formatDate(iso: string, locale: string, long: boolean): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString(locale === 'es' ? 'es-US' : 'en-US', long
-    ? { month: 'long', day: 'numeric', year: 'numeric' }
-    : { month: 'short', year: 'numeric' });
+function TrophyMark() {
+  return (
+    <svg className="hof-trophy" viewBox="0 0 120 120" aria-hidden>
+      <path d="M38 22h44v18c0 16-9.5 28-22 28S38 56 38 40V22Z" fill="rgba(255,176,102,0.18)" stroke="#ffb066" strokeWidth="3" />
+      <path d="M38 30H26c0 12 6 20 14 22M82 30h12c0 12-6 20-14 22" fill="none" stroke="#ff8a2a" strokeWidth="3" strokeLinecap="round" />
+      <path d="M60 68v14" stroke="#ffb066" strokeWidth="3" strokeLinecap="round" />
+      <path d="M42 96h36" stroke="#ff8a2a" strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M48 82h24l4 14H44Z" fill="rgba(255,138,42,0.22)" stroke="#ffb066" strokeWidth="2.4" strokeLinejoin="round" />
+    </svg>
+  );
 }
 
 interface WallOfFameScreenProps {
   open: boolean;
-  /** Signed-in 1B Run username, or null for guests. */
   username: string | null;
   permanent: boolean;
   bankBalance: number;
   onClose: () => void;
   onSignIn?: () => void;
-  /** Force sample-wall preview (home CTA) without ?wallPreview=1. */
   preview?: boolean;
 }
 
-/** Full-screen overlay version (legacy Home entry point). */
 export function WallOfFameScreen({ open, onClose, ...rest }: WallOfFameScreenProps) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -200,7 +166,6 @@ export function WallOfFameScreen({ open, onClose, ...rest }: WallOfFameScreenPro
   );
 }
 
-/** Bottom-nav Wall of Fame tab — the live public wall inline in the hub (never demo data). */
 export const WallOfFamePage = memo(function WallOfFamePage({ active = true }: { active?: boolean }) {
   const { state, setState } = useAccountAuth();
   const bank = useBankBalance(state.status) ?? 0;
@@ -240,47 +205,36 @@ interface HallOfFameProps {
   preview?: boolean;
 }
 
-function HallOfFame({ active, username, permanent, bank, onSignIn, onBack, preview = false }: HallOfFameProps) {
+function HallOfFame({ active, username, permanent, bank, onSignIn, onBack }: HallOfFameProps) {
   const { locale } = useLocale();
-  const reduceMotion = getPrefersReducedMotion();
   const progression = useProgression();
-  // Defer URL preview flags so SSR and first client paint match (no window reads in render).
-  const [queryWallPreview, setQueryWallPreview] = useState(false);
-  const [bankPreview, setBankPreview] = useState(false);
+  const [previewCount, setPreviewCount] = useState<number | null>(null);
   const [flagsReady, setFlagsReady] = useState(false);
   useEffect(() => {
-    setQueryWallPreview(isWallPreview());
-    setBankPreview(readBankPreview() != null);
+    setPreviewCount(readWallPreviewCount());
     setFlagsReady(true);
   }, []);
-  const wallPreview = preview || queryWallPreview;
-  const demo = wallPreview || bankPreview;
-  const demoEntries = useMemo(() => (wallPreview ? previewWall(1500) : []), [wallPreview]);
+  const demo = previewCount != null;
+  const demoEntries = useMemo(() => (demo ? previewWall(previewCount ?? 0) : []), [demo, previewCount]);
 
+  const [page, setPage] = useState(0);
   const [entries, setEntries] = useState<WallEntry[]>([]);
   const [total, setTotal] = useState(0);
   const [loaded, setLoaded] = useState(false);
-  const [offline, setOffline] = useState(false);
+  const [loadError, setLoadError] = useState<'offline' | 'error' | null>(null);
   const [status, setStatus] = useState<MyWallStatus | null>(null);
   const [signing, setSigning] = useState(false);
-  const [highlight, setHighlight] = useState<number | null>(null);
-  const [openNo, setOpenNo] = useState<number | null>(null);
-  const [scrolled, setScrolled] = useState(false);
+  const [openEntry, setOpenEntry] = useState<WallEntry | null>(null);
   const [enterKey, setEnterKey] = useState(0);
-  const loadingRef = useRef(false);
-  const frameRef = useRef<HTMLDivElement | null>(null);
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
-  const entriesRef = useRef<WallEntry[]>([]);
-  entriesRef.current = entries;
-  const demoSigned = useRef(false);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const scrollMemo = useRef(0);
+  const pageCache = useRef(new Map<number, WallEntry[]>());
   const wasActive = useRef(false);
-  const scrollTick = useRef(0);
-  /** Explicit QA override only (?wallPreview=1) — the home CTA's `preview` never forces eligibility. */
-  const forceEligible = queryWallPreview;
 
   const iconFor = useProfileIcons(useMemo(() => entries.map((e) => e.username), [entries]));
+  const pageCount = Math.max(1, Math.ceil(total / PAGE));
+  const showPager = total > PAGE;
 
-  // Replay the entrance (and its chime) every time the tab comes into view.
   useEffect(() => {
     if (active && !wasActive.current) {
       setEnterKey((k) => k + 1);
@@ -289,43 +243,54 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack, previ
     wasActive.current = active;
   }, [active]);
 
-  const loadMore = useCallback(async (): Promise<WallEntry[]> => {
-    if (loadingRef.current) return [];
-    loadingRef.current = true;
-    // The ref is updated synchronously so back-to-back calls page forward instead of repeating.
-    const append = (next: WallEntry[]) => {
-      const seen = new Set(entriesRef.current.map((e) => e.number));
-      const merged = [...entriesRef.current, ...next.filter((e) => !seen.has(e.number))].sort((a, b) => a.number - b.number);
-      entriesRef.current = merged;
-      setEntries(merged);
-    };
-    try {
-      const offset = entriesRef.current.length;
+  const loadPage = useCallback(
+    async (nextPage: number) => {
+      const cached = pageCache.current.get(nextPage);
+      if (cached) {
+        setEntries(cached);
+        setLoaded(true);
+        setLoadError(null);
+        return;
+      }
+      const offset = nextPage * PAGE;
       if (demo) {
-        const next = demoEntries.slice(offset, offset + PAGE);
-        append(next);
-        setTotal(demoEntries.length + (demoSigned.current ? 1 : 0));
-        return next;
+        const slice = demoEntries.slice(offset, offset + PAGE).map((row) => ({
+          number: row.number,
+          signature: row.signature,
+          username: row.username,
+          signedAt: row.signedAt,
+          inductedAt: row.inductedAt,
+        }));
+        pageCache.current.set(nextPage, slice);
+        setEntries(slice);
+        setTotal(demoEntries.length);
+        setLoaded(true);
+        setLoadError(null);
+        return;
       }
       const result = await fetchWallPage(offset, PAGE);
       if (result.ok === false) {
-        if (result.reason === 'unavailable') setOffline(true);
-        return [];
+        setLoadError(result.reason === 'unavailable' ? 'offline' : 'error');
+        setLoaded(true);
+        return;
       }
+      const rows = [...result.page.entries].sort((a, b) => a.number - b.number);
+      pageCache.current.set(nextPage, rows);
       setTotal(result.page.total);
-      append(result.page.entries);
-      return result.page.entries;
-    } finally {
-      loadingRef.current = false;
+      setEntries(rows);
       setLoaded(true);
-    }
-  }, [demo, demoEntries]);
+      setLoadError(null);
+    },
+    [demo, demoEntries],
+  );
 
   useEffect(() => {
     if (!flagsReady) return;
-    void loadMore();
+    pageCache.current.clear();
+    setPage(0);
+    setLoaded(false);
+    void loadPage(0);
     if (demo) {
-      // Demo induction is derived live from `bank` below (never stamped from a stale balance).
       setStatus({ inductedAt: null, signature: null, signedAt: null, number: null });
       return;
     }
@@ -337,84 +302,64 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack, previ
     return () => {
       cancelled = true;
     };
-    // Loads once per mount, after the URL preview flags are known.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [flagsReady]);
-
-  // Infinite wall: fetch the next page well before the bottom comes into view.
-  const hasMore = entries.length < total;
-  useEffect(() => {
-    const node = sentinelRef.current;
-    if (!node || !hasMore) return;
-    const observer = new IntersectionObserver(
-      (items) => {
-        if (items.some((i) => i.isIntersecting)) void loadMore();
-      },
-      { root: frameRef.current, rootMargin: '900px 0px' },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [hasMore, loadMore, enterKey]);
+  }, [demo, flagsReady, loadPage, permanent]);
 
   useEffect(() => {
     if (!onBack) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !signing) onBack();
+      if (event.key === 'Escape' && !signing && !openEntry) onBack();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onBack, signing]);
+  }, [onBack, openEntry, signing]);
 
-  const onScroll = (event: UIEvent<HTMLDivElement>) => {
-    const top = event.currentTarget.scrollTop;
-    if (scrollTick.current) return;
-    scrollTick.current = requestAnimationFrame(() => {
-      scrollTick.current = 0;
-      setScrolled(top > 900);
+  const goPage = (next: number) => {
+    const clamped = Math.max(0, Math.min(pageCount - 1, next));
+    if (clamped === page) return;
+    hapticLight();
+    setPage(clamped);
+    setOpenEntry(null);
+    void loadPage(clamped).then(() => {
+      listRef.current?.scrollTo({ top: 0, behavior: 'auto' });
     });
   };
 
-  const scrollToTop = () => {
+  const openProfile = (entry: WallEntry) => {
     hapticLight();
+    playWallTapSound();
+    scrollMemo.current = listRef.current?.scrollTop ?? 0;
+    setOpenEntry(entry);
+  };
+
+  const closeProfile = () => {
     playUiBackSound();
-    frameRef.current?.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    setOpenEntry(null);
+    window.requestAnimationFrame(() => {
+      if (listRef.current) listRef.current.scrollTop = scrollMemo.current;
+    });
   };
 
   const findMine = useCallback(
     async (number: number) => {
-      let guard = 0;
-      while (entriesRef.current.length < number && guard < 60) {
-        const next = await loadMore();
-        if (next.length === 0) break;
-        guard += 1;
+      const targetPage = Math.max(0, Math.floor((number - 1) / PAGE));
+      if (targetPage !== page) {
+        setPage(targetPage);
+        await loadPage(targetPage);
       }
-      setHighlight(number);
-      setOpenNo(number);
       window.setTimeout(() => {
-        frameRef.current
-          ?.querySelector(`[data-number="${number}"]`)
-          ?.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
-      }, 60);
+        const row = listRef.current?.querySelector(`[data-number="${number}"]`);
+        row?.scrollIntoView({ block: 'center', behavior: 'auto' });
+        const match = pageCache.current.get(targetPage)?.find((e) => e.number === number);
+        if (match) openProfile(match);
+      }, 40);
     },
-    [loadMore, reduceMotion],
+    [loadPage, page],
   );
 
-  const togglePlate = (number: number) => {
-    hapticLight();
-    playWallTapSound();
-    setOpenNo((cur) => (cur === number ? null : number));
-  };
-
   const signed = Boolean(status?.signature);
-  // Eligible copy only when the backend says inducted (permanent) — or, in demo/preview,
-  // when the visible bank actually reached $1B. Never when bank < 1B without induction.
-  const inducted = demo
-    ? forceEligible || (permanent && qualifiesForWall(bank)) || signed
-    : Boolean(status?.inductedAt);
+  const inducted = demo ? false : Boolean(status?.inductedAt);
   const eligible = inducted && !signed;
-  const guestQualified = !permanent && !forceEligible && qualifiesForWall(bank);
-  const pct = Math.min(1, Math.max(0, bank / WALL_OF_FAME_GOAL));
-  const toGo = formatCash(Math.max(0, WALL_OF_FAME_GOAL - bank));
+  const guestQualified = !permanent && qualifiesForWall(bank);
 
   const onSigned = (signature: string, number: number | null) => {
     setStatus((cur) => ({
@@ -423,121 +368,52 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack, previ
       signedAt: new Date().toISOString(),
       number,
     }));
+    pageCache.current.clear();
     if (number != null) {
-      const mine: WallEntry = { number, signature, username: username ?? signature, signedAt: new Date().toISOString() };
-      setTotal((t) => Math.max(t + 1, number));
-      if (demo) demoSigned.current = true;
-      // The page already holding your number shows you right away; otherwise Find loads it.
-      const cur = entriesRef.current;
-      if (cur.length >= number - 1) {
-        const merged = [...cur.filter((e) => e.number !== number), mine].sort((a, b) => a.number - b.number);
-        entriesRef.current = merged;
-        setEntries(merged);
-      }
+      const targetPage = Math.max(0, Math.floor((number - 1) / PAGE));
+      setPage(targetPage);
+      void loadPage(targetPage);
     }
   };
 
-  const sections = useMemo(() => {
-    const out: { start: number; end: number; items: WallEntry[] }[] = [];
-    for (const entry of entries) {
-      const start = Math.floor((entry.number - 1) / SECTION) * SECTION + 1;
-      let sec = out[out.length - 1];
-      if (!sec || sec.start !== start) {
-        sec = { start, end: start + SECTION - 1, items: [] };
-        out.push(sec);
-      }
-      sec.items.push(entry);
-    }
-    return out;
-  }, [entries]);
-
-  const meter = (
-    <div className="hof-meter" style={{ '--p': pct } as CSSProperties} aria-hidden>
-      <span className="hof-meter__fill" />
-    </div>
-  );
-
-  let dock = null;
-  if (offline && !demo) {
-    dock = <p className="hof-dock__note">{pick(COPY.offline, locale)}</p>;
-  } else if (signed && status) {
-    dock = (
-      <div className="hof-dock__row">
-        <div className="hof-dock__copy">
-          <strong>
-            {status.number != null
-              ? fill(pick(COPY.signedTitle, locale), { n: status.number.toLocaleString('en-US') })
-              : pick(COPY.signedTitleNoNum, locale)}
-          </strong>
-          <span className="hof-dock__sig">{status.signature}</span>
-        </div>
-        {status.number != null ? (
-          <button
-            type="button"
-            className="hof-btn hof-btn--ghost"
-            onClick={() => {
-              hapticLight();
-              playUiConfirmSound();
-              void findMine(status.number!);
-            }}
-          >
-            {pick(COPY.findMe, locale)}
-          </button>
-        ) : null}
-      </div>
+  let action = null;
+  if (eligible) {
+    action = (
+      <button
+        type="button"
+        className="hof-btn hof-btn--primary"
+        onClick={() => {
+          hapticTap();
+          playUiConfirmSound();
+          setSigning(true);
+        }}
+      >
+        {pick(COPY.signCta, locale)}
+      </button>
     );
-  } else if (eligible) {
-    dock = (
-      <div className="hof-dock__row">
-        <div className="hof-dock__copy">
-          <strong>{pick(COPY.eligibleTitle, locale)}</strong>
-          <span>{pick(COPY.eligibleSub, locale)}</span>
-        </div>
-        <button
-          type="button"
-          className="hof-btn hof-btn--primary"
-          onClick={() => {
-            hapticTap();
-            playUiConfirmSound();
-            setSigning(true);
-          }}
-        >
-          {pick(COPY.signCta, locale)}
-        </button>
-      </div>
+  } else if (signed && status?.number != null) {
+    action = (
+      <button
+        type="button"
+        className="hof-btn hof-btn--ghost"
+        onClick={() => {
+          hapticLight();
+          playUiConfirmSound();
+          void findMine(status.number!);
+        }}
+      >
+        {pick(COPY.findMe, locale)}
+      </button>
     );
-  } else if (guestQualified) {
-    dock = (
-      <div className="hof-dock__row">
-        <div className="hof-dock__copy">
-          <strong>{pick(COPY.guestTitle, locale)}</strong>
-          <span>{pick(COPY.guestSub, locale)}</span>
-        </div>
-        {onSignIn ? (
-          <button type="button" className="hof-btn hof-btn--primary" onClick={onSignIn}>
-            {pick(COPY.guestCta, locale)}
-          </button>
-        ) : null}
-      </div>
-    );
-  } else {
-    dock = (
-      <div className="hof-dock__progress">
-        <div className="hof-dock__progress-row">
-          <span>{pick(COPY.progressLabel, locale)}</span>
-          <strong>{formatCash(bank)}</strong>
-        </div>
-        {meter}
-        <div className="hof-dock__progress-row hof-dock__progress-row--meta">
-          <span>{fill(pick(COPY.toGo, locale), { amount: toGo })}</span>
-          <span className="hof-dock__pct">{Math.floor(pct * 100)}%</span>
-        </div>
-      </div>
+  } else if (guestQualified && onSignIn) {
+    action = (
+      <button type="button" className="hof-btn hof-btn--primary" onClick={onSignIn}>
+        {pick(COPY.guestCta, locale)}
+      </button>
     );
   }
 
-  const empty = loaded && entries.length === 0;
-  const shownTotal = useCountUp(loaded ? total : 0, enterKey, reduceMotion);
+  const empty = loaded && !loadError && total === 0;
 
   return (
     <div className="hof">
@@ -560,124 +436,122 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack, previ
         </header>
       ) : null}
 
-      <div ref={frameRef} className="hof__scroll" onScroll={onScroll}>
-        <div key={enterKey} className={`hof__stage${reduceMotion ? '' : ' is-entering'}`}>
-          <header className="hof-head">
-            <p className="hof-head__kicker">{pick(COPY.kicker, locale)}</p>
-            <h1 className="hof-head__title">{pick(COPY.title, locale)}</h1>
-            <p className="hof-head__lede">{pick(COPY.lede, locale)}</p>
-          </header>
+      <div key={enterKey} className="hof__stage">
+        <header className="hof-head">
+          <h1 className="hof-head__title">{pick(COPY.title, locale)}</h1>
+          <p className="hof-head__lede">{pick(COPY.subtitle, locale)}</p>
+        </header>
 
-          <dl className="hof-facts">
-            <div className="hof-facts__cell">
-              <dt>{pick(COPY.inducted, locale)}</dt>
-              <dd>{loaded ? shownTotal.toLocaleString('en-US') : '—'}</dd>
+        {!loaded ? (
+          <p className="hof-note">{pick(COPY.loading, locale)}</p>
+        ) : loadError ? (
+          <div className="hof-note hof-note--error">
+            <p>{pick(loadError === 'offline' ? COPY.offline : COPY.error, locale)}</p>
+            <button
+              type="button"
+              className="hof-btn hof-btn--ghost"
+              onClick={() => {
+                setLoaded(false);
+                void loadPage(page);
+              }}
+            >
+              {pick(COPY.retry, locale)}
+            </button>
+          </div>
+        ) : empty ? (
+          <div className="hof-empty">
+            <TrophyMark />
+            <p className="hof-empty__first">{pick(COPY.first, locale)}</p>
+            {action}
+          </div>
+        ) : (
+          <>
+            <div className="hof-cols" aria-hidden>
+              <span>{pick(COPY.rank, locale)}</span>
+              <span>{pick(COPY.player, locale)}</span>
+              <span>{pick(COPY.inducted, locale)}</span>
             </div>
-            <span className="hof-facts__rule" aria-hidden />
-            <div className="hof-facts__cell hof-facts__cell--req">
-              <dt>{pick(COPY.requirement, locale)}</dt>
-              <dd>{pick(COPY.requirementValue, locale)}</dd>
+            <div ref={listRef} className="hof__listscroll">
+              <ol className="hof-list" aria-label={pick(COPY.title, locale)}>
+                {entries.map((entry) => {
+                  const mine =
+                    (status?.number != null && status.number === entry.number) ||
+                    Boolean(username && username === entry.username);
+                  const icon: ProfileIconId =
+                    (mine ? progression.icon : iconFor(entry.username)) ?? DEFAULT_PROFILE_ICON;
+                  const medal = entry.number === 1 ? ' is-gold' : entry.number === 2 ? ' is-silver' : entry.number === 3 ? ' is-bronze' : '';
+                  return (
+                    <li key={`${entry.number}-${entry.username}`} data-number={entry.number}>
+                      <button
+                        type="button"
+                        className={`hof-row${mine ? ' is-you' : ''}${medal}`}
+                        onClick={() => openProfile(entry)}
+                      >
+                        <span className={`hof-row__rank${entry.number >= 1000 ? ' is-long' : ''}`}>
+                          {entry.number.toLocaleString('en-US')}
+                        </span>
+                        <span className="hof-row__player">
+                          <ProfileEmblem icon={icon} className="hof-row__icon" />
+                          <span className="hof-row__name">{entry.username}</span>
+                        </span>
+                        <span className="hof-row__when">{formatInducted(entry.inductedAt, locale)}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
             </div>
-          </dl>
-
-          {!loaded ? (
-            <p className="hof-note">{pick(COPY.loading, locale)}</p>
-          ) : empty ? (
-            offline && !demo ? (
-              <p className="hof-note">{pick(COPY.offline, locale)}</p>
-            ) : (
-              <div className="hof-first">
-                <span className="hof-first__no" aria-hidden>
-                  1
+            {showPager ? (
+              <nav className="hof-pager" aria-label="Wall of Fame pages">
+                <button
+                  type="button"
+                  className="hof-pager__btn"
+                  disabled={page <= 0}
+                  onClick={() => goPage(page - 1)}
+                >
+                  ‹ {pick(COPY.previous, locale)}
+                </button>
+                <span className="hof-pager__pos">
+                  {page + 1} / {pageCount}
                 </span>
-                <div className="hof-first__body">
-                  <p className="hof-first__label">{pick(COPY.firstNo, locale)}</p>
-                  <p className="hof-first__title">{pick(COPY.firstTitle, locale)}</p>
-                  <p className="hof-first__copy">{pick(COPY.firstCopy, locale)}</p>
-                </div>
-              </div>
-            )
-          ) : (
-            <section className="hof-wall" aria-label={pick(COPY.title, locale)}>
-              {sections.map((sec, si) => (
-                <div key={sec.start} className="hof-sec">
-                  <h2 className="hof-sec__head">
-                    <span>{fill(pick(COPY.section, locale), { a: sec.start.toLocaleString('en-US'), b: sec.end.toLocaleString('en-US') })}</span>
-                    <span className="hof-sec__rule" aria-hidden />
-                  </h2>
-                  <ol className="hof-list">
-                    {sec.items.map((entry, i) => {
-                      const mine = signed && status?.number === entry.number;
-                      const open = openNo === entry.number;
-                      const founder = entry.number <= FOUNDERS;
-                      const icon: ProfileIconId =
-                        (mine ? progression.icon : iconFor(entry.username)) ?? DEFAULT_PROFILE_ICON;
-                      return (
-                        <li
-                          key={entry.number}
-                          data-number={entry.number}
-                          className={`hof-plate${mine ? ' is-you' : ''}${founder ? ' is-founder' : ''}${open ? ' is-open' : ''}${
-                            highlight === entry.number ? ' is-found' : ''
-                          }`}
-                          style={{ '--i': si === 0 ? Math.min(i, 12) : 0 } as CSSProperties}
-                        >
-                          <button
-                            type="button"
-                            className="hof-plate__btn"
-                            aria-expanded={open}
-                            onClick={() => togglePlate(entry.number)}
-                          >
-                            <span className={`hof-plate__no${entry.number >= 1000 ? ' is-long' : ''}`}>
-                              {entry.number.toLocaleString('en-US')}
-                            </span>
-                            <ProfileEmblem icon={icon} className="hof-plate__icon" />
-                            <span className="hof-plate__who">
-                              <strong className="hof-plate__name">
-                                {entry.username}
-                                {mine ? <em className="hof-tag hof-tag--you">{pick(COPY.you, locale)}</em> : null}
-                                {founder && !mine ? <em className="hof-tag">{pick(COPY.founder, locale)}</em> : null}
-                              </strong>
-                              <span className="hof-plate__sig">{entry.signature}</span>
-                            </span>
-                            <span className="hof-plate__when">{formatDate(entry.signedAt, locale, false)}</span>
-                          </button>
-                          {open ? (
-                            <dl className="hof-plate__detail">
-                              <div>
-                                <dt>{pick(COPY.inductedOn, locale)}</dt>
-                                <dd>{formatDate(entry.signedAt, locale, true) || '—'}</dd>
-                              </div>
-                              <div>
-                                <dt>{pick(COPY.achievement, locale)}</dt>
-                                <dd className="is-money">{pick(COPY.achievementValue, locale)}</dd>
-                              </div>
-                            </dl>
-                          ) : null}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </div>
-              ))}
-              {hasMore ? <div ref={sentinelRef} className="hof-more" aria-hidden /> : null}
-            </section>
-          )}
-        </div>
-
-        <div className="hof-dock">{dock}</div>
+                <button
+                  type="button"
+                  className="hof-pager__btn"
+                  disabled={page >= pageCount - 1}
+                  onClick={() => goPage(page + 1)}
+                >
+                  {pick(COPY.next, locale)} ›
+                </button>
+              </nav>
+            ) : null}
+            {action ? <div className="hof-action">{action}</div> : null}
+          </>
+        )}
       </div>
 
-      <button
-        type="button"
-        className={`hof-top${scrolled ? ' is-on' : ''}`}
-        aria-label={pick(COPY.toTop, locale)}
-        tabIndex={scrolled ? 0 : -1}
-        onClick={scrollToTop}
-      >
-        <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden>
-          <path d="M2 7.5 6 3.5l4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
+      {openEntry ? (
+        <div className="hof-profile" role="dialog" aria-modal="true" aria-label={openEntry.username}>
+          <button type="button" className="hof-profile__scrim" aria-label={pick(COPY.close, locale)} onClick={closeProfile} />
+          <div className="hof-profile__card">
+            <ProfileEmblem
+              icon={(username && username === openEntry.username ? progression.icon : iconFor(openEntry.username)) ?? DEFAULT_PROFILE_ICON}
+              large
+              className="hof-profile__icon"
+            />
+            <p className="hof-profile__rank">#{openEntry.number.toLocaleString('en-US')}</p>
+            <h2 className="hof-profile__name">{openEntry.username}</h2>
+            <p className="hof-profile__when">
+              {pick(COPY.inducted, locale)} {formatInducted(openEntry.inductedAt, locale)}
+            </p>
+            {openEntry.signature ? (
+              <p className="hof-profile__sig">{openEntry.signature}</p>
+            ) : null}
+            <button type="button" className="hof-btn hof-btn--ghost" onClick={closeProfile}>
+              {pick(COPY.close, locale)}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {createPortal(
         <div className={`hof-sign-host ${signatureFont.variable}`}>
@@ -704,8 +578,6 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack, previ
     </div>
   );
 }
-
-/* ── The signing experience ── */
 
 function SignTheWall({
   username,

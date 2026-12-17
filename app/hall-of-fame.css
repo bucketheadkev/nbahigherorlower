@@ -47,8 +47,13 @@ html[data-platform='web'] .oneb-hub.wfp {
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
+  height: 100%;
   width: min(100%, 34rem);
   margin: 0 auto;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + 4.55rem)
+    0
+    calc(var(--home-tabbar-h, calc(5.6rem + env(safe-area-inset-bottom, 0px))));
 }
 
 .hof__top {
@@ -92,8 +97,10 @@ html[data-platform='web'] .oneb-hub.wfp {
 .hof__stage {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
-  padding-bottom: 1rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 0.45rem;
+  padding: 0 var(--page-pad-x, 1rem) 0.35rem;
 }
 
 /* ---------- Header ---------- */
@@ -102,7 +109,8 @@ html[data-platform='web'] .oneb-hub.wfp {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0.35rem 0 0;
+  flex: none;
+  padding: 0.15rem 0 0.1rem;
   text-align: center;
 }
 
@@ -117,9 +125,9 @@ html[data-platform='web'] .oneb-hub.wfp {
 }
 
 .hof-head__title {
-  margin: 0.28rem 0 0;
+  margin: 0;
   font-family: var(--rh7-display, "Avenir Next Condensed", "Avenir Next", sans-serif);
-  font-size: clamp(2.1rem, 10vw, 2.5rem);
+  font-size: clamp(1.55rem, 7.2vw, 1.9rem);
   white-space: nowrap;
   font-weight: 900;
   font-style: italic;
@@ -135,11 +143,11 @@ html[data-platform='web'] .oneb-hub.wfp {
 }
 
 .hof-head__lede {
-  max-width: 19rem;
-  margin: 0.6rem 0 0;
-  font-size: 0.8rem;
+  max-width: 20rem;
+  margin: 0.28rem 0 0;
+  font-size: 0.78rem;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.3;
   color: var(--hof-text-2);
 }
 
@@ -971,6 +979,291 @@ html[data-platform='web'] .oneb-hub.wfp {
   }
   40% {
     box-shadow: 0 0 0 2px rgba(74, 224, 140, 0.7), 0 0 26px rgba(74, 224, 140, 0.45);
+  }
+}
+
+/* ---------- Ranking list ---------- */
+
+.hof-cols,
+.hof-row {
+  display: grid;
+  grid-template-columns: 3.15rem minmax(0, 1fr) 6.6rem;
+  align-items: center;
+  column-gap: 0.45rem;
+}
+
+.hof-cols {
+  flex: none;
+  padding: 0.15rem 0.15rem 0.28rem;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--hof-text-3);
+}
+
+.hof-cols span:last-child,
+.hof-row__when {
+  text-align: right;
+}
+
+.hof__listscroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.hof__listscroll::-webkit-scrollbar {
+  display: none;
+}
+
+.hof-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0 0 0.2rem;
+  list-style: none;
+}
+
+.hof-row {
+  appearance: none;
+  width: 100%;
+  min-height: 2.85rem;
+  margin: 0;
+  padding: 0.38rem 0.15rem;
+  border: 0;
+  border-bottom: 1px solid rgba(140, 185, 255, 0.16);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hof-row:active {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.hof-row.is-you {
+  background: rgba(27, 200, 110, 0.12);
+  box-shadow: inset 3px 0 0 var(--hof-green-hi);
+}
+
+.hof-row__rank {
+  font-family: var(--rh7-display, "Avenir Next Condensed", sans-serif);
+  font-size: 1.05rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: rgba(214, 228, 255, 0.88);
+}
+
+.hof-row__rank.is-long {
+  font-size: 0.82rem;
+}
+
+.hof-row.is-gold .hof-row__rank { color: #ffd08a; }
+.hof-row.is-silver .hof-row__rank { color: #d7e4ff; }
+.hof-row.is-bronze .hof-row__rank { color: #e0a06a; }
+
+.hof-row__player {
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+  min-width: 0;
+}
+
+.hof-row .pe,
+.hof-row__icon {
+  width: 1.7rem !important;
+  height: 1.7rem !important;
+  flex: none;
+}
+
+.hof-row .pe .pe__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hof-row__name {
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #fff;
+}
+
+.hof-row__when {
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--hof-text-3);
+}
+
+.hof-pager {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.55rem;
+  padding: 0.15rem 0 0.1rem;
+}
+
+.hof-pager__btn {
+  appearance: none;
+  min-height: 2.4rem;
+  padding: 0 0.2rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #fff;
+  cursor: pointer;
+}
+
+.hof-pager__btn:first-child { justify-self: start; }
+.hof-pager__btn:last-child { justify-self: end; }
+
+.hof-pager__btn:disabled {
+  color: var(--hof-text-3);
+  cursor: default;
+}
+
+.hof-pager__pos {
+  font-family: var(--rh7-display, "Avenir Next Condensed", sans-serif);
+  font-size: 0.95rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--hof-text-2);
+}
+
+.hof-action {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  padding-top: 0.2rem;
+}
+
+.hof-empty {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  min-height: 12rem;
+  padding: 1.2rem 0 2rem;
+  text-align: center;
+}
+
+.hof-trophy {
+  width: 5.4rem;
+  height: 5.4rem;
+}
+
+.hof-empty__first {
+  margin: 0;
+  font-family: var(--rh7-display, "Avenir Next Condensed", sans-serif);
+  font-size: 1.25rem;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.01em;
+  color: #fff;
+}
+
+.hof-note--error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.hof-profile {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: end center;
+}
+
+.hof-profile__scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(1, 8, 40, 0.55);
+}
+
+.hof-profile__card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  width: min(100%, 22rem);
+  margin: 0 1rem calc(var(--home-tabbar-h, 5.6rem) + 0.6rem);
+  padding: 1.1rem 1rem 1rem;
+  border-radius: 1.15rem;
+  background:
+    radial-gradient(80% 50% at 50% 0%, rgba(77, 163, 255, 0.2) 0%, transparent 70%),
+    linear-gradient(180deg, #0a2fae 0%, #061f85 50%, #031459 100%);
+  box-shadow: 0 18px 40px rgba(0, 6, 40, 0.5);
+  text-align: center;
+}
+
+.hof-profile .pe,
+.hof-profile__icon {
+  width: 3.4rem !important;
+  height: 3.4rem !important;
+}
+
+.hof-profile__rank {
+  margin: 0.15rem 0 0;
+  font-family: var(--rh7-display, "Avenir Next Condensed", sans-serif);
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: var(--hof-orange-hi);
+}
+
+.hof-profile__name {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.hof-profile__when,
+.hof-profile__sig {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--hof-text-2);
+}
+
+.hof-profile__sig {
+  font-family: var(--hof-sig);
+  font-size: 1.45rem;
+  color: #fff;
+}
+
+.hof-overlay .hof {
+  padding-top: 0.4rem;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (max-width: 360px) {
+  .hof-cols,
+  .hof-row {
+    grid-template-columns: 2.7rem minmax(0, 1fr) 5.9rem;
   }
 }
 
