@@ -57,3 +57,31 @@ export function halfCourtSample(
     inZone: Math.abs(power - targetCenter) <= params.targetHalfWidth,
   };
 }
+
+/** Visible needle geometry (matches `.hc-meter__needle`: 6px wide, centered on power). */
+export const HALFCOURT_NEEDLE_WIDTH_PX = 6;
+export const HALFCOURT_NEEDLE_HALF_PX = 3;
+
+export function clampHalfCourtTrackWidth(trackWidthPx: number): number {
+  if (!Number.isFinite(trackWidthPx)) return 320;
+  return Math.max(160, Math.min(640, trackWidthPx));
+}
+
+/**
+ * Bonus-shot hit: any visible portion of the needle overlaps the green zone,
+ * including a touch at either edge. Daily/practice keep center-in-zone scoring.
+ */
+export function halfCourtMarkerOverlapsZone(
+  power: number,
+  center: number,
+  halfWidth: number,
+  trackWidthPx: number,
+): boolean {
+  const w = clampHalfCourtTrackWidth(trackWidthPx);
+  const needleHalf = HALFCOURT_NEEDLE_HALF_PX / w;
+  const markerLeft = power - needleHalf;
+  const markerRight = power + needleHalf;
+  const zoneLeft = center - halfWidth;
+  const zoneRight = center + halfWidth;
+  return markerLeft <= zoneRight && markerRight >= zoneLeft;
+}

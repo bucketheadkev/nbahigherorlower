@@ -12,6 +12,7 @@ export type BankOptimisticSource =
   | 'classic_rollover'
   | 'tycoon_classic_bonus'
   | 'trivia_bonus'
+  | 'classic_shot_bonus'
   | 'level_reward'
   | 'other';
 

@@ -1,17 +1,33 @@
 export { isHalfCourtShotEnabled, isHalfCourtPracticeEnabled } from './featureFlag';
 export {
+  CLASSIC_BONUS_BASE_CHARGE_MS,
+  CLASSIC_BONUS_DIFFICULTIES,
   HALFCOURT_DEFAULT_DIFFICULTY,
   HALFCOURT_PRIZE_LADDER_USD,
   HALFCOURT_SECOND_CHANCE_COINS_DEFAULT,
+  classicBonusChargeMs,
+  classicBonusPrize,
   halfCourtPrizeForStreak,
+  type ClassicBonusDifficulty,
 } from './config';
 export {
+  HALFCOURT_NEEDLE_HALF_PX,
+  HALFCOURT_NEEDLE_WIDTH_PX,
+  clampHalfCourtTrackWidth,
   halfCourtIsMake,
+  halfCourtMarkerOverlapsZone,
   halfCourtPower,
   halfCourtSample,
   halfCourtTargetCenter,
   type HalfCourtMeterParams,
 } from './meter';
+export { useHalfCourtBonus } from './useHalfCourtBonus';
+export {
+  beginClassicBonusShot,
+  resolveClassicBonusShot,
+  skipClassicBonusShot,
+  type ClassicBonusShotState,
+} from './bonusApi';
 export {
   armHalfCourtAttempt,
   beginHalfCourtAttempt,

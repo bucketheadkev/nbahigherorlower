@@ -76,7 +76,7 @@ import {
 import { getPerkStock } from '@/lib/tradeup/perkInventory';
 import { ClassicPerksBar } from './perks/ClassicPerksBar';
 import { ConfirmSpendSheet } from './ConfirmSpendSheet';
-import { ClassicTriviaSheet } from './trivia/ClassicTriviaSheet';
+import { HalfCourtShotScreen } from './halfcourt/HalfCourtShotScreen';
 import {
   decideTriviaGate,
   lockSettledTriviaTotal,
@@ -1442,7 +1442,7 @@ export function BillionTradeEngine({
     continueFromEvaluation();
   }, [submitTick, continueFromEvaluation, triviaOpen]);
 
-  /** Trivia finished / skipped → Run Rewards (final step). */
+  /** Bonus shot finished / skipped → Run Rewards (final step). */
   const finishTrivia = useCallback(
     (payload: { triviaBonus: number }) => {
       if (!triviaOpen) return;
@@ -1458,7 +1458,9 @@ export function BillionTradeEngine({
               toTotalXp: 0,
               fromLevel: 1,
               toLevel: 1,
-              bankRollover: rolloverFor(settledTeamValueRef.current),
+              bankRollover: rolloverFor(
+                classicVerifiedValueRef.current ?? settledTeamValueRef.current,
+              ),
               franchiseBonus: 0,
               triviaBonus: bonus,
             },
@@ -2456,15 +2458,18 @@ export function BillionTradeEngine({
         />
       ) : null}
 
-      <ClassicTriviaSheet
+      <HalfCourtShotScreen
         open={triviaOpen}
-        runRef={triviaRunRef}
-        onDone={finishTrivia}
-        shareRoster={LINEUP_POSITIONS.flatMap((pos) => {
-          const player = slots[pos];
-          return player ? [{ ...player, seatedSlot: pos }] : [];
-        })}
-        shareTeamValue={settledTeamValueRef.current || playerTeamValue}
+        bonus={{
+          runRef: triviaRunRef,
+          rollover: rolloverFor(
+            classicVerifiedValueRef.current != null && classicVerifiedValueRef.current >= BILLION_GOAL
+              ? classicVerifiedValueRef.current
+              : settledTeamValueRef.current,
+          ),
+          onDone: (shotBonus) => finishTrivia({ triviaBonus: shotBonus }),
+        }}
+        onClose={() => finishTrivia({ triviaBonus: 0 })}
       />
 
       {showDraft ? (

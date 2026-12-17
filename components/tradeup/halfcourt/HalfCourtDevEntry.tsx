@@ -9,9 +9,11 @@ import { HalfCourtShotScreen } from './HalfCourtShotScreen';
 export function HalfCourtDevEntry() {
   const [open, setOpen] = useState(true);
   const practice = isHalfCourtPracticeEnabled();
+  const [bonusPreview, setBonusPreview] = useState(false);
   useEffect(() => {
     // No splash on this route to lift the boot curtain.
     document.documentElement.classList.remove('oneb-booting');
+    setBonusPreview(new URLSearchParams(window.location.search).get('bonus') === '1');
   }, []);
   return (
     <>
@@ -27,7 +29,20 @@ export function HalfCourtDevEntry() {
         </div>
       ) : null}
       {open ? null : <HalfCourtDevPlayground />}
-      <HalfCourtShotScreen open={open} practice={practice} onClose={() => setOpen(false)} />
+      <HalfCourtShotScreen
+        open={open}
+        practice={practice && !bonusPreview}
+        bonus={
+          bonusPreview
+            ? {
+                runRef: 'bonus-preview',
+                rollover: 32_000_000,
+                onDone: () => setOpen(false),
+              }
+            : null
+        }
+        onClose={() => setOpen(false)}
+      />
     </>
   );
 }

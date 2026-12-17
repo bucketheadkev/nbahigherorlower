@@ -20,6 +20,29 @@ export const HALFCOURT_DEFAULT_DIFFICULTY = {
   sessionTtlSec: 180,
 } as const;
 
+export type ClassicBonusDifficulty = 'easy' | 'medium' | 'hard';
+
+export const CLASSIC_BONUS_BASE_CHARGE_MS = HALFCOURT_DEFAULT_DIFFICULTY.chargeMs;
+
+export const CLASSIC_BONUS_DIFFICULTIES: Record<
+  ClassicBonusDifficulty,
+  { speed: number; prize: number; label: string }
+> = {
+  easy: { speed: 1, prize: 10_000_000, label: 'Easy' },
+  medium: { speed: 3, prize: 25_000_000, label: 'Medium' },
+  hard: { speed: 4.5, prize: 50_000_000, label: 'Hard' },
+};
+
+/** One-way sweep duration = baseline / speed multiplier. */
+export function classicBonusChargeMs(difficulty: ClassicBonusDifficulty): number {
+  const speed = CLASSIC_BONUS_DIFFICULTIES[difficulty].speed;
+  return Math.max(40, Math.round(CLASSIC_BONUS_BASE_CHARGE_MS / speed));
+}
+
+export function classicBonusPrize(difficulty: ClassicBonusDifficulty): number {
+  return CLASSIC_BONUS_DIFFICULTIES[difficulty].prize;
+}
+
 export function halfCourtPrizeForStreak(streak: number): number {
   if (streak <= 1) return HALFCOURT_PRIZE_LADDER_USD[0];
   if (streak === 2) return HALFCOURT_PRIZE_LADDER_USD[1];

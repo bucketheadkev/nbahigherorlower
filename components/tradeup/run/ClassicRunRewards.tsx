@@ -108,7 +108,7 @@ export function ClassicRunRewards({
                 </>
               ) : null}
               <span> · </span>
-              <span>Trivia {formatCash(Math.max(0, model.triviaBonus))}</span>
+              <span>Shot {formatCash(Math.max(0, model.triviaBonus))}</span>
             </p>
           </div>
 

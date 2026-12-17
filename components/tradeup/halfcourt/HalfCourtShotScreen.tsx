@@ -20,13 +20,18 @@ import {
   ShotFlight,
   buildFlightGeometry,
   computeCourtLayout,
+  CLASSIC_BONUS_DIFFICULTIES,
+  classicBonusPrize,
+  halfCourtMarkerOverlapsZone,
   halfCourtPower,
   halfCourtPrizeForStreak,
   halfCourtTargetCenter,
   planShot,
   isHalfCourtPracticeEnabled,
+  useHalfCourtBonus,
   useHalfCourtPractice,
   useHalfCourtShot,
+  type ClassicBonusDifficulty,
   type BallFrame,
   type CourtLayout,
   type FlightEvent,
@@ -38,6 +43,7 @@ import { playCue, playRewardClaimSound, unlockGameAudio } from '@/lib/tradeup/ga
 import { hapticLight, hapticSelection, hapticSuccess } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { RunCoinIcon } from '@/components/tradeup/xp/RunCoinIcon';
+import { formatCash } from '@/lib/tradeup/bank';
 
 const COURT_SRC = '/images/halfcourt/court.webp';
 const BALL_SRC = '/images/halfcourt/ball.webp';
@@ -93,21 +99,33 @@ declare global {
   }
 }
 
+export type HalfCourtBonusConfig = {
+  runRef: string;
+  rollover: number;
+  onDone: (shotBonus: number) => void;
+};
+
 export function HalfCourtShotScreen({
   open,
   onClose,
   practice = false,
+  bonus = null,
 }: {
   open: boolean;
   onClose: () => void;
   /** Staging-only local practice (no Bank / coins / streak). */
   practice?: boolean;
+  /** Classic post-win bonus shot. */
+  bonus?: HalfCourtBonusConfig | null;
 }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   if (!open || !mounted) return null;
-  const allowPractice = practice && isHalfCourtPracticeEnabled();
-  return createPortal(<HalfCourtShotScene onClose={onClose} practice={allowPractice} />, document.body);
+  const allowPractice = practice && isHalfCourtPracticeEnabled() && !bonus;
+  return createPortal(
+    <HalfCourtShotScene onClose={onClose} practice={allowPractice} bonus={bonus} />,
+    document.body,
+  );
 }
 
 export function Flame({ lit }: { lit: boolean }) {
@@ -140,7 +158,15 @@ export function Flame({ lit }: { lit: boolean }) {
   );
 }
 
-function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practice: boolean }) {
+function HalfCourtShotScene({
+  onClose,
+  practice,
+  bonus,
+}: {
+  onClose: () => void;
+  practice: boolean;
+  bonus: HalfCourtBonusConfig | null;
+}) {
   const reduced = useMemo(() => getPrefersReducedMotion(), []);
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -209,14 +235,24 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
   );
 
   const liveHc = useHalfCourtShot({
-    autoRefresh: !practice,
+    autoRefresh: !practice && !bonus,
     liveMeter: false,
-    disabled: practice,
+    disabled: practice || Boolean(bonus),
     onRelease,
   });
   const practiceHc = useHalfCourtPractice({ liveMeter: false, onRelease });
-  const hc = practice ? practiceHc : liveHc;
+  const getTrackWidth = useCallback(() => trackWRef.current || 320, []);
+  const bonusHc = useHalfCourtBonus({
+    enabled: Boolean(bonus),
+    runRef: bonus?.runRef ?? '',
+    getTrackWidth,
+    liveMeter: false,
+    onRelease,
+  });
+  const hc = bonus ? bonusHc : practice ? practiceHc : liveHc;
   getSnapRef.current = hc.getMeterSnapshot;
+  const bonusRef = useRef(Boolean(bonus));
+  bonusRef.current = Boolean(bonus);
 
   // Lock page scroll; tear down flight/timers on unmount so lag cannot persist.
   useEffect(() => {
@@ -280,6 +316,7 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
   const { beginFree } = hc;
   const autoBeginReady =
     !practice &&
+    !bonus &&
     Boolean(hc.state?.ok) &&
     !hc.openSession &&
     hc.freeAttemptsRemaining > 0 &&
@@ -291,13 +328,13 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
     autoBeganAtRef.current = performance.now();
     setBeginBusy(true);
     void beginFree().finally(() => setBeginBusy(false));
-  }, [autoBeginReady, beginBusy, beginFree, practice]);
+  }, [autoBeginReady, beginBusy, beginFree, practice, bonus]);
 
   // Practice: after the flight settles, roll a fresh local session (unlimited, no economy).
   const clearPracticeResult = hc.clearResult;
   const practiceResultKey = practice && hc.confirmedResult?.ok ? `${hc.confirmedResult.result}:${hc.confirmedResult.holdMs}` : null;
   useEffect(() => {
-    if (!practice || !revealed || !practiceResultKey || flying) return;
+    if (bonus || !practice || !revealed || !practiceResultKey || flying) return;
     const t = window.setTimeout(() => {
       flightRef.current = null;
       frozenRef.current = null;
@@ -310,7 +347,7 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
       setStalled(false);
     }, 1200);
     return () => window.clearTimeout(t);
-  }, [practice, revealed, practiceResultKey, flying, clearPracticeResult]);
+  }, [practice, revealed, practiceResultKey, flying, clearPracticeResult, bonus]);
 
   // Server-confirmed result → choose the flight branch (never before).
   useEffect(() => {
@@ -495,7 +532,12 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
       if (center != null) {
         zone.style.transform = `translate3d(${(center - half) * W}px, 0, 0)`;
         zone.style.opacity = '1';
-        zone.classList.toggle('is-hit', Math.abs(power - center) <= half);
+        zone.classList.toggle(
+          'is-hit',
+          bonusRef.current
+            ? halfCourtMarkerOverlapsZone(power, center, half, W)
+            : Math.abs(power - center) <= half,
+        );
       } else {
         zone.style.opacity = '0';
       }
@@ -518,13 +560,23 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
 
   // Interrupted armed attempt: poll until the server resolves/expires it.
   const pending =
-    Boolean(hc.openSession?.armed) && !flying && hc.phase !== 'charging' && hc.phase !== 'resolving';
+    Boolean(hc.openSession?.armed) &&
+    !flying &&
+    hc.phase !== 'charging' &&
+    hc.phase !== 'resolving' &&
+    !(bonus && bonusHc.settlementReady);
   const refreshState = hc.refresh;
   useEffect(() => {
     if (!pending) return;
     const id = window.setInterval(() => void refreshState(), 3000);
     return () => window.clearInterval(id);
   }, [pending, refreshState]);
+
+  useEffect(() => {
+    if (!bonus || bonusHc.settlementReady || bonusHc.phase !== 'resolving' || flying) return;
+    const id = window.setTimeout(() => void bonusHc.refresh(), 900);
+    return () => window.clearTimeout(id);
+  }, [bonus, bonusHc, flying]);
 
   // An unarmed session that sits past its TTL is voided server-side; pick that up.
   const openExpiresAt = hc.openSession && !hc.openSession.armed ? hc.openSession.expiresAt : null;
@@ -542,11 +594,25 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
-      if (!charging) onClose();
+      if (charging) return;
+      if (bonus) void finishSkipRef.current();
+      else onClose();
     };
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
-  }, [charging, onClose]);
+  }, [bonus, charging, onClose]);
+
+  const finishSkip = useCallback(async () => {
+    if (!bonus) {
+      onClose();
+      return;
+    }
+    if (charging || flying || bonusHc.difficultyLocked) return;
+    const ok = await bonusHc.skip();
+    if (ok) bonus.onDone(0);
+  }, [bonus, bonusHc, charging, flying, onClose]);
+  const finishSkipRef = useRef(finishSkip);
+  finishSkipRef.current = finishSkip;
 
   const state = hc.state;
   const shotToday = hc.lastResult != null;
@@ -571,10 +637,11 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
   else if (state && !state.ok) view = state.error === 'auth_required' ? 'signin' : 'unavailable';
   else if (!state) view = hc.phase === 'error' ? 'unavailable' : 'loading';
   else if (flying || charging || hc.phase === 'resolving' || !revealed) view = 'shoot';
+  else if (bonus && bonusHc.settlementReady && revealed) view = hc.confirmedResult?.make ? 'made' : 'missed';
   else if (pending) view = 'pending';
   else if (hc.openSession) view = 'shoot';
-  else if (hc.madeToday) view = 'made';
-  else if (hc.lastResult === 'miss' && hc.secondChanceRemaining > 0) view = 'missed';
+  else if (!bonus && hc.madeToday) view = 'made';
+  else if (!bonus && hc.lastResult === 'miss' && hc.secondChanceRemaining > 0) view = 'missed';
   else if (hc.freeAttemptsRemaining > 0) view = 'shoot';
   else view = 'done';
 
@@ -659,12 +726,13 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
   return (
     <div
       ref={rootRef}
-      className={`hc-shot${reduced ? ' is-reduced' : ''}${flying ? ' is-flying' : ''}${practice ? ' is-practice' : ''}`}
+      className={`hc-shot${reduced ? ' is-reduced' : ''}${flying ? ' is-flying' : ''}${practice ? ' is-practice' : ''}${bonus ? ' is-bonus' : ''}`}
       role="dialog"
       aria-modal="true"
-      aria-label={practice ? 'Half-Court Shot practice' : 'Daily Half-Court Shot'}
+      aria-label={bonus ? 'Half-Court bonus shot' : practice ? 'Half-Court Shot practice' : 'Daily Half-Court Shot'}
       data-view={view}
       data-practice={practice ? '1' : undefined}
+      data-bonus={bonus ? '1' : undefined}
       onContextMenu={(e) => e.preventDefault()}
       onSelectCapture={(e) => e.preventDefault()}
     >
@@ -709,56 +777,121 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
               <i key={i} style={{ '--a': `${i * 36 + 8}deg`, '--d': `${0.55 + (i % 3) * 0.18}` } as CSSProperties} />
             ))}
           </span>
-          <strong className="hc-score__amt">+{formatPrize(scoredAmount || todayPrize)}</strong>
+          <strong className="hc-score__amt">+{bonus ? formatCash(scoredAmount) : formatPrize(scoredAmount || todayPrize)}</strong>
         </div>
       ) : null}
 
       <header className="hc-hud">
-        <div className="hc-hud__bar">
-          <button
-            type="button"
-            className="hc-back ui-tap"
-            onClick={onClose}
-            disabled={charging}
-            aria-label="Back"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden>
-              <path d="M15 5 8 12l7 7" />
-            </svg>
-          </button>
-          <h1 className="hc-title">
-            <span>{practice ? 'Practice' : 'Daily'}</span> Half-Court Shot
-          </h1>
-          {practice ? (
-            <div className="hc-streak is-on hc-streak--practice" aria-label="Practice mode">
-              <span className="hc-streak__n">∞</span>
+        {bonus ? (
+          <div className="hc-bonus">
+            <div className="hc-hud__bar">
+              <button
+                type="button"
+                className="hc-back ui-tap"
+                onClick={() => {
+                  void finishSkip();
+                }}
+                disabled={charging || flying || bonusHc.difficultyLocked}
+                aria-label="Skip bonus shot"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden>
+                  <path d="M15 5 8 12l7 7" />
+                </svg>
+              </button>
+              <p className="hc-bonus__kicker">Your rollover</p>
+              <button
+                type="button"
+                className="hc-bonus__skip ui-tap"
+                disabled={charging || flying || bonusHc.difficultyLocked}
+                onClick={() => {
+                  void finishSkip();
+                }}
+              >
+                Skip
+              </button>
             </div>
-          ) : (
-            <div className={`hc-streak${streakShown > 0 ? ' is-on' : ''}`} aria-label={`${streakShown}-day streak`}>
-              <Flame lit={streakShown > 0} />
-              <span className="hc-streak__n">{streakShown}</span>
+            <strong className="hc-bonus__roll">
+              {formatCash(bonusHc.rolloverAmount ?? bonus.rollover)}
+            </strong>
+            <p className="hc-bonus__copy">Make the shot to earn extra Bank money.</p>
+            <div className="hc-diff" role="radiogroup" aria-label="Shot difficulty">
+              {(['easy', 'medium', 'hard'] as ClassicBonusDifficulty[]).map((d) => {
+                const spec = CLASSIC_BONUS_DIFFICULTIES[d];
+                const selected = bonusHc.difficulty === d;
+                const locked = bonusHc.difficultyLocked || charging || flying;
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={locked}
+                    className={`hc-diff__card hc-diff__card--${d}${selected ? ' is-on' : ''}`}
+                    onClick={() => {
+                      if (locked) return;
+                      hapticSelection();
+                      void bonusHc.setDifficulty(d);
+                    }}
+                  >
+                    <span className="hc-diff__name">{spec.label}</span>
+                    <span className="hc-diff__prize">+{formatPrize(spec.prize)}</span>
+                    <span className="hc-diff__speed">
+                      {spec.speed === 1 ? '1×' : `${spec.speed}×`} Speed
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-          )}
-        </div>
+          </div>
+        ) : (
+          <>
+            <div className="hc-hud__bar">
+              <button
+                type="button"
+                className="hc-back ui-tap"
+                onClick={onClose}
+                disabled={charging}
+                aria-label="Back"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden>
+                  <path d="M15 5 8 12l7 7" />
+                </svg>
+              </button>
+              <h1 className="hc-title">
+                <span>{practice ? 'Practice' : 'Daily'}</span> Half-Court Shot
+              </h1>
+              {practice ? (
+                <div className="hc-streak is-on hc-streak--practice" aria-label="Practice mode">
+                  <span className="hc-streak__n">∞</span>
+                </div>
+              ) : (
+                <div className={`hc-streak${streakShown > 0 ? ' is-on' : ''}`} aria-label={`${streakShown}-day streak`}>
+                  <Flame lit={streakShown > 0} />
+                  <span className="hc-streak__n">{streakShown}</span>
+                </div>
+              )}
+            </div>
 
-        <div className="hc-prize">
-          <span className="hc-prize__label">
-            {practice ? 'Practice prize' : hud.made ? 'Banked today' : 'Today’s prize'}
-          </span>
-          <strong className="hc-prize__amt">{formatPrize(todayPrize)}</strong>
-        </div>
+            <div className="hc-prize">
+              <span className="hc-prize__label">
+                {practice ? 'Practice prize' : hud.made ? 'Banked today' : 'Today’s prize'}
+              </span>
+              <strong className="hc-prize__amt">{formatPrize(todayPrize)}</strong>
+            </div>
 
-        <ol className="hc-ladder" aria-label="Streak prizes">
-          {HALFCOURT_PRIZE_LADDER_USD.map((v, i) => (
-            <li
-              key={v}
-              className={`hc-ladder__step${i < ladderIndex ? ' is-past' : ''}${i === ladderIndex ? ' is-now' : ''}`}
-            >
-              <span className="hc-ladder__day">{i === 4 ? 'Day 5+' : `Day ${i + 1}`}</span>
-              <span className="hc-ladder__amt">{formatPrize(v)}</span>
-            </li>
-          ))}
-        </ol>
+            <ol className="hc-ladder" aria-label="Streak prizes">
+              {HALFCOURT_PRIZE_LADDER_USD.map((v, i) => (
+                <li
+                  key={v}
+                  className={`hc-ladder__step${i < ladderIndex ? ' is-past' : ''}${i === ladderIndex ? ' is-now' : ''}`}
+                >
+                  <span className="hc-ladder__day">{i === 4 ? 'Day 5+' : `Day ${i + 1}`}</span>
+                  <span className="hc-ladder__amt">{formatPrize(v)}</span>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
       </header>
 
       {stalled ? (
@@ -807,7 +940,37 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
           </button>
         </div>
 
-        {view === 'made' ? (
+        {bonus && (view === 'made' || view === 'missed') && bonusHc.settlementReady ? (
+          <div className={`hc-panel is-on hc-result ${view === 'made' ? 'hc-result--made' : 'hc-result--miss'}`}>
+            <strong className="hc-result__title">{view === 'made' ? 'BUCKET!' : 'MISSED!'}</strong>
+            {view === 'made' ? (
+              <strong className="hc-result__money">+{formatCash(bonusHc.settledBonus)}</strong>
+            ) : null}
+            <dl className="hc-bonus-sum">
+              <div>
+                <dt>Rollover</dt>
+                <dd>{formatCash(bonusHc.rolloverAmount ?? bonus.rollover)}</dd>
+              </div>
+              <div>
+                <dt>Shot Bonus</dt>
+                <dd>{formatCash(bonusHc.settledBonus)}</dd>
+              </div>
+              <div>
+                <dt>Total Earned</dt>
+                <dd>{formatCash((bonusHc.rolloverAmount ?? bonus.rollover) + bonusHc.settledBonus)}</dd>
+              </div>
+            </dl>
+            <button
+              type="button"
+              className="hc-ghost ui-tap"
+              onClick={() => bonus.onDone(bonusHc.settledBonus)}
+            >
+              Continue
+            </button>
+          </div>
+        ) : null}
+
+        {!bonus && view === 'made' ? (
           <div className="hc-panel is-on hc-result hc-result--made">
             <span className="hc-result__kicker">{revealed && hc.confirmedResult ? 'Bucket' : 'Shot made today'}</span>
             <strong className="hc-result__money">+{formatPrize(hc.lastPrizeAwarded || todayPrize)}</strong>
@@ -819,7 +982,7 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
           </div>
         ) : null}
 
-        {view === 'missed' ? (
+        {!bonus && view === 'missed' ? (
           <div className="hc-panel is-on hc-result hc-result--miss">
             <strong className="hc-result__title">Missed</strong>
             <span className="hc-result__streak">
@@ -871,7 +1034,14 @@ function HalfCourtShotScene({ onClose, practice }: { onClose: () => void; practi
             <strong className="hc-result__title hc-result__title--sm">
               {view === 'signin' ? 'Sign in to shoot' : 'Shot unavailable'}
             </strong>
-            <button type="button" className="hc-ghost ui-tap" onClick={onClose}>
+            <button
+              type="button"
+              className="hc-ghost ui-tap"
+              onClick={() => {
+                if (bonus) onClose();
+                else onClose();
+              }}
+            >
               Back
             </button>
           </div>

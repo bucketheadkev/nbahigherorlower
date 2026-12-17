@@ -185,10 +185,12 @@ const pending = {
   assert.match(results, /CONTINUE/, 'evaluation primary CTA is CONTINUE');
   assert.match(results, /SHARE LINEUP/, 'evaluation keeps SHARE LINEUP');
   assert.match(engine, /ClassicRunRewards/, 'engine mounts dedicated Run Rewards screen');
-  assert.match(engine, /continueFromEvaluation/, 'evaluation opens trivia before rewards');
+  assert.match(engine, /continueFromEvaluation/, 'evaluation opens bonus shot before rewards');
   assert.match(engine, /pendingTriviaContinueRef/, 'CONTINUE wait resumes after submit');
   assert.match(engine, /postRunStep/, 'engine tracks evaluation → rewards steps');
-  assert.match(engine, /setPostRunStep\('rewards'\)/, 'trivia exit lands on rewards');
+  assert.match(engine, /setPostRunStep\('rewards'\)/, 'bonus shot exit lands on rewards');
+  assert.match(engine, /HalfCourtShotScreen/, 'engine mounts bonus shot instead of ClassicTriviaSheet');
+  assert.doesNotMatch(engine, /<ClassicTriviaSheet/, 'automatic post-win trivia is not mounted');
   assert.match(
     engine,
     /settledTeamValueRef\.current >= BILLION_GOAL/,

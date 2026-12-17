@@ -368,7 +368,7 @@ const EN: Record<MessageKey, string> = {
   'home.bankExplainRollover':
     'Finish a Classic Run above $1,000,000,000 and every dollar over $1B is banked forever.',
   'home.bankExplainTrivia':
-    'After Build Another, you can play trivia for an extra Bank bonus — Easy +$10M, Medium +$25M, Hard +$45M. Wrong or timed-out answers keep your rollover but add no bonus.',
+    'After a $1B Classic Run, you can take a bonus shot for extra Bank money — Easy +$10M, Medium +$25M, Hard +$50M. A miss keeps your rollover and adds no bonus.',
   'home.bankExplainBoard':
     'Climb the Bank Money leaderboard by your highest Bank ever — spending never lowers your rank.',
   'home.dynastyRoad': 'Dynasty Road',
@@ -667,7 +667,7 @@ const ES: Record<MessageKey, string> = {
   'home.bankExplainRollover':
     'Si terminas un Classic Run por encima de $1,000,000,000, cada dólar sobre $1B se guarda para siempre.',
   'home.bankExplainTrivia':
-    'Después de Build Another puedes jugar trivia por un bono extra — Fácil +$10M, Media +$25M, Difícil +$45M. Fallar o agotar el tiempo no quita el rollover.',
+    'Tras un Classic Run de $1B puedes hacer un tiro extra por más dinero del Banco — Fácil +$10M, Media +$25M, Difícil +$50M. Un fallo conserva el rollover y no añade bono.',
   'home.bankExplainBoard':
     'Sube en la clasificación del Banco por tu máximo histórico — gastar no baja tu puesto.',
   'home.dynastyRoad': 'Ruta de Dinastías',

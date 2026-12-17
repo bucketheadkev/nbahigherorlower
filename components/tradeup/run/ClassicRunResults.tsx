@@ -523,7 +523,7 @@ export function ClassicRunResults({
                     </li>
                   ) : null}
                   {showBonusTrivia ? (
-                    <li className="cr-earn__item cr-earn__item--trivia">Bonus trivia · up to +$45M</li>
+                    <li className="cr-earn__item cr-earn__item--trivia">Bonus shot · up to +$50M</li>
                   ) : null}
                 </ul>
               ) : null}
