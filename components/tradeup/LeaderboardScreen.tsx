@@ -308,6 +308,8 @@ function BoardRow({
   return (
     <motion.li
       className={`wb-row${isYou ? ' is-you' : ''}`}
+      data-rank={entry.rank}
+      data-you={isYou ? '1' : undefined}
       initial={reduceMotion ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: EASE, delay: Math.min(0.5, 0.12 + index * 0.02) }}
@@ -457,9 +459,17 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
   const podium = rows.slice(0, 3);
   const rest = rows.slice(3);
   const mineInTop = rows.some(isYou);
-  const showMineBelow = Boolean(
-    displayMine && !mineInTop && displayMine.rank > rows.length,
-  );
+  const mainRef = useRef<HTMLElement | null>(null);
+
+  const scrollToMine = useCallback(() => {
+    if (!displayMine || !mineInTop) return;
+    hapticLight();
+    playWallTapSound();
+    const row =
+      mainRef.current?.querySelector<HTMLElement>('[data-you="1"]') ??
+      mainRef.current?.querySelector<HTMLElement>(`[data-rank="${displayMine.rank}"]`);
+    row?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [displayMine, mineInTop]);
 
   const boardOptions: { id: BoardMetric; text: string }[] = useMemo(
     () => [
@@ -529,7 +539,10 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
         {helpOpen ? <p className="wb-help__note">{t('leaderboard.helpCopy')}</p> : null}
       </header>
 
-      <main className="oneb-hub__scroll wb-main">
+      <main
+        ref={mainRef}
+        className={`oneb-hub__scroll wb-main${isBank && displayMine ? ' wb-main--has-dock' : ''}`}
+      >
         <AnimatePresence mode="wait">
           <motion.div
             key={boardKey}
@@ -617,26 +630,6 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
               </ol>
             ) : null}
 
-            {showMineBelow && displayMine ? (
-              <>
-                <div className="wb-gap" aria-hidden>
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <ol className="wb-list">
-                  <BoardRow
-                    entry={displayMine}
-                    isYou
-                    youLabel={t('leaderboard.you')}
-                    scoreText={formatScore(displayMine)}
-                    isBank={isBank}
-                    index={0}
-                    reduceMotion={reduceMotion}
-                  />
-                </ol>
-              </>
-            ) : null}
           </motion.div>
         </AnimatePresence>
 
@@ -656,6 +649,26 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
           </div>
         ) : null}
       </main>
+
+      {isBank && displayMine && loadState === 'ready' ? (
+        <button
+          type="button"
+          className={`wb-rankcard${mineInTop ? ' is-tappable' : ''}`}
+          onClick={mineInTop ? scrollToMine : undefined}
+          disabled={!mineInTop}
+          aria-label={`Your world rank ${displayMine.rank}`}
+        >
+          <span className="wb-rankcard__kicker">Your World Rank</span>
+          <span className="wb-rankcard__row">
+            <span className="wb-rankcard__rank">#{displayMine.rank.toLocaleString('en-US')}</span>
+            <span className="wb-rankcard__mark">
+              <HomeProfileMark label={displayMine.username} icon={DEFAULT_PROFILE_ICON} />
+            </span>
+            <span className="wb-rankcard__name">{displayMine.username}</span>
+            <span className="wb-rankcard__score">{formatScore(displayMine)}</span>
+          </span>
+        </button>
+      ) : null}
 
       <AccountAuthSheet
         open={sheetOpen}

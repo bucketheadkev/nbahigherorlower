@@ -485,19 +485,13 @@ export function TradeUpApp() {
         </div>
       )}
 
-      {/* One shared top chrome for Home · Leaderboard · Shop — same look + place. */}
+      {/* Shared top chrome — hidden on Franchise + Wall of Fame to reclaim vertical space. */}
       {screen === 'hub' &&
       !showSplash &&
-      (hubTab === 'home' ||
-        hubTab === 'board' ||
-        hubTab === 'shop' ||
-        hubTab === 'runs' ||
-        hubTab === 'franchise' ||
-        hubTab === 'wall') ? (
+      (hubTab === 'home' || hubTab === 'board' || hubTab === 'shop' || hubTab === 'runs') ? (
         <HomeHubChromeHost
           onOpenShop={handleOpenShop}
           onOpenMyRuns={franchiseUi ? handleOpenMyRuns : undefined}
-          hideToolbar={hubTab === 'franchise'}
         />
       ) : null}
 

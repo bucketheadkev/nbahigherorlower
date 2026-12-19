@@ -250,8 +250,103 @@
 .wb-main {
   position: relative;
   z-index: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 0.35rem 1rem calc(5.5rem + env(safe-area-inset-bottom, 0px));
-  overflow: visible;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.wb-main--has-dock {
+  padding-bottom: calc(5.5rem + 4.35rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Fixed personal Bank rank — sits just above bottom navigation. */
+.wb-rankcard {
+  appearance: none;
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--home-tabbar-h, calc(5.6rem + env(safe-area-inset-bottom, 0px))) + 0.35rem);
+  z-index: 40;
+  width: min(calc(100% - 1.4rem), 34rem);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  padding: 0.55rem 0.8rem 0.62rem;
+  border: 1px solid rgba(170, 200, 255, 0.32);
+  border-radius: 0.95rem;
+  background:
+    linear-gradient(180deg, rgba(20, 55, 170, 0.96) 0%, rgba(8, 28, 120, 0.97) 100%);
+  box-shadow:
+    0 10px 28px rgba(0, 6, 40, 0.45),
+    inset 0 1px 0 rgba(200, 220, 255, 0.28);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.wb-rankcard.is-tappable {
+  cursor: pointer;
+}
+
+.wb-rankcard.is-tappable:active {
+  transform: translateX(-50%) scale(0.985);
+}
+
+.wb-rankcard__kicker {
+  font-size: 0.58rem;
+  font-weight: 850;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(190, 210, 255, 0.72);
+}
+
+.wb-rankcard__row {
+  display: grid;
+  grid-template-columns: 3.2rem 2.15rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.wb-rankcard__rank {
+  font-family: "Avenir Next Condensed", "Avenir Next", sans-serif;
+  font-size: 1.05rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #ffd08a;
+}
+
+.wb-rankcard__mark {
+  display: block;
+  line-height: 0;
+}
+
+.wb-rankcard__mark .home-profile,
+.wb-rankcard__mark .home-profile__svg {
+  display: block;
+  width: 2.05rem;
+  height: 2.05rem;
+}
+
+.wb-rankcard__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.wb-rankcard__score {
+  font-size: 0.86rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #5cff9a;
+  white-space: nowrap;
 }
 
 /* —— Podium (2 · 1 · 3) —— */

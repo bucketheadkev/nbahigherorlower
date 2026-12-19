@@ -17,6 +17,7 @@ import { useLocale } from '@/hooks/useLocale';
 import {
   fetchMyWallStatus,
   fetchWallPage,
+  searchWallOfFame,
   signWallOfFame,
   type MyWallStatus,
   type SignFailure,
@@ -68,7 +69,19 @@ const COPY = {
   you: { en: 'You', es: 'Tú' },
   eligibleTitle: { en: 'Your place is waiting', es: 'Tu lugar te espera' },
   signCta: { en: 'Sign the wall', es: 'Firma el muro' },
-  findMe: { en: 'Find me', es: 'Ver mi lugar' },
+  findMe: { en: 'Find Me', es: 'Ver mi lugar' },
+  search: { en: 'Search', es: 'Buscar' },
+  searchPlaceholder: { en: 'Search username', es: 'Buscar usuario' },
+  searchEmpty: { en: 'No inducted players match that name.', es: 'Ningún inducido coincide.' },
+  searchHint: { en: 'Type at least 1 letter.', es: 'Escribe al menos 1 letra.' },
+  notInducted: {
+    en: 'Reach a $1,000,000,000 Bank to earn your place on the Wall of Fame.',
+    es: 'Alcanza un Banco de $1,000,000,000 para ganar tu lugar en el Muro de la Fama.',
+  },
+  guestFind: {
+    en: 'Create an account and reach $1B Bank to appear on the Wall of Fame.',
+    es: 'Crea una cuenta y llega a $1B de Banco para aparecer en el Muro de la Fama.',
+  },
   guestCta: { en: 'Create account', es: 'Crear cuenta' },
   signKicker: { en: 'A $1,000,000,000 Bank', es: 'Un Banco de $1,000,000,000' },
   signTitle: { en: 'Sign the Wall of Fame', es: 'Firma el Muro de la Fama' },
@@ -221,10 +234,17 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack }: Hal
   const [signing, setSigning] = useState(false);
   const [openEntry, setOpenEntry] = useState<WallEntry | null>(null);
   const [enterKey, setEnterKey] = useState(0);
+  const [highlightNumber, setHighlightNumber] = useState<number | null>(null);
+  const [findMsg, setFindMsg] = useState<string | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchBusy, setSearchBusy] = useState(false);
+  const [searchRows, setSearchRows] = useState<WallEntry[] | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const scrollMemo = useRef(0);
   const pageCache = useRef(new Map<number, WallEntry[]>());
   const wasActive = useRef(false);
+  const highlightTimer = useRef<number | null>(null);
 
   const pageCount = Math.max(1, Math.ceil(total / PAGE));
   const showPager = total > PAGE;
@@ -333,7 +353,16 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack }: Hal
     });
   };
 
-  const findMine = useCallback(
+  const flashRow = useCallback((number: number) => {
+    if (highlightTimer.current != null) window.clearTimeout(highlightTimer.current);
+    setHighlightNumber(number);
+    highlightTimer.current = window.setTimeout(() => {
+      setHighlightNumber(null);
+      highlightTimer.current = null;
+    }, 2200);
+  }, []);
+
+  const jumpToNumber = useCallback(
     async (number: number) => {
       const targetPage = Math.max(0, Math.floor((number - 1) / PAGE));
       if (targetPage !== page) {
@@ -342,13 +371,95 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack }: Hal
       }
       window.setTimeout(() => {
         const row = listRef.current?.querySelector(`[data-number="${number}"]`);
-        row?.scrollIntoView({ block: 'center', behavior: 'auto' });
-        const match = pageCache.current.get(targetPage)?.find((e) => e.number === number);
-        if (match) openProfile(match);
-      }, 40);
+        row?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        flashRow(number);
+      }, 60);
     },
-    [loadPage, page],
+    [flashRow, loadPage, page],
   );
+
+  const findMine = useCallback(
+    async (number: number) => {
+      setFindMsg(null);
+      await jumpToNumber(number);
+    },
+    [jumpToNumber],
+  );
+
+  const onFindMe = useCallback(() => {
+    hapticLight();
+    playUiConfirmSound();
+    setSearchOpen(false);
+    if (!permanent) {
+      setFindMsg(pick(COPY.guestFind, locale));
+      return;
+    }
+    if (status?.number != null) {
+      void findMine(status.number);
+      return;
+    }
+    setFindMsg(pick(COPY.notInducted, locale));
+  }, [findMine, locale, permanent, status?.number]);
+
+  const onSearchSelect = useCallback(
+    async (entry: WallEntry) => {
+      hapticLight();
+      playWallTapSound();
+      setSearchOpen(false);
+      setSearchQuery('');
+      setSearchRows(null);
+      await jumpToNumber(entry.number);
+    },
+    [jumpToNumber],
+  );
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    const q = searchQuery.trim();
+    if (q.length < 1) {
+      setSearchRows(null);
+      setSearchBusy(false);
+      return;
+    }
+    let cancelled = false;
+    setSearchBusy(true);
+    const id = window.setTimeout(() => {
+      void (async () => {
+        if (demo) {
+          const needle = q.toLowerCase();
+          const hits = demoEntries
+            .filter((e) => e.username.toLowerCase().includes(needle))
+            .slice(0, 20)
+            .map((e) => ({
+              number: e.number,
+              signature: e.signature,
+              username: e.username,
+              signedAt: e.signedAt,
+              inductedAt: e.inductedAt,
+            }));
+          if (!cancelled) {
+            setSearchRows(hits);
+            setSearchBusy(false);
+          }
+          return;
+        }
+        const result = await searchWallOfFame(q, 20);
+        if (cancelled) return;
+        setSearchBusy(false);
+        setSearchRows(result.ok ? result.entries : []);
+      })();
+    }, 220);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(id);
+    };
+  }, [demo, demoEntries, searchOpen, searchQuery]);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimer.current != null) window.clearTimeout(highlightTimer.current);
+    };
+  }, []);
 
   const signed = Boolean(status?.signature);
   const inducted = demo ? false : Boolean(status?.inductedAt);
@@ -383,20 +494,6 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack }: Hal
         }}
       >
         {pick(COPY.signCta, locale)}
-      </button>
-    );
-  } else if (signed && status?.number != null) {
-    action = (
-      <button
-        type="button"
-        className="hof-btn hof-btn--ghost"
-        onClick={() => {
-          hapticLight();
-          playUiConfirmSound();
-          void findMine(status.number!);
-        }}
-      >
-        {pick(COPY.findMe, locale)}
       </button>
     );
   } else if (guestQualified && onSignIn) {
@@ -434,6 +531,58 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack }: Hal
         <header className="hof-head">
           <h1 className="hof-head__title">{pick(COPY.title, locale)}</h1>
           <p className="hof-head__lede">{pick(COPY.subtitle, locale)}</p>
+          <div className="hof-tools" role="group" aria-label="Wall tools">
+            <button type="button" className="hof-btn hof-btn--tool" onClick={onFindMe}>
+              {pick(COPY.findMe, locale)}
+            </button>
+            <button
+              type="button"
+              className="hof-btn hof-btn--tool"
+              onClick={() => {
+                hapticLight();
+                playUiConfirmSound();
+                setFindMsg(null);
+                setSearchOpen((open) => !open);
+              }}
+            >
+              {pick(COPY.search, locale)}
+            </button>
+          </div>
+          {findMsg ? <p className="hof-tools__msg">{findMsg}</p> : null}
+          {searchOpen ? (
+            <div className="hof-search">
+              <input
+                className="hof-search__input"
+                type="search"
+                enterKeyHint="search"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder={pick(COPY.searchPlaceholder, locale)}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label={pick(COPY.searchPlaceholder, locale)}
+              />
+              {searchQuery.trim().length < 1 ? (
+                <p className="hof-search__hint">{pick(COPY.searchHint, locale)}</p>
+              ) : searchBusy ? (
+                <p className="hof-search__hint">{pick(COPY.loading, locale)}</p>
+              ) : searchRows && searchRows.length === 0 ? (
+                <p className="hof-search__hint">{pick(COPY.searchEmpty, locale)}</p>
+              ) : searchRows ? (
+                <ul className="hof-search__list">
+                  {searchRows.map((row) => (
+                    <li key={`s-${row.number}-${row.username}`}>
+                      <button type="button" className="hof-search__row" onClick={() => void onSearchSelect(row)}>
+                        <span className="hof-search__rank">#{row.number.toLocaleString('en-US')}</span>
+                        <span className="hof-search__name">{row.username}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
         </header>
 
         {!loaded ? (
@@ -472,11 +621,12 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack }: Hal
                     (status?.number != null && status.number === entry.number) ||
                     Boolean(username && username === entry.username);
                   const medal = entry.number === 1 ? ' is-gold' : entry.number === 2 ? ' is-silver' : entry.number === 3 ? ' is-bronze' : '';
+                  const lit = highlightNumber === entry.number;
                   return (
                     <li key={`${entry.number}-${entry.username}`} data-number={entry.number}>
                       <button
                         type="button"
-                        className={`hof-row${mine ? ' is-you' : ''}${medal}`}
+                        className={`hof-row${mine ? ' is-you' : ''}${medal}${lit ? ' is-flash' : ''}`}
                         onClick={() => openProfile(entry)}
                       >
                         <span className={`hof-row__rank${entry.number >= 1000 ? ' is-long' : ''}`}>
@@ -552,7 +702,7 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack }: Hal
                 onSigned={onSigned}
                 onDone={(number) => {
                   setSigning(false);
-                  if (number != null) void findMine(number);
+                  if (number != null) void jumpToNumber(number);
                 }}
               />
             ) : null}

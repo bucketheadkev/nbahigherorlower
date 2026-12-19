@@ -40,6 +40,18 @@ function failure(error: { code?: string; message?: string }): Failure {
 const str = (v: unknown) => (typeof v === 'string' && v ? v : null);
 const num = (v: unknown) => (typeof v === 'number' ? v : v == null ? null : Number(v) || null);
 
+function mapWallRows(rows: Array<Record<string, unknown>>): WallEntry[] {
+  return rows
+    .filter((row) => str(row.username))
+    .map((row) => ({
+      number: Number(row.number) || 0,
+      signature: str(row.signature) ?? '',
+      username: row.username as string,
+      signedAt: String(row.signed_at ?? ''),
+      inductedAt: String(row.inducted_at ?? row.signed_at ?? ''),
+    }));
+}
+
 export async function fetchWallPage(offset: number, limit = 100): Promise<{ ok: true; page: WallPage } | Failure> {
   try {
     const { data, error } = await getSupabaseBrowserClient().rpc('get_wall_of_fame_page', {
@@ -53,16 +65,32 @@ export async function fetchWallPage(offset: number, limit = 100): Promise<{ ok: 
       ok: true,
       page: {
         total: Number(raw.total) || 0,
-        entries: rows
-          .filter((row) => str(row.username))
-          .map((row) => ({
-            number: Number(row.number) || 0,
-            signature: str(row.signature) ?? '',
-            username: row.username as string,
-            signedAt: String(row.signed_at ?? ''),
-            inductedAt: String(row.inducted_at ?? row.signed_at ?? ''),
-          })),
+        entries: mapWallRows(rows),
       },
+    };
+  } catch {
+    return { ok: false, reason: 'error' };
+  }
+}
+
+/** Partial, case-insensitive username search across all inducted players. */
+export async function searchWallOfFame(
+  query: string,
+  limit = 20,
+): Promise<{ ok: true; query: string; total: number; entries: WallEntry[] } | Failure> {
+  try {
+    const { data, error } = await getSupabaseBrowserClient().rpc('search_wall_of_fame', {
+      p_query: query,
+      p_limit: limit,
+    });
+    if (error) return failure(error);
+    const raw = (data ?? {}) as Record<string, unknown>;
+    const rows = Array.isArray(raw.entries) ? (raw.entries as Array<Record<string, unknown>>) : [];
+    return {
+      ok: true,
+      query: str(raw.query) ?? query,
+      total: Number(raw.total) || 0,
+      entries: mapWallRows(rows),
     };
   } catch {
     return { ok: false, reason: 'error' };

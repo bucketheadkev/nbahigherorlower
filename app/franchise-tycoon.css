@@ -4,15 +4,7 @@
    Transforms/opacity only for motion (WKWebView budget).
    ========================================================= */
 
-.hub-shell[data-hub-tab='franchise'] ~ .home-hub-top,
-body:has(.hub-pane.is-active [data-franchise-screen]) .home-hub-top.rh5-top {
-  background: linear-gradient(
-    180deg,
-    rgba(3, 18, 92, 0.96) 0%,
-    rgba(4, 28, 140, 0.72) 68%,
-    rgba(4, 28, 140, 0) 100%
-  ) !important;
-}
+/* Global account header is unmounted on Franchise — reclaim that space. */
 
 .frx,
 .frx-sheet,
@@ -44,14 +36,22 @@ body:has(.hub-pane.is-active [data-franchise-screen]) .home-hub-top.rh5-top {
 .frx {
   position: relative;
   height: 100dvh;
+  max-height: 100dvh;
   overflow-x: hidden;
-  overflow-y: auto;
+  overflow-y: hidden;
   overscroll-behavior-y: contain;
-  -webkit-overflow-scrolling: touch;
   isolation: isolate;
   color: #fff;
   font-family: var(--frx-ui);
   background: #021a8c;
+}
+
+/* Accessibility: allow scroll when text is enlarged. */
+@media (min-resolution: 1dppx) {
+  .frx:has(.frx-fin__bank) {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
 .frx__bg {
@@ -81,14 +81,377 @@ body:has(.hub-pane.is-active [data-franchise-screen]) .home-hub-top.rh5-top {
   width: min(100%, 31rem);
   margin: 0 auto;
   padding:
-    calc(env(safe-area-inset-top, 0px) + 4.35rem)
-    max(1rem, env(safe-area-inset-left, 0px))
-    calc(var(--frx-dock) + 1.15rem)
-    max(1rem, env(safe-area-inset-right, 0px));
+    calc(env(safe-area-inset-top, 0px) + 0.45rem)
+    max(0.75rem, env(safe-area-inset-left, 0px))
+    calc(var(--frx-dock) + 0.55rem)
+    max(0.75rem, env(safe-area-inset-right, 0px));
   display: flex;
   flex-direction: column;
-  gap: 0.42rem;
-  min-height: 100%;
+  gap: 0.38rem;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+/* —— Compact dashboard —— */
+.frx-dashhead {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.4rem;
+  flex: none;
+  min-height: 1.7rem;
+}
+
+.frx-dashhead__title {
+  margin: 0;
+  font-family: var(--frx-display);
+  font-size: clamp(1.15rem, 5.2vw, 1.35rem);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 0.08em 0 rgba(10, 40, 140, 0.55);
+}
+
+.frx-dashhead__gear {
+  appearance: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(170, 200, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(6, 24, 110, 0.55);
+  color: #d7e6ff;
+  cursor: pointer;
+}
+
+.frx-fin {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  padding: 0.15rem 0.1rem 0.2rem;
+}
+
+.frx-fin__bank {
+  font-family: var(--frx-display);
+  font-size: clamp(1.55rem, 7.2vw, 2.05rem);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--frx-green-hi);
+  text-shadow: 0 0 18px rgba(41, 228, 144, 0.28);
+}
+
+.frx-fin__bank.is-mid { font-size: clamp(1.35rem, 6.2vw, 1.75rem); }
+.frx-fin__bank.is-tight { font-size: clamp(1.15rem, 5.4vw, 1.45rem); }
+.frx-fin__bank.is-pulse {
+  animation: frx-level-pop 0.55s var(--frx-ease);
+}
+
+.frx-fin__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 750;
+  color: var(--frx-text-2);
+}
+
+.frx-fin__income em {
+  font-style: normal;
+  font-weight: 850;
+  color: var(--frx-green-hi);
+}
+
+.frx-fin__lvl {
+  font-family: var(--frx-display);
+  font-weight: 850;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #ffc35a;
+}
+
+.frx-fin__bar {
+  height: 0.28rem;
+  border-radius: 999px;
+  background: rgba(0, 12, 60, 0.55);
+  overflow: hidden;
+}
+
+.frx-fin__bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #29e490, #7dffc0);
+}
+
+.frx-collect {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(170, 200, 255, 0.22);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 40%),
+    rgba(8, 32, 150, 0.72);
+  box-shadow: inset 0 1px 0 rgba(200, 220, 255, 0.2);
+}
+
+.frx-collect__lbl {
+  display: block;
+  font-size: 0.58rem;
+  font-weight: 850;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--frx-text-3);
+}
+
+.frx-collect__amt {
+  margin: 0.08rem 0 0;
+  font-family: var(--frx-display);
+  font-size: clamp(1.15rem, 5vw, 1.4rem);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: #fff;
+}
+
+.frx-collect__gain {
+  display: inline-block;
+  margin-left: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 850;
+  color: var(--frx-green-hi);
+  animation: frx-level-pop 0.7s var(--frx-ease);
+}
+
+.frx-collect__btn {
+  min-width: 6.4rem;
+  min-height: 2.55rem;
+  padding: 0 0.95rem;
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.frx-gridwrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.frx-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+
+.frx-grid--6 {
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+
+.frx-grid--4 {
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.frx-tile {
+  appearance: none;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr auto;
+  align-content: start;
+  justify-items: center;
+  gap: 0.12rem;
+  min-height: 0;
+  padding: 0.42rem 0.35rem 0.38rem;
+  border-radius: 0.85rem;
+  border: 1.5px solid rgba(180, 205, 255, 0.28);
+  background: var(--frx-card);
+  box-shadow: var(--frx-card-edge);
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.2s var(--frx-ease), box-shadow 0.2s var(--frx-ease), transform 0.15s var(--frx-ease);
+}
+
+.frx-tile:active {
+  transform: scale(0.98);
+}
+
+.frx-tile__art {
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  color: var(--frx-up, #7ad0ff);
+}
+
+.frx-tile__art .frx-ico {
+  width: 1.45rem;
+  height: 1.45rem;
+}
+
+.frx-tile__name {
+  font-size: 0.68rem;
+  font-weight: 850;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  color: #fff;
+}
+
+.frx-tile__lvl {
+  font-size: 0.58rem;
+  font-weight: 750;
+  color: var(--frx-text-3);
+}
+
+.frx-segs--tile {
+  width: 100%;
+  max-width: 5.4rem;
+  height: 0.22rem;
+  gap: 0.12rem;
+  margin: 0.08rem 0 0.12rem;
+}
+
+.frx-tile__price {
+  font-family: var(--frx-display);
+  font-size: 0.72rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: var(--frx-green-hi);
+}
+
+.frx-tile__price.is-short {
+  color: #ffb066;
+}
+
+.frx-tile.is-short {
+  opacity: 0.92;
+}
+
+.frx-tile.is-max {
+  border-color: rgba(255, 195, 90, 0.45);
+}
+
+.frx-tile.is-flash {
+  animation: frx-card-flash 0.7s var(--frx-ease);
+}
+
+.frx-tile.tier-silver {
+  border-color: rgba(220, 230, 245, 0.42);
+}
+.frx-tile.tier-blue {
+  border-color: rgba(90, 160, 255, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(170, 210, 255, 0.45),
+    0 0 0 1px rgba(40, 100, 220, 0.25),
+    0 10px 22px rgba(0, 6, 55, 0.4);
+}
+.frx-tile.tier-purple {
+  border-color: rgba(180, 120, 255, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(220, 190, 255, 0.35),
+    0 0 14px rgba(140, 80, 230, 0.22),
+    0 10px 22px rgba(0, 6, 55, 0.4);
+}
+.frx-tile.tier-gold {
+  border-color: rgba(255, 208, 110, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 235, 180, 0.45),
+    0 0 16px rgba(255, 195, 90, 0.28),
+    0 10px 22px rgba(0, 6, 55, 0.4);
+}
+
+.frx-pager {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.9rem;
+}
+
+.frx-pager__btn {
+  appearance: none;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(8, 28, 120, 0.55);
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.frx-pager__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.frx-pager__dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.frx-pager__dots > i {
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 999px;
+  background: rgba(180, 200, 255, 0.35);
+}
+
+.frx-pager__dots > i.is-on {
+  background: #ffc35a;
+  box-shadow: 0 0 8px rgba(255, 195, 90, 0.45);
+}
+
+.frx-confirm--upgrade {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.frx-confirm__ico {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  margin: 0 auto;
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.08);
+  color: #7ad0ff;
+}
+
+.frx-confirm__arrow {
+  margin: 0 0.35rem;
+  color: var(--frx-text-3);
+}
+
+.frx-sheet__note {
+  margin: 0;
+  text-align: center;
+  font-size: 0.86rem;
+  color: var(--frx-text-2);
+}
+
+.frx-btn.is-short {
+  background: linear-gradient(180deg, #ff9a4a, #e55622) !important;
 }
 
 .frx-ico {
