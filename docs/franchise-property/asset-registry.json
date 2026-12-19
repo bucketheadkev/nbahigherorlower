@@ -1,0 +1,6858 @@
+{
+  "signature": "151j5mp",
+  "canvas": {
+    "width": 3200,
+    "height": 2000,
+    "runtimeScale": 0.5
+  },
+  "projection": {
+    "pitchDeg": 50,
+    "yawDeg": 0,
+    "pxPerMetre": 12,
+    "origin": {
+      "x": 160,
+      "y": 560
+    }
+  },
+  "focusRect": {
+    "x": 188,
+    "y": 323,
+    "w": 2780,
+    "h": 1194
+  },
+  "assets": [
+    {
+      "id": "env.base",
+      "group": "env",
+      "file": "/images/franchise-property/env/base.webp",
+      "master": "design/franchise-property/masters/env/base.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 3200,
+        "h": 2000
+      },
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "worldBox": null,
+      "z": 0,
+      "transparent": false,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "note": "Opaque full canvas: sky + distant skyline, lot ground, roads, lanes, sidewalks, perimeter planting.",
+      "priority": "P0"
+    },
+    {
+      "id": "env.foreground",
+      "group": "env",
+      "file": "/images/franchise-property/env/foreground.webp",
+      "master": "design/franchise-property/masters/env/foreground.png",
+      "rect": {
+        "x": 0,
+        "y": 1598,
+        "w": 3200,
+        "h": 341
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1939
+      },
+      "worldBox": {
+        "x0": -14,
+        "x1": 254,
+        "y0": 118,
+        "y1": 150,
+        "z0": 0,
+        "z1": 6
+      },
+      "z": 800,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "note": "Street trees, lamps and hedges along the near side of the boulevard (Y ≥ 118, ≤ 6 m).",
+      "priority": "P0"
+    },
+    {
+      "id": "court.hardwood",
+      "group": "court",
+      "file": "/images/franchise-property/court/hardwood.webp",
+      "master": "design/franchise-property/masters/court/hardwood.png",
+      "rect": {
+        "x": 1428,
+        "y": 920,
+        "w": 344,
+        "h": 143
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1062
+      },
+      "worldBox": {
+        "x0": 105.675,
+        "x1": 134.325,
+        "y0": 39.38,
+        "y1": 54.62,
+        "z0": 0,
+        "z1": 0.2
+      },
+      "z": 430,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "note": "Regulation hardwood court, long axis horizontal. Shared by all ten architectures.",
+      "priority": "P0"
+    },
+    {
+      "id": "arch.a01.apron",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a01-neighborhood-gym/apron.webp",
+      "master": "design/franchise-property/masters/arch/a01-neighborhood-gym/apron.png",
+      "rect": {
+        "x": 999,
+        "y": 666,
+        "w": 1201,
+        "h": 722
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 12,
+        "y1": 90,
+        "z0": 0,
+        "z1": 0.5
+      },
+      "z": 400,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "arch": 1,
+      "archLayer": "apron",
+      "note": "Flat ground for the whole arena reservation + plaza: lawn, paths, planting ≤ 0.5 m. Unbuilt reservation must read as a finished park.",
+      "priority": "P0"
+    },
+    {
+      "id": "arch.a01.shell_back",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a01-neighborhood-gym/shell_back.webp",
+      "master": "design/franchise-property/masters/arch/a01-neighborhood-gym/shell_back.png",
+      "rect": {
+        "x": 1348,
+        "y": 786,
+        "w": 492,
+        "h": 335
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1121
+      },
+      "worldBox": {
+        "x0": 100,
+        "x1": 140,
+        "y0": 33,
+        "y1": 61,
+        "z0": 0,
+        "z1": 10
+      },
+      "z": 410,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "arch": 1,
+      "archLayer": "shell_back",
+      "note": "Back + side walls and back-of-house mass. Nothing in front of the court line.",
+      "priority": "P0"
+    },
+    {
+      "id": "arch.a01.floor",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a01-neighborhood-gym/floor.webp",
+      "master": "design/franchise-property/masters/arch/a01-neighborhood-gym/floor.png",
+      "rect": {
+        "x": 1359,
+        "y": 861,
+        "w": 481,
+        "h": 260
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1121
+      },
+      "worldBox": {
+        "x0": 100,
+        "x1": 140,
+        "y0": 33,
+        "y1": 61,
+        "z0": 0,
+        "z1": 0.3
+      },
+      "z": 420,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "arch": 1,
+      "archLayer": "floor",
+      "note": "Interior floor surround inside the walls. The shared court is drawn on top.",
+      "priority": "P0"
+    },
+    {
+      "id": "arch.a01.roof_frame",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a01-neighborhood-gym/roof_frame.webp",
+      "master": "design/franchise-property/masters/arch/a01-neighborhood-gym/roof_frame.png",
+      "rect": {
+        "x": 1348,
+        "y": 786,
+        "w": 492,
+        "h": 335
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1121
+      },
+      "worldBox": {
+        "x0": 100,
+        "x1": 140,
+        "y0": 33,
+        "y1": 61,
+        "z0": 0,
+        "z1": 10
+      },
+      "z": 470,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "arch": 1,
+      "archLayer": "roof_frame",
+      "note": "Open cutaway roof frame / truss. Drops rigging to the class rig plane at the court centre.",
+      "priority": "P0"
+    },
+    {
+      "id": "arch.a01.shell_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a01-neighborhood-gym/shell_front.webp",
+      "master": "design/franchise-property/masters/arch/a01-neighborhood-gym/shell_front.png",
+      "rect": {
+        "x": 1351,
+        "y": 1029,
+        "w": 489,
+        "h": 92
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1121
+      },
+      "worldBox": {
+        "x0": 100,
+        "x1": 140,
+        "y0": 57,
+        "y1": 61,
+        "z0": 0,
+        "z1": 7
+      },
+      "z": 500,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "arch": 1,
+      "archLayer": "shell_front",
+      "note": "Front (south) facade, entrance and marquee. Must stay ≤ the front wall height so the bowl stays visible.",
+      "priority": "P0"
+    },
+    {
+      "id": "arch.a01.apron_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a01-neighborhood-gym/apron_front.webp",
+      "master": "design/franchise-property/masters/arch/a01-neighborhood-gym/apron_front.png",
+      "rect": {
+        "x": 992,
+        "y": 1074,
+        "w": 1208,
+        "h": 314
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 61,
+        "y1": 90,
+        "z0": 0,
+        "z1": 6
+      },
+      "z": 505,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "arch": 1,
+      "archLayer": "apron_front",
+      "note": "Trees, lamps and planters between the facade and the plaza edge (≤ 6 m). Drawn over the facade base.",
+      "priority": "P0"
+    },
+    {
+      "id": "arch.a02.apron",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a02-community-center/apron.webp",
+      "master": "design/franchise-property/masters/arch/a02-community-center/apron.png",
+      "rect": {
+        "x": 999,
+        "y": 666,
+        "w": 1201,
+        "h": 722
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 12,
+        "y1": 90,
+        "z0": 0,
+        "z1": 0.5
+      },
+      "z": 400,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 2,
+      "archLayer": "apron",
+      "note": "Flat ground for the whole arena reservation + plaza: lawn, paths, planting ≤ 0.5 m. Unbuilt reservation must read as a finished park.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a02.shell_back",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a02-community-center/shell_back.webp",
+      "master": "design/franchise-property/masters/arch/a02-community-center/shell_back.png",
+      "rect": {
+        "x": 1260,
+        "y": 726,
+        "w": 664,
+        "h": 432
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1158
+      },
+      "worldBox": {
+        "x0": 93,
+        "x1": 147,
+        "y0": 29,
+        "y1": 65,
+        "z0": 0,
+        "z1": 13
+      },
+      "z": 410,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 2,
+      "archLayer": "shell_back",
+      "note": "Back + side walls and back-of-house mass. Nothing in front of the court line.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a02.floor",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a02-community-center/floor.webp",
+      "master": "design/franchise-property/masters/arch/a02-community-center/floor.png",
+      "rect": {
+        "x": 1275,
+        "y": 824,
+        "w": 649,
+        "h": 334
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1158
+      },
+      "worldBox": {
+        "x0": 93,
+        "x1": 147,
+        "y0": 29,
+        "y1": 65,
+        "z0": 0,
+        "z1": 0.3
+      },
+      "z": 420,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 2,
+      "archLayer": "floor",
+      "note": "Interior floor surround inside the walls. The shared court is drawn on top.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a02.roof_frame",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a02-community-center/roof_frame.webp",
+      "master": "design/franchise-property/masters/arch/a02-community-center/roof_frame.png",
+      "rect": {
+        "x": 1260,
+        "y": 726,
+        "w": 664,
+        "h": 432
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1158
+      },
+      "worldBox": {
+        "x0": 93,
+        "x1": 147,
+        "y0": 29,
+        "y1": 65,
+        "z0": 0,
+        "z1": 13
+      },
+      "z": 470,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 2,
+      "archLayer": "roof_frame",
+      "note": "Open cutaway roof frame / truss. Drops rigging to the class rig plane at the court centre.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a02.shell_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a02-community-center/shell_front.webp",
+      "master": "design/franchise-property/masters/arch/a02-community-center/shell_front.png",
+      "rect": {
+        "x": 1265,
+        "y": 1051,
+        "w": 659,
+        "h": 107
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1158
+      },
+      "worldBox": {
+        "x0": 93,
+        "x1": 147,
+        "y0": 61,
+        "y1": 65,
+        "z0": 0,
+        "z1": 9
+      },
+      "z": 500,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 2,
+      "archLayer": "shell_front",
+      "note": "Front (south) facade, entrance and marquee. Must stay ≤ the front wall height so the bowl stays visible.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a02.apron_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a02-community-center/apron_front.webp",
+      "master": "design/franchise-property/masters/arch/a02-community-center/apron_front.png",
+      "rect": {
+        "x": 992,
+        "y": 1111,
+        "w": 1208,
+        "h": 277
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 65,
+        "y1": 90,
+        "z0": 0,
+        "z1": 6
+      },
+      "z": 505,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 2,
+      "archLayer": "apron_front",
+      "note": "Trees, lamps and planters between the facade and the plaza edge (≤ 6 m). Drawn over the facade base.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a03.apron",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a03-high-school-arena/apron.webp",
+      "master": "design/franchise-property/masters/arch/a03-high-school-arena/apron.png",
+      "rect": {
+        "x": 999,
+        "y": 666,
+        "w": 1201,
+        "h": 722
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 12,
+        "y1": 90,
+        "z0": 0,
+        "z1": 0.5
+      },
+      "z": 400,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 3,
+      "archLayer": "apron",
+      "note": "Flat ground for the whole arena reservation + plaza: lawn, paths, planting ≤ 0.5 m. Unbuilt reservation must read as a finished park.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a03.shell_back",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a03-high-school-arena/shell_back.webp",
+      "master": "design/franchise-property/masters/arch/a03-high-school-arena/shell_back.png",
+      "rect": {
+        "x": 1196,
+        "y": 666,
+        "w": 788,
+        "h": 529
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1194
+      },
+      "worldBox": {
+        "x0": 88,
+        "x1": 152,
+        "y0": 25,
+        "y1": 69,
+        "z0": 0,
+        "z1": 16
+      },
+      "z": 410,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 3,
+      "archLayer": "shell_back",
+      "note": "Back + side walls and back-of-house mass. Nothing in front of the court line.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a03.floor",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a03-high-school-arena/floor.webp",
+      "master": "design/franchise-property/masters/arch/a03-high-school-arena/floor.png",
+      "rect": {
+        "x": 1215,
+        "y": 787,
+        "w": 769,
+        "h": 408
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1194
+      },
+      "worldBox": {
+        "x0": 88,
+        "x1": 152,
+        "y0": 25,
+        "y1": 69,
+        "z0": 0,
+        "z1": 0.3
+      },
+      "z": 420,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 3,
+      "archLayer": "floor",
+      "note": "Interior floor surround inside the walls. The shared court is drawn on top.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a03.roof_frame",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a03-high-school-arena/roof_frame.webp",
+      "master": "design/franchise-property/masters/arch/a03-high-school-arena/roof_frame.png",
+      "rect": {
+        "x": 1196,
+        "y": 666,
+        "w": 788,
+        "h": 529
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1194
+      },
+      "worldBox": {
+        "x0": 88,
+        "x1": 152,
+        "y0": 25,
+        "y1": 69,
+        "z0": 0,
+        "z1": 16
+      },
+      "z": 470,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 3,
+      "archLayer": "roof_frame",
+      "note": "Open cutaway roof frame / truss. Drops rigging to the class rig plane at the court centre.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a03.shell_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a03-high-school-arena/shell_front.webp",
+      "master": "design/franchise-property/masters/arch/a03-high-school-arena/shell_front.png",
+      "rect": {
+        "x": 1202,
+        "y": 1072,
+        "w": 782,
+        "h": 123
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1194
+      },
+      "worldBox": {
+        "x0": 88,
+        "x1": 152,
+        "y0": 65,
+        "y1": 69,
+        "z0": 0,
+        "z1": 11
+      },
+      "z": 500,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 3,
+      "archLayer": "shell_front",
+      "note": "Front (south) facade, entrance and marquee. Must stay ≤ the front wall height so the bowl stays visible.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a03.apron_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a03-high-school-arena/apron_front.webp",
+      "master": "design/franchise-property/masters/arch/a03-high-school-arena/apron_front.png",
+      "rect": {
+        "x": 992,
+        "y": 1148,
+        "w": 1208,
+        "h": 240
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 69,
+        "y1": 90,
+        "z0": 0,
+        "z1": 6
+      },
+      "z": 505,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 3,
+      "archLayer": "apron_front",
+      "note": "Trees, lamps and planters between the facade and the plaza edge (≤ 6 m). Drawn over the facade base.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a04.apron",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a04-college-fieldhouse/apron.webp",
+      "master": "design/franchise-property/masters/arch/a04-college-fieldhouse/apron.png",
+      "rect": {
+        "x": 999,
+        "y": 666,
+        "w": 1201,
+        "h": 722
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 12,
+        "y1": 90,
+        "z0": 0,
+        "z1": 0.5
+      },
+      "z": 400,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 4,
+      "archLayer": "apron",
+      "note": "Flat ground for the whole arena reservation + plaza: lawn, paths, planting ≤ 0.5 m. Unbuilt reservation must read as a finished park.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a04.shell_back",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a04-college-fieldhouse/shell_back.webp",
+      "master": "design/franchise-property/masters/arch/a04-college-fieldhouse/shell_back.png",
+      "rect": {
+        "x": 1144,
+        "y": 607,
+        "w": 888,
+        "h": 615
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1222
+      },
+      "worldBox": {
+        "x0": 84,
+        "x1": 156,
+        "y0": 22,
+        "y1": 72,
+        "z0": 0,
+        "z1": 20
+      },
+      "z": 410,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 4,
+      "archLayer": "shell_back",
+      "note": "Back + side walls and back-of-house mass. Nothing in front of the court line.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a04.floor",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a04-college-fieldhouse/floor.webp",
+      "master": "design/franchise-property/masters/arch/a04-college-fieldhouse/floor.png",
+      "rect": {
+        "x": 1167,
+        "y": 759,
+        "w": 865,
+        "h": 463
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1222
+      },
+      "worldBox": {
+        "x0": 84,
+        "x1": 156,
+        "y0": 22,
+        "y1": 72,
+        "z0": 0,
+        "z1": 0.3
+      },
+      "z": 420,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 4,
+      "archLayer": "floor",
+      "note": "Interior floor surround inside the walls. The shared court is drawn on top.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a04.roof_frame",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a04-college-fieldhouse/roof_frame.webp",
+      "master": "design/franchise-property/masters/arch/a04-college-fieldhouse/roof_frame.png",
+      "rect": {
+        "x": 1144,
+        "y": 607,
+        "w": 888,
+        "h": 615
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1222
+      },
+      "worldBox": {
+        "x0": 84,
+        "x1": 156,
+        "y0": 22,
+        "y1": 72,
+        "z0": 0,
+        "z1": 20
+      },
+      "z": 470,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 4,
+      "archLayer": "roof_frame",
+      "note": "Open cutaway roof frame / truss. Drops rigging to the class rig plane at the court centre.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a04.shell_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a04-college-fieldhouse/shell_front.webp",
+      "master": "design/franchise-property/masters/arch/a04-college-fieldhouse/shell_front.png",
+      "rect": {
+        "x": 1152,
+        "y": 1084,
+        "w": 880,
+        "h": 138
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1222
+      },
+      "worldBox": {
+        "x0": 84,
+        "x1": 156,
+        "y0": 68,
+        "y1": 72,
+        "z0": 0,
+        "z1": 13
+      },
+      "z": 500,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 4,
+      "archLayer": "shell_front",
+      "note": "Front (south) facade, entrance and marquee. Must stay ≤ the front wall height so the bowl stays visible.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a04.apron_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a04-college-fieldhouse/apron_front.webp",
+      "master": "design/franchise-property/masters/arch/a04-college-fieldhouse/apron_front.png",
+      "rect": {
+        "x": 992,
+        "y": 1175,
+        "w": 1208,
+        "h": 213
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 72,
+        "y1": 90,
+        "z0": 0,
+        "z1": 6
+      },
+      "z": 505,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 4,
+      "archLayer": "apron_front",
+      "note": "Trees, lamps and planters between the facade and the plaza edge (≤ 6 m). Drawn over the facade base.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a05.apron",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a05-division-one-arena/apron.webp",
+      "master": "design/franchise-property/masters/arch/a05-division-one-arena/apron.png",
+      "rect": {
+        "x": 999,
+        "y": 666,
+        "w": 1201,
+        "h": 722
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 12,
+        "y1": 90,
+        "z0": 0,
+        "z1": 0.5
+      },
+      "z": 400,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 5,
+      "archLayer": "apron",
+      "note": "Flat ground for the whole arena reservation + plaza: lawn, paths, planting ≤ 0.5 m. Unbuilt reservation must read as a finished park.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a05.shell_back",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a05-division-one-arena/shell_back.webp",
+      "master": "design/franchise-property/masters/arch/a05-division-one-arena/shell_back.png",
+      "rect": {
+        "x": 1088,
+        "y": 534,
+        "w": 992,
+        "h": 716
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1249
+      },
+      "worldBox": {
+        "x0": 80,
+        "x1": 160,
+        "y0": 19,
+        "y1": 75,
+        "z0": 0,
+        "z1": 26
+      },
+      "z": 410,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 5,
+      "archLayer": "shell_back",
+      "note": "Back + side walls and back-of-house mass. Nothing in front of the court line.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a05.floor",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a05-division-one-arena/floor.webp",
+      "master": "design/franchise-property/masters/arch/a05-division-one-arena/floor.png",
+      "rect": {
+        "x": 1119,
+        "y": 732,
+        "w": 961,
+        "h": 518
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1249
+      },
+      "worldBox": {
+        "x0": 80,
+        "x1": 160,
+        "y0": 19,
+        "y1": 75,
+        "z0": 0,
+        "z1": 0.3
+      },
+      "z": 420,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 5,
+      "archLayer": "floor",
+      "note": "Interior floor surround inside the walls. The shared court is drawn on top.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a05.roof_frame",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a05-division-one-arena/roof_frame.webp",
+      "master": "design/franchise-property/masters/arch/a05-division-one-arena/roof_frame.png",
+      "rect": {
+        "x": 1088,
+        "y": 534,
+        "w": 992,
+        "h": 716
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1249
+      },
+      "worldBox": {
+        "x0": 80,
+        "x1": 160,
+        "y0": 19,
+        "y1": 75,
+        "z0": 0,
+        "z1": 26
+      },
+      "z": 470,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 5,
+      "archLayer": "roof_frame",
+      "note": "Open cutaway roof frame / truss. Drops rigging to the class rig plane at the court centre.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a05.shell_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a05-division-one-arena/shell_front.webp",
+      "master": "design/franchise-property/masters/arch/a05-division-one-arena/shell_front.png",
+      "rect": {
+        "x": 1102,
+        "y": 1096,
+        "w": 978,
+        "h": 154
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1249
+      },
+      "worldBox": {
+        "x0": 80,
+        "x1": 160,
+        "y0": 71,
+        "y1": 75,
+        "z0": 0,
+        "z1": 15
+      },
+      "z": 500,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 5,
+      "archLayer": "shell_front",
+      "note": "Front (south) facade, entrance and marquee. Must stay ≤ the front wall height so the bowl stays visible.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a05.apron_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a05-division-one-arena/apron_front.webp",
+      "master": "design/franchise-property/masters/arch/a05-division-one-arena/apron_front.png",
+      "rect": {
+        "x": 992,
+        "y": 1203,
+        "w": 1208,
+        "h": 185
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 75,
+        "y1": 90,
+        "z0": 0,
+        "z1": 6
+      },
+      "z": 505,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 5,
+      "archLayer": "apron_front",
+      "note": "Trees, lamps and planters between the facade and the plaza edge (≤ 6 m). Drawn over the facade base.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a06.apron",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a06-minor-league-arena/apron.webp",
+      "master": "design/franchise-property/masters/arch/a06-minor-league-arena/apron.png",
+      "rect": {
+        "x": 999,
+        "y": 666,
+        "w": 1201,
+        "h": 722
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 12,
+        "y1": 90,
+        "z0": 0,
+        "z1": 0.5
+      },
+      "z": 400,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 6,
+      "archLayer": "apron",
+      "note": "Flat ground for the whole arena reservation + plaza: lawn, paths, planting ≤ 0.5 m. Unbuilt reservation must read as a finished park.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a06.shell_back",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a06-minor-league-arena/shell_back.webp",
+      "master": "design/franchise-property/masters/arch/a06-minor-league-arena/shell_back.png",
+      "rect": {
+        "x": 1048,
+        "y": 484,
+        "w": 1068,
+        "h": 784
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1268
+      },
+      "worldBox": {
+        "x0": 77,
+        "x1": 163,
+        "y0": 17,
+        "y1": 77,
+        "z0": 0,
+        "z1": 30
+      },
+      "z": 410,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 6,
+      "archLayer": "shell_back",
+      "note": "Back + side walls and back-of-house mass. Nothing in front of the court line.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a06.floor",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a06-minor-league-arena/floor.webp",
+      "master": "design/franchise-property/masters/arch/a06-minor-league-arena/floor.png",
+      "rect": {
+        "x": 1083,
+        "y": 713,
+        "w": 1033,
+        "h": 555
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1268
+      },
+      "worldBox": {
+        "x0": 77,
+        "x1": 163,
+        "y0": 17,
+        "y1": 77,
+        "z0": 0,
+        "z1": 0.3
+      },
+      "z": 420,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 6,
+      "archLayer": "floor",
+      "note": "Interior floor surround inside the walls. The shared court is drawn on top.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a06.roof_frame",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a06-minor-league-arena/roof_frame.webp",
+      "master": "design/franchise-property/masters/arch/a06-minor-league-arena/roof_frame.png",
+      "rect": {
+        "x": 1048,
+        "y": 484,
+        "w": 1068,
+        "h": 784
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1268
+      },
+      "worldBox": {
+        "x0": 77,
+        "x1": 163,
+        "y0": 17,
+        "y1": 77,
+        "z0": 0,
+        "z1": 30
+      },
+      "z": 470,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 6,
+      "archLayer": "roof_frame",
+      "note": "Open cutaway roof frame / truss. Drops rigging to the class rig plane at the court centre.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a06.shell_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a06-minor-league-arena/shell_front.webp",
+      "master": "design/franchise-property/masters/arch/a06-minor-league-arena/shell_front.png",
+      "rect": {
+        "x": 1064,
+        "y": 1107,
+        "w": 1052,
+        "h": 161
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1268
+      },
+      "worldBox": {
+        "x0": 77,
+        "x1": 163,
+        "y0": 73,
+        "y1": 77,
+        "z0": 0,
+        "z1": 16
+      },
+      "z": 500,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 6,
+      "archLayer": "shell_front",
+      "note": "Front (south) facade, entrance and marquee. Must stay ≤ the front wall height so the bowl stays visible.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a06.apron_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a06-minor-league-arena/apron_front.webp",
+      "master": "design/franchise-property/masters/arch/a06-minor-league-arena/apron_front.png",
+      "rect": {
+        "x": 992,
+        "y": 1221,
+        "w": 1208,
+        "h": 167
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 77,
+        "y1": 90,
+        "z0": 0,
+        "z1": 6
+      },
+      "z": 505,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 6,
+      "archLayer": "apron_front",
+      "note": "Trees, lamps and planters between the facade and the plaza edge (≤ 6 m). Drawn over the facade base.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a07.apron",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a07-professional-arena/apron.webp",
+      "master": "design/franchise-property/masters/arch/a07-professional-arena/apron.png",
+      "rect": {
+        "x": 999,
+        "y": 666,
+        "w": 1201,
+        "h": 722
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 12,
+        "y1": 90,
+        "z0": 0,
+        "z1": 0.5
+      },
+      "z": 400,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 7,
+      "archLayer": "apron",
+      "note": "Flat ground for the whole arena reservation + plaza: lawn, paths, planting ≤ 0.5 m. Unbuilt reservation must read as a finished park.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a07.shell_back",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a07-professional-arena/shell_back.webp",
+      "master": "design/franchise-property/masters/arch/a07-professional-arena/shell_back.png",
+      "rect": {
+        "x": 1007,
+        "y": 435,
+        "w": 1145,
+        "h": 852
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1286
+      },
+      "worldBox": {
+        "x0": 74,
+        "x1": 166,
+        "y0": 15,
+        "y1": 79,
+        "z0": 0,
+        "z1": 34
+      },
+      "z": 410,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 7,
+      "archLayer": "shell_back",
+      "note": "Back + side walls and back-of-house mass. Nothing in front of the court line.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a07.floor",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a07-professional-arena/floor.webp",
+      "master": "design/franchise-property/masters/arch/a07-professional-arena/floor.png",
+      "rect": {
+        "x": 1047,
+        "y": 695,
+        "w": 1105,
+        "h": 592
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1286
+      },
+      "worldBox": {
+        "x0": 74,
+        "x1": 166,
+        "y0": 15,
+        "y1": 79,
+        "z0": 0,
+        "z1": 0.3
+      },
+      "z": 420,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 7,
+      "archLayer": "floor",
+      "note": "Interior floor surround inside the walls. The shared court is drawn on top.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a07.roof_frame",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a07-professional-arena/roof_frame.webp",
+      "master": "design/franchise-property/masters/arch/a07-professional-arena/roof_frame.png",
+      "rect": {
+        "x": 1007,
+        "y": 435,
+        "w": 1145,
+        "h": 852
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1286
+      },
+      "worldBox": {
+        "x0": 74,
+        "x1": 166,
+        "y0": 15,
+        "y1": 79,
+        "z0": 0,
+        "z1": 34
+      },
+      "z": 470,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 7,
+      "archLayer": "roof_frame",
+      "note": "Open cutaway roof frame / truss. Drops rigging to the class rig plane at the court centre.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a07.shell_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a07-professional-arena/shell_front.webp",
+      "master": "design/franchise-property/masters/arch/a07-professional-arena/shell_front.png",
+      "rect": {
+        "x": 1026,
+        "y": 1110,
+        "w": 1126,
+        "h": 177
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1286
+      },
+      "worldBox": {
+        "x0": 74,
+        "x1": 166,
+        "y0": 75,
+        "y1": 79,
+        "z0": 0,
+        "z1": 18
+      },
+      "z": 500,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 7,
+      "archLayer": "shell_front",
+      "note": "Front (south) facade, entrance and marquee. Must stay ≤ the front wall height so the bowl stays visible.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a07.apron_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a07-professional-arena/apron_front.webp",
+      "master": "design/franchise-property/masters/arch/a07-professional-arena/apron_front.png",
+      "rect": {
+        "x": 992,
+        "y": 1239,
+        "w": 1208,
+        "h": 149
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 79,
+        "y1": 90,
+        "z0": 0,
+        "z1": 6
+      },
+      "z": 505,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 7,
+      "archLayer": "apron_front",
+      "note": "Trees, lamps and planters between the facade and the plaza edge (≤ 6 m). Drawn over the facade base.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a08.apron",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a08-luxury-arena/apron.webp",
+      "master": "design/franchise-property/masters/arch/a08-luxury-arena/apron.png",
+      "rect": {
+        "x": 999,
+        "y": 666,
+        "w": 1201,
+        "h": 722
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 12,
+        "y1": 90,
+        "z0": 0,
+        "z1": 0.5
+      },
+      "z": 400,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 8,
+      "archLayer": "apron",
+      "note": "Flat ground for the whole arena reservation + plaza: lawn, paths, planting ≤ 0.5 m. Unbuilt reservation must read as a finished park.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a08.shell_back",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a08-luxury-arena/shell_back.webp",
+      "master": "design/franchise-property/masters/arch/a08-luxury-arena/shell_back.png",
+      "rect": {
+        "x": 978,
+        "y": 395,
+        "w": 1198,
+        "h": 901
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1295
+      },
+      "worldBox": {
+        "x0": 72,
+        "x1": 168,
+        "y0": 14,
+        "y1": 80,
+        "z0": 0,
+        "z1": 38
+      },
+      "z": 410,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 8,
+      "archLayer": "shell_back",
+      "note": "Back + side walls and back-of-house mass. Nothing in front of the court line.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a08.floor",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a08-luxury-arena/floor.webp",
+      "master": "design/franchise-property/masters/arch/a08-luxury-arena/floor.png",
+      "rect": {
+        "x": 1023,
+        "y": 686,
+        "w": 1153,
+        "h": 610
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1295
+      },
+      "worldBox": {
+        "x0": 72,
+        "x1": 168,
+        "y0": 14,
+        "y1": 80,
+        "z0": 0,
+        "z1": 0.3
+      },
+      "z": 420,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 8,
+      "archLayer": "floor",
+      "note": "Interior floor surround inside the walls. The shared court is drawn on top.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a08.roof_frame",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a08-luxury-arena/roof_frame.webp",
+      "master": "design/franchise-property/masters/arch/a08-luxury-arena/roof_frame.png",
+      "rect": {
+        "x": 978,
+        "y": 395,
+        "w": 1198,
+        "h": 901
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1295
+      },
+      "worldBox": {
+        "x0": 72,
+        "x1": 168,
+        "y0": 14,
+        "y1": 80,
+        "z0": 0,
+        "z1": 38
+      },
+      "z": 470,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 8,
+      "archLayer": "roof_frame",
+      "note": "Open cutaway roof frame / truss. Drops rigging to the class rig plane at the court centre.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a08.shell_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a08-luxury-arena/shell_front.webp",
+      "master": "design/franchise-property/masters/arch/a08-luxury-arena/shell_front.png",
+      "rect": {
+        "x": 1001,
+        "y": 1112,
+        "w": 1175,
+        "h": 184
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1295
+      },
+      "worldBox": {
+        "x0": 72,
+        "x1": 168,
+        "y0": 76,
+        "y1": 80,
+        "z0": 0,
+        "z1": 19
+      },
+      "z": 500,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 8,
+      "archLayer": "shell_front",
+      "note": "Front (south) facade, entrance and marquee. Must stay ≤ the front wall height so the bowl stays visible.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a08.apron_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a08-luxury-arena/apron_front.webp",
+      "master": "design/franchise-property/masters/arch/a08-luxury-arena/apron_front.png",
+      "rect": {
+        "x": 992,
+        "y": 1249,
+        "w": 1208,
+        "h": 139
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 80,
+        "y1": 90,
+        "z0": 0,
+        "z1": 6
+      },
+      "z": 505,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 8,
+      "archLayer": "apron_front",
+      "note": "Trees, lamps and planters between the facade and the plaza edge (≤ 6 m). Drawn over the facade base.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a09.apron",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a09-championship-arena/apron.webp",
+      "master": "design/franchise-property/masters/arch/a09-championship-arena/apron.png",
+      "rect": {
+        "x": 999,
+        "y": 666,
+        "w": 1201,
+        "h": 722
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 12,
+        "y1": 90,
+        "z0": 0,
+        "z1": 0.5
+      },
+      "z": 400,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 9,
+      "archLayer": "apron",
+      "note": "Flat ground for the whole arena reservation + plaza: lawn, paths, planting ≤ 0.5 m. Unbuilt reservation must read as a finished park.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a09.shell_back",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a09-championship-arena/shell_back.webp",
+      "master": "design/franchise-property/masters/arch/a09-championship-arena/shell_back.png",
+      "rect": {
+        "x": 962,
+        "y": 363,
+        "w": 1226,
+        "h": 942
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1305
+      },
+      "worldBox": {
+        "x0": 71,
+        "x1": 169,
+        "y0": 13,
+        "y1": 81,
+        "z0": 0,
+        "z1": 41
+      },
+      "z": 410,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 9,
+      "archLayer": "shell_back",
+      "note": "Back + side walls and back-of-house mass. Nothing in front of the court line.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a09.floor",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a09-championship-arena/floor.webp",
+      "master": "design/franchise-property/masters/arch/a09-championship-arena/floor.png",
+      "rect": {
+        "x": 1011,
+        "y": 677,
+        "w": 1177,
+        "h": 628
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1305
+      },
+      "worldBox": {
+        "x0": 71,
+        "x1": 169,
+        "y0": 13,
+        "y1": 81,
+        "z0": 0,
+        "z1": 0.3
+      },
+      "z": 420,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 9,
+      "archLayer": "floor",
+      "note": "Interior floor surround inside the walls. The shared court is drawn on top.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a09.roof_frame",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a09-championship-arena/roof_frame.webp",
+      "master": "design/franchise-property/masters/arch/a09-championship-arena/roof_frame.png",
+      "rect": {
+        "x": 962,
+        "y": 363,
+        "w": 1226,
+        "h": 942
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1305
+      },
+      "worldBox": {
+        "x0": 71,
+        "x1": 169,
+        "y0": 13,
+        "y1": 81,
+        "z0": 0,
+        "z1": 41
+      },
+      "z": 470,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 9,
+      "archLayer": "roof_frame",
+      "note": "Open cutaway roof frame / truss. Drops rigging to the class rig plane at the court centre.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a09.shell_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a09-championship-arena/shell_front.webp",
+      "master": "design/franchise-property/masters/arch/a09-championship-arena/shell_front.png",
+      "rect": {
+        "x": 988,
+        "y": 1113,
+        "w": 1200,
+        "h": 192
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1305
+      },
+      "worldBox": {
+        "x0": 71,
+        "x1": 169,
+        "y0": 77,
+        "y1": 81,
+        "z0": 0,
+        "z1": 20
+      },
+      "z": 500,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 9,
+      "archLayer": "shell_front",
+      "note": "Front (south) facade, entrance and marquee. Must stay ≤ the front wall height so the bowl stays visible.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a09.apron_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a09-championship-arena/apron_front.webp",
+      "master": "design/franchise-property/masters/arch/a09-championship-arena/apron_front.png",
+      "rect": {
+        "x": 992,
+        "y": 1258,
+        "w": 1208,
+        "h": 130
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 81,
+        "y1": 90,
+        "z0": 0,
+        "z1": 6
+      },
+      "z": 505,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 9,
+      "archLayer": "apron_front",
+      "note": "Trees, lamps and planters between the facade and the plaza edge (≤ 6 m). Drawn over the facade base.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a10.apron",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a10-billionaires-arena/apron.webp",
+      "master": "design/franchise-property/masters/arch/a10-billionaires-arena/apron.png",
+      "rect": {
+        "x": 999,
+        "y": 666,
+        "w": 1201,
+        "h": 722
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 12,
+        "y1": 90,
+        "z0": 0,
+        "z1": 0.5
+      },
+      "z": 400,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 10,
+      "archLayer": "apron",
+      "note": "Flat ground for the whole arena reservation + plaza: lawn, paths, planting ≤ 0.5 m. Unbuilt reservation must read as a finished park.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a10.shell_back",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a10-billionaires-arena/shell_back.webp",
+      "master": "design/franchise-property/masters/arch/a10-billionaires-arena/shell_back.png",
+      "rect": {
+        "x": 946,
+        "y": 323,
+        "w": 1254,
+        "h": 991
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1314
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 12,
+        "y1": 82,
+        "z0": 0,
+        "z1": 45
+      },
+      "z": 410,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 10,
+      "archLayer": "shell_back",
+      "note": "Back + side walls and back-of-house mass. Nothing in front of the court line.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a10.floor",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a10-billionaires-arena/floor.webp",
+      "master": "design/franchise-property/masters/arch/a10-billionaires-arena/floor.png",
+      "rect": {
+        "x": 999,
+        "y": 667,
+        "w": 1201,
+        "h": 647
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1314
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 12,
+        "y1": 82,
+        "z0": 0,
+        "z1": 0.3
+      },
+      "z": 420,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 10,
+      "archLayer": "floor",
+      "note": "Interior floor surround inside the walls. The shared court is drawn on top.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a10.roof_frame",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a10-billionaires-arena/roof_frame.webp",
+      "master": "design/franchise-property/masters/arch/a10-billionaires-arena/roof_frame.png",
+      "rect": {
+        "x": 946,
+        "y": 323,
+        "w": 1254,
+        "h": 991
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1314
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 12,
+        "y1": 82,
+        "z0": 0,
+        "z1": 45
+      },
+      "z": 470,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 10,
+      "archLayer": "roof_frame",
+      "note": "Open cutaway roof frame / truss. Drops rigging to the class rig plane at the court centre.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a10.shell_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a10-billionaires-arena/shell_front.webp",
+      "master": "design/franchise-property/masters/arch/a10-billionaires-arena/shell_front.png",
+      "rect": {
+        "x": 973,
+        "y": 1107,
+        "w": 1227,
+        "h": 207
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1314
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 78,
+        "y1": 82,
+        "z0": 0,
+        "z1": 22
+      },
+      "z": 500,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 10,
+      "archLayer": "shell_front",
+      "note": "Front (south) facade, entrance and marquee. Must stay ≤ the front wall height so the bowl stays visible.",
+      "priority": "P2"
+    },
+    {
+      "id": "arch.a10.apron_front",
+      "group": "arch",
+      "file": "/images/franchise-property/arch/a10-billionaires-arena/apron_front.webp",
+      "master": "design/franchise-property/masters/arch/a10-billionaires-arena/apron_front.png",
+      "rect": {
+        "x": 992,
+        "y": 1267,
+        "w": 1208,
+        "h": 121
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1387
+      },
+      "worldBox": {
+        "x0": 70,
+        "x1": 170,
+        "y0": 82,
+        "y1": 90,
+        "z0": 0,
+        "z1": 6
+      },
+      "z": 505,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "arch": 10,
+      "archLayer": "apron_front",
+      "note": "Trees, lamps and planters between the facade and the plaza edge (≤ 6 m). Drawn over the facade base.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.s.arena_capacity.bowl.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/s/arena_capacity/bowl_s1.webp",
+      "master": "design/franchise-property/masters/interior/s/arena_capacity/bowl_s1.png",
+      "rect": {
+        "x": 1372,
+        "y": 843,
+        "w": 450,
+        "h": 264
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1107
+      },
+      "worldBox": {
+        "x0": 101.5,
+        "x1": 138.5,
+        "y0": 34.5,
+        "y1": 59.5,
+        "z0": 0,
+        "z1": 4.4
+      },
+      "z": 440,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "arena_capacity",
+      "placementKey": "bowl",
+      "interiorClass": "s",
+      "stage": 1,
+      "note": "Basic wooden benches — shared by arches 1, 2.",
+      "priority": "P0"
+    },
+    {
+      "id": "int.s.arena_capacity.bowl.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/s/arena_capacity/bowl_s2.webp",
+      "master": "design/franchise-property/masters/interior/s/arena_capacity/bowl_s2.png",
+      "rect": {
+        "x": 1372,
+        "y": 843,
+        "w": 450,
+        "h": 264
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1107
+      },
+      "worldBox": {
+        "x0": 101.5,
+        "x1": 138.5,
+        "y0": 34.5,
+        "y1": 59.5,
+        "z0": 0,
+        "z1": 4.4
+      },
+      "z": 440,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "arena_capacity",
+      "placementKey": "bowl",
+      "interiorClass": "s",
+      "stage": 2,
+      "note": "Expanded bleachers — shared by arches 1, 2.",
+      "priority": "P1"
+    },
+    {
+      "id": "int.s.arena_capacity.bowl.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/s/arena_capacity/bowl_s3.webp",
+      "master": "design/franchise-property/masters/interior/s/arena_capacity/bowl_s3.png",
+      "rect": {
+        "x": 1372,
+        "y": 843,
+        "w": 450,
+        "h": 264
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1107
+      },
+      "worldBox": {
+        "x0": 101.5,
+        "x1": 138.5,
+        "y0": 34.5,
+        "y1": 59.5,
+        "z0": 0,
+        "z1": 4.4
+      },
+      "z": 440,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "arena_capacity",
+      "placementKey": "bowl",
+      "interiorClass": "s",
+      "stage": 3,
+      "note": "Individual stadium seating — shared by arches 1, 2.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.s.arena_capacity.bowl.s4",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/s/arena_capacity/bowl_s4.webp",
+      "master": "design/franchise-property/masters/interior/s/arena_capacity/bowl_s4.png",
+      "rect": {
+        "x": 1372,
+        "y": 843,
+        "w": 450,
+        "h": 264
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1107
+      },
+      "worldBox": {
+        "x0": 101.5,
+        "x1": 138.5,
+        "y0": 34.5,
+        "y1": 59.5,
+        "z0": 0,
+        "z1": 4.4
+      },
+      "z": 440,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "arena_capacity",
+      "placementKey": "bowl",
+      "interiorClass": "s",
+      "stage": 4,
+      "note": "Multiple seating tiers — shared by arches 1, 2.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.arena_capacity.bowl.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/arena_capacity/bowl_s1.webp",
+      "master": "design/franchise-property/masters/interior/m/arena_capacity/bowl_s1.png",
+      "rect": {
+        "x": 1226,
+        "y": 752,
+        "w": 740,
+        "h": 429
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1180
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 0,
+        "z1": 6.6000000000000005
+      },
+      "z": 440,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "arena_capacity",
+      "placementKey": "bowl",
+      "interiorClass": "m",
+      "stage": 1,
+      "note": "Basic wooden benches — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.arena_capacity.bowl.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/arena_capacity/bowl_s2.webp",
+      "master": "design/franchise-property/masters/interior/m/arena_capacity/bowl_s2.png",
+      "rect": {
+        "x": 1226,
+        "y": 752,
+        "w": 740,
+        "h": 429
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1180
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 0,
+        "z1": 6.6000000000000005
+      },
+      "z": 440,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "arena_capacity",
+      "placementKey": "bowl",
+      "interiorClass": "m",
+      "stage": 2,
+      "note": "Expanded bleachers — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.arena_capacity.bowl.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/arena_capacity/bowl_s3.webp",
+      "master": "design/franchise-property/masters/interior/m/arena_capacity/bowl_s3.png",
+      "rect": {
+        "x": 1226,
+        "y": 752,
+        "w": 740,
+        "h": 429
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1180
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 0,
+        "z1": 6.6000000000000005
+      },
+      "z": 440,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "arena_capacity",
+      "placementKey": "bowl",
+      "interiorClass": "m",
+      "stage": 3,
+      "note": "Individual stadium seating — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.arena_capacity.bowl.s4",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/arena_capacity/bowl_s4.webp",
+      "master": "design/franchise-property/masters/interior/m/arena_capacity/bowl_s4.png",
+      "rect": {
+        "x": 1226,
+        "y": 752,
+        "w": 740,
+        "h": 429
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1180
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 0,
+        "z1": 6.6000000000000005
+      },
+      "z": 440,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "arena_capacity",
+      "placementKey": "bowl",
+      "interiorClass": "m",
+      "stage": 4,
+      "note": "Multiple seating tiers — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.arena_capacity.bowl.s5",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/arena_capacity/bowl_s5.webp",
+      "master": "design/franchise-property/masters/interior/m/arena_capacity/bowl_s5.png",
+      "rect": {
+        "x": 1226,
+        "y": 752,
+        "w": 740,
+        "h": 429
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1180
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 0,
+        "z1": 6.6000000000000005
+      },
+      "z": 440,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "arena_capacity",
+      "placementKey": "bowl",
+      "interiorClass": "m",
+      "stage": 5,
+      "note": "Premium professional seating — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.arena_capacity.bowl.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/arena_capacity/bowl_s1.webp",
+      "master": "design/franchise-property/masters/interior/l/arena_capacity/bowl_s1.png",
+      "rect": {
+        "x": 1126,
+        "y": 672,
+        "w": 936,
+        "h": 564
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1236
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 0,
+        "z1": 9.9
+      },
+      "z": 440,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "arena_capacity",
+      "placementKey": "bowl",
+      "interiorClass": "l",
+      "stage": 1,
+      "note": "Basic wooden benches — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.arena_capacity.bowl.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/arena_capacity/bowl_s2.webp",
+      "master": "design/franchise-property/masters/interior/l/arena_capacity/bowl_s2.png",
+      "rect": {
+        "x": 1126,
+        "y": 672,
+        "w": 936,
+        "h": 564
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1236
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 0,
+        "z1": 9.9
+      },
+      "z": 440,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "arena_capacity",
+      "placementKey": "bowl",
+      "interiorClass": "l",
+      "stage": 2,
+      "note": "Expanded bleachers — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.arena_capacity.bowl.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/arena_capacity/bowl_s3.webp",
+      "master": "design/franchise-property/masters/interior/l/arena_capacity/bowl_s3.png",
+      "rect": {
+        "x": 1126,
+        "y": 672,
+        "w": 936,
+        "h": 564
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1236
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 0,
+        "z1": 9.9
+      },
+      "z": 440,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "arena_capacity",
+      "placementKey": "bowl",
+      "interiorClass": "l",
+      "stage": 3,
+      "note": "Individual stadium seating — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.arena_capacity.bowl.s4",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/arena_capacity/bowl_s4.webp",
+      "master": "design/franchise-property/masters/interior/l/arena_capacity/bowl_s4.png",
+      "rect": {
+        "x": 1126,
+        "y": 672,
+        "w": 936,
+        "h": 564
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1236
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 0,
+        "z1": 9.9
+      },
+      "z": 440,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "arena_capacity",
+      "placementKey": "bowl",
+      "interiorClass": "l",
+      "stage": 4,
+      "note": "Multiple seating tiers — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.arena_capacity.bowl.s5",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/arena_capacity/bowl_s5.webp",
+      "master": "design/franchise-property/masters/interior/l/arena_capacity/bowl_s5.png",
+      "rect": {
+        "x": 1126,
+        "y": 672,
+        "w": 936,
+        "h": 564
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1236
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 0,
+        "z1": 9.9
+      },
+      "z": 440,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "arena_capacity",
+      "placementKey": "bowl",
+      "interiorClass": "l",
+      "stage": 5,
+      "note": "Premium professional seating — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.arena_capacity.bowl.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/arena_capacity/bowl_s1.webp",
+      "master": "design/franchise-property/masters/interior/xl/arena_capacity/bowl_s1.png",
+      "rect": {
+        "x": 1024,
+        "y": 592,
+        "w": 1134,
+        "h": 690
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1282
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 0,
+        "z1": 14.3
+      },
+      "z": 440,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "arena_capacity",
+      "placementKey": "bowl",
+      "interiorClass": "xl",
+      "stage": 1,
+      "note": "Basic wooden benches — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.arena_capacity.bowl.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/arena_capacity/bowl_s2.webp",
+      "master": "design/franchise-property/masters/interior/xl/arena_capacity/bowl_s2.png",
+      "rect": {
+        "x": 1024,
+        "y": 592,
+        "w": 1134,
+        "h": 690
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1282
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 0,
+        "z1": 14.3
+      },
+      "z": 440,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "arena_capacity",
+      "placementKey": "bowl",
+      "interiorClass": "xl",
+      "stage": 2,
+      "note": "Expanded bleachers — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.arena_capacity.bowl.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/arena_capacity/bowl_s3.webp",
+      "master": "design/franchise-property/masters/interior/xl/arena_capacity/bowl_s3.png",
+      "rect": {
+        "x": 1024,
+        "y": 592,
+        "w": 1134,
+        "h": 690
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1282
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 0,
+        "z1": 14.3
+      },
+      "z": 440,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "arena_capacity",
+      "placementKey": "bowl",
+      "interiorClass": "xl",
+      "stage": 3,
+      "note": "Individual stadium seating — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.arena_capacity.bowl.s4",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/arena_capacity/bowl_s4.webp",
+      "master": "design/franchise-property/masters/interior/xl/arena_capacity/bowl_s4.png",
+      "rect": {
+        "x": 1024,
+        "y": 592,
+        "w": 1134,
+        "h": 690
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1282
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 0,
+        "z1": 14.3
+      },
+      "z": 440,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "arena_capacity",
+      "placementKey": "bowl",
+      "interiorClass": "xl",
+      "stage": 4,
+      "note": "Multiple seating tiers — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.arena_capacity.bowl.s5",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/arena_capacity/bowl_s5.webp",
+      "master": "design/franchise-property/masters/interior/xl/arena_capacity/bowl_s5.png",
+      "rect": {
+        "x": 1024,
+        "y": 592,
+        "w": 1134,
+        "h": 690
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1282
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 0,
+        "z1": 14.3
+      },
+      "z": 440,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "arena_capacity",
+      "placementKey": "bowl",
+      "interiorClass": "xl",
+      "stage": 5,
+      "note": "Premium professional seating — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.s.broadcasting.rig.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/s/broadcasting/rig_s1.webp",
+      "master": "design/franchise-property/masters/interior/s/broadcasting/rig_s1.png",
+      "rect": {
+        "x": 1368,
+        "y": 815,
+        "w": 454,
+        "h": 292
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1107
+      },
+      "worldBox": {
+        "x0": 101.5,
+        "x1": 138.5,
+        "y0": 34.5,
+        "y1": 59.5,
+        "z0": 0,
+        "z1": 8
+      },
+      "z": 480,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "broadcasting",
+      "placementKey": "rig",
+      "interiorClass": "s",
+      "stage": 1,
+      "note": "Courtside camera equipment — shared by arches 1, 2.",
+      "priority": "P0"
+    },
+    {
+      "id": "int.s.broadcasting.rig.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/s/broadcasting/rig_s2.webp",
+      "master": "design/franchise-property/masters/interior/s/broadcasting/rig_s2.png",
+      "rect": {
+        "x": 1368,
+        "y": 815,
+        "w": 454,
+        "h": 292
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1107
+      },
+      "worldBox": {
+        "x0": 101.5,
+        "x1": 138.5,
+        "y0": 34.5,
+        "y1": 59.5,
+        "z0": 0,
+        "z1": 8
+      },
+      "z": 480,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "broadcasting",
+      "placementKey": "rig",
+      "interiorClass": "s",
+      "stage": 2,
+      "note": "Basic digital scoreboard — shared by arches 1, 2.",
+      "priority": "P1"
+    },
+    {
+      "id": "int.s.broadcasting.rig.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/s/broadcasting/rig_s3.webp",
+      "master": "design/franchise-property/masters/interior/s/broadcasting/rig_s3.png",
+      "rect": {
+        "x": 1368,
+        "y": 815,
+        "w": 454,
+        "h": 292
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1107
+      },
+      "worldBox": {
+        "x0": 101.5,
+        "x1": 138.5,
+        "y0": 34.5,
+        "y1": 59.5,
+        "z0": 0,
+        "z1": 8
+      },
+      "z": 480,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "broadcasting",
+      "placementKey": "rig",
+      "interiorClass": "s",
+      "stage": 3,
+      "note": "Professional broadcasting equipment — shared by arches 1, 2.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.s.broadcasting.rig.s4",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/s/broadcasting/rig_s4.webp",
+      "master": "design/franchise-property/masters/interior/s/broadcasting/rig_s4.png",
+      "rect": {
+        "x": 1368,
+        "y": 815,
+        "w": 454,
+        "h": 292
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1107
+      },
+      "worldBox": {
+        "x0": 101.5,
+        "x1": 138.5,
+        "y0": 34.5,
+        "y1": 59.5,
+        "z0": 0,
+        "z1": 8
+      },
+      "z": 480,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "broadcasting",
+      "placementKey": "rig",
+      "interiorClass": "s",
+      "stage": 4,
+      "note": "Suspended jumbotron — shared by arches 1, 2.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.broadcasting.rig.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/broadcasting/rig_s1.webp",
+      "master": "design/franchise-property/masters/interior/m/broadcasting/rig_s1.png",
+      "rect": {
+        "x": 1219,
+        "y": 711,
+        "w": 747,
+        "h": 470
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1180
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 0,
+        "z1": 12
+      },
+      "z": 480,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "broadcasting",
+      "placementKey": "rig",
+      "interiorClass": "m",
+      "stage": 1,
+      "note": "Courtside camera equipment — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.broadcasting.rig.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/broadcasting/rig_s2.webp",
+      "master": "design/franchise-property/masters/interior/m/broadcasting/rig_s2.png",
+      "rect": {
+        "x": 1219,
+        "y": 711,
+        "w": 747,
+        "h": 470
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1180
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 0,
+        "z1": 12
+      },
+      "z": 480,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "broadcasting",
+      "placementKey": "rig",
+      "interiorClass": "m",
+      "stage": 2,
+      "note": "Basic digital scoreboard — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.broadcasting.rig.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/broadcasting/rig_s3.webp",
+      "master": "design/franchise-property/masters/interior/m/broadcasting/rig_s3.png",
+      "rect": {
+        "x": 1219,
+        "y": 711,
+        "w": 747,
+        "h": 470
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1180
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 0,
+        "z1": 12
+      },
+      "z": 480,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "broadcasting",
+      "placementKey": "rig",
+      "interiorClass": "m",
+      "stage": 3,
+      "note": "Professional broadcasting equipment — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.broadcasting.rig.s4",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/broadcasting/rig_s4.webp",
+      "master": "design/franchise-property/masters/interior/m/broadcasting/rig_s4.png",
+      "rect": {
+        "x": 1219,
+        "y": 711,
+        "w": 747,
+        "h": 470
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1180
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 0,
+        "z1": 12
+      },
+      "z": 480,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "broadcasting",
+      "placementKey": "rig",
+      "interiorClass": "m",
+      "stage": 4,
+      "note": "Suspended jumbotron — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.broadcasting.rig.s5",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/broadcasting/rig_s5.webp",
+      "master": "design/franchise-property/masters/interior/m/broadcasting/rig_s5.png",
+      "rect": {
+        "x": 1219,
+        "y": 711,
+        "w": 747,
+        "h": 470
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1180
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 0,
+        "z1": 12
+      },
+      "z": 480,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "broadcasting",
+      "placementKey": "rig",
+      "interiorClass": "m",
+      "stage": 5,
+      "note": "Premium multi-screen display — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.broadcasting.rig.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/broadcasting/rig_s1.webp",
+      "master": "design/franchise-property/masters/interior/l/broadcasting/rig_s1.png",
+      "rect": {
+        "x": 1117,
+        "y": 617,
+        "w": 945,
+        "h": 619
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1236
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 0,
+        "z1": 17
+      },
+      "z": 480,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "broadcasting",
+      "placementKey": "rig",
+      "interiorClass": "l",
+      "stage": 1,
+      "note": "Courtside camera equipment — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.broadcasting.rig.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/broadcasting/rig_s2.webp",
+      "master": "design/franchise-property/masters/interior/l/broadcasting/rig_s2.png",
+      "rect": {
+        "x": 1117,
+        "y": 617,
+        "w": 945,
+        "h": 619
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1236
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 0,
+        "z1": 17
+      },
+      "z": 480,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "broadcasting",
+      "placementKey": "rig",
+      "interiorClass": "l",
+      "stage": 2,
+      "note": "Basic digital scoreboard — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.broadcasting.rig.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/broadcasting/rig_s3.webp",
+      "master": "design/franchise-property/masters/interior/l/broadcasting/rig_s3.png",
+      "rect": {
+        "x": 1117,
+        "y": 617,
+        "w": 945,
+        "h": 619
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1236
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 0,
+        "z1": 17
+      },
+      "z": 480,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "broadcasting",
+      "placementKey": "rig",
+      "interiorClass": "l",
+      "stage": 3,
+      "note": "Professional broadcasting equipment — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.broadcasting.rig.s4",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/broadcasting/rig_s4.webp",
+      "master": "design/franchise-property/masters/interior/l/broadcasting/rig_s4.png",
+      "rect": {
+        "x": 1117,
+        "y": 617,
+        "w": 945,
+        "h": 619
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1236
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 0,
+        "z1": 17
+      },
+      "z": 480,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "broadcasting",
+      "placementKey": "rig",
+      "interiorClass": "l",
+      "stage": 4,
+      "note": "Suspended jumbotron — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.broadcasting.rig.s5",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/broadcasting/rig_s5.webp",
+      "master": "design/franchise-property/masters/interior/l/broadcasting/rig_s5.png",
+      "rect": {
+        "x": 1117,
+        "y": 617,
+        "w": 945,
+        "h": 619
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1236
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 0,
+        "z1": 17
+      },
+      "z": 480,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "broadcasting",
+      "placementKey": "rig",
+      "interiorClass": "l",
+      "stage": 5,
+      "note": "Premium multi-screen display — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.broadcasting.rig.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/broadcasting/rig_s1.webp",
+      "master": "design/franchise-property/masters/interior/xl/broadcasting/rig_s1.png",
+      "rect": {
+        "x": 1014,
+        "y": 525,
+        "w": 1144,
+        "h": 757
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1282
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 0,
+        "z1": 23
+      },
+      "z": 480,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "broadcasting",
+      "placementKey": "rig",
+      "interiorClass": "xl",
+      "stage": 1,
+      "note": "Courtside camera equipment — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.broadcasting.rig.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/broadcasting/rig_s2.webp",
+      "master": "design/franchise-property/masters/interior/xl/broadcasting/rig_s2.png",
+      "rect": {
+        "x": 1014,
+        "y": 525,
+        "w": 1144,
+        "h": 757
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1282
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 0,
+        "z1": 23
+      },
+      "z": 480,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "broadcasting",
+      "placementKey": "rig",
+      "interiorClass": "xl",
+      "stage": 2,
+      "note": "Basic digital scoreboard — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.broadcasting.rig.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/broadcasting/rig_s3.webp",
+      "master": "design/franchise-property/masters/interior/xl/broadcasting/rig_s3.png",
+      "rect": {
+        "x": 1014,
+        "y": 525,
+        "w": 1144,
+        "h": 757
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1282
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 0,
+        "z1": 23
+      },
+      "z": 480,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "broadcasting",
+      "placementKey": "rig",
+      "interiorClass": "xl",
+      "stage": 3,
+      "note": "Professional broadcasting equipment — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.broadcasting.rig.s4",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/broadcasting/rig_s4.webp",
+      "master": "design/franchise-property/masters/interior/xl/broadcasting/rig_s4.png",
+      "rect": {
+        "x": 1014,
+        "y": 525,
+        "w": 1144,
+        "h": 757
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1282
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 0,
+        "z1": 23
+      },
+      "z": 480,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "broadcasting",
+      "placementKey": "rig",
+      "interiorClass": "xl",
+      "stage": 4,
+      "note": "Suspended jumbotron — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.broadcasting.rig.s5",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/broadcasting/rig_s5.webp",
+      "master": "design/franchise-property/masters/interior/xl/broadcasting/rig_s5.png",
+      "rect": {
+        "x": 1014,
+        "y": 525,
+        "w": 1144,
+        "h": 757
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1282
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 0,
+        "z1": 23
+      },
+      "z": 480,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "broadcasting",
+      "placementKey": "rig",
+      "interiorClass": "xl",
+      "stage": 5,
+      "note": "Premium multi-screen display — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.s.sponsorships.bowl.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/s/sponsorships/bowl_s1.webp",
+      "master": "design/franchise-property/masters/interior/s/sponsorships/bowl_s1.png",
+      "rect": {
+        "x": 1371,
+        "y": 833,
+        "w": 451,
+        "h": 274
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1107
+      },
+      "worldBox": {
+        "x0": 101.5,
+        "x1": 138.5,
+        "y0": 34.5,
+        "y1": 59.5,
+        "z0": 0,
+        "z1": 5.6
+      },
+      "z": 450,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "sponsorships",
+      "placementKey": "bowl",
+      "interiorClass": "s",
+      "stage": 1,
+      "note": "Small advertising banners — shared by arches 1, 2.",
+      "priority": "P0"
+    },
+    {
+      "id": "int.s.sponsorships.bowl.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/s/sponsorships/bowl_s2.webp",
+      "master": "design/franchise-property/masters/interior/s/sponsorships/bowl_s2.png",
+      "rect": {
+        "x": 1371,
+        "y": 833,
+        "w": 451,
+        "h": 274
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1107
+      },
+      "worldBox": {
+        "x0": 101.5,
+        "x1": 138.5,
+        "y0": 34.5,
+        "y1": 59.5,
+        "z0": 0,
+        "z1": 5.6
+      },
+      "z": 450,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "sponsorships",
+      "placementKey": "bowl",
+      "interiorClass": "s",
+      "stage": 2,
+      "note": "Courtside advertisements — shared by arches 1, 2.",
+      "priority": "P1"
+    },
+    {
+      "id": "int.s.sponsorships.bowl.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/s/sponsorships/bowl_s3.webp",
+      "master": "design/franchise-property/masters/interior/s/sponsorships/bowl_s3.png",
+      "rect": {
+        "x": 1371,
+        "y": 833,
+        "w": 451,
+        "h": 274
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1107
+      },
+      "worldBox": {
+        "x0": 101.5,
+        "x1": 138.5,
+        "y0": 34.5,
+        "y1": 59.5,
+        "z0": 0,
+        "z1": 5.6
+      },
+      "z": 450,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "sponsorships",
+      "placementKey": "bowl",
+      "interiorClass": "s",
+      "stage": 3,
+      "note": "Professional advertising boards — shared by arches 1, 2.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.sponsorships.bowl.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/sponsorships/bowl_s1.webp",
+      "master": "design/franchise-property/masters/interior/m/sponsorships/bowl_s1.png",
+      "rect": {
+        "x": 1223,
+        "y": 738,
+        "w": 743,
+        "h": 443
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1180
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 0,
+        "z1": 8.399999999999999
+      },
+      "z": 450,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "sponsorships",
+      "placementKey": "bowl",
+      "interiorClass": "m",
+      "stage": 1,
+      "note": "Small advertising banners — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.sponsorships.bowl.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/sponsorships/bowl_s2.webp",
+      "master": "design/franchise-property/masters/interior/m/sponsorships/bowl_s2.png",
+      "rect": {
+        "x": 1223,
+        "y": 738,
+        "w": 743,
+        "h": 443
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1180
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 0,
+        "z1": 8.399999999999999
+      },
+      "z": 450,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "sponsorships",
+      "placementKey": "bowl",
+      "interiorClass": "m",
+      "stage": 2,
+      "note": "Courtside advertisements — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.sponsorships.bowl.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/sponsorships/bowl_s3.webp",
+      "master": "design/franchise-property/masters/interior/m/sponsorships/bowl_s3.png",
+      "rect": {
+        "x": 1223,
+        "y": 738,
+        "w": 743,
+        "h": 443
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1180
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 0,
+        "z1": 8.399999999999999
+      },
+      "z": 450,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "sponsorships",
+      "placementKey": "bowl",
+      "interiorClass": "m",
+      "stage": 3,
+      "note": "Professional advertising boards — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.sponsorships.bowl.s4",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/sponsorships/bowl_s4.webp",
+      "master": "design/franchise-property/masters/interior/m/sponsorships/bowl_s4.png",
+      "rect": {
+        "x": 1223,
+        "y": 738,
+        "w": 743,
+        "h": 443
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1180
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 0,
+        "z1": 8.399999999999999
+      },
+      "z": 450,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "sponsorships",
+      "placementKey": "bowl",
+      "interiorClass": "m",
+      "stage": 4,
+      "note": "Illuminated LED ribbons — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.sponsorships.bowl.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/sponsorships/bowl_s1.webp",
+      "master": "design/franchise-property/masters/interior/l/sponsorships/bowl_s1.png",
+      "rect": {
+        "x": 1122,
+        "y": 651,
+        "w": 940,
+        "h": 585
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1236
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 0,
+        "z1": 12.6
+      },
+      "z": 450,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "sponsorships",
+      "placementKey": "bowl",
+      "interiorClass": "l",
+      "stage": 1,
+      "note": "Small advertising banners — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.sponsorships.bowl.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/sponsorships/bowl_s2.webp",
+      "master": "design/franchise-property/masters/interior/l/sponsorships/bowl_s2.png",
+      "rect": {
+        "x": 1122,
+        "y": 651,
+        "w": 940,
+        "h": 585
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1236
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 0,
+        "z1": 12.6
+      },
+      "z": 450,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "sponsorships",
+      "placementKey": "bowl",
+      "interiorClass": "l",
+      "stage": 2,
+      "note": "Courtside advertisements — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.sponsorships.bowl.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/sponsorships/bowl_s3.webp",
+      "master": "design/franchise-property/masters/interior/l/sponsorships/bowl_s3.png",
+      "rect": {
+        "x": 1122,
+        "y": 651,
+        "w": 940,
+        "h": 585
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1236
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 0,
+        "z1": 12.6
+      },
+      "z": 450,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "sponsorships",
+      "placementKey": "bowl",
+      "interiorClass": "l",
+      "stage": 3,
+      "note": "Professional advertising boards — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.sponsorships.bowl.s4",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/sponsorships/bowl_s4.webp",
+      "master": "design/franchise-property/masters/interior/l/sponsorships/bowl_s4.png",
+      "rect": {
+        "x": 1122,
+        "y": 651,
+        "w": 940,
+        "h": 585
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1236
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 0,
+        "z1": 12.6
+      },
+      "z": 450,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "sponsorships",
+      "placementKey": "bowl",
+      "interiorClass": "l",
+      "stage": 4,
+      "note": "Illuminated LED ribbons — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.sponsorships.bowl.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/sponsorships/bowl_s1.webp",
+      "master": "design/franchise-property/masters/interior/xl/sponsorships/bowl_s1.png",
+      "rect": {
+        "x": 1020,
+        "y": 562,
+        "w": 1138,
+        "h": 720
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1282
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 0,
+        "z1": 18.2
+      },
+      "z": 450,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "sponsorships",
+      "placementKey": "bowl",
+      "interiorClass": "xl",
+      "stage": 1,
+      "note": "Small advertising banners — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.sponsorships.bowl.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/sponsorships/bowl_s2.webp",
+      "master": "design/franchise-property/masters/interior/xl/sponsorships/bowl_s2.png",
+      "rect": {
+        "x": 1020,
+        "y": 562,
+        "w": 1138,
+        "h": 720
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1282
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 0,
+        "z1": 18.2
+      },
+      "z": 450,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "sponsorships",
+      "placementKey": "bowl",
+      "interiorClass": "xl",
+      "stage": 2,
+      "note": "Courtside advertisements — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.sponsorships.bowl.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/sponsorships/bowl_s3.webp",
+      "master": "design/franchise-property/masters/interior/xl/sponsorships/bowl_s3.png",
+      "rect": {
+        "x": 1020,
+        "y": 562,
+        "w": 1138,
+        "h": 720
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1282
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 0,
+        "z1": 18.2
+      },
+      "z": 450,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "sponsorships",
+      "placementKey": "bowl",
+      "interiorClass": "xl",
+      "stage": 3,
+      "note": "Professional advertising boards — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.sponsorships.bowl.s4",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/sponsorships/bowl_s4.webp",
+      "master": "design/franchise-property/masters/interior/xl/sponsorships/bowl_s4.png",
+      "rect": {
+        "x": 1020,
+        "y": 562,
+        "w": 1138,
+        "h": 720
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1282
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 0,
+        "z1": 18.2
+      },
+      "z": 450,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "sponsorships",
+      "placementKey": "bowl",
+      "interiorClass": "xl",
+      "stage": 4,
+      "note": "Illuminated LED ribbons — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.s.luxury_suites.upper.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/s/luxury_suites/upper_s1.webp",
+      "master": "design/franchise-property/masters/interior/s/luxury_suites/upper_s1.png",
+      "rect": {
+        "x": 1371,
+        "y": 818,
+        "w": 451,
+        "h": 271
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1088
+      },
+      "worldBox": {
+        "x0": 101.5,
+        "x1": 138.5,
+        "y0": 34.5,
+        "y1": 59.5,
+        "z0": 2.4,
+        "z1": 7.6
+      },
+      "z": 460,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "luxury_suites",
+      "placementKey": "upper",
+      "interiorClass": "s",
+      "stage": 1,
+      "note": "Reserved seating — shared by arches 1, 2.",
+      "priority": "P0"
+    },
+    {
+      "id": "int.s.luxury_suites.upper.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/s/luxury_suites/upper_s2.webp",
+      "master": "design/franchise-property/masters/interior/s/luxury_suites/upper_s2.png",
+      "rect": {
+        "x": 1371,
+        "y": 818,
+        "w": 451,
+        "h": 271
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1088
+      },
+      "worldBox": {
+        "x0": 101.5,
+        "x1": 138.5,
+        "y0": 34.5,
+        "y1": 59.5,
+        "z0": 2.4,
+        "z1": 7.6
+      },
+      "z": 460,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "luxury_suites",
+      "placementKey": "upper",
+      "interiorClass": "s",
+      "stage": 2,
+      "note": "Private viewing sections — shared by arches 1, 2.",
+      "priority": "P1"
+    },
+    {
+      "id": "int.s.luxury_suites.upper.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/s/luxury_suites/upper_s3.webp",
+      "master": "design/franchise-property/masters/interior/s/luxury_suites/upper_s3.png",
+      "rect": {
+        "x": 1371,
+        "y": 818,
+        "w": 451,
+        "h": 271
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1088
+      },
+      "worldBox": {
+        "x0": 101.5,
+        "x1": 138.5,
+        "y0": 34.5,
+        "y1": 59.5,
+        "z0": 2.4,
+        "z1": 7.6
+      },
+      "z": 460,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "luxury_suites",
+      "placementKey": "upper",
+      "interiorClass": "s",
+      "stage": 3,
+      "note": "Enclosed private boxes — shared by arches 1, 2.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.luxury_suites.upper.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/luxury_suites/upper_s1.webp",
+      "master": "design/franchise-property/masters/interior/m/luxury_suites/upper_s1.png",
+      "rect": {
+        "x": 1224,
+        "y": 715,
+        "w": 742,
+        "h": 438
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1153
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 3.5999999999999996,
+        "z1": 11.399999999999999
+      },
+      "z": 460,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "luxury_suites",
+      "placementKey": "upper",
+      "interiorClass": "m",
+      "stage": 1,
+      "note": "Reserved seating — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.luxury_suites.upper.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/luxury_suites/upper_s2.webp",
+      "master": "design/franchise-property/masters/interior/m/luxury_suites/upper_s2.png",
+      "rect": {
+        "x": 1224,
+        "y": 715,
+        "w": 742,
+        "h": 438
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1153
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 3.5999999999999996,
+        "z1": 11.399999999999999
+      },
+      "z": 460,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "luxury_suites",
+      "placementKey": "upper",
+      "interiorClass": "m",
+      "stage": 2,
+      "note": "Private viewing sections — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.luxury_suites.upper.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/luxury_suites/upper_s3.webp",
+      "master": "design/franchise-property/masters/interior/m/luxury_suites/upper_s3.png",
+      "rect": {
+        "x": 1224,
+        "y": 715,
+        "w": 742,
+        "h": 438
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1153
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 3.5999999999999996,
+        "z1": 11.399999999999999
+      },
+      "z": 460,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "luxury_suites",
+      "placementKey": "upper",
+      "interiorClass": "m",
+      "stage": 3,
+      "note": "Enclosed private boxes — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.luxury_suites.upper.s4",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/luxury_suites/upper_s4.webp",
+      "master": "design/franchise-property/masters/interior/m/luxury_suites/upper_s4.png",
+      "rect": {
+        "x": 1224,
+        "y": 715,
+        "w": 742,
+        "h": 438
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1153
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 3.5999999999999996,
+        "z1": 11.399999999999999
+      },
+      "z": 460,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "luxury_suites",
+      "placementKey": "upper",
+      "interiorClass": "m",
+      "stage": 4,
+      "note": "Premium luxury suites — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.luxury_suites.upper.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/luxury_suites/upper_s1.webp",
+      "master": "design/franchise-property/masters/interior/l/luxury_suites/upper_s1.png",
+      "rect": {
+        "x": 1123,
+        "y": 616,
+        "w": 939,
+        "h": 578
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1194
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 5.3999999999999995,
+        "z1": 17.099999999999998
+      },
+      "z": 460,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "luxury_suites",
+      "placementKey": "upper",
+      "interiorClass": "l",
+      "stage": 1,
+      "note": "Reserved seating — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.luxury_suites.upper.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/luxury_suites/upper_s2.webp",
+      "master": "design/franchise-property/masters/interior/l/luxury_suites/upper_s2.png",
+      "rect": {
+        "x": 1123,
+        "y": 616,
+        "w": 939,
+        "h": 578
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1194
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 5.3999999999999995,
+        "z1": 17.099999999999998
+      },
+      "z": 460,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "luxury_suites",
+      "placementKey": "upper",
+      "interiorClass": "l",
+      "stage": 2,
+      "note": "Private viewing sections — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.luxury_suites.upper.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/luxury_suites/upper_s3.webp",
+      "master": "design/franchise-property/masters/interior/l/luxury_suites/upper_s3.png",
+      "rect": {
+        "x": 1123,
+        "y": 616,
+        "w": 939,
+        "h": 578
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1194
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 5.3999999999999995,
+        "z1": 17.099999999999998
+      },
+      "z": 460,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "luxury_suites",
+      "placementKey": "upper",
+      "interiorClass": "l",
+      "stage": 3,
+      "note": "Enclosed private boxes — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.luxury_suites.upper.s4",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/luxury_suites/upper_s4.webp",
+      "master": "design/franchise-property/masters/interior/l/luxury_suites/upper_s4.png",
+      "rect": {
+        "x": 1123,
+        "y": 616,
+        "w": 939,
+        "h": 578
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1194
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 5.3999999999999995,
+        "z1": 17.099999999999998
+      },
+      "z": 460,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "luxury_suites",
+      "placementKey": "upper",
+      "interiorClass": "l",
+      "stage": 4,
+      "note": "Premium luxury suites — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.luxury_suites.upper.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/luxury_suites/upper_s1.webp",
+      "master": "design/franchise-property/masters/interior/xl/luxury_suites/upper_s1.png",
+      "rect": {
+        "x": 1021,
+        "y": 511,
+        "w": 1137,
+        "h": 711
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1221
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 7.8,
+        "z1": 24.7
+      },
+      "z": 460,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "luxury_suites",
+      "placementKey": "upper",
+      "interiorClass": "xl",
+      "stage": 1,
+      "note": "Reserved seating — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.luxury_suites.upper.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/luxury_suites/upper_s2.webp",
+      "master": "design/franchise-property/masters/interior/xl/luxury_suites/upper_s2.png",
+      "rect": {
+        "x": 1021,
+        "y": 511,
+        "w": 1137,
+        "h": 711
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1221
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 7.8,
+        "z1": 24.7
+      },
+      "z": 460,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "luxury_suites",
+      "placementKey": "upper",
+      "interiorClass": "xl",
+      "stage": 2,
+      "note": "Private viewing sections — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.luxury_suites.upper.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/luxury_suites/upper_s3.webp",
+      "master": "design/franchise-property/masters/interior/xl/luxury_suites/upper_s3.png",
+      "rect": {
+        "x": 1021,
+        "y": 511,
+        "w": 1137,
+        "h": 711
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1221
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 7.8,
+        "z1": 24.7
+      },
+      "z": 460,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "luxury_suites",
+      "placementKey": "upper",
+      "interiorClass": "xl",
+      "stage": 3,
+      "note": "Enclosed private boxes — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.luxury_suites.upper.s4",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/luxury_suites/upper_s4.webp",
+      "master": "design/franchise-property/masters/interior/xl/luxury_suites/upper_s4.png",
+      "rect": {
+        "x": 1021,
+        "y": 511,
+        "w": 1137,
+        "h": 711
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1221
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 7.8,
+        "z1": 24.7
+      },
+      "z": 460,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "luxury_suites",
+      "placementKey": "upper",
+      "interiorClass": "xl",
+      "stage": 4,
+      "note": "Premium luxury suites — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.s.entertainment.rig.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/s/entertainment/rig_s1.webp",
+      "master": "design/franchise-property/masters/interior/s/entertainment/rig_s1.png",
+      "rect": {
+        "x": 1367,
+        "y": 807,
+        "w": 455,
+        "h": 300
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1107
+      },
+      "worldBox": {
+        "x0": 101.5,
+        "x1": 138.5,
+        "y0": 34.5,
+        "y1": 59.5,
+        "z0": 0,
+        "z1": 9
+      },
+      "z": 490,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "entertainment",
+      "placementKey": "rig",
+      "interiorClass": "s",
+      "stage": 1,
+      "note": "Basic arena lighting — shared by arches 1, 2.",
+      "priority": "P0"
+    },
+    {
+      "id": "int.s.entertainment.rig.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/s/entertainment/rig_s2.webp",
+      "master": "design/franchise-property/masters/interior/s/entertainment/rig_s2.png",
+      "rect": {
+        "x": 1367,
+        "y": 807,
+        "w": 455,
+        "h": 300
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1107
+      },
+      "worldBox": {
+        "x0": 101.5,
+        "x1": 138.5,
+        "y0": 34.5,
+        "y1": 59.5,
+        "z0": 0,
+        "z1": 9
+      },
+      "z": 490,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "entertainment",
+      "placementKey": "rig",
+      "interiorClass": "s",
+      "stage": 2,
+      "note": "Improved lighting systems — shared by arches 1, 2.",
+      "priority": "P1"
+    },
+    {
+      "id": "int.s.entertainment.rig.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/s/entertainment/rig_s3.webp",
+      "master": "design/franchise-property/masters/interior/s/entertainment/rig_s3.png",
+      "rect": {
+        "x": 1367,
+        "y": 807,
+        "w": 455,
+        "h": 300
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1107
+      },
+      "worldBox": {
+        "x0": 101.5,
+        "x1": 138.5,
+        "y0": 34.5,
+        "y1": 59.5,
+        "z0": 0,
+        "z1": 9
+      },
+      "z": 490,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "entertainment",
+      "placementKey": "rig",
+      "interiorClass": "s",
+      "stage": 3,
+      "note": "Professional spotlights — shared by arches 1, 2.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.entertainment.rig.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/entertainment/rig_s1.webp",
+      "master": "design/franchise-property/masters/interior/m/entertainment/rig_s1.png",
+      "rect": {
+        "x": 1218,
+        "y": 703,
+        "w": 748,
+        "h": 478
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1180
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 0,
+        "z1": 13
+      },
+      "z": 490,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "entertainment",
+      "placementKey": "rig",
+      "interiorClass": "m",
+      "stage": 1,
+      "note": "Basic arena lighting — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.entertainment.rig.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/entertainment/rig_s2.webp",
+      "master": "design/franchise-property/masters/interior/m/entertainment/rig_s2.png",
+      "rect": {
+        "x": 1218,
+        "y": 703,
+        "w": 748,
+        "h": 478
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1180
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 0,
+        "z1": 13
+      },
+      "z": 490,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "entertainment",
+      "placementKey": "rig",
+      "interiorClass": "m",
+      "stage": 2,
+      "note": "Improved lighting systems — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.entertainment.rig.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/entertainment/rig_s3.webp",
+      "master": "design/franchise-property/masters/interior/m/entertainment/rig_s3.png",
+      "rect": {
+        "x": 1218,
+        "y": 703,
+        "w": 748,
+        "h": 478
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1180
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 0,
+        "z1": 13
+      },
+      "z": 490,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "entertainment",
+      "placementKey": "rig",
+      "interiorClass": "m",
+      "stage": 3,
+      "note": "Professional spotlights — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.m.entertainment.rig.s4",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/m/entertainment/rig_s4.webp",
+      "master": "design/franchise-property/masters/interior/m/entertainment/rig_s4.png",
+      "rect": {
+        "x": 1218,
+        "y": 703,
+        "w": 748,
+        "h": 478
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1180
+      },
+      "worldBox": {
+        "x0": 89.5,
+        "x1": 150.5,
+        "y0": 26.5,
+        "y1": 67.5,
+        "z0": 0,
+        "z1": 13
+      },
+      "z": 490,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "entertainment",
+      "placementKey": "rig",
+      "interiorClass": "m",
+      "stage": 4,
+      "note": "Advanced arena production equipment — shared by arches 3, 4.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.entertainment.rig.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/entertainment/rig_s1.webp",
+      "master": "design/franchise-property/masters/interior/l/entertainment/rig_s1.png",
+      "rect": {
+        "x": 1116,
+        "y": 609,
+        "w": 946,
+        "h": 627
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1236
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 0,
+        "z1": 18
+      },
+      "z": 490,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "entertainment",
+      "placementKey": "rig",
+      "interiorClass": "l",
+      "stage": 1,
+      "note": "Basic arena lighting — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.entertainment.rig.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/entertainment/rig_s2.webp",
+      "master": "design/franchise-property/masters/interior/l/entertainment/rig_s2.png",
+      "rect": {
+        "x": 1116,
+        "y": 609,
+        "w": 946,
+        "h": 627
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1236
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 0,
+        "z1": 18
+      },
+      "z": 490,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "entertainment",
+      "placementKey": "rig",
+      "interiorClass": "l",
+      "stage": 2,
+      "note": "Improved lighting systems — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.entertainment.rig.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/entertainment/rig_s3.webp",
+      "master": "design/franchise-property/masters/interior/l/entertainment/rig_s3.png",
+      "rect": {
+        "x": 1116,
+        "y": 609,
+        "w": 946,
+        "h": 627
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1236
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 0,
+        "z1": 18
+      },
+      "z": 490,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "entertainment",
+      "placementKey": "rig",
+      "interiorClass": "l",
+      "stage": 3,
+      "note": "Professional spotlights — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.l.entertainment.rig.s4",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/l/entertainment/rig_s4.webp",
+      "master": "design/franchise-property/masters/interior/l/entertainment/rig_s4.png",
+      "rect": {
+        "x": 1116,
+        "y": 609,
+        "w": 946,
+        "h": 627
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1236
+      },
+      "worldBox": {
+        "x0": 81.5,
+        "x1": 158.5,
+        "y0": 20.5,
+        "y1": 73.5,
+        "z0": 0,
+        "z1": 18
+      },
+      "z": 490,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "entertainment",
+      "placementKey": "rig",
+      "interiorClass": "l",
+      "stage": 4,
+      "note": "Advanced arena production equipment — shared by arches 5, 6, 7.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.entertainment.rig.s1",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/entertainment/rig_s1.webp",
+      "master": "design/franchise-property/masters/interior/xl/entertainment/rig_s1.png",
+      "rect": {
+        "x": 1013,
+        "y": 517,
+        "w": 1145,
+        "h": 765
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1282
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 0,
+        "z1": 24
+      },
+      "z": 490,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "entertainment",
+      "placementKey": "rig",
+      "interiorClass": "xl",
+      "stage": 1,
+      "note": "Basic arena lighting — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.entertainment.rig.s2",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/entertainment/rig_s2.webp",
+      "master": "design/franchise-property/masters/interior/xl/entertainment/rig_s2.png",
+      "rect": {
+        "x": 1013,
+        "y": 517,
+        "w": 1145,
+        "h": 765
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1282
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 0,
+        "z1": 24
+      },
+      "z": 490,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "entertainment",
+      "placementKey": "rig",
+      "interiorClass": "xl",
+      "stage": 2,
+      "note": "Improved lighting systems — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.entertainment.rig.s3",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/entertainment/rig_s3.webp",
+      "master": "design/franchise-property/masters/interior/xl/entertainment/rig_s3.png",
+      "rect": {
+        "x": 1013,
+        "y": 517,
+        "w": 1145,
+        "h": 765
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1282
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 0,
+        "z1": 24
+      },
+      "z": 490,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "entertainment",
+      "placementKey": "rig",
+      "interiorClass": "xl",
+      "stage": 3,
+      "note": "Professional spotlights — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "int.xl.entertainment.rig.s4",
+      "group": "interior",
+      "file": "/images/franchise-property/interior/xl/entertainment/rig_s4.webp",
+      "master": "design/franchise-property/masters/interior/xl/entertainment/rig_s4.png",
+      "rect": {
+        "x": 1013,
+        "y": 517,
+        "w": 1145,
+        "h": 765
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1282
+      },
+      "worldBox": {
+        "x0": 73.5,
+        "x1": 166.5,
+        "y0": 15.5,
+        "y1": 78.5,
+        "z0": 0,
+        "z1": 24
+      },
+      "z": 490,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "entertainment",
+      "placementKey": "rig",
+      "interiorClass": "xl",
+      "stage": 4,
+      "note": "Advanced arena production equipment — shared by arches 8, 9, 10.",
+      "priority": "P2"
+    },
+    {
+      "id": "ext.ticket_sales.gate.s0",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/ticket_sales/gate_s0.webp",
+      "master": "design/franchise-property/masters/exterior/ticket_sales/gate_s0.png",
+      "rect": {
+        "x": 1253,
+        "y": 1317,
+        "w": 683,
+        "h": 200
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1516
+      },
+      "worldBox": {
+        "x0": 92,
+        "x1": 148,
+        "y0": 90,
+        "y1": 104,
+        "z0": 0,
+        "z1": 9
+      },
+      "z": 630,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "ticket_sales",
+      "placementKey": "gate",
+      "stage": 0,
+      "note": "Undeveloped Ticketing (front entrance): finished landscaping, never an empty construction grid.",
+      "priority": "P0"
+    },
+    {
+      "id": "ext.ticket_sales.gate.s1",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/ticket_sales/gate_s1.webp",
+      "master": "design/franchise-property/masters/exterior/ticket_sales/gate_s1.png",
+      "rect": {
+        "x": 1253,
+        "y": 1317,
+        "w": 683,
+        "h": 200
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1516
+      },
+      "worldBox": {
+        "x0": 92,
+        "x1": 148,
+        "y0": 90,
+        "y1": 104,
+        "z0": 0,
+        "z1": 9
+      },
+      "z": 630,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "ticket_sales",
+      "placementKey": "gate",
+      "stage": 1,
+      "note": "Small ticket booth. Painted as a full zone tile (ground + structure).",
+      "priority": "P0"
+    },
+    {
+      "id": "ext.ticket_sales.gate.s2",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/ticket_sales/gate_s2.webp",
+      "master": "design/franchise-property/masters/exterior/ticket_sales/gate_s2.png",
+      "rect": {
+        "x": 1253,
+        "y": 1317,
+        "w": 683,
+        "h": 200
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1516
+      },
+      "worldBox": {
+        "x0": 92,
+        "x1": 148,
+        "y0": 90,
+        "y1": 104,
+        "z0": 0,
+        "z1": 9
+      },
+      "z": 630,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "ticket_sales",
+      "placementKey": "gate",
+      "stage": 2,
+      "note": "Expanded ticket windows. Painted as a full zone tile (ground + structure).",
+      "priority": "P1"
+    },
+    {
+      "id": "ext.ticket_sales.gate.s3",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/ticket_sales/gate_s3.webp",
+      "master": "design/franchise-property/masters/exterior/ticket_sales/gate_s3.png",
+      "rect": {
+        "x": 1253,
+        "y": 1317,
+        "w": 683,
+        "h": 200
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1516
+      },
+      "worldBox": {
+        "x0": 92,
+        "x1": 148,
+        "y0": 90,
+        "y1": 104,
+        "z0": 0,
+        "z1": 9
+      },
+      "z": 630,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "ticket_sales",
+      "placementKey": "gate",
+      "stage": 3,
+      "note": "Dedicated ticket office. Painted as a full zone tile (ground + structure).",
+      "priority": "P2"
+    },
+    {
+      "id": "ext.ticket_sales.gate.s4",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/ticket_sales/gate_s4.webp",
+      "master": "design/franchise-property/masters/exterior/ticket_sales/gate_s4.png",
+      "rect": {
+        "x": 1253,
+        "y": 1317,
+        "w": 683,
+        "h": 200
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1516
+      },
+      "worldBox": {
+        "x0": 92,
+        "x1": 148,
+        "y0": 90,
+        "y1": 104,
+        "z0": 0,
+        "z1": 9
+      },
+      "z": 630,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "ticket_sales",
+      "placementKey": "gate",
+      "stage": 4,
+      "note": "Professional entrance gates. Painted as a full zone tile (ground + structure).",
+      "priority": "P2"
+    },
+    {
+      "id": "ext.concessions.food.s0",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/concessions/food_s0.webp",
+      "master": "design/franchise-property/masters/exterior/concessions/food_s0.png",
+      "rect": {
+        "x": 2260,
+        "y": 997,
+        "w": 708,
+        "h": 520
+      },
+      "anchor": {
+        "x": 2620,
+        "y": 1516
+      },
+      "worldBox": {
+        "x0": 176,
+        "x1": 234,
+        "y0": 56,
+        "y1": 104,
+        "z0": 0,
+        "z1": 10
+      },
+      "z": 610,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "concessions",
+      "placementKey": "food",
+      "stage": 0,
+      "note": "Undeveloped Concessions (front right): finished landscaping, never an empty construction grid.",
+      "priority": "P0"
+    },
+    {
+      "id": "ext.concessions.food.s1",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/concessions/food_s1.webp",
+      "master": "design/franchise-property/masters/exterior/concessions/food_s1.png",
+      "rect": {
+        "x": 2260,
+        "y": 997,
+        "w": 708,
+        "h": 520
+      },
+      "anchor": {
+        "x": 2620,
+        "y": 1516
+      },
+      "worldBox": {
+        "x0": 176,
+        "x1": 234,
+        "y0": 56,
+        "y1": 104,
+        "z0": 0,
+        "z1": 10
+      },
+      "z": 610,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "concessions",
+      "placementKey": "food",
+      "stage": 1,
+      "note": "Small popcorn stand. Painted as a full zone tile (ground + structure).",
+      "priority": "P0"
+    },
+    {
+      "id": "ext.concessions.food.s2",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/concessions/food_s2.webp",
+      "master": "design/franchise-property/masters/exterior/concessions/food_s2.png",
+      "rect": {
+        "x": 2260,
+        "y": 997,
+        "w": 708,
+        "h": 520
+      },
+      "anchor": {
+        "x": 2620,
+        "y": 1516
+      },
+      "worldBox": {
+        "x0": 176,
+        "x1": 234,
+        "y0": 56,
+        "y1": 104,
+        "z0": 0,
+        "z1": 10
+      },
+      "z": 610,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "concessions",
+      "placementKey": "food",
+      "stage": 2,
+      "note": "Food kiosk. Painted as a full zone tile (ground + structure).",
+      "priority": "P1"
+    },
+    {
+      "id": "ext.concessions.food.s3",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/concessions/food_s3.webp",
+      "master": "design/franchise-property/masters/exterior/concessions/food_s3.png",
+      "rect": {
+        "x": 2260,
+        "y": 997,
+        "w": 708,
+        "h": 520
+      },
+      "anchor": {
+        "x": 2620,
+        "y": 1516
+      },
+      "worldBox": {
+        "x0": 176,
+        "x1": 234,
+        "y0": 56,
+        "y1": 104,
+        "z0": 0,
+        "z1": 10
+      },
+      "z": 610,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "concessions",
+      "placementKey": "food",
+      "stage": 3,
+      "note": "Expanded concession building. Painted as a full zone tile (ground + structure).",
+      "priority": "P2"
+    },
+    {
+      "id": "ext.concessions.food.s4",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/concessions/food_s4.webp",
+      "master": "design/franchise-property/masters/exterior/concessions/food_s4.png",
+      "rect": {
+        "x": 2260,
+        "y": 997,
+        "w": 708,
+        "h": 520
+      },
+      "anchor": {
+        "x": 2620,
+        "y": 1516
+      },
+      "worldBox": {
+        "x0": 176,
+        "x1": 234,
+        "y0": 56,
+        "y1": 104,
+        "z0": 0,
+        "z1": 10
+      },
+      "z": 610,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "concessions",
+      "placementKey": "food",
+      "stage": 4,
+      "note": "Restaurant. Painted as a full zone tile (ground + structure).",
+      "priority": "P2"
+    },
+    {
+      "id": "ext.concessions.food.s5",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/concessions/food_s5.webp",
+      "master": "design/franchise-property/masters/exterior/concessions/food_s5.png",
+      "rect": {
+        "x": 2260,
+        "y": 997,
+        "w": 708,
+        "h": 520
+      },
+      "anchor": {
+        "x": 2620,
+        "y": 1516
+      },
+      "worldBox": {
+        "x0": 176,
+        "x1": 234,
+        "y0": 56,
+        "y1": 104,
+        "z0": 0,
+        "z1": 10
+      },
+      "z": 610,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "concessions",
+      "placementKey": "food",
+      "stage": 5,
+      "note": "Premium food court. Painted as a full zone tile (ground + structure).",
+      "priority": "P2"
+    },
+    {
+      "id": "ext.merchandise.retail.s0",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/merchandise/retail_s0.webp",
+      "master": "design/franchise-property/masters/exterior/merchandise/retail_s0.png",
+      "rect": {
+        "x": 2252,
+        "y": 546,
+        "w": 716,
+        "h": 474
+      },
+      "anchor": {
+        "x": 2620,
+        "y": 1020
+      },
+      "worldBox": {
+        "x0": 176,
+        "x1": 234,
+        "y0": 12,
+        "y1": 50,
+        "z0": 0,
+        "z1": 16
+      },
+      "z": 310,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "merchandise",
+      "placementKey": "retail",
+      "stage": 0,
+      "note": "Undeveloped Merchandise (right wing): finished landscaping, never an empty construction grid.",
+      "priority": "P0"
+    },
+    {
+      "id": "ext.merchandise.retail.s1",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/merchandise/retail_s1.webp",
+      "master": "design/franchise-property/masters/exterior/merchandise/retail_s1.png",
+      "rect": {
+        "x": 2252,
+        "y": 546,
+        "w": 716,
+        "h": 474
+      },
+      "anchor": {
+        "x": 2620,
+        "y": 1020
+      },
+      "worldBox": {
+        "x0": 176,
+        "x1": 234,
+        "y0": 12,
+        "y1": 50,
+        "z0": 0,
+        "z1": 16
+      },
+      "z": 310,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "merchandise",
+      "placementKey": "retail",
+      "stage": 1,
+      "note": "Merchandise cart. Painted as a full zone tile (ground + structure).",
+      "priority": "P0"
+    },
+    {
+      "id": "ext.merchandise.retail.s2",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/merchandise/retail_s2.webp",
+      "master": "design/franchise-property/masters/exterior/merchandise/retail_s2.png",
+      "rect": {
+        "x": 2252,
+        "y": 546,
+        "w": 716,
+        "h": 474
+      },
+      "anchor": {
+        "x": 2620,
+        "y": 1020
+      },
+      "worldBox": {
+        "x0": 176,
+        "x1": 234,
+        "y0": 12,
+        "y1": 50,
+        "z0": 0,
+        "z1": 16
+      },
+      "z": 310,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "merchandise",
+      "placementKey": "retail",
+      "stage": 2,
+      "note": "Small merchandise kiosk. Painted as a full zone tile (ground + structure).",
+      "priority": "P1"
+    },
+    {
+      "id": "ext.merchandise.retail.s3",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/merchandise/retail_s3.webp",
+      "master": "design/franchise-property/masters/exterior/merchandise/retail_s3.png",
+      "rect": {
+        "x": 2252,
+        "y": 546,
+        "w": 716,
+        "h": 474
+      },
+      "anchor": {
+        "x": 2620,
+        "y": 1020
+      },
+      "worldBox": {
+        "x0": 176,
+        "x1": 234,
+        "y0": 12,
+        "y1": 50,
+        "z0": 0,
+        "z1": 16
+      },
+      "z": 310,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "merchandise",
+      "placementKey": "retail",
+      "stage": 3,
+      "note": "Team store. Painted as a full zone tile (ground + structure).",
+      "priority": "P2"
+    },
+    {
+      "id": "ext.merchandise.retail.s4",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/merchandise/retail_s4.webp",
+      "master": "design/franchise-property/masters/exterior/merchandise/retail_s4.png",
+      "rect": {
+        "x": 2252,
+        "y": 546,
+        "w": 716,
+        "h": 474
+      },
+      "anchor": {
+        "x": 2620,
+        "y": 1020
+      },
+      "worldBox": {
+        "x0": 176,
+        "x1": 234,
+        "y0": 12,
+        "y1": 50,
+        "z0": 0,
+        "z1": 16
+      },
+      "z": 310,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "merchandise",
+      "placementKey": "retail",
+      "stage": 4,
+      "note": "Flagship retail building. Painted as a full zone tile (ground + structure).",
+      "priority": "P2"
+    },
+    {
+      "id": "ext.sponsorships.billboard-left.s3",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/sponsorships/billboard_s3.webp",
+      "master": "design/franchise-property/masters/exterior/sponsorships/billboard_s3.png",
+      "rect": {
+        "x": 1014,
+        "y": 1380,
+        "w": 202,
+        "h": 118
+      },
+      "anchor": {
+        "x": 1120,
+        "y": 1498
+      },
+      "worldBox": {
+        "x0": 72,
+        "x1": 88,
+        "y0": 96,
+        "y1": 102,
+        "z0": 0,
+        "z1": 8
+      },
+      "z": 620,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "sponsorships",
+      "placementKey": "billboard-left",
+      "stage": 3,
+      "note": "Professional advertising boards. Painted as a full zone tile (ground + structure).",
+      "priority": "P2"
+    },
+    {
+      "id": "ext.sponsorships.billboard-left.s4",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/sponsorships/billboard_s4.webp",
+      "master": "design/franchise-property/masters/exterior/sponsorships/billboard_s4.png",
+      "rect": {
+        "x": 1014,
+        "y": 1380,
+        "w": 202,
+        "h": 118
+      },
+      "anchor": {
+        "x": 1120,
+        "y": 1498
+      },
+      "worldBox": {
+        "x0": 72,
+        "x1": 88,
+        "y0": 96,
+        "y1": 102,
+        "z0": 0,
+        "z1": 8
+      },
+      "z": 620,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "sponsorships",
+      "placementKey": "billboard-left",
+      "stage": 4,
+      "note": "Illuminated LED ribbons. Painted as a full zone tile (ground + structure).",
+      "priority": "P2"
+    },
+    {
+      "id": "ext.sponsorships.billboard-right.s3",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/sponsorships/billboard_s3.webp",
+      "master": "design/franchise-property/masters/exterior/sponsorships/billboard_s3.png",
+      "rect": {
+        "x": 1974,
+        "y": 1380,
+        "w": 202,
+        "h": 118
+      },
+      "anchor": {
+        "x": 2080,
+        "y": 1498
+      },
+      "worldBox": {
+        "x0": 152,
+        "x1": 168,
+        "y0": 96,
+        "y1": 102,
+        "z0": 0,
+        "z1": 8
+      },
+      "z": 620,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "sponsorships",
+      "placementKey": "billboard-right",
+      "stage": 3,
+      "note": "Professional advertising boards. Painted as a full zone tile (ground + structure).",
+      "priority": "P2"
+    },
+    {
+      "id": "ext.sponsorships.billboard-right.s4",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/sponsorships/billboard_s4.webp",
+      "master": "design/franchise-property/masters/exterior/sponsorships/billboard_s4.png",
+      "rect": {
+        "x": 1974,
+        "y": 1380,
+        "w": 202,
+        "h": 118
+      },
+      "anchor": {
+        "x": 2080,
+        "y": 1498
+      },
+      "worldBox": {
+        "x0": 152,
+        "x1": 168,
+        "y0": 96,
+        "y1": 102,
+        "z0": 0,
+        "z1": 8
+      },
+      "z": 620,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "sponsorships",
+      "placementKey": "billboard-right",
+      "stage": 4,
+      "note": "Illuminated LED ribbons. Painted as a full zone tile (ground + structure).",
+      "priority": "P2"
+    },
+    {
+      "id": "ext.parking.lot.s0",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/parking/lot_s0.webp",
+      "master": "design/franchise-property/masters/exterior/parking/lot_s0.png",
+      "rect": {
+        "x": 210,
+        "y": 880,
+        "w": 718,
+        "h": 637
+      },
+      "anchor": {
+        "x": 580,
+        "y": 1516
+      },
+      "worldBox": {
+        "x0": 6,
+        "x1": 64,
+        "y0": 50,
+        "y1": 104,
+        "z0": 0,
+        "z1": 18
+      },
+      "z": 600,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "parking",
+      "placementKey": "lot",
+      "stage": 0,
+      "note": "Undeveloped Parking (front left): finished landscaping, never an empty construction grid.",
+      "priority": "P0"
+    },
+    {
+      "id": "ext.parking.lot.s1",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/parking/lot_s1.webp",
+      "master": "design/franchise-property/masters/exterior/parking/lot_s1.png",
+      "rect": {
+        "x": 210,
+        "y": 880,
+        "w": 718,
+        "h": 637
+      },
+      "anchor": {
+        "x": 580,
+        "y": 1516
+      },
+      "worldBox": {
+        "x0": 6,
+        "x1": 64,
+        "y0": 50,
+        "y1": 104,
+        "z0": 0,
+        "z1": 18
+      },
+      "z": 600,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "parking",
+      "placementKey": "lot",
+      "stage": 1,
+      "note": "Small paved parking area. Painted as a full zone tile (ground + structure).",
+      "priority": "P0"
+    },
+    {
+      "id": "ext.parking.lot.s2",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/parking/lot_s2.webp",
+      "master": "design/franchise-property/masters/exterior/parking/lot_s2.png",
+      "rect": {
+        "x": 210,
+        "y": 880,
+        "w": 718,
+        "h": 637
+      },
+      "anchor": {
+        "x": 580,
+        "y": 1516
+      },
+      "worldBox": {
+        "x0": 6,
+        "x1": 64,
+        "y0": 50,
+        "y1": 104,
+        "z0": 0,
+        "z1": 18
+      },
+      "z": 600,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "parking",
+      "placementKey": "lot",
+      "stage": 2,
+      "note": "Expanded parking lot. Painted as a full zone tile (ground + structure).",
+      "priority": "P1"
+    },
+    {
+      "id": "ext.parking.lot.s3",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/parking/lot_s3.webp",
+      "master": "design/franchise-property/masters/exterior/parking/lot_s3.png",
+      "rect": {
+        "x": 210,
+        "y": 880,
+        "w": 718,
+        "h": 637
+      },
+      "anchor": {
+        "x": 580,
+        "y": 1516
+      },
+      "worldBox": {
+        "x0": 6,
+        "x1": 64,
+        "y0": 50,
+        "y1": 104,
+        "z0": 0,
+        "z1": 18
+      },
+      "z": 600,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "parking",
+      "placementKey": "lot",
+      "stage": 3,
+      "note": "Large organized parking facility. Painted as a full zone tile (ground + structure).",
+      "priority": "P2"
+    },
+    {
+      "id": "ext.parking.lot.s4",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/parking/lot_s4.webp",
+      "master": "design/franchise-property/masters/exterior/parking/lot_s4.png",
+      "rect": {
+        "x": 210,
+        "y": 880,
+        "w": 718,
+        "h": 637
+      },
+      "anchor": {
+        "x": 580,
+        "y": 1516
+      },
+      "worldBox": {
+        "x0": 6,
+        "x1": 64,
+        "y0": 50,
+        "y1": 104,
+        "z0": 0,
+        "z1": 18
+      },
+      "z": 600,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "parking",
+      "placementKey": "lot",
+      "stage": 4,
+      "note": "Multistory parking garage. Painted as a full zone tile (ground + structure).",
+      "priority": "P2"
+    },
+    {
+      "id": "ext.global_expansion.plaza.s0",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/global_expansion/plaza_s0.webp",
+      "master": "design/franchise-property/masters/exterior/global_expansion/plaza_s0.png",
+      "rect": {
+        "x": 188,
+        "y": 392,
+        "w": 740,
+        "h": 536
+      },
+      "anchor": {
+        "x": 580,
+        "y": 928
+      },
+      "worldBox": {
+        "x0": 6,
+        "x1": 64,
+        "y0": 12,
+        "y1": 40,
+        "z0": 0,
+        "z1": 36
+      },
+      "z": 300,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "global_expansion",
+      "placementKey": "plaza",
+      "stage": 0,
+      "note": "Undeveloped Global Plaza (left back): finished landscaping, never an empty construction grid.",
+      "priority": "P0"
+    },
+    {
+      "id": "ext.global_expansion.plaza.s1",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/global_expansion/plaza_s1.webp",
+      "master": "design/franchise-property/masters/exterior/global_expansion/plaza_s1.png",
+      "rect": {
+        "x": 188,
+        "y": 392,
+        "w": 740,
+        "h": 536
+      },
+      "anchor": {
+        "x": 580,
+        "y": 928
+      },
+      "worldBox": {
+        "x0": 6,
+        "x1": 64,
+        "y0": 12,
+        "y1": 40,
+        "z0": 0,
+        "z1": 36
+      },
+      "z": 300,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "global_expansion",
+      "placementKey": "plaza",
+      "stage": 1,
+      "note": "Local branding. Painted as a full zone tile (ground + structure).",
+      "priority": "P0"
+    },
+    {
+      "id": "ext.global_expansion.plaza.s2",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/global_expansion/plaza_s2.webp",
+      "master": "design/franchise-property/masters/exterior/global_expansion/plaza_s2.png",
+      "rect": {
+        "x": 188,
+        "y": 392,
+        "w": 740,
+        "h": 536
+      },
+      "anchor": {
+        "x": 580,
+        "y": 928
+      },
+      "worldBox": {
+        "x0": 6,
+        "x1": 64,
+        "y0": 12,
+        "y1": 40,
+        "z0": 0,
+        "z1": 36
+      },
+      "z": 300,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "global_expansion",
+      "placementKey": "plaza",
+      "stage": 2,
+      "note": "Regional branding. Painted as a full zone tile (ground + structure).",
+      "priority": "P1"
+    },
+    {
+      "id": "ext.global_expansion.plaza.s3",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/global_expansion/plaza_s3.webp",
+      "master": "design/franchise-property/masters/exterior/global_expansion/plaza_s3.png",
+      "rect": {
+        "x": 188,
+        "y": 392,
+        "w": 740,
+        "h": 536
+      },
+      "anchor": {
+        "x": 580,
+        "y": 928
+      },
+      "worldBox": {
+        "x0": 6,
+        "x1": 64,
+        "y0": 12,
+        "y1": 40,
+        "z0": 0,
+        "z1": 36
+      },
+      "z": 300,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "global_expansion",
+      "placementKey": "plaza",
+      "stage": 3,
+      "note": "International flags. Painted as a full zone tile (ground + structure).",
+      "priority": "P2"
+    },
+    {
+      "id": "ext.global_expansion.plaza.s4",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/global_expansion/plaza_s4.webp",
+      "master": "design/franchise-property/masters/exterior/global_expansion/plaza_s4.png",
+      "rect": {
+        "x": 188,
+        "y": 392,
+        "w": 740,
+        "h": 536
+      },
+      "anchor": {
+        "x": 580,
+        "y": 928
+      },
+      "worldBox": {
+        "x0": 6,
+        "x1": 64,
+        "y0": 12,
+        "y1": 40,
+        "z0": 0,
+        "z1": 36
+      },
+      "z": 300,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "global_expansion",
+      "placementKey": "plaza",
+      "stage": 4,
+      "note": "Global media displays. Painted as a full zone tile (ground + structure).",
+      "priority": "P2"
+    },
+    {
+      "id": "ext.global_expansion.flags.s3",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/global_expansion/flags_s3.webp",
+      "master": "design/franchise-property/masters/exterior/global_expansion/flags_s3.png",
+      "rect": {
+        "x": 148,
+        "y": 1438,
+        "w": 2892,
+        "h": 106
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1544
+      },
+      "worldBox": {
+        "x0": 0,
+        "x1": 240,
+        "y0": 104,
+        "y1": 107,
+        "z0": 0,
+        "z1": 10
+      },
+      "z": 640,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "global_expansion",
+      "placementKey": "flags",
+      "stage": 3,
+      "note": "International flags. Painted as a full zone tile (ground + structure).",
+      "priority": "P2"
+    },
+    {
+      "id": "ext.global_expansion.flags.s4",
+      "group": "exterior",
+      "file": "/images/franchise-property/exterior/global_expansion/flags_s4.webp",
+      "master": "design/franchise-property/masters/exterior/global_expansion/flags_s4.png",
+      "rect": {
+        "x": 148,
+        "y": 1438,
+        "w": 2892,
+        "h": 106
+      },
+      "anchor": {
+        "x": 1600,
+        "y": 1544
+      },
+      "worldBox": {
+        "x0": 0,
+        "x1": 240,
+        "y0": 104,
+        "y1": 107,
+        "z0": 0,
+        "z1": 10
+      },
+      "z": 640,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "category": "global_expansion",
+      "placementKey": "flags",
+      "stage": 4,
+      "note": "Global media displays. Painted as a full zone tile (ground + structure).",
+      "priority": "P2"
+    },
+    {
+      "id": "prop.section-pennant",
+      "group": "prop",
+      "file": "/images/franchise-property/props/section-pennant.webp",
+      "master": "design/franchise-property/masters/props/section-pennant.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 18,
+        "h": 19
+      },
+      "anchor": {
+        "x": 10,
+        "y": 19
+      },
+      "worldBox": {
+        "x0": -0.6,
+        "x1": 0.6,
+        "y0": -0.1,
+        "y1": 0.1,
+        "z0": 0,
+        "z1": 2.2
+      },
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "arena_capacity",
+      "prop": "section-pennant",
+      "note": "Team-colour section pennant. Placed at deterministic detail slots for in-between levels.",
+      "priority": "P1"
+    },
+    {
+      "id": "prop.queue-rail",
+      "group": "prop",
+      "file": "/images/franchise-property/props/queue-rail.webp",
+      "master": "design/franchise-property/masters/props/queue-rail.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 50,
+        "h": 22
+      },
+      "anchor": {
+        "x": 26,
+        "y": 22
+      },
+      "worldBox": {
+        "x0": -2,
+        "x1": 2,
+        "y0": -0.5,
+        "y1": 0.5,
+        "z0": 0,
+        "z1": 1.6
+      },
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "ticket_sales",
+      "prop": "queue-rail",
+      "note": "Queue rail with team flag. Placed at deterministic detail slots for in-between levels.",
+      "priority": "P1"
+    },
+    {
+      "id": "prop.umbrella-table",
+      "group": "prop",
+      "file": "/images/franchise-property/props/umbrella-table.webp",
+      "master": "design/franchise-property/masters/props/umbrella-table.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 48
+      },
+      "anchor": {
+        "x": 22,
+        "y": 48
+      },
+      "worldBox": {
+        "x0": -1.5,
+        "x1": 1.5,
+        "y0": -1.5,
+        "y1": 1.5,
+        "z0": 0,
+        "z1": 2.6
+      },
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "concessions",
+      "prop": "umbrella-table",
+      "note": "Umbrella table. Placed at deterministic detail slots for in-between levels.",
+      "priority": "P1"
+    },
+    {
+      "id": "prop.display-rack",
+      "group": "prop",
+      "file": "/images/franchise-property/props/display-rack.webp",
+      "master": "design/franchise-property/masters/props/display-rack.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 26
+      },
+      "anchor": {
+        "x": 17,
+        "y": 26
+      },
+      "worldBox": {
+        "x0": -1.2,
+        "x1": 1.2,
+        "y0": -0.5,
+        "y1": 0.5,
+        "z0": 0,
+        "z1": 2
+      },
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "merchandise",
+      "prop": "display-rack",
+      "note": "Jersey display rack. Placed at deterministic detail slots for in-between levels.",
+      "priority": "P1"
+    },
+    {
+      "id": "prop.camera-rig",
+      "group": "prop",
+      "file": "/images/franchise-property/props/camera-rig.webp",
+      "master": "design/franchise-property/masters/props/camera-rig.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 23,
+        "h": 34
+      },
+      "anchor": {
+        "x": 13,
+        "y": 33
+      },
+      "worldBox": {
+        "x0": -0.8,
+        "x1": 0.8,
+        "y0": -0.8,
+        "y1": 0.8,
+        "z0": 0,
+        "z1": 2.4
+      },
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "broadcasting",
+      "prop": "camera-rig",
+      "note": "Extra camera position. Placed at deterministic detail slots for in-between levels.",
+      "priority": "P1"
+    },
+    {
+      "id": "prop.sponsor-banner",
+      "group": "prop",
+      "file": "/images/franchise-property/props/sponsor-banner.webp",
+      "master": "design/franchise-property/masters/props/sponsor-banner.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 38,
+        "h": 13
+      },
+      "anchor": {
+        "x": 20,
+        "y": 13
+      },
+      "worldBox": {
+        "x0": -1.5,
+        "x1": 1.5,
+        "y0": -0.1,
+        "y1": 0.1,
+        "z0": 0,
+        "z1": 1.4
+      },
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "sponsorships",
+      "prop": "sponsor-banner",
+      "note": "Sponsor banner. Placed at deterministic detail slots for in-between levels.",
+      "priority": "P1"
+    },
+    {
+      "id": "prop.suite-glow",
+      "group": "prop",
+      "file": "/images/franchise-property/props/suite-glow.webp",
+      "master": "design/franchise-property/masters/props/suite-glow.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 39,
+        "h": 20
+      },
+      "anchor": {
+        "x": 21,
+        "y": 20
+      },
+      "worldBox": {
+        "x0": -1.5,
+        "x1": 1.5,
+        "y0": -0.2,
+        "y1": 0.2,
+        "z0": 0,
+        "z1": 2
+      },
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "luxury_suites",
+      "prop": "suite-glow",
+      "note": "Lit suite window. Placed at deterministic detail slots for in-between levels.",
+      "priority": "P1"
+    },
+    {
+      "id": "prop.parked-car",
+      "group": "prop",
+      "file": "/images/franchise-property/props/parked-car.webp",
+      "master": "design/franchise-property/masters/props/parked-car.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 58,
+        "h": 31
+      },
+      "anchor": {
+        "x": 30,
+        "y": 30
+      },
+      "worldBox": {
+        "x0": -2.3,
+        "x1": 2.3,
+        "y0": -1,
+        "y1": 1,
+        "z0": 0,
+        "z1": 1.5
+      },
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "parking",
+      "prop": "parked-car",
+      "note": "Parked car. Placed at deterministic detail slots for in-between levels.",
+      "priority": "P1"
+    },
+    {
+      "id": "prop.light-rig",
+      "group": "prop",
+      "file": "/images/franchise-property/props/light-rig.webp",
+      "master": "design/franchise-property/masters/props/light-rig.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 38,
+        "h": 19
+      },
+      "anchor": {
+        "x": 20,
+        "y": 19
+      },
+      "worldBox": {
+        "x0": -1.5,
+        "x1": 1.5,
+        "y0": -0.5,
+        "y1": 0.5,
+        "z0": 0,
+        "z1": 1.2
+      },
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "entertainment",
+      "prop": "light-rig",
+      "note": "Extra light rig. Placed at deterministic detail slots for in-between levels.",
+      "priority": "P1"
+    },
+    {
+      "id": "prop.market-flag",
+      "group": "prop",
+      "file": "/images/franchise-property/props/market-flag.webp",
+      "master": "design/franchise-property/masters/props/market-flag.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 27,
+        "h": 49
+      },
+      "anchor": {
+        "x": 17,
+        "y": 49
+      },
+      "worldBox": {
+        "x0": -0.8,
+        "x1": 0.8,
+        "y0": -0.1,
+        "y1": 0.1,
+        "z0": 0,
+        "z1": 6
+      },
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "global_expansion",
+      "prop": "market-flag",
+      "note": "New market flag. Placed at deterministic detail slots for in-between levels.",
+      "priority": "P1"
+    },
+    {
+      "id": "fx.dust-sheet",
+      "group": "fx",
+      "file": "/images/franchise-property/fx/dust-sheet.webp",
+      "master": "design/franchise-property/masters/fx/dust-sheet.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 2048,
+        "h": 256
+      },
+      "anchor": {
+        "x": 1024,
+        "y": 256
+      },
+      "worldBox": null,
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "note": "8-frame horizontal sheet, 256×256 per frame. Warm beige construction dust puff.",
+      "priority": "P0"
+    },
+    {
+      "id": "fx.sparkle-sheet",
+      "group": "fx",
+      "file": "/images/franchise-property/fx/sparkle-sheet.webp",
+      "master": "design/franchise-property/masters/fx/sparkle-sheet.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 2048,
+        "h": 256
+      },
+      "anchor": {
+        "x": 1024,
+        "y": 256
+      },
+      "worldBox": null,
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "note": "8-frame completion sparkle, white/gold, additive-friendly on dark and light ground.",
+      "priority": "P0"
+    },
+    {
+      "id": "fx.light-bloom",
+      "group": "fx",
+      "file": "/images/franchise-property/fx/light-bloom.webp",
+      "master": "design/franchise-property/masters/fx/light-bloom.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512
+      },
+      "anchor": {
+        "x": 256,
+        "y": 512
+      },
+      "worldBox": null,
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "note": "Soft radial bloom for lights switching on. Premultiplied alpha.",
+      "priority": "P1"
+    },
+    {
+      "id": "fx.scaffold-small",
+      "group": "fx",
+      "file": "/images/franchise-property/fx/scaffold-small.webp",
+      "master": "design/franchise-property/masters/fx/scaffold-small.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 480,
+        "h": 420
+      },
+      "anchor": {
+        "x": 240,
+        "y": 420
+      },
+      "worldBox": null,
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "note": "Scaffold frame for small exterior builds (≤ 12 m wide).",
+      "priority": "P1"
+    },
+    {
+      "id": "fx.scaffold-medium",
+      "group": "fx",
+      "file": "/images/franchise-property/fx/scaffold-medium.webp",
+      "master": "design/franchise-property/masters/fx/scaffold-medium.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 900,
+        "h": 640
+      },
+      "anchor": {
+        "x": 450,
+        "y": 640
+      },
+      "worldBox": null,
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "note": "Scaffold frame for mid builds (12–30 m wide).",
+      "priority": "P2"
+    },
+    {
+      "id": "fx.scaffold-large",
+      "group": "fx",
+      "file": "/images/franchise-property/fx/scaffold-large.webp",
+      "master": "design/franchise-property/masters/fx/scaffold-large.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 1400,
+        "h": 900
+      },
+      "anchor": {
+        "x": 700,
+        "y": 900
+      },
+      "worldBox": null,
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": false,
+      "registration": null,
+      "note": "Scaffold + crane silhouette for large builds and arena evolutions.",
+      "priority": "P2"
+    },
+    {
+      "id": "icon.arena_capacity",
+      "group": "icon",
+      "file": "/images/franchise-property/icons/arena_capacity.webp",
+      "master": "design/franchise-property/masters/icons/arena_capacity.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512
+      },
+      "anchor": {
+        "x": 256,
+        "y": 256
+      },
+      "worldBox": null,
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "arena_capacity",
+      "note": "Upgrade button icon for Capacity. Colourful, dimensional, readable at 32 pt.",
+      "priority": "P1"
+    },
+    {
+      "id": "icon.ticket_sales",
+      "group": "icon",
+      "file": "/images/franchise-property/icons/ticket_sales.webp",
+      "master": "design/franchise-property/masters/icons/ticket_sales.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512
+      },
+      "anchor": {
+        "x": 256,
+        "y": 256
+      },
+      "worldBox": null,
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "ticket_sales",
+      "note": "Upgrade button icon for Tickets. Colourful, dimensional, readable at 32 pt.",
+      "priority": "P1"
+    },
+    {
+      "id": "icon.concessions",
+      "group": "icon",
+      "file": "/images/franchise-property/icons/concessions.webp",
+      "master": "design/franchise-property/masters/icons/concessions.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512
+      },
+      "anchor": {
+        "x": 256,
+        "y": 256
+      },
+      "worldBox": null,
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "concessions",
+      "note": "Upgrade button icon for Concessions. Colourful, dimensional, readable at 32 pt.",
+      "priority": "P1"
+    },
+    {
+      "id": "icon.merchandise",
+      "group": "icon",
+      "file": "/images/franchise-property/icons/merchandise.webp",
+      "master": "design/franchise-property/masters/icons/merchandise.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512
+      },
+      "anchor": {
+        "x": 256,
+        "y": 256
+      },
+      "worldBox": null,
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "merchandise",
+      "note": "Upgrade button icon for Merchandise. Colourful, dimensional, readable at 32 pt.",
+      "priority": "P1"
+    },
+    {
+      "id": "icon.broadcasting",
+      "group": "icon",
+      "file": "/images/franchise-property/icons/broadcasting.webp",
+      "master": "design/franchise-property/masters/icons/broadcasting.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512
+      },
+      "anchor": {
+        "x": 256,
+        "y": 256
+      },
+      "worldBox": null,
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "broadcasting",
+      "note": "Upgrade button icon for Broadcast. Colourful, dimensional, readable at 32 pt.",
+      "priority": "P1"
+    },
+    {
+      "id": "icon.sponsorships",
+      "group": "icon",
+      "file": "/images/franchise-property/icons/sponsorships.webp",
+      "master": "design/franchise-property/masters/icons/sponsorships.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512
+      },
+      "anchor": {
+        "x": 256,
+        "y": 256
+      },
+      "worldBox": null,
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "sponsorships",
+      "note": "Upgrade button icon for Sponsors. Colourful, dimensional, readable at 32 pt.",
+      "priority": "P1"
+    },
+    {
+      "id": "icon.luxury_suites",
+      "group": "icon",
+      "file": "/images/franchise-property/icons/luxury_suites.webp",
+      "master": "design/franchise-property/masters/icons/luxury_suites.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512
+      },
+      "anchor": {
+        "x": 256,
+        "y": 256
+      },
+      "worldBox": null,
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "luxury_suites",
+      "note": "Upgrade button icon for Luxury Suites. Colourful, dimensional, readable at 32 pt.",
+      "priority": "P1"
+    },
+    {
+      "id": "icon.parking",
+      "group": "icon",
+      "file": "/images/franchise-property/icons/parking.webp",
+      "master": "design/franchise-property/masters/icons/parking.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512
+      },
+      "anchor": {
+        "x": 256,
+        "y": 256
+      },
+      "worldBox": null,
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "parking",
+      "note": "Upgrade button icon for Parking. Colourful, dimensional, readable at 32 pt.",
+      "priority": "P1"
+    },
+    {
+      "id": "icon.entertainment",
+      "group": "icon",
+      "file": "/images/franchise-property/icons/entertainment.webp",
+      "master": "design/franchise-property/masters/icons/entertainment.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512
+      },
+      "anchor": {
+        "x": 256,
+        "y": 256
+      },
+      "worldBox": null,
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "entertainment",
+      "note": "Upgrade button icon for Entertainment. Colourful, dimensional, readable at 32 pt.",
+      "priority": "P1"
+    },
+    {
+      "id": "icon.global_expansion",
+      "group": "icon",
+      "file": "/images/franchise-property/icons/global_expansion.webp",
+      "master": "design/franchise-property/masters/icons/global_expansion.png",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512
+      },
+      "anchor": {
+        "x": 256,
+        "y": 256
+      },
+      "worldBox": null,
+      "z": 0,
+      "transparent": true,
+      "status": "pending",
+      "prototype": true,
+      "registration": null,
+      "category": "global_expansion",
+      "note": "Upgrade button icon for Global Reach. Colourful, dimensional, readable at 32 pt.",
+      "priority": "P1"
+    }
+  ],
+  "groundRects": {
+    "global": {
+      "x": 232,
+      "y": 670,
+      "w": 696,
+      "h": 258
+    },
+    "merchandise": {
+      "x": 2272,
+      "y": 670,
+      "w": 696,
+      "h": 350
+    },
+    "parking": {
+      "x": 232,
+      "y": 1019,
+      "w": 696,
+      "h": 498
+    },
+    "concessions": {
+      "x": 2272,
+      "y": 1074,
+      "w": 696,
+      "h": 443
+    },
+    "sponsor_billboard_left": {
+      "x": 1024,
+      "y": 1442,
+      "w": 192,
+      "h": 56
+    },
+    "sponsor_billboard_right": {
+      "x": 1984,
+      "y": 1442,
+      "w": 192,
+      "h": 56
+    },
+    "tickets": {
+      "x": 1264,
+      "y": 1387,
+      "w": 672,
+      "h": 130
+    },
+    "global_perimeter": {
+      "x": 160,
+      "y": 1516,
+      "w": 2880,
+      "h": 28
+    }
+  }
+}

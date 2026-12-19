@@ -36,6 +36,8 @@
     "check:secure:pg": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/check-secure-coin-bank-pg.ts",
     "check:tycoon": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/check-franchise-tycoon-pg.ts",
     "check:tycoon:phase2": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/check-franchise-tycoon-phase2-pg.ts",
+    "check:franchise-property": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/check-franchise-property.ts",
+    "franchise:property-docs": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/generate-franchise-property-docs.ts",
     "staging:validate": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/staging-validate.ts",
     "generate:leaderboard-values": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/generate-classic-seat-values.ts",
     "generate:sound-palette": "node scripts/generate-sound-palette.mjs",
