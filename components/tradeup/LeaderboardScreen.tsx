@@ -23,7 +23,9 @@ import { formatCash } from '@/lib/tradeup/bank';
 import { playWallTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
+import { DEFAULT_PROFILE_ICON } from '@/lib/tradeup/progression/config';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
+import { HomeProfileMark } from './home/HomeProfileMark';
 
 type LoadState = 'loading' | 'ready' | 'empty' | 'unavailable' | 'error';
 type BoardMetric = 'wins' | 'bank';
@@ -243,6 +245,10 @@ function PodiumSlot({
     >
       <div className="wb-podium__player">
         {place === 1 ? <PodiumCrown /> : null}
+        <span className={`wb-podium__mark is-place-${place}`}>
+          <span className="wb-podium__ring" aria-hidden />
+          <HomeProfileMark label={entry.username} icon={DEFAULT_PROFILE_ICON} />
+        </span>
         <h2 className="wb-podium__name">
           {entry.username}
           {isYou ? <em className="wb-you">{youLabel}</em> : null}
@@ -307,6 +313,9 @@ function BoardRow({
       transition={{ duration: 0.35, ease: EASE, delay: Math.min(0.5, 0.12 + index * 0.02) }}
     >
       <span className="wb-row__rank">{entry.rank}</span>
+      <span className="wb-row__mark">
+        <HomeProfileMark label={entry.username} icon={DEFAULT_PROFILE_ICON} />
+      </span>
       <span className="wb-row__name">
         <strong>{entry.username}</strong>
         {isYou ? <em className="wb-you">{youLabel}</em> : null}

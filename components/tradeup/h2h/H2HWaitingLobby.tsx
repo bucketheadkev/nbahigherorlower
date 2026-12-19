@@ -23,6 +23,8 @@ import type { H2HGameMode } from '@/lib/multiplayer/gameModes';
 import { h2hDebug } from '@/lib/multiplayer/h2hDebug';
 import { H2H_COIN_WAGERS_ENABLED } from '@/lib/multiplayer/h2hRelease';
 import { useProgression } from '@/hooks/useProgression';
+import { DEFAULT_PROFILE_ICON } from '@/lib/tradeup/progression/config';
+import { ProfileEmblem } from '../progression/ProfileEmblem';
 import { H2HLobbyShell, H2HLoadingScreen, H2HDisconnectNotice } from './H2HLobbyChrome';
 
 interface H2HWaitingLobbyProps {
@@ -438,15 +440,28 @@ function PlayerSlot({
 }) {
   const progression = useProgression();
   const filled = Boolean(name);
+  const initial = (name ?? '').trim().charAt(0).toUpperCase() || '?';
+  const showEmblem = filled && isYou;
   return (
     <div
       className={`h2h-lobby__seat h2h-lobby__seat--${side}${filled ? ' is-filled' : ' is-open'}${
         ready ? ' is-ready' : filled ? ' is-waiting' : ''
       }`}
     >
+      <span className={`h2h-lobby__seat-badge${showEmblem ? ' has-emblem' : ''}`} aria-hidden>
+        {showEmblem ? (
+          <>
+            <ProfileEmblem icon={DEFAULT_PROFILE_ICON} />
+            <span className="h2h-lobby__seat-lv">LV {progression.level}</span>
+          </>
+        ) : filled ? (
+          initial
+        ) : (
+          <i className="h2h-lobby__seat-pulse" />
+        )}
+      </span>
       <div className="h2h-lobby__seat-meta">
         {isYou ? <span className="h2h-lobby__seat-tag">You</span> : null}
-        {isYou ? <span className="h2h-lobby__seat-lv">LV {progression.level}</span> : null}
         {isHost ? <span className="h2h-lobby__seat-tag">Host</span> : null}
         {!isYou && !isHost && filled ? <span className="h2h-lobby__seat-tag">Guest</span> : null}
       </div>

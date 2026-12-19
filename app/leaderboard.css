@@ -261,7 +261,7 @@
   align-items: end;
   gap: 0.45rem;
   margin: 0.75rem 0 1.15rem;
-  min-height: 11.6rem;
+  min-height: 15.2rem;
   overflow: visible;
 }
 
@@ -284,6 +284,31 @@
 
 .wb-podium__slot.is-place-1 .wb-podium__player {
   padding-bottom: 0.65rem;
+}
+
+.wb-podium__mark {
+  display: block;
+  line-height: 0;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.35));
+}
+
+.wb-podium__mark .home-profile,
+.wb-podium__mark .home-profile__svg {
+  display: block;
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.wb-podium__mark.is-place-1 .home-profile,
+.wb-podium__mark.is-place-1 .home-profile__svg {
+  width: 4rem;
+  height: 4rem;
+}
+
+.wb-podium__slot.is-you .wb-podium__mark {
+  filter:
+    drop-shadow(0 0 0 2px rgba(126, 182, 255, 0.55))
+    drop-shadow(0 6px 14px rgba(0, 0, 0, 0.4));
 }
 
 .wb-podium__name {
@@ -403,7 +428,7 @@
 
 .wb-row {
   display: grid;
-  grid-template-columns: 1.6rem minmax(0, 1fr) auto;
+  grid-template-columns: 1.6rem 2.2rem minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.65rem;
   padding: 0.78rem 0.15rem;
@@ -432,6 +457,18 @@
   font-variant-numeric: tabular-nums;
   color: rgba(160, 180, 210, 0.55);
   text-align: center;
+}
+
+.wb-row__mark {
+  display: block;
+  line-height: 0;
+}
+
+.wb-row__mark .home-profile,
+.wb-row__mark .home-profile__svg {
+  display: block;
+  width: 2.15rem;
+  height: 2.15rem;
 }
 
 .wb-row__name {
@@ -568,8 +605,20 @@
 
 @media (max-width: 380px) {
   .wb-podium {
-    min-height: 11.5rem;
+    min-height: 14rem;
     gap: 0.3rem;
+  }
+
+  .wb-podium__mark .home-profile,
+  .wb-podium__mark .home-profile__svg {
+    width: 2.85rem;
+    height: 2.85rem;
+  }
+
+  .wb-podium__mark.is-place-1 .home-profile,
+  .wb-podium__mark.is-place-1 .home-profile__svg {
+    width: 3.5rem;
+    height: 3.5rem;
   }
 
   .wb-podium__plinth.is-place-1 {

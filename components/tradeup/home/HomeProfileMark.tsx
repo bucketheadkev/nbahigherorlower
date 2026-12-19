@@ -14,11 +14,11 @@ interface HomeProfileMarkProps {
   onPointerDown?: PointerEventHandler<HTMLButtonElement>;
 }
 
-/** Circular player mark — the player's collectible basketball emblem. */
-export function HomeProfileMark({ label, icon, badge = 0, onClick, onPointerDown }: HomeProfileMarkProps) {
+/** Circular player mark — shared Chrome Basketball default (no unlockable variants). */
+export function HomeProfileMark({ label, icon: _icon, badge = 0, onClick, onPointerDown }: HomeProfileMarkProps) {
   const body = (
     <>
-      <ProfileEmblem icon={icon ?? DEFAULT_PROFILE_ICON} className="home-profile__svg" />
+      <ProfileEmblem icon={DEFAULT_PROFILE_ICON} className="home-profile__svg" />
       {badge > 0 ? (
         <span className="home-profile__badge" aria-hidden>
           {badge > 9 ? '9+' : badge}

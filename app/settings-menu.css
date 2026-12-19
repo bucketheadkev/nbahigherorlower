@@ -182,6 +182,21 @@
   min-width: 0;
 }
 
+.sm-avatar-mark {
+  flex: 0 0 auto;
+  width: 3.35rem;
+  height: 3.35rem;
+  display: grid;
+  place-items: center;
+}
+
+.sm-avatar-mark .home-profile,
+.sm-avatar-mark .home-profile__svg {
+  width: 3.35rem;
+  height: 3.35rem;
+  display: block;
+}
+
 .sm-profile__meta {
   min-width: 0;
   flex: 1 1 auto;

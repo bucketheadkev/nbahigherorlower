@@ -20,7 +20,9 @@ import {
   playSettingsTapSound,
 } from '@/lib/tradeup/gameAudio';
 import { hapticTap } from '@/lib/tradeup/haptics';
+import { DEFAULT_PROFILE_ICON } from '@/lib/tradeup/progression/config';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
+import { HomeProfileMark } from './home/HomeProfileMark';
 import { SettingsGuidePage } from './SettingsGuidePage';
 import { SettingsLegalPage, type LegalPageId } from './SettingsLegalPage';
 
@@ -385,6 +387,9 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
     <div className="sm-scroll">
       <section className="sm-card sm-card--profile" aria-label={t('settings.menu')}>
         <div className="sm-profile">
+          <span className="sm-avatar-mark" aria-hidden>
+            <HomeProfileMark label="" icon={DEFAULT_PROFILE_ICON} />
+          </span>
           <div className="sm-profile__meta">
             <p className="sm-profile__name">
               <span>{displayName}</span>
