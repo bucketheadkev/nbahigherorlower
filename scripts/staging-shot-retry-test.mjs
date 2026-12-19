@@ -111,8 +111,8 @@ try {
     `select n, public.progression_bank_step_coins(n) as c from generate_series(1,4) n`,
   );
   check(
-    'bank step coins 250/500/750/5000',
-    steps.rows.map((r) => Number(r.c)).join() === '250,500,750,5000',
+    'bank step coins 100/250/400/500',
+    steps.rows.map((r) => Number(r.c)).join() === '100,250,400,500',
     JSON.stringify(steps.rows),
   );
 

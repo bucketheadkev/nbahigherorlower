@@ -145,7 +145,7 @@ try {
   await giveXp(a, 1000);
   s = await prog(a);
   const l10 = await claim(a, 'level:10');
-  check('Level 10 pays 250 coins and no profile icon', s?.level >= 10 && l10.data?.coins === 250 && l10.data?.icon == null, JSON.stringify(l10.data));
+  check('Level 10 pays 100 coins and no profile icon', s?.level >= 10 && l10.data?.coins === 100 && l10.data?.icon == null, JSON.stringify(l10.data));
   const setGold = await a.client.rpc('set_my_profile_icon', { p_icon: 'gold' });
   check('Level 10 no longer unlocks a profile icon', /icon_locked/.test(errMsg(setGold)), errMsg(setGold) || JSON.stringify(setGold.data));
   const setCrown = await a.client.rpc('set_my_profile_icon', { p_icon: 'crown' });
@@ -169,7 +169,7 @@ try {
   check('$300M peak → bank:1 claimable', s?.claimable?.join() === 'bank:1', JSON.stringify(s?.claimable));
   const bc0 = await coins(b);
   const m1 = await claim(b, 'bank:1');
-  check('$250M milestone pays 250 coins', m1.data?.coins === 250 && (await coins(b)) === bc0 + 250, JSON.stringify(m1.data));
+  check('$250M milestone pays 100 coins', m1.data?.coins === 100 && (await coins(b)) === bc0 + 100, JSON.stringify(m1.data));
   const m2early = await claim(b, 'bank:2');
   check('$500M locked at $300M', /reward_locked/.test(errMsg(m2early)), errMsg(m2early) || 'accepted');
 
@@ -184,9 +184,9 @@ try {
   for (const k of ['bank:2', 'bank:3', 'bank:4']) pays.push((await claim(b, k)).data);
   const step4Coins = Number(pays[2]?.coins);
   check(
-    'Lifetime track pays 500 / 750 / final-step coins',
-    pays.map((p) => p?.coins).join() === `500,750,${step4Coins}` &&
-      step4Coins === 5000 &&
+    'Lifetime track pays 250 / 400 / 500 coins + Wall of Fame',
+    pays.map((p) => p?.coins).join() === `250,400,${step4Coins}` &&
+      step4Coins === 500 &&
       pays[2]?.wall_of_fame === true &&
       pays[2]?.step === 4,
     JSON.stringify(pays),
@@ -199,7 +199,7 @@ try {
   );
   check(
     'Coins add up for lifetime track only',
-    (await coins(b)) === bc0 + 250 + 500 + 750 + step4Coins,
+    (await coins(b)) === bc0 + 100 + 250 + 400 + step4Coins,
     `${await coins(b)}`,
   );
   const wof = await db.query('select 1 from public.wall_of_fame where user_id=$1', [b.userId]);

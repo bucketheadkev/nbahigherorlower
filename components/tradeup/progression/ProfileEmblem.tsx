@@ -1,28 +1,47 @@
 'use client';
 
-import type { CSSProperties } from 'react';
-import { profileIconDef, profileIconSrc, type ProfileIconId } from '@/lib/tradeup/progression/config';
+import { useId, type CSSProperties } from 'react';
+import type { ProfileIconId } from '@/lib/tradeup/progression/config';
 
 interface ProfileEmblemProps {
-  icon: ProfileIconId;
+  /** Kept for API compatibility; unlockable basketballs are no longer shown. */
+  icon?: ProfileIconId | null;
   /** Use the 512px art (reveals, player card). */
   large?: boolean;
   locked?: boolean;
   className?: string;
 }
 
-/** Collectible basketball emblem, clipped to a circle with its tier glow. */
-export function ProfileEmblem({ icon, large = false, locked = false, className = '' }: ProfileEmblemProps) {
-  const def = profileIconDef(icon);
+/**
+ * Default player mark — original generic human silhouette (pre-basketball icons).
+ * Restored from the early HomeProfileMark SVG (gold ring + blue disc + light bust).
+ */
+export function ProfileEmblem({ locked = false, className = '' }: ProfileEmblemProps) {
+  const uid = useId().replace(/:/g, '');
+  const ringId = `pe-ring-${uid}`;
+  const faceId = `pe-face-${uid}`;
   return (
     <span
-      className={`pe pe--${def.id}${locked ? ' is-locked' : ''} ${className}`.trim()}
-      style={{ '--pe-accent': def.accent } as CSSProperties}
+      className={`pe pe--silhouette${locked ? ' is-locked' : ''} ${className}`.trim()}
+      style={{ '--pe-accent': '#9fb8e0' } as CSSProperties}
       aria-hidden
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="pe__img" src={profileIconSrc(def.id, large)} alt="" draggable={false} decoding="async" />
-      <span className="pe__gloss" />
+      <svg className="pe__svg" viewBox="0 0 48 48" width="48" height="48" aria-hidden>
+        <defs>
+          <linearGradient id={ringId} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#ffd27a" />
+            <stop offset="0.5" stopColor="#f0a020" />
+            <stop offset="1" stopColor="#c87810" />
+          </linearGradient>
+          <linearGradient id={faceId} x1="0.5" y1="0" x2="0.5" y2="1">
+            <stop offset="0" stopColor="#9ec5ff" />
+            <stop offset="1" stopColor="#5a8fd4" />
+          </linearGradient>
+        </defs>
+        <circle cx="24" cy="24" r="22.5" fill={`url(#${faceId})`} stroke={`url(#${ringId})`} strokeWidth="2.4" />
+        <circle cx="24" cy="19" r="7.2" fill="#f4f8ff" />
+        <path d="M9.5 39c2.2-8 8.2-11.5 14.5-11.5S36.3 31 38.5 39" fill="#f4f8ff" />
+      </svg>
     </span>
   );
 }

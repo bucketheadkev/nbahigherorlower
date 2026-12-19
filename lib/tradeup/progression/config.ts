@@ -3,7 +3,7 @@
  * Profile icon ids remain only so stored historical data can still be read.
  * Active rewards no longer issue or display profile icons.
  * Server copy (authoritative for signed-in players):
- * supabase/migrations/20261216_3_remove_avatar_rewards.sql — keep both in sync.
+ * supabase/migrations/20261218_2_level_bank_coin_rebalance.sql — keep both in sync.
  */
 
 export type ProfileIconId = 'chrome' | 'gold' | 'emerald' | 'inferno' | 'diamond' | 'crown';
@@ -51,19 +51,20 @@ export interface LevelRewardDef {
 /** Former icon-unlock levels stay major celebrations without granting an icon. */
 const MAJOR_LEVELS = new Set([10, 20, 30, 40, 50]);
 
+/** Coin steps total 1,550. Bank money steps unchanged. Keep in sync with progression_level_reward SQL. */
 export const LEVEL_REWARDS: readonly LevelRewardDef[] = [
   { level: 3, coins: 100, bank: 0, icon: null },
   { level: 5, coins: 0, bank: 5_000_000, icon: null },
   { level: 7, coins: 150, bank: 0, icon: null },
-  { level: 10, coins: 250, bank: 0, icon: null },
+  { level: 10, coins: 100, bank: 0, icon: null },
   { level: 15, coins: 0, bank: 10_000_000, icon: null },
-  { level: 20, coins: 300, bank: 0, icon: null },
-  { level: 25, coins: 400, bank: 0, icon: null },
+  { level: 20, coins: 200, bank: 0, icon: null },
+  { level: 25, coins: 100, bank: 0, icon: null },
   { level: 30, coins: 0, bank: 15_000_000, icon: null },
-  { level: 35, coins: 500, bank: 0, icon: null },
-  { level: 40, coins: 500, bank: 0, icon: null },
+  { level: 35, coins: 200, bank: 0, icon: null },
+  { level: 40, coins: 300, bank: 0, icon: null },
   { level: 45, coins: 0, bank: 20_000_000, icon: null },
-  { level: 50, coins: 1_000, bank: 0, icon: null },
+  { level: 50, coins: 400, bank: 0, icon: null },
 ];
 
 /**
@@ -73,8 +74,8 @@ export const LEVEL_REWARDS: readonly LevelRewardDef[] = [
 export const BANK_MILESTONE_STEP = 250_000_000;
 export const BANK_MILESTONE_MAX_INDEX = 4;
 export const BANK_CYCLE = BANK_MILESTONE_STEP * BANK_MILESTONE_MAX_INDEX;
-/** $250M / $500M / $750M / $1B — keep in sync with progression_bank_step_coins SQL. */
-export const BANK_STEP_COINS = [250, 500, 750, 5_000] as const;
+/** $250M / $500M / $750M / $1B — keep in sync with progression_bank_step_coins SQL. Total 1,250. */
+export const BANK_STEP_COINS = [100, 250, 400, 500] as const;
 
 export type RewardKey = `level:${number}` | `bank:${number}`;
 

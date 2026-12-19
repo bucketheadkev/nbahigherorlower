@@ -27,7 +27,11 @@ export function partLabel(part: RewardPart): string {
 
 export function rewardSummary(def: RewardDef): string {
   const text = rewardParts(def).map(partLabel).join(' + ');
-  return def.kind === 'bank' && def.step === 4 ? `${text} + Wall of Fame` : text;
+  // $1B always communicates both the coin payout and Wall of Fame induction.
+  if (def.kind === 'bank' && def.step === 4) {
+    return text ? `${text} + Wall of Fame` : 'Wall of Fame';
+  }
+  return text;
 }
 
 /** Short chip for tight spots: $5M or 100. */
