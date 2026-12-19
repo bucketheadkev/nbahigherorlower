@@ -10,6 +10,9 @@ export const HALFCOURT_PRIZE_LADDER_USD = [
 
 export const HALFCOURT_SECOND_CHANCE_COINS_DEFAULT = 100;
 
+/** Classic $1B+ bonus miss retry — same price as Daily Shot second chance. */
+export const CLASSIC_BONUS_RETRY_COINS_DEFAULT = 100;
+
 export const HALFCOURT_DEFAULT_DIFFICULTY = {
   /** One-way marker travel time (ms). Oscillation round-trip = 2× this. */
   chargeMs: 1100,

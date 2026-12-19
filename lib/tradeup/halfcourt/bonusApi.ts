@@ -7,6 +7,7 @@ import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { announceOptimisticBankCreditForRun } from '@/lib/tradeup/bank';
 import {
   CLASSIC_BONUS_DIFFICULTIES,
+  CLASSIC_BONUS_RETRY_COINS_DEFAULT,
   classicBonusChargeMs,
   classicBonusPrize,
   HALFCOURT_DEFAULT_DIFFICULTY,
@@ -30,6 +31,12 @@ export type ClassicBonusShotState = {
   error?: string;
   retryable?: boolean;
   disarmed?: boolean;
+  /** Miss resolved — player may buy another attempt. */
+  retryAvailable?: boolean;
+  retryCoins?: number;
+  paidRetries?: number;
+  charged?: boolean;
+  reused?: boolean;
 };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -68,22 +75,29 @@ function parseSession(raw: unknown, difficulty: ClassicBonusDifficulty): HalfCou
 export function parseClassicBonusState(data: unknown): ClassicBonusShotState {
   const o = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
   const difficulty = asDiff(o.difficulty);
+  const result = o.result === 'make' || o.result === 'miss' ? o.result : null;
+  const resolved = o.resolved === true;
   return {
     ok: o.ok === true,
     eligible: o.eligible === true,
     skipped: o.skipped === true,
-    resolved: o.resolved === true,
+    resolved,
     difficulty,
     rolloverAmount: asNum(o.rollover_amount),
     verifiedValue: asNum(o.verified_value),
     prizeAmount: asNum(o.prize_amount, CLASSIC_BONUS_DIFFICULTIES[difficulty].prize),
     prizeAwarded: asNum(o.prize_awarded),
-    result: o.result === 'make' || o.result === 'miss' ? o.result : null,
+    result,
     sessionId: typeof o.session_id === 'string' ? o.session_id : undefined,
     session: parseSession(o.session, difficulty),
     error: typeof o.error === 'string' ? o.error : undefined,
     retryable: o.retryable === true,
     disarmed: o.disarmed === true,
+    retryAvailable: o.retry_available === true || (resolved && result === 'miss'),
+    retryCoins: asNum(o.retry_coins, CLASSIC_BONUS_RETRY_COINS_DEFAULT),
+    paidRetries: asNum(o.paid_retries),
+    charged: o.charged === true,
+    reused: o.reused === true,
   };
 }
 
@@ -174,6 +188,16 @@ export async function skipClassicBonusShot(sessionId: string): Promise<ClassicBo
   const supabase = getSupabaseBrowserClient();
   if (!supabase) return { ok: false, error: 'no_client' };
   const { data, error } = await supabase.rpc('classic_bonus_shot_skip', { p_session_id: sessionId });
+  if (error) return { ok: false, error: error.message };
+  return parseClassicBonusState(data);
+}
+
+/** Pay 100 coins to reset a missed Classic bonus shot (same prize / difficulty). */
+export async function retryClassicBonusShot(sessionId: string): Promise<ClassicBonusShotState> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) return { ok: false, error: 'no_client' };
+  if (!UUID_RE.test(sessionId)) return { ok: false, error: 'bad_session' };
+  const { data, error } = await supabase.rpc('classic_bonus_shot_retry', { p_session_id: sessionId });
   if (error) return { ok: false, error: error.message };
   return parseClassicBonusState(data);
 }

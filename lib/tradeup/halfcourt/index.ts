@@ -2,6 +2,7 @@ export { isHalfCourtShotEnabled, isHalfCourtPracticeEnabled } from './featureFla
 export {
   CLASSIC_BONUS_BASE_CHARGE_MS,
   CLASSIC_BONUS_DIFFICULTIES,
+  CLASSIC_BONUS_RETRY_COINS_DEFAULT,
   HALFCOURT_DEFAULT_DIFFICULTY,
   HALFCOURT_PRIZE_LADDER_USD,
   HALFCOURT_SECOND_CHANCE_COINS_DEFAULT,
@@ -25,6 +26,7 @@ export { useHalfCourtBonus } from './useHalfCourtBonus';
 export {
   beginClassicBonusShot,
   resolveClassicBonusShot,
+  retryClassicBonusShot,
   skipClassicBonusShot,
   type ClassicBonusShotState,
 } from './bonusApi';

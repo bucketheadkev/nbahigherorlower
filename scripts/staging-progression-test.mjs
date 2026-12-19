@@ -169,7 +169,7 @@ try {
   check('$300M peak → bank:1 claimable', s?.claimable?.join() === 'bank:1', JSON.stringify(s?.claimable));
   const bc0 = await coins(b);
   const m1 = await claim(b, 'bank:1');
-  check('$250M milestone pays 200 coins', m1.data?.coins === 200 && (await coins(b)) === bc0 + 200, JSON.stringify(m1.data));
+  check('$250M milestone pays 250 coins', m1.data?.coins === 250 && (await coins(b)) === bc0 + 250, JSON.stringify(m1.data));
   const m2early = await claim(b, 'bank:2');
   check('$500M locked at $300M', /reward_locked/.test(errMsg(m2early)), errMsg(m2early) || 'accepted');
 
@@ -184,9 +184,9 @@ try {
   for (const k of ['bank:2', 'bank:3', 'bank:4']) pays.push((await claim(b, k)).data);
   const step4Coins = Number(pays[2]?.coins);
   check(
-    'Lifetime track pays 400 / 600 / final-step coins',
-    pays.map((p) => p?.coins).join() === `400,600,${step4Coins}` &&
-      (step4Coins === 1000 || step4Coins === 5000) &&
+    'Lifetime track pays 500 / 750 / final-step coins',
+    pays.map((p) => p?.coins).join() === `500,750,${step4Coins}` &&
+      step4Coins === 5000 &&
       pays[2]?.wall_of_fame === true &&
       pays[2]?.step === 4,
     JSON.stringify(pays),
@@ -199,7 +199,7 @@ try {
   );
   check(
     'Coins add up for lifetime track only',
-    (await coins(b)) === bc0 + 200 + 400 + 600 + step4Coins,
+    (await coins(b)) === bc0 + 250 + 500 + 750 + step4Coins,
     `${await coins(b)}`,
   );
   const wof = await db.query('select 1 from public.wall_of_fame where user_id=$1', [b.userId]);

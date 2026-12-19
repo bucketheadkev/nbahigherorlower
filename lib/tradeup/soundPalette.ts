@@ -104,6 +104,10 @@ export const SOUND_CUES = {
   level_up: celebration('Level up'),
   level_up_major: celebration('Milestone level up'),
   whoosh: event('Card flip / pack whoosh'),
+  /** Basketball through the net (Half-Court make). */
+  net_swish: event('Half-Court net swish', 80),
+  /** Premium make reward sting (after swish, with the reveal). */
+  shot_achieve: event('Half-Court make achievement', 400),
 
   // Trivia, voting, Wall of Fame
   trivia_select: ui('Trivia answer select'),
@@ -162,6 +166,7 @@ export const SOUND_WARM_FIRST: readonly SoundCue[] = [
   'perk_tray_open', 'perk_tray_close', 'trivia_select', 'countdown_tick', 'meter_tick',
   'settings_open', 'settings_tap', 'settings_close', 'settings_confirm',
   'splash_signature',
+  'net_swish', 'shot_achieve',
 ];
 
 /** The preserved continuous wheel loop (not part of the rendered palette). */

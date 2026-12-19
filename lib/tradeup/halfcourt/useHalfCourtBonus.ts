@@ -1,14 +1,16 @@
 'use client';
 
 /**
- * Classic post-win bonus shot — oscillating meter, overlap scoring, one attempt per run.
- * Permanent accounts: server begin/arm/resolve. Guests: local overlap + device ledger.
+ * Classic post-win bonus shot — oscillating meter, overlap scoring.
+ * Permanent accounts: server begin/arm/resolve + 100-coin miss retries.
+ * Guests: local overlap + device ledger (+ local coin retries).
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { appendLocalLedger, BANK_CHANGED_EVENT, getLocalLedgerRefs } from '@/lib/tradeup/bank';
 import {
+  CLASSIC_BONUS_RETRY_COINS_DEFAULT,
   classicBonusChargeMs,
   classicBonusPrize,
   HALFCOURT_DEFAULT_DIFFICULTY,
@@ -19,10 +21,12 @@ import {
   beginClassicBonusShot,
   fetchClassicBonusShotState,
   resolveClassicBonusShot,
+  retryClassicBonusShot,
   skipClassicBonusShot,
   type ClassicBonusShotState,
 } from './bonusApi';
 import { halfCourtMarkerOverlapsZone, halfCourtPower, halfCourtTargetCenter } from './meter';
+import { spendXpCoins } from '@/lib/tradeup/xp/storage';
 import type { HalfCourtResolveResult, HalfCourtSession, HalfCourtState } from './api';
 import type {
   HalfCourtMeterSnapshot,
@@ -33,6 +37,7 @@ import type {
 } from './useHalfCourtShot';
 
 const HOLD_KEY = 'oneb_classic_bonus_hold_v1';
+const GUEST_RETRY_KEY = 'oneb_classic_bonus_guest_retry_v1';
 
 function guestSession(difficulty: ClassicBonusDifficulty): HalfCourtSession {
   const now = new Date();
@@ -168,6 +173,8 @@ export function useHalfCourtBonus(opts: {
   const [rolloverAmount, setRolloverAmount] = useState<number | null>(null);
   const [settledBonus, setSettledBonus] = useState(0);
   const [settlementReady, setSettlementReady] = useState(false);
+  const [retryCoins, setRetryCoins] = useState(CLASSIC_BONUS_RETRY_COINS_DEFAULT);
+  const guestRetryRef = useRef(0);
 
   const sessionRef = useRef(session);
   sessionRef.current = session;
@@ -300,6 +307,7 @@ export function useHalfCourtBonus(opts: {
       return;
     }
     if (typeof st.rolloverAmount === 'number') setRolloverAmount(st.rolloverAmount);
+    if (typeof st.retryCoins === 'number') setRetryCoins(st.retryCoins);
     if (st.skipped) {
       setSettlementReady(true);
       setSettledBonus(0);
@@ -498,7 +506,12 @@ export function useHalfCourtBonus(opts: {
   }, []);
 
   const skip = useCallback(async () => {
-    if (lockedRef.current || pressPerfRef.current != null) return settlementReady;
+    if (pressPerfRef.current != null) return settlementReady;
+    // After a miss, Continue ends the opportunity without another charge.
+    if (settlementReady && confirmedResult?.result === 'miss') {
+      return true;
+    }
+    if (lockedRef.current) return settlementReady;
     if (permanent) {
       const res = await skipClassicBonusShot(optsRef.current.runRef);
       if (!res.ok) {
@@ -512,7 +525,76 @@ export function useHalfCourtBonus(opts: {
     setSettlementReady(true);
     setSettledBonus(0);
     return true;
-  }, [permanent, settlementReady]);
+  }, [confirmedResult?.result, permanent, settlementReady]);
+
+  const beginCoinSecondChance = useCallback(async () => {
+    if (pressPerfRef.current != null || resolvingRef.current) return false;
+    if (!(settlementReady && confirmedResult?.result === 'miss')) {
+      setError('retry_locked');
+      return false;
+    }
+    const cost = retryCoins || CLASSIC_BONUS_RETRY_COINS_DEFAULT;
+
+    if (!permanent) {
+      const nextN = guestRetryRef.current + 1;
+      const ref = `classic_bonus_retry:${optsRef.current.runRef}:${nextN}`;
+      try {
+        const raw = sessionStorage.getItem(GUEST_RETRY_KEY);
+        const paid = raw ? (JSON.parse(raw) as Record<string, number>) : {};
+        if ((paid[ref] ?? 0) < 1) {
+          if (!spendXpCoins(cost, ref)) {
+            setError('insufficient_coins');
+            return false;
+          }
+          paid[ref] = 1;
+          sessionStorage.setItem(GUEST_RETRY_KEY, JSON.stringify(paid));
+        }
+      } catch {
+        if (!spendXpCoins(cost, ref)) {
+          setError('insufficient_coins');
+          return false;
+        }
+      }
+      guestRetryRef.current = nextN;
+      const sess = guestSession(difficultyRef.current);
+      // Preserve the original prize / difficulty chosen for this opportunity.
+      sess.prizeAmount = sessionRef.current?.prizeAmount ?? classicBonusPrize(difficultyRef.current);
+      sess.chargeMs = sessionRef.current?.chargeMs ?? classicBonusChargeMs(difficultyRef.current);
+      sess.periodMs = sessionRef.current?.periodMs ?? HALFCOURT_DEFAULT_DIFFICULTY.periodMs;
+      sess.targetHalfWidth =
+        sessionRef.current?.targetHalfWidth ?? HALFCOURT_DEFAULT_DIFFICULTY.targetHalfWidth;
+      clearHold();
+      setConfirmedResult(null);
+      setSettlementReady(false);
+      setSettledBonus(0);
+      lockedRef.current = false;
+      setDifficultyLocked(true); // difficulty already locked after first press / miss
+      applySession(sess, 'ready');
+      setError(null);
+      return true;
+    }
+
+    const res = await retryClassicBonusShot(optsRef.current.runRef);
+    if (!res.ok || !res.session) {
+      setError(res.error ?? 'retry_failed');
+      if (typeof res.retryCoins === 'number') setRetryCoins(res.retryCoins);
+      return false;
+    }
+    if (typeof res.retryCoins === 'number') setRetryCoins(res.retryCoins);
+    if (typeof res.rolloverAmount === 'number') setRolloverAmount(res.rolloverAmount);
+    clearHold();
+    setConfirmedResult(null);
+    setSettlementReady(false);
+    setSettledBonus(0);
+    lockedRef.current = false;
+    setDifficultyLocked(true);
+    applySession(res.session, 'ready');
+    setError(null);
+    return true;
+  }, [confirmedResult?.result, permanent, retryCoins, settlementReady]);
+
+  const canRetry =
+    settlementReady && confirmedResult?.result === 'miss' && confirmedResult?.make !== true;
 
   const state = stubState(session);
 
@@ -523,8 +605,8 @@ export function useHalfCourtBonus(opts: {
     displayStreak: 1,
     todaysPrize: session?.prizeAmount ?? classicBonusPrize(difficulty),
     freeAttemptsRemaining: 1,
-    secondChanceRemaining: 0,
-    secondChanceCoins: 0,
+    secondChanceRemaining: canRetry ? 1 : 0,
+    secondChanceCoins: retryCoins || CLASSIC_BONUS_RETRY_COINS_DEFAULT,
     adSecondChanceAvailable: false,
     madeToday: confirmedResult?.result === 'make',
     lastResult: confirmedResult?.result ?? null,
@@ -540,7 +622,7 @@ export function useHalfCourtBonus(opts: {
     state: !enabled || !authReady || (phase === 'loading' && !session) ? null : state,
     refresh,
     beginFree: async () => true,
-    beginCoinSecondChance: async () => false,
+    beginCoinSecondChance,
     beginAdSecondChance: async () => false,
     pressShoot,
     releaseShoot: () => releaseShoot(false),

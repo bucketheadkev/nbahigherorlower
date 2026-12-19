@@ -101,6 +101,8 @@ try {
     'supabase/migrations/20261214_6_halfcourt_stationary_zone.sql',
     'supabase/migrations/20261214_7_halfcourt_oscillate_harder.sql',
     'supabase/migrations/20261216_1_classic_bonus_shot.sql',
+    // Retry + bank milestone coins must land after the classic bonus base migration.
+    'supabase/migrations/20261218_1_shot_retry_and_bank_milestones.sql',
   ]) {
     console.log(`Applying ${mig}…`);
     await db.query(fs.readFileSync(path.join(ROOT, mig), 'utf8'));

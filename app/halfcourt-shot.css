@@ -895,6 +895,12 @@
   text-transform: uppercase;
   cursor: pointer;
 }
+.hc-text--primary {
+  margin-top: 10px;
+  height: 48px;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 16px;
+}
 
 .hc-spinner {
   width: 28px;

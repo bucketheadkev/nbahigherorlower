@@ -1784,6 +1784,123 @@
   display: none;
 }
 
+/* Full-interior Question of the Day — blue fills the clipboard paper. */
+.cc-paper.is-qotd-focus {
+  gap: 0;
+  overflow: hidden;
+  padding: 0.7rem 0.65rem 0.75rem;
+  background: linear-gradient(180deg, #0c2cc4 0%, #051776 55%, #03105a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(190, 210, 255, 0.45),
+    inset 0 0 0 1px rgba(10, 26, 92, 0.2),
+    0 3px 0 rgba(0, 0, 0, 0.18),
+    0 10px 20px rgba(0, 0, 0, 0.25);
+  transition:
+    background 180ms ease,
+    padding 180ms ease,
+    gap 180ms ease;
+}
+
+.cc-paper__home {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.cc-paper.is-qotd-focus .cc-paper__home {
+  display: none;
+  pointer-events: none;
+}
+
+.cc-paper.is-qotd-focus .cc-qotd {
+  margin: 0;
+  min-height: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  animation: cc-qotd-in 180ms ease both;
+}
+
+@keyframes cc-qotd-in {
+  from {
+    opacity: 0.35;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.cc-qotd__focus-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: #ffffff;
+}
+
+.cc-qotd__focus-title {
+  margin: 0;
+  font-family: var(--rh10-display);
+  font-size: 1.05rem;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cc-qotd__focus-meta {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(200, 220, 255, 0.92);
+  white-space: nowrap;
+}
+
+.cc-qotd.is-focus .cc-qotd__card {
+  flex: 1;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0.55rem;
+  min-height: 0;
+  padding: 0.55rem 0.15rem 0.2rem;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.cc-qotd.is-focus .cc-qotd__prompt {
+  font-size: clamp(1.15rem, 4.6vw, 1.45rem);
+  line-height: 1.25;
+  font-weight: 900;
+}
+
+.cc-qotd.is-focus .cc-qotd__answers {
+  gap: 0.55rem;
+  align-content: start;
+}
+
+.cc-qotd.is-focus .cc-ans {
+  min-height: 3.15rem;
+  padding: 0.55rem 0.7rem 0.55rem 0.45rem;
+  font-size: 0.95rem;
+}
+
+.cc-qotd.is-focus .cc-qotd__timer b {
+  font-size: 1.15rem;
+}
+
+.cc-qotd.is-focus .cc-qotd__verdict {
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.cc-qotd__timer.is-arming i {
+  opacity: 0.55;
+}
+
 .cc-head {
   text-align: center;
 }

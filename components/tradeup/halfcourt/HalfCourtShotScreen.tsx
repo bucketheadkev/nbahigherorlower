@@ -39,8 +39,9 @@ import {
   type HalfCourtMeterSnapshot,
   type HalfCourtReleaseInfo,
 } from '@/lib/tradeup/halfcourt';
-import { playCue, playRewardClaimSound, unlockGameAudio } from '@/lib/tradeup/gameAudio';
-import { hapticLight, hapticSelection, hapticSuccess } from '@/lib/tradeup/haptics';
+import { playCue, unlockGameAudio } from '@/lib/tradeup/gameAudio';
+import { requestOpenShop } from '@/lib/tradeup/openShop';
+import { hapticLight, hapticSelection, hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { RunCoinIcon } from '@/components/tradeup/xp/RunCoinIcon';
 import { formatCash } from '@/lib/tradeup/bank';
@@ -66,7 +67,7 @@ function formatClock(ms: number): string {
 }
 
 const ERROR_COPY: Record<string, string> = {
-  insufficient_coins: 'Not enough coins.',
+  insufficient_coins: 'Not enough coins for a retry.',
   timing_mismatch: 'Connection hiccup — try that shot again.',
   session_expired: 'That attempt timed out.',
   auth_required: 'Sign in to take today’s shot.',
@@ -435,13 +436,18 @@ function HalfCourtShotScene({
           playCue('ball_bounce', { gain: 0.2 + ev.strength * 0.45 });
         } else if (ev.type === 'net') {
           if (!reduced) pulseClass(rimFrontRef.current, 'is-swish');
-          playCue('whoosh', { gain: 0.42, rate: 1.38 });
+          // Crisp nylon swish — synced to the ball through the net (not the old whoosh).
+          playCue('net_swish', { gain: 0.72, rate: 1 });
         } else if (ev.type === 'score') {
           setHudFreeze(null);
           hapticSuccess();
           setScoredKey((k) => k + 1);
-          window.setTimeout(() => playRewardClaimSound('bank'), 220);
-          window.setTimeout(() => setRevealed(true), reduced ? 300 : 900);
+          // Premium achievement ~600ms after swish, with the reward reveal (no old bank settle).
+          const revealMs = reduced ? 280 : 600;
+          window.setTimeout(() => {
+            playCue('shot_achieve', { gain: 0.85, rate: 1 });
+            setRevealed(true);
+          }, revealMs);
         } else if (ev.type === 'settled') {
           setRevealed(true);
         }
@@ -637,13 +643,17 @@ function HalfCourtShotScene({
   else if (state && !state.ok) view = state.error === 'auth_required' ? 'signin' : 'unavailable';
   else if (!state) view = hc.phase === 'error' ? 'unavailable' : 'loading';
   else if (flying || charging || hc.phase === 'resolving' || !revealed) view = 'shoot';
-  else if (bonus && bonusHc.settlementReady && revealed) view = hc.confirmedResult?.make ? 'made' : 'missed';
-  else if (pending) view = 'pending';
+  else if (bonus && bonusHc.settlementReady && revealed) {
+    view = hc.confirmedResult?.make ? 'made' : 'missed';
+  } else if (pending) view = 'pending';
   else if (hc.openSession) view = 'shoot';
   else if (!bonus && hc.madeToday) view = 'made';
   else if (!bonus && hc.lastResult === 'miss' && hc.secondChanceRemaining > 0) view = 'missed';
   else if (hc.freeAttemptsRemaining > 0) view = 'shoot';
   else view = 'done';
+
+  const showRetry = view === 'missed' && hc.secondChanceRemaining > 0;
+  const insufficientCoins = hc.error === 'insufficient_coins' || hc.error === 'coin_post_failed';
 
   const restVisible = view === 'shoot' && !!hc.openSession;
   useEffect(() => {
@@ -701,16 +711,39 @@ function HalfCourtShotScene({
   };
 
   const takeSecondChance = async () => {
+    if (beginBusy) return;
     unlockGameAudio();
     hapticSelection();
     setBeginBusy(true);
     const ok = await hc.beginCoinSecondChance();
     setBeginBusy(false);
-    if (ok) frozenRef.current = null;
+    if (ok) {
+      flightRef.current = null;
+      frozenRef.current = null;
+      plannedForRef.current = null;
+      releaseSnapRef.current = null;
+      setScoredKey(0);
+      setScoredAmount(0);
+      setHudFreeze(null);
+      setFlying(false);
+      setStalled(false);
+      setRevealed(true);
+      setToast(null);
+    }
+  };
+
+  const goToShop = () => {
+    unlockGameAudio();
+    hapticTap();
+    onClose();
+    if (bonus) bonus.onDone(0);
+    requestOpenShop();
   };
 
   useEffect(() => {
-    if (hc.error === 'insufficient_coins' || hc.error === 'coin_post_failed') setToast(errorCopy(hc.error));
+    if (hc.error === 'insufficient_coins' || hc.error === 'coin_post_failed') {
+      setToast(errorCopy(hc.error));
+    }
   }, [hc.error]);
 
   const stageStyle: CSSProperties | undefined = layout
@@ -940,12 +973,10 @@ function HalfCourtShotScene({
           </button>
         </div>
 
-        {bonus && (view === 'made' || view === 'missed') && bonusHc.settlementReady ? (
-          <div className={`hc-panel is-on hc-result ${view === 'made' ? 'hc-result--made' : 'hc-result--miss'}`}>
-            <strong className="hc-result__title">{view === 'made' ? 'BUCKET!' : 'MISSED!'}</strong>
-            {view === 'made' ? (
-              <strong className="hc-result__money">+{formatCash(bonusHc.settledBonus)}</strong>
-            ) : null}
+        {bonus && view === 'made' && bonusHc.settlementReady ? (
+          <div className="hc-panel is-on hc-result hc-result--made">
+            <strong className="hc-result__title">BUCKET!</strong>
+            <strong className="hc-result__money">+{formatCash(bonusHc.settledBonus)}</strong>
             <dl className="hc-bonus-sum">
               <div>
                 <dt>Rollover</dt>
@@ -970,6 +1001,52 @@ function HalfCourtShotScene({
           </div>
         ) : null}
 
+        {bonus && view === 'missed' && bonusHc.settlementReady ? (
+          <div className="hc-panel is-on hc-result hc-result--miss">
+            <strong className="hc-result__title">MISSED!</strong>
+            <dl className="hc-bonus-sum">
+              <div>
+                <dt>Rollover</dt>
+                <dd>{formatCash(bonusHc.rolloverAmount ?? bonus.rollover)}</dd>
+              </div>
+              <div>
+                <dt>Shot Bonus</dt>
+                <dd>{formatCash(0)}</dd>
+              </div>
+              <div>
+                <dt>Total Earned</dt>
+                <dd>{formatCash(bonusHc.rolloverAmount ?? bonus.rollover)}</dd>
+              </div>
+            </dl>
+            {showRetry ? (
+              <button
+                type="button"
+                className="hc-shoot hc-shoot--chance"
+                disabled={beginBusy}
+                onClick={() => void takeSecondChance()}
+              >
+                <span className="hc-shoot__label">Try Again</span>
+                <span className="hc-shoot__cost">
+                  <RunCoinIcon size={22} glint={false} />
+                  {hc.secondChanceCoins}
+                </span>
+              </button>
+            ) : null}
+            {insufficientCoins ? (
+              <button type="button" className="hc-ghost ui-tap" onClick={goToShop}>
+                Get Coins
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className={`hc-text ui-tap${showRetry ? '' : ' hc-text--primary'}`}
+              onClick={() => bonus.onDone(0)}
+            >
+              Continue
+            </button>
+          </div>
+        ) : null}
+
         {!bonus && view === 'made' ? (
           <div className="hc-panel is-on hc-result hc-result--made">
             <span className="hc-result__kicker">{revealed && hc.confirmedResult ? 'Bucket' : 'Shot made today'}</span>
@@ -988,20 +1065,27 @@ function HalfCourtShotScene({
             <span className="hc-result__streak">
               <Flame lit /> Streak safe · Day {Math.max(1, hc.displayStreak)}
             </span>
-            <button
-              type="button"
-              className="hc-shoot hc-shoot--chance"
-              disabled={beginBusy}
-              onClick={() => void takeSecondChance()}
-            >
-              <span className="hc-shoot__label">Second chance</span>
-              <span className="hc-shoot__cost">
-                <RunCoinIcon size={22} glint={false} />
-                {hc.secondChanceCoins}
-              </span>
-            </button>
+            {showRetry ? (
+              <button
+                type="button"
+                className="hc-shoot hc-shoot--chance"
+                disabled={beginBusy}
+                onClick={() => void takeSecondChance()}
+              >
+                <span className="hc-shoot__label">Try Again</span>
+                <span className="hc-shoot__cost">
+                  <RunCoinIcon size={22} glint={false} />
+                  {hc.secondChanceCoins}
+                </span>
+              </button>
+            ) : null}
+            {insufficientCoins ? (
+              <button type="button" className="hc-ghost ui-tap" onClick={goToShop}>
+                Get Coins
+              </button>
+            ) : null}
             <button type="button" className="hc-text ui-tap" onClick={onClose}>
-              Not now
+              Continue
             </button>
           </div>
         ) : null}

@@ -40,6 +40,7 @@ import { ShopScreen } from './ShopScreen';
 import { TradeUpHome } from './TradeUpHome';
 import { TradeUpLoading } from './TradeUpLoading';
 import { isFranchiseTycoonUiEnabled } from '@/lib/tradeup/tycoon/featureFlag';
+import { OPEN_SHOP_EVENT } from '@/lib/tradeup/openShop';
 
 const BillionTradeEngine = dynamic(
   () => import('./BillionTradeEngine').then((mod) => ({ default: mod.BillionTradeEngine })),
@@ -324,6 +325,12 @@ export function TradeUpApp() {
     }
     handleHubChange('board');
   }, [handleHubChange]);
+
+  useEffect(() => {
+    const onShop = () => handleOpenShop();
+    window.addEventListener(OPEN_SHOP_EVENT, onShop);
+    return () => window.removeEventListener(OPEN_SHOP_EVENT, onShop);
+  }, [handleOpenShop]);
 
   // Hub dock mounts only while visible. Home clearance uses CSS fallback / last
   // measured --home-tabbar-h, so unmounting during splash/overlays is safe.

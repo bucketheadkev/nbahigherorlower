@@ -507,6 +507,36 @@ const CUES = {
     noise(b, { dur: 0.3, a: 0.4, attack: 0.18, tau: 0.08, type: 'bp', f: 500, to: 2600, q: 0.9 });
   } },
 
+  // Half-Court make: crisp nylon net swish (through the rim).
+  net_swish: { len: 0.55, target: -32.5, fx: { lp: 12000, hp: 180, wet: 0.05 }, build: (b) => {
+    // Soft ball kiss into the cords
+    noise(b, { dur: 0.018, a: 0.28, attack: 0.0004, tau: 0.004, type: 'lp', f: 1400 });
+    tone(b, { f: 210, to: 140, sweep: 0.03, a: 0.22, attack: 0.001, tau: 0.04 });
+    // Nylon rustle / cord whip — band of bright air that blooms then settles
+    noise(b, { t0: 0.008, dur: 0.22, a: 0.55, attack: 0.006, tau: 0.07, type: 'bp', f: 2800, to: 5200, q: 0.85 });
+    noise(b, { t0: 0.012, dur: 0.28, a: 0.32, attack: 0.01, tau: 0.09, type: 'bp', f: 4200, to: 2400, q: 1.1 });
+    noise(b, { t0: 0.02, dur: 0.18, a: 0.18, attack: 0.008, tau: 0.06, type: 'hp', f: 6500 });
+    // Soft hanging net after-ring
+    tone(b, { t0: 0.04, f: 880, to: 620, sweep: 0.12, a: 0.08, attack: 0.01, tau: 0.14, partials: [[1, 1, 1], [2.1, 0.2, 0.4]] });
+    tone(b, { t0: 0.06, f: 1320, to: 900, sweep: 0.1, a: 0.05, attack: 0.012, tau: 0.12 });
+  } },
+
+  // Half-Court make: premium reward sting (plays ~600ms after swish with the reveal).
+  shot_achieve: { len: 1.15, target: -30.5, fx: { lp: 7800, hp: 55, wet: 0.16 }, build: (b) => {
+    // Low body hit — weight, not a toy blip
+    tone(b, { f: 78, to: 48, sweep: 0.08, a: 0.55, attack: 0.004, tau: 0.14 });
+    knock(b, { t0: 0.01, f: 110, a: 0.35, tau: 0.04, click: 0.18, clickF: 900 });
+    // Confident major climb (D → A → D), short and adult
+    mallet(b, { t0: 0.04, f: N.D5, a: 0.28, tau: 0.28, bright: 0.55 });
+    mallet(b, { t0: 0.11, f: N.A5, a: 0.26, tau: 0.32, bright: 0.55 });
+    mallet(b, { t0: 0.2, f: N.D6, a: 0.22, tau: 0.45, bright: 0.5 });
+    // Soft coin shimmer under the chord — rewarding, not arcade
+    bell(b, { t0: 0.16, f: N.Fs5, a: 0.07, tau: 0.55 });
+    pad(b, { t0: 0.08, f: N.D4, a: 0.1, attack: 0.06, tau: 0.7 });
+    pad(b, { t0: 0.14, f: N.A4, a: 0.08, attack: 0.08, tau: 0.65 });
+    noise(b, { t0: 0.05, dur: 0.35, a: 0.06, attack: 0.08, tau: 0.12, type: 'bp', f: 1200, to: 2800, q: 0.7 });
+  } },
+
   // Trivia + voting + Wall of Fame
   trivia_select: { len: 0.2, target: -38.3, fx: { lp: 5000, wet: 0.06 }, build: (b) => {
     mallet(b, { f: N.B4, a: 0.4, tau: 0.07, bright: 0.6 });

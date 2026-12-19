@@ -73,7 +73,8 @@ export const LEVEL_REWARDS: readonly LevelRewardDef[] = [
 export const BANK_MILESTONE_STEP = 250_000_000;
 export const BANK_MILESTONE_MAX_INDEX = 4;
 export const BANK_CYCLE = BANK_MILESTONE_STEP * BANK_MILESTONE_MAX_INDEX;
-export const BANK_STEP_COINS = [200, 400, 600, 5_000] as const;
+/** $250M / $500M / $750M / $1B — keep in sync with progression_bank_step_coins SQL. */
+export const BANK_STEP_COINS = [250, 500, 750, 5_000] as const;
 
 export type RewardKey = `level:${number}` | `bank:${number}`;
 
