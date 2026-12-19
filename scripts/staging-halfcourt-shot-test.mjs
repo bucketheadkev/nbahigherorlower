@@ -545,7 +545,8 @@ try {
   const long = await makeUser('long');
   users.push(long);
   beg = await rpc(long.client, 'halfcourt_begin_attempt', { p_kind: 'free' });
-  const longSess = beg.data.session;
+  check('long begin', beg.data?.ok === true && Boolean(beg.data?.session?.id), JSON.stringify(beg.data || beg.error));
+  const longSess = beg.data?.session;
   const longHold = 5000;
   const longExpect = isMake(
     longHold,
@@ -554,13 +555,10 @@ try {
     Number(longSess.phase_rad),
     Number(longSess.target_half_width),
   );
-  await rpc(long.client, 'halfcourt_arm_attempt', { p_session_id: longSess.id });
-  await sleep(longHold);
-  let longRes = await rpc(long.client, 'halfcourt_resolve_attempt', {
-    p_session_id: longSess.id,
-    p_hold_ms: longHold,
-  });
-  if (longRes.data?.error === 'timing_mismatch' && longRes.data?.retryable) {
+  // Use the shared arm→wait→resolve helper so a failed arm is not mistaken for scoring.
+  let { arm: longArm, res: longRes } = await armWaitResolve(long.client, longSess.id, longHold);
+  check('long arm ok', longArm.data?.ok === true, JSON.stringify(longArm.data || longArm.error));
+  if (longRes?.data?.error === 'timing_mismatch' && longRes.data?.retryable) {
     longRes = await rpc(long.client, 'halfcourt_resolve_attempt', {
       p_session_id: longSess.id,
       p_hold_ms: longHold,
@@ -568,13 +566,13 @@ try {
   }
   check(
     '5s hold resolves without charge clamp',
-    longRes.data?.ok === true && Number(longRes.data?.hold_ms) === longHold,
-    JSON.stringify(longRes.data),
+    longRes?.data?.ok === true && Number(longRes.data?.hold_ms) === longHold,
+    JSON.stringify(longRes?.data),
   );
   check(
     '5s hold scoring matches oscillating meter',
-    longRes.data?.ok === true && Boolean(longRes.data?.make) === longExpect,
-    `make=${longRes.data?.make} expect=${longExpect}`,
+    longRes?.data?.ok === true && Boolean(longRes.data?.make) === longExpect,
+    `make=${longRes?.data?.make} expect=${longExpect}`,
   );
 
   // Account isolation

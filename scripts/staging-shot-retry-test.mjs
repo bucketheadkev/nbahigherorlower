@@ -67,12 +67,33 @@ async function coinBalance(uid) {
   return Number(r.rows[0]?.b ?? 0);
 }
 
+const CLASSIC_SLOTS = ['PG', 'SG', 'SF', 'PF', 'C'];
+
+/** Five-seat lineup that satisfies lineup NOT NULL + array check (and seat shape). */
+async function fixtureLineup() {
+  const rows = await db.query(
+    `select player_id
+       from public.classic_player_seat_values
+      order by player_id
+      limit 5`,
+  );
+  if (rows.rows.length >= 5) {
+    return rows.rows.map((r, i) => ({ player_id: r.player_id, slot: CLASSIC_SLOTS[i] }));
+  }
+  // Fallback shape if seat table is empty in this environment.
+  return CLASSIC_SLOTS.map((slot, i) => ({
+    player_id: `hist_fixture_retry_${i + 1}`,
+    slot,
+  }));
+}
+
 async function seedClassicRun(uid, verified) {
+  const lineup = await fixtureLineup();
   const run = await db.query(
-    `insert into public.user_leaderboard_runs (user_id, verified_value, client_run_id, lineup)
-     values ($1, $2, $3, '[]'::jsonb)
+    `insert into public.user_leaderboard_runs (user_id, verified_value, lineup, client_run_id, achieved_at)
+     values ($1, $2, $3::jsonb, $4, now())
      returning id`,
-    [uid, verified, `retry-${uid.slice(0, 8)}-${Date.now()}`],
+    [uid, verified, JSON.stringify(lineup), `retry-${uid.slice(0, 8)}-${Date.now()}`],
   );
   const runId = run.rows[0].id;
   const sess = await db.query(
@@ -106,6 +127,14 @@ await db.connect();
 console.log('staging-shot-retry-test →', STG);
 
 try {
+  for (const mig of [
+    'supabase/migrations/20261218_1_shot_retry_and_bank_milestones.sql',
+    'supabase/migrations/20261218_2_level_bank_coin_rebalance.sql',
+  ]) {
+    console.log(`Applying ${mig}…`);
+    await db.query(fs.readFileSync(path.join(ROOT, mig), 'utf8'));
+  }
+
   // Bank milestone SQL amounts
   const steps = await db.query(
     `select n, public.progression_bank_step_coins(n) as c from generate_series(1,4) n`,

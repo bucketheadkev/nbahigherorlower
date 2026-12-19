@@ -73,11 +73,19 @@ async function makeUser(tag) {
 }
 
 async function seedRun(uid, verified) {
+  const seats = await db.query(
+    `select player_id from public.classic_player_seat_values order by player_id limit 5`,
+  );
+  const slots = ['PG', 'SG', 'SF', 'PF', 'C'];
+  const lineup =
+    seats.rows.length >= 5
+      ? seats.rows.map((r, i) => ({ player_id: r.player_id, slot: slots[i] }))
+      : slots.map((slot, i) => ({ player_id: `hist_fixture_cbs_${i + 1}`, slot }));
   const run = await db.query(
     `insert into public.user_leaderboard_runs (user_id, verified_value, lineup, client_run_id, achieved_at)
-     values ($1, $2, '[]'::jsonb, $3, now())
+     values ($1, $2, $3::jsonb, $4, now())
      returning id`,
-    [uid, verified, `cbs-${uid.slice(0, 8)}-${Date.now()}`],
+    [uid, verified, JSON.stringify(lineup), `cbs-${uid.slice(0, 8)}-${Date.now()}`],
   );
   const runId = run.rows[0].id;
   const sess = await db.query(
@@ -103,6 +111,7 @@ try {
     'supabase/migrations/20261216_1_classic_bonus_shot.sql',
     // Retry + bank milestone coins must land after the classic bonus base migration.
     'supabase/migrations/20261218_1_shot_retry_and_bank_milestones.sql',
+    'supabase/migrations/20261218_2_level_bank_coin_rebalance.sql',
   ]) {
     console.log(`Applying ${mig}…`);
     await db.query(fs.readFileSync(path.join(ROOT, mig), 'utf8'));
