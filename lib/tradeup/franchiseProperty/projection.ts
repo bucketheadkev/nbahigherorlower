@@ -202,14 +202,39 @@ export function fitScene(
   const cover = Math.max(viewportW / PROPERTY_MASTER_WIDTH, viewportH / PROPERTY_MASTER_HEIGHT);
   const containFocus = Math.min(viewportW / focus.w, viewportH / focus.h);
   const scale = Math.min(cover, containFocus);
+  return placeFocus(viewportW, viewportH, focus, scale, /*clampToCanvas*/ true);
+}
+
+/**
+ * Zoom uniformly so `focus` fills the viewport. May crop undeveloped master canvas
+ * outside the focus — used by the automatic starting view. Never crops inside focus.
+ */
+export function fitFocus(
+  viewportW: number,
+  viewportH: number,
+  focus: ScreenRect,
+): SceneFit {
+  const scale = Math.min(viewportW / focus.w, viewportH / focus.h);
+  return placeFocus(viewportW, viewportH, focus, scale, /*clampToCanvas*/ false);
+}
+
+function placeFocus(
+  viewportW: number,
+  viewportH: number,
+  focus: ScreenRect,
+  scale: number,
+  clampToCanvas: boolean,
+): SceneFit {
   const cx = focus.x + focus.w / 2;
   const cy = focus.y + focus.h / 2;
   let offsetX = viewportW / 2 - cx * scale;
   let offsetY = viewportH / 2 - cy * scale;
   const canvasW = PROPERTY_MASTER_WIDTH * scale;
   const canvasH = PROPERTY_MASTER_HEIGHT * scale;
-  if (canvasW >= viewportW) offsetX = Math.min(0, Math.max(viewportW - canvasW, offsetX));
-  if (canvasH >= viewportH) offsetY = Math.min(0, Math.max(viewportH - canvasH, offsetY));
+  if (clampToCanvas) {
+    if (canvasW >= viewportW) offsetX = Math.min(0, Math.max(viewportW - canvasW, offsetX));
+    if (canvasH >= viewportH) offsetY = Math.min(0, Math.max(viewportH - canvasH, offsetY));
+  }
   return {
     scale,
     offsetX,

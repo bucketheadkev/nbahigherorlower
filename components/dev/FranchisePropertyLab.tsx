@@ -7,10 +7,19 @@ import { TYCOON_CATEGORIES, TYCOON_CATEGORY_MAX_LEVEL, type TycoonCategoryCode }
 import {
   ARENA_ARCHITECTURES,
   ConstructionDirector,
-  FRANCHISE_QA_VIEWPORTS,
+  COURT_HOOPS,
+  a01CourtCutaway,
   buildPropertyScene,
-  planFranchiseLayout,
+  concessions2to3,
+  continuitySummary,
+  fitFocus,
+  fitScene,
+  fullPropertyFocus,
+  parking3to4,
+  propReadability,
+  registrySignature,
   sceneInputFromSnapshot,
+  startingViewFocus,
   type ConstructionEvent,
   type PropertyScene,
 } from '@/lib/tradeup/franchiseProperty';
@@ -24,7 +33,6 @@ function zeroLevels(): Levels {
   return Object.fromEntries(CODES.map((c) => [c, 0])) as Levels;
 }
 
-/** Spread `total` upgrades round-robin, mirroring a balanced player. */
 function spreadLevels(total: number): Levels {
   const out = zeroLevels();
   for (let i = 0; i < Math.min(total, CODES.length * TYCOON_CATEGORY_MAX_LEVEL); i++) {
@@ -33,25 +41,21 @@ function spreadLevels(total: number): Levels {
   return out;
 }
 
-function playerA(): Levels {
-  return { ...zeroLevels(), arena_capacity: 10, luxury_suites: 8, sponsorships: 6, broadcasting: 6 };
-}
-
-function playerB(): Levels {
-  return { ...zeroLevels(), parking: 10, merchandise: 8, concessions: 6, ticket_sales: 6 };
-}
-
-const PRESETS: { id: string; label: string; levels: () => Levels }[] = [
-  { id: 'empty', label: 'Empty · L1', levels: zeroLevels },
+const SCALE_PRESETS: { id: string; label: string; levels: () => Levels }[] = [
+  { id: 'empty', label: 'Empty', levels: zeroLevels },
+  { id: 'parking', label: 'Parking only', levels: () => ({ ...zeroLevels(), parking: 1 }) },
+  { id: 'concessions', label: 'Concessions only', levels: () => ({ ...zeroLevels(), concessions: 1 }) },
   {
-    id: 'prod',
-    label: 'Prod-like',
-    levels: () => ({ ...zeroLevels(), arena_capacity: 2, ticket_sales: 1, concessions: 1 }),
+    id: 'both',
+    label: 'Parking + Concessions',
+    levels: () => ({ ...zeroLevels(), parking: 1, concessions: 1 }),
   },
-  { id: 'a', label: 'Player A · 30', levels: playerA },
-  { id: 'b', label: 'Player B · 30', levels: playerB },
-  { id: 'max', label: 'Max · L50', levels: () => spreadLevels(100) },
 ];
+
+const PHONES = [
+  { name: '375×667', width: 375, height: 667, propertyH: 161 },
+  { name: '390×844', width: 390, height: 844, propertyH: 260 },
+] as const;
 
 function build(levels: Levels): PropertyScene {
   return buildPropertyScene({ owned: true, upgradeLevels: levels });
@@ -71,14 +75,14 @@ export function FranchisePropertyLab() {
   const [levels, setLevels] = useState<Levels>(zeroLevels);
   const [scene, setScene] = useState<PropertyScene>(() => build(zeroLevels()));
   const [active, setActive] = useState<ConstructionEvent | null>(null);
+  const activeRef = useRef<ConstructionEvent | null>(null);
+  activeRef.current = active;
   const [log, setLog] = useState<string[]>([]);
-  const [viewportIdx, setViewportIdx] = useState(2);
+  const [phoneIdx, setPhoneIdx] = useState(0);
   const [labels, setLabels] = useState(true);
   const [reduced, setReduced] = useState(false);
   const [accountNote, setAccountNote] = useState<string | null>(null);
   const seq = useRef(0);
-  const activeRef = useRef<ConstructionEvent | null>(null);
-  activeRef.current = active;
 
   useEffect(() => {
     document.documentElement.classList.remove('oneb-booting');
@@ -87,7 +91,7 @@ export function FranchisePropertyLab() {
   }, []);
 
   const pushLog = useCallback((line: string) => {
-    setLog((l) => [line, ...l].slice(0, 14));
+    setLog((l) => [line, ...l].slice(0, 16));
   }, []);
 
   const adopt = useCallback(
@@ -139,11 +143,6 @@ export function FranchisePropertyLab() {
     [confirm, levels],
   );
 
-  const replayLast = useCallback(() => {
-    if (seq.current === 0) return;
-    confirm(levels, `req_${seq.current}`);
-  }, [confirm, levels]);
-
   const loadAccount = useCallback(async () => {
     setAccountNote('Loading…');
     const res = await fetchTycoonState();
@@ -162,48 +161,189 @@ export function FranchisePropertyLab() {
     );
   }, [adopt]);
 
-  const vp = FRANCHISE_QA_VIEWPORTS[viewportIdx]!;
-  const plan = useMemo(() => planFranchiseLayout(vp), [vp]);
+  const phone = PHONES[phoneIdx]!;
+  const startFocus = useMemo(() => startingViewFocus(scene, active), [scene, active]);
+  const startFit = useMemo(() => fitFocus(phone.width, phone.propertyH, startFocus), [phone, startFocus]);
+  const fullPropertyFit = useMemo(() => fitScene(phone.width, phone.propertyH, fullPropertyFocus()), [phone]);
+
+  const cutaway = useMemo(() => a01CourtCutaway(), []);
+  const p34 = useMemo(() => parking3to4(), []);
+  const c23 = useMemo(() => concessions2to3(), []);
+  const pennant = useMemo(() => propReadability('section-pennant', phone.width, phone.propertyH), [phone]);
+  const car = useMemo(() => propReadability('parked-car', phone.width, phone.propertyH), [phone]);
+  const readyCount = scene.layers.filter((l) => l.status === 'ready').length;
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f1f5f9', display: 'flex', gap: 20, padding: 16, flexWrap: 'wrap', font: '13px/1.4 Avenir Next, Avenir, system-ui, sans-serif', color: '#0b1f3a' }}>
-      <section style={{ flex: '1 1 760px', minWidth: 320 }}>
-        <h1 style={{ margin: '0 0 4px', fontSize: 18 }}>Franchise Property · Phase One lab (dev only)</h1>
+    <div
+      style={{
+        minHeight: '100vh',
+        background: '#f1f5f9',
+        display: 'flex',
+        gap: 20,
+        padding: 16,
+        flexWrap: 'wrap',
+        font: '13px/1.4 Avenir Next, Avenir, system-ui, sans-serif',
+        color: '#0b1f3a',
+      }}
+    >
+      <section style={{ flex: '1 1 820px', minWidth: 320 }}>
+        <h1 style={{ margin: '0 0 4px', fontSize: 18 }}>Franchise Property · Scale-test lab (dev only)</h1>
         <p style={{ margin: '0 0 10px', color: '#475569' }}>
-          Franchise Level <b>{scene.franchise.level}</b>/50 · {scene.upgrades}/100 upgrades · {scene.architecture.name} (arch{' '}
-          {scene.architecture.arch}) · interior {scene.interiorClass.toUpperCase()} · {scene.layers.length} layers · sig{' '}
-          <code>{scene.signature}</code>
+          Registry <code>{registrySignature()}</code> · Franchise Level <b>{scene.franchise.level}</b>/50 · {scene.upgrades}
+          /100 · {scene.architecture.name} · {readyCount} ready / {scene.layers.length} layers · sig <code>{scene.signature}</code>
         </p>
-        <PropertySceneView
-          scene={scene}
-          width={760}
-          height={475}
-          debug
-          labels={labels}
-          activeEvent={active}
-          onEventDone={playNext}
-        />
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
-          {PRESETS.map((p) => (
+
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+          {PHONES.map((p, i) => (
+            <button
+              key={p.name}
+              type="button"
+              style={{ ...btn, background: i === phoneIdx ? '#0b1f3a' : '#fff', color: i === phoneIdx ? '#fff' : '#0b1f3a' }}
+              onClick={() => setPhoneIdx(i)}
+            >
+              {p.name}
+            </button>
+          ))}
+          {SCALE_PRESETS.map((p) => (
             <button key={p.id} type="button" style={btn} onClick={() => adopt(p.levels(), p.label)}>
               {p.label}
             </button>
           ))}
+          <button
+            type="button"
+            style={btn}
+            onClick={() => {
+              adopt(zeroLevels(), 'pre-Community Center');
+              seq.current += 1;
+              confirm(spreadLevels(5), `req_${seq.current}`);
+            }}
+          >
+            → Community Center (5 upgrades)
+          </button>
           <button type="button" style={btn} onClick={() => setLabels((v) => !v)}>
             Labels {labels ? 'on' : 'off'}
           </button>
           <button type="button" style={btn} onClick={() => setReduced((v) => !v)}>
             Reduced motion {reduced ? 'on' : 'off'}
           </button>
-          <button type="button" style={btn} onClick={replayLast}>
-            Replay last request id
-          </button>
           <button type="button" style={btn} onClick={() => void loadAccount()}>
             Load my account (read-only)
           </button>
         </div>
-        {accountNote ? <p style={{ margin: '6px 0 0', color: '#475569' }}>{accountNote}</p> : null}
-        <h2 style={{ fontSize: 14, margin: '14px 0 6px' }}>Architecture transitions (confirmed purchase into each milestone)</h2>
+        {accountNote ? <p style={{ margin: '0 0 8px', color: '#475569' }}>{accountNote}</p> : null}
+
+        <div data-shot="pair" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div>
+            <div style={{ fontWeight: 700, marginBottom: 4 }}>Full property (fixed)</div>
+            <div
+              data-shot="full"
+              style={{
+                width: phone.width,
+                height: phone.propertyH,
+                borderRadius: 12,
+                overflow: 'hidden',
+                boxShadow: '0 0 0 1px #cbd5e1',
+                maxWidth: '100%',
+              }}
+            >
+              <PropertySceneView
+                scene={scene}
+                width={phone.width}
+                height={phone.propertyH}
+                debug
+                labels={labels}
+                focusMode="full"
+                activeEvent={null}
+                reducedMotion={reduced}
+              />
+            </div>
+            <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+              scale {fullPropertyFit.scale.toFixed(3)} · never crops max footprints
+            </div>
+          </div>
+          <div>
+            <div style={{ fontWeight: 700, marginBottom: 4 }}>Starting view (auto-framed)</div>
+            <div
+              data-shot="starting"
+              style={{
+                width: phone.width,
+                height: phone.propertyH,
+                borderRadius: 12,
+                overflow: 'hidden',
+                boxShadow: '0 0 0 1px #cbd5e1',
+                maxWidth: '100%',
+              }}
+            >
+              <PropertySceneView
+                scene={scene}
+                width={phone.width}
+                height={phone.propertyH}
+                debug
+                labels={labels}
+                focusMode="starting"
+                activeEvent={active}
+                onEventDone={playNext}
+                reducedMotion={reduced}
+              />
+            </div>
+            <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+              scale {startFit.scale.toFixed(3)} · focus {Math.round(startFocus.w)}×{Math.round(startFocus.h)} · eases only on expand
+            </div>
+          </div>
+        </div>
+
+        <h2 style={{ fontSize: 14, margin: '16px 0 6px' }}>Confirmed purchases</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6, maxWidth: 560 }}>
+          {TYCOON_CATEGORIES.map((c) => {
+            const f = scene.facilities.find((x) => x.category === c.code);
+            return (
+              <button key={c.code} type="button" style={{ ...btn, textAlign: 'left' }} onClick={() => buy(c.code)}>
+                {c.title} · L{levels[c.code]} · stage {f?.stage ?? 0}
+                {f?.detail ? ` +${f.detail}` : ''}
+              </button>
+            );
+          })}
+        </div>
+
+        <h2 style={{ fontSize: 14, margin: '16px 0 6px' }}>Issue checks (before more art)</h2>
+        <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 12, fontSize: 12 }}>
+          <p style={{ margin: '0 0 8px' }}>
+            <b>1 · Court cutaway.</b> {cutaway.rule} Permanent hoops planned as <code>{COURT_HOOPS.id}</code> (z {COURT_HOOPS.z}
+            ), separate from capacity / broadcast — not in registry yet so signature stays <code>151j5mp</code>.
+          </p>
+          <p style={{ margin: '0 0 8px' }}>
+            <b>2 · Detail continuity.</b> Parking L{p34.fromLevel}→L{p34.toLevel}: {p34.propsBefore}× {p34.prop} → absorb into
+            stage {p34.toStage} (Expanded parking lot). Concessions L{c23.fromLevel}→L{c23.toLevel}: {c23.propsBefore}×{' '}
+            {c23.prop} → absorb into stage {c23.toStage} (Food kiosk). Policy=absorb for all categories. Visual tests:{' '}
+            <b>pending</b> (no finished stage art).
+          </p>
+          <details style={{ marginBottom: 8 }}>
+            <summary>All category absorption contracts</summary>
+            <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+              {continuitySummary().map((line) => (
+                <li key={line}>
+                  <code>{line}</code>
+                </li>
+              ))}
+            </ul>
+          </details>
+          <p style={{ margin: 0 }}>
+            <b>3 · Phone readability ({phone.name} property strip).</b> Pennant master {pennant.master.w}×{pennant.master.h} →
+            full {pennant.fullPropertyCss.w.toFixed(1)}×{pennant.fullPropertyCss.h.toFixed(1)} css px (
+            {pennant.verdict}); starting {pennant.startingViewCss.w.toFixed(1)}×{pennant.startingViewCss.h.toFixed(1)}. Car
+            master {car.master.w}×{car.master.h} → full {car.fullPropertyCss.w.toFixed(1)}×{car.fullPropertyCss.h.toFixed(1)} (
+            {car.verdict}); starting {car.startingViewCss.w.toFixed(1)}×{car.startingViewCss.h.toFixed(1)}. Proposal: {car.proposal}
+          </p>
+        </div>
+
+        <h2 style={{ fontSize: 14, margin: '14px 0 6px' }}>Event log</h2>
+        <ol style={{ margin: 0, paddingLeft: 18, color: '#334155', fontFamily: 'ui-monospace, monospace', fontSize: 11 }}>
+          {log.map((l, i) => (
+            <li key={`${i}-${l}`}>{l}</li>
+          ))}
+        </ol>
+
+        <h2 style={{ fontSize: 14, margin: '14px 0 6px' }}>Architecture transitions</h2>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {ARENA_ARCHITECTURES.slice(1).map((a) => (
             <button
@@ -220,118 +360,6 @@ export function FranchisePropertyLab() {
             </button>
           ))}
         </div>
-        <h2 style={{ fontSize: 14, margin: '14px 0 6px' }}>Confirmed purchases</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6, maxWidth: 560 }}>
-          {TYCOON_CATEGORIES.map((c) => {
-            const f = scene.facilities.find((x) => x.category === c.code);
-            return (
-              <button key={c.code} type="button" style={{ ...btn, textAlign: 'left' }} onClick={() => buy(c.code)}>
-                {c.title} · L{levels[c.code]} · stage {f?.stage ?? 0}
-                {f?.detail ? ` +${f.detail}` : ''}
-                {f?.stageName ? ` · ${f.stageName}` : ''}
-              </button>
-            );
-          })}
-        </div>
-        <h2 style={{ fontSize: 14, margin: '14px 0 6px' }}>Event log</h2>
-        <ol style={{ margin: 0, paddingLeft: 18, color: '#334155', fontFamily: 'ui-monospace, monospace', fontSize: 11 }}>
-          {log.map((l, i) => (
-            <li key={`${i}-${l}`}>{l}</li>
-          ))}
-        </ol>
-      </section>
-
-      <section style={{ flex: '0 0 auto' }}>
-        <div style={{ display: 'flex', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
-          {FRANCHISE_QA_VIEWPORTS.map((v, i) => (
-            <button
-              key={v.name}
-              type="button"
-              style={{ ...btn, background: i === viewportIdx ? '#0b1f3a' : '#fff', color: i === viewportIdx ? '#fff' : '#0b1f3a' }}
-              onClick={() => setViewportIdx(i)}
-            >
-              {v.width}×{v.height}
-            </button>
-          ))}
-        </div>
-        <div
-          style={{
-            position: 'relative',
-            width: vp.width,
-            height: vp.height,
-            borderRadius: 28,
-            overflow: 'hidden',
-            background: '#081426',
-            boxShadow: '0 0 0 6px #111827, 0 20px 40px rgba(0,0,0,0.3)',
-          }}
-        >
-          {(
-            [
-              ['header', plan.header, 'Header · team + Franchise Level'],
-              ['meta', plan.meta, 'Progress to next level'],
-              ['earnings', plan.earnings, 'Hourly income · collect'],
-              ['nav', plan.nav, 'Bottom nav'],
-            ] as const
-          ).map(([k, r, label]) => (
-            <div
-              key={k}
-              style={{
-                position: 'absolute',
-                left: r.x,
-                top: r.y,
-                width: r.w,
-                height: r.h,
-                outline: '1px dashed rgba(255,255,255,0.35)',
-                color: 'rgba(255,255,255,0.75)',
-                fontSize: 10,
-                padding: 3,
-                boxSizing: 'border-box',
-              }}
-            >
-              {label}
-            </div>
-          ))}
-          <div style={{ position: 'absolute', left: plan.property.x, top: plan.property.y }}>
-            <PropertySceneView scene={scene} width={plan.property.w} height={plan.property.h} debug labels={false} activeEvent={null} />
-          </div>
-          <div
-            style={{
-              position: 'absolute',
-              left: plan.grid.x,
-              top: plan.grid.y,
-              width: plan.grid.w,
-              display: 'grid',
-              gridTemplateColumns: `repeat(2, ${plan.gridCellWidth}px)`,
-              gridAutoRows: plan.gridRowHeight,
-              columnGap: 8,
-              rowGap: 6,
-            }}
-          >
-            {TYCOON_CATEGORIES.map((c) => (
-              <div
-                key={c.code}
-                style={{
-                  borderRadius: 10,
-                  background: 'rgba(255,255,255,0.08)',
-                  border: '1px solid rgba(255,255,255,0.14)',
-                  color: '#fff',
-                  fontSize: 11,
-                  fontWeight: 700,
-                  padding: '4px 8px',
-                  display: 'flex',
-                  alignItems: 'center',
-                }}
-              >
-                {c.title} · L{levels[c.code]}
-              </div>
-            ))}
-          </div>
-        </div>
-        <p style={{ margin: '8px 0 0', color: '#475569', maxWidth: vp.width }}>
-          Property {Math.round(plan.property.w)}×{Math.round(plan.property.h)} · aspect {plan.propertyAspect.toFixed(2)} · row{' '}
-          {Math.round(plan.gridRowHeight)}px · scale {plan.fit.scale.toFixed(3)} · {plan.fits ? 'fits, no scroll' : 'OVERFLOW'}
-          {plan.fit.letterboxed ? ' · letterboxed' : ''}
-        </p>
       </section>
     </div>
   );

@@ -39,10 +39,20 @@ import {
   maxDetailForFacility,
   planFranchiseLayout,
   project,
+  a01CourtCutaway,
+  concessions2to3,
+  fitFocus,
+  fitScene,
+  focusExpanded,
+  fullPropertyFocus,
+  ownsExteriorFacility,
+  parking3to4,
+  propReadability,
   propertyAsset,
   reachableStagesForClass,
   rectInside,
   registrySignature,
+  startingViewFocus,
   sceneInputFromSnapshot,
   stageForLevel,
   uniqueAssetFiles,
@@ -404,6 +414,63 @@ for (const v of FRANCHISE_QA_VIEWPORTS) {
     );
   });
 }
+
+console.log('Scale test (two assets + framing + continuity)');
+check('registry signature still 151j5mp after marking scale-test assets ready', () => {
+  assert.equal(registrySignature(), '151j5mp');
+  assert.equal(propertyAsset('court.hardwood')!.status, 'ready');
+  assert.equal(propertyAsset('arch.a01.floor')!.status, 'ready');
+  assert.deepEqual(propertyAsset('court.hardwood')!.rect, { x: 1428, y: 920, w: 344, h: 143 });
+  assert.deepEqual(propertyAsset('arch.a01.floor')!.rect, { x: 1359, y: 861, w: 481, h: 260 });
+});
+check('half-size WebPs and masters exist at registry paths', () => {
+  const root = path.resolve(import.meta.dirname, '..');
+  for (const id of ['court.hardwood', 'arch.a01.floor'] as const) {
+    const a = propertyAsset(id)!;
+    assert.ok(fs.existsSync(path.join(root, 'public', a.file.replace(/^\//, ''))), a.file);
+    assert.ok(fs.existsSync(path.join(root, a.master)), a.master);
+  }
+});
+check('starting view tightens on empty lot and expands for exterior facilities', () => {
+  const empty = buildPropertyScene({ owned: true, upgradeLevels: {} });
+  const parking = buildPropertyScene({ owned: true, upgradeLevels: { parking: 1 } });
+  const both = buildPropertyScene({ owned: true, upgradeLevels: { parking: 1, concessions: 1 } });
+  assert.equal(ownsExteriorFacility(empty), false);
+  assert.equal(ownsExteriorFacility(parking), true);
+  const e = startingViewFocus(empty);
+  const p = startingViewFocus(parking);
+  const b = startingViewFocus(both);
+  assert.ok(e.w * e.h < p.w * p.h, 'parking widens the starting view');
+  assert.ok(focusExpanded(e, p));
+  assert.ok(b.w * b.h >= p.w * p.h);
+  const full = fitScene(375, 161, fullPropertyFocus());
+  const start = fitFocus(375, 161, e);
+  assert.ok(start.scale > full.scale * 1.2, `starting ${start.scale} should zoom past full ${full.scale}`);
+});
+check('detail continuity contracts for Parking 3→4 and Concessions 2→3 (visual pending)', () => {
+  const p = parking3to4();
+  assert.equal(p.propsBefore, 2);
+  assert.equal(p.propsAfter, 0);
+  assert.equal(p.policy, 'absorb');
+  assert.equal(p.visualTest, 'pending');
+  const c = concessions2to3();
+  assert.equal(c.propsBefore, 1);
+  assert.equal(c.propsAfter, 0);
+  assert.equal(c.visualTest, 'pending');
+});
+check('a01 cutaway overlap band and prop phone sizes are documented', () => {
+  const band = a01CourtCutaway();
+  assert.equal(band.frontY0, 1029);
+  assert.equal(band.courtY1, 1063);
+  assert.equal(band.overlapPx, 34);
+  const pennant = propReadability('section-pennant', 375, 161);
+  const car = propReadability('parked-car', 375, 161);
+  assert.equal(pennant.master.w, 18);
+  assert.equal(pennant.master.h, 19);
+  assert.equal(car.master.w, 58);
+  assert.equal(car.master.h, 31);
+  assert.ok(pennant.fullPropertyCss.w < 4, 'pennant unreadably small at full framing');
+});
 
 console.log('Flags + docs');
 check('development flag is off in release builds', () => {

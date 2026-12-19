@@ -6,14 +6,20 @@ import { useGSAP } from '@gsap/react';
 import {
   PROPERTY_MASTER_HEIGHT,
   PROPERTY_MASTER_WIDTH,
+  fitFocus,
   fitScene,
+  focusExpanded,
+  fullPropertyFocus,
   project,
-  propertyFocusRect,
+  startingViewFocus,
   type ConstructionEvent,
   type PropertyScene,
+  type SceneFit,
   type SceneLayer,
+  type ScreenRect,
   type WorldBox,
 } from '@/lib/tradeup/franchiseProperty';
+import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 
 gsap.registerPlugin(useGSAP);
 
@@ -85,10 +91,13 @@ function SpriteLayer({ layer }: { layer: SceneLayer }) {
         height: layer.rect.h,
         zIndex: layer.z,
         pointerEvents: 'none',
+        imageRendering: 'auto',
       }}
     />
   );
 }
+
+export type PropertyFocusMode = 'full' | 'starting';
 
 export interface PropertySceneViewProps {
   scene: PropertyScene;
@@ -97,13 +106,29 @@ export interface PropertySceneViewProps {
   /** Draw pending artwork as projected wireframes (dev only). */
   debug?: boolean;
   labels?: boolean;
+  /** full = fixed max lot; starting = auto-framed owned content. */
+  focusMode?: PropertyFocusMode;
   activeEvent?: ConstructionEvent | null;
   onEventDone?: (id: string) => void;
+  /** Optional override (master px). */
+  focusOverride?: ScreenRect | null;
+  reducedMotion?: boolean;
+}
+
+function resolveFocus(
+  mode: PropertyFocusMode,
+  scene: PropertyScene,
+  activeEvent: ConstructionEvent | null,
+  override: ScreenRect | null | undefined,
+): ScreenRect {
+  if (override) return override;
+  return mode === 'starting' ? startingViewFocus(scene, activeEvent) : fullPropertyFocus();
 }
 
 /**
  * Layered property renderer. One scaled master canvas; each layer is an absolutely
- * positioned sprite at its registered rect. Only the active event's focus rect animates.
+ * positioned sprite at its registered rect. Missing assets stay as diagnostic overlays.
+ * Camera eases only when the focus bounds expand; construction never replays here.
  */
 export function PropertySceneView({
   scene,
@@ -111,13 +136,58 @@ export function PropertySceneView({
   height,
   debug = false,
   labels = true,
+  focusMode = 'full',
   activeEvent = null,
   onEventDone,
+  focusOverride = null,
+  reducedMotion,
 }: PropertySceneViewProps) {
   const root = useRef<HTMLDivElement>(null);
-  const fit = useMemo(() => fitScene(width, height, propertyFocusRect()), [width, height]);
+  const canvas = useRef<HTMLDivElement>(null);
+  const prevFocus = useRef<ScreenRect | null>(null);
+  const preferReduced = reducedMotion ?? (typeof window !== 'undefined' ? getPrefersReducedMotion() : false);
+
+  const focus = useMemo(
+    () => resolveFocus(focusMode, scene, activeEvent, focusOverride),
+    [focusMode, scene, activeEvent, focusOverride],
+  );
+  const targetFit = useMemo(
+    () => (focusMode === 'starting' ? fitFocus(width, height, focus) : fitScene(width, height, focus)),
+    [focusMode, width, height, focus],
+  );
   const ready = scene.layers.filter((l) => l.status === 'ready');
   const pending = scene.layers.filter((l) => l.status !== 'ready');
+
+  useGSAP(
+    () => {
+      const el = canvas.current;
+      if (!el) return;
+      const apply = (f: SceneFit) => {
+        gsap.set(el, {
+          x: f.offsetX,
+          y: f.offsetY,
+          scale: f.scale,
+          transformOrigin: '0 0',
+        });
+      };
+      const prev = prevFocus.current;
+      const expanded = prev ? focusExpanded(prev, focus) : false;
+      prevFocus.current = focus;
+      if (!prev || preferReduced || !expanded) {
+        apply(targetFit);
+        return;
+      }
+      gsap.to(el, {
+        x: targetFit.offsetX,
+        y: targetFit.offsetY,
+        scale: targetFit.scale,
+        duration: 0.55,
+        ease: 'power2.out',
+        overwrite: true,
+      });
+    },
+    { scope: root, dependencies: [focus.x, focus.y, focus.w, focus.h, targetFit.scale, targetFit.offsetX, targetFit.offsetY, preferReduced], revertOnUpdate: false },
+  );
 
   useGSAP(
     () => {
@@ -148,6 +218,8 @@ export function PropertySceneView({
   return (
     <div
       ref={root}
+      data-focus-mode={focusMode}
+      data-focus-scale={targetFit.scale.toFixed(4)}
       style={{
         position: 'relative',
         width,
@@ -159,14 +231,14 @@ export function PropertySceneView({
       role="img"
     >
       <div
+        ref={canvas}
         style={{
           position: 'absolute',
           left: 0,
           top: 0,
           width: PROPERTY_MASTER_WIDTH,
           height: PROPERTY_MASTER_HEIGHT,
-          transformOrigin: '0 0',
-          transform: `translate3d(${fit.offsetX}px, ${fit.offsetY}px, 0) scale(${fit.scale})`,
+          willChange: 'transform',
         }}
       >
         {ready.map((l) => (

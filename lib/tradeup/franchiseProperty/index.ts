@@ -7,3 +7,6 @@ export * from './scene';
 export * from './construction';
 export * from './layout';
 export * from './featureFlag';
+export * from './framing';
+export * from './detailContinuity';
+export * from './artLimits';

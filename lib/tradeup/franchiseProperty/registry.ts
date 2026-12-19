@@ -122,7 +122,9 @@ const ARCH_LAYER_NOTES: Record<ArchLayerKind, string> = {
   shell_back: 'Back + side walls and back-of-house mass. Nothing in front of the court line.',
   floor: 'Interior floor surround inside the walls. The shared court is drawn on top.',
   roof_frame: 'Open cutaway roof frame / truss. Drops rigging to the class rig plane at the court centre.',
-  shell_front: 'Front (south) facade, entrance and marquee. Must stay ≤ the front wall height so the bowl stays visible.',
+  shell_front:
+    'Front (south) facade, entrance and marquee. Must stay ≤ the front wall height so the bowl stays visible. ' +
+    'CUTAWAY: a01 shell_front starts y1029 while court.hardwood ends y1063 — opaque facade paint is forbidden in the court X band (≈1428–1772) above the court front edge. Use a transparent cutaway / mask so the court floor stays visible through the open bowl. Bounding-box overlap is not proof of obstruction.',
   apron_front: 'Trees, lamps and planters between the facade and the plaza edge (≤ 6 m). Drawn over the facade base.',
 };
 
@@ -135,8 +137,9 @@ function archAssets(): PropertyAsset[] {
     for (const kind of kinds) {
       const box = archLayerBox(a, kind);
       const path = `${archFolder(a)}/${kind}`;
+      const id = `arch.a${pad2(a.arch)}.${kind}`;
       out.push({
-        id: `arch.a${pad2(a.arch)}.${kind}`,
+        id,
         group: 'arch',
         file: runtime(path),
         master: master(path),
@@ -145,7 +148,7 @@ function archAssets(): PropertyAsset[] {
         worldBox: box,
         z: ARCH_Z[kind],
         transparent: true,
-        status: 'pending',
+        status: id === 'arch.a01.floor' ? 'ready' : 'pending',
         prototype: a.arch === PROTOTYPE_ARCH,
         registration: null,
         arch: a.arch,
@@ -403,10 +406,10 @@ function courtAsset(): PropertyAsset {
     worldBox: COURT_BOX,
     z: COURT_Z,
     transparent: true,
-    status: 'pending',
+    status: 'ready',
     prototype: true,
     registration: null,
-    note: 'Regulation hardwood court, long axis horizontal. Shared by all ten architectures.',
+    note: 'Regulation hardwood court, long axis horizontal. Shared by all ten architectures. Opaque interior; transparent outside the court outline. Scale-test asset installed.',
   };
 }
 
