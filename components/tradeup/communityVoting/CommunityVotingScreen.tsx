@@ -41,6 +41,8 @@ const PAGE = 60;
 
 /** Abbreviated basketball eras for the week strip (Mon→Sun order). */
 const ERA_ABBREV = ['60s', '70s', '80s', '90s', '00s', '10s', '20s'] as const;
+/** Day labels aligned with COMMUNITY_VOTE_ERA_ORDER (Mon=1960s … Sun=2020s). */
+const ERA_DAY_LABELS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const;
 
 const TIER_LABEL: Record<VotingTier, string> = { GOAT: 'GOAT', S: 'S TIER', A: 'A TIER' };
 
@@ -315,7 +317,7 @@ export function CommunityVotingScreen({ onExit }: Props) {
                 era === activeEra ? 'is-live' : i < rotation.dayIndex ? 'is-done' : undefined
               }
             >
-              <span>{ERA_ABBREV[i]}</span>
+              <span>{ERA_DAY_LABELS[i]}</span>
               <b>{ERA_ABBREV[i]}</b>
             </li>
           ))}

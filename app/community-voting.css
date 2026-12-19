@@ -217,18 +217,30 @@
 
 .cv-era__days li {
   display: grid;
-  gap: 0.12rem;
+  gap: 0.18rem;
   justify-items: center;
-  padding: 0.28rem 0.1rem 0.32rem;
+  align-content: start;
+  padding: 0.22rem 0.08rem 0.28rem;
   border-radius: 0.55rem;
   background: rgba(0, 10, 40, 0.35);
   color: rgba(190, 210, 255, 0.55);
 }
 
 .cv-era__days li span {
-  font-size: 0.52rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 1.35rem;
+  padding: 0.12rem 0.05rem;
+  border-radius: 0.4rem;
+  background: rgba(0, 8, 36, 0.45);
+  font-family: var(--rh10-display);
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-align: center;
 }
 
 .cv-era__days li b {
@@ -236,6 +248,8 @@
   font-size: 0.72rem;
   font-weight: 900;
   letter-spacing: 0.01em;
+  line-height: 1;
+  text-align: center;
 }
 
 .cv-era__days li.is-done {
@@ -251,6 +265,11 @@
     0 4px 14px rgba(255, 110, 30, 0.35);
 }
 
+.cv-era__days li.is-live span {
+  background: rgba(80, 24, 0, 0.28);
+  color: #fff;
+}
+
 .cv-era__next {
   margin: 0;
   text-align: center;
@@ -264,16 +283,22 @@
   font-weight: 850;
 }
 
-.cv-select.is-locked {
+.cv-select.is-locked,
+.cv-select.cv-select--era.is-locked {
   padding-right: 0.85rem;
-  color: rgba(255, 236, 220, 0.95);
-  background:
-    linear-gradient(180deg, rgba(255, 140, 60, 0.28) 0%, rgba(180, 70, 20, 0.22) 100%);
+  color: #fff;
+  font-weight: 900;
+  background: #ff8500;
   box-shadow:
-    inset 0 1px 0 rgba(255, 210, 160, 0.35),
-    inset 0 0 0 1px rgba(255, 150, 80, 0.28),
-    0 2px 0 rgba(90, 30, 0, 0.45);
+    inset 0 1px 0 rgba(255, 236, 210, 0.55),
+    inset 0 0 0 1px rgba(180, 70, 0, 0.35),
+    0 2px 0 rgba(120, 45, 0, 0.55);
   pointer-events: none;
+}
+
+.cv-select.cv-select--era.is-locked .cv-select__label {
+  color: #fff;
+  font-weight: 900;
 }
 
 /* ---------- Filters ---------- */
