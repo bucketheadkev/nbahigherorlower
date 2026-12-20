@@ -38,6 +38,7 @@
     "check:tycoon:phase2": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/check-franchise-tycoon-phase2-pg.ts",
     "check:franchise-property": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/check-franchise-property.ts",
     "franchise:property-docs": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/generate-franchise-property-docs.ts",
+    "franchise:presentation": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/generate-franchise-presentation.ts",
     "franchise:content-bounds": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/generate-franchise-content-bounds.ts",
     "staging:validate": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/staging-validate.ts",
     "generate:leaderboard-values": "node --experimental-strip-types --import ./scripts/ts-ext-loader.mjs scripts/generate-classic-seat-values.ts",

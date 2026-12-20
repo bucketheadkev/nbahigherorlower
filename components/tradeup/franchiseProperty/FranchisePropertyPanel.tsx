@@ -1,15 +1,9 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState } from 'react';
-import {
-  PROPERTY_MASTER_HEIGHT,
-  fullPropertyFocus,
-  type BuildPlan,
-  type PropertyScene,
-} from '@/lib/tradeup/franchiseProperty';
+import type { BuildPlan, PropertyScene } from '@/lib/tradeup/franchiseProperty';
+import type { TycoonCategoryCode } from '@/lib/tradeup/tycoon/config';
 import { PropertySceneView } from './PropertySceneView';
-
-const FOCUS = fullPropertyFocus();
 
 export interface FranchisePropertyPanelProps {
   scene: PropertyScene;
@@ -17,10 +11,22 @@ export interface FranchisePropertyPanelProps {
   incomeLabel: string | null;
   reduced: boolean;
   onBuildDone: (id: string) => void;
+  selectedCategory: TycoonCategoryCode | null;
+  onSelectCategory: (category: TycoonCategoryCode) => void;
+  revealRequest: { category: TycoonCategoryCode; n: number } | null;
 }
 
-/** Owner-dashboard property: fixed full-lot camera sized to whatever height the layout leaves. */
-export function FranchisePropertyPanel({ scene, build, incomeLabel, reduced, onBuildDone }: FranchisePropertyPanelProps) {
+/** Owner-dashboard property: edge-to-edge, progression camera sized to the space the layout leaves. */
+export function FranchisePropertyPanel({
+  scene,
+  build,
+  incomeLabel,
+  reduced,
+  onBuildDone,
+  selectedCategory,
+  onSelectCategory,
+  revealRequest,
+}: FranchisePropertyPanelProps) {
   const host = useRef<HTMLElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
 
@@ -39,13 +45,9 @@ export function FranchisePropertyPanel({ scene, build, incomeLabel, reduced, onB
     return () => ro.disconnect();
   }, []);
 
-  /** Taller than the artwork at this width would only add empty sky/grass bands. */
-  const maxHeight = size ? Math.floor((PROPERTY_MASTER_HEIGHT * size.w) / FOCUS.w) : undefined;
-
   return (
     <section
       ref={host}
-      style={maxHeight ? { maxHeight } : undefined}
       className={`frx-prop${build ? ` is-building is-${build.kind}` : ''}`}
       aria-label="Franchise property"
       data-franchise-property
@@ -58,12 +60,15 @@ export function FranchisePropertyPanel({ scene, build, incomeLabel, reduced, onB
           scene={scene}
           width={size.w}
           height={size.h}
-          focusMode="full"
+          focusMode="progressive"
           labels={false}
           reducedMotion={reduced}
           build={build}
           buildIncomeLabel={incomeLabel}
           onBuildDone={onBuildDone}
+          selectedCategory={selectedCategory}
+          onSelectCategory={onSelectCategory}
+          revealRequest={revealRequest}
         />
       ) : null}
     </section>

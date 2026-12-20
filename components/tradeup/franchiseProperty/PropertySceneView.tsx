@@ -1,12 +1,19 @@
 'use client';
 
-import { useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import {
   PROPERTY_MASTER_HEIGHT,
   PROPERTY_MASTER_WIDTH,
   applyCompactLayout,
+  buildView,
+  categoryAt,
+  categorySiteRect,
+  clampView,
+  overviewView,
+  revealView,
+  type CameraView,
   fitFocus,
   fitScene,
   focusExpanded,
@@ -29,7 +36,15 @@ import {
   type ScreenRect,
   type WorldBox,
 } from '@/lib/tradeup/franchiseProperty';
+import type { TycoonCategoryCode } from '@/lib/tradeup/tycoon/config';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
+import {
+  playLevelUpSound,
+  playSlotPlaceSound,
+  playXpLevelPing,
+  playXpSettle,
+} from '@/lib/tradeup/gameAudio';
+import { hapticHeavy, hapticLight, hapticMedium, hapticSuccess } from '@/lib/tradeup/haptics';
 import {
   LAB_MOCKUP_SUPPRESS_IDS,
   NeighborhoodGymMockup,
@@ -114,7 +129,28 @@ function SpriteLayer({ layer, role }: { layer: SceneLayer; role?: 'reveal' | 're
   );
 }
 
-export type PropertyFocusMode = 'full' | 'starting';
+/** full = fixed max lot; starting = auto-framed owned content; progressive = owner camera. */
+export type PropertyFocusMode = 'full' | 'starting' | 'progressive';
+
+const CUE_SOUNDS: Record<string, () => void> = {
+  frx_build_tick: playXpLevelPing,
+  frx_build_construct: playSlotPlaceSound,
+  frx_build_complete: playXpSettle,
+  frx_arena_evolve: () => playLevelUpSound(true),
+};
+const CUE_HAPTICS: Record<string, () => void> = {
+  light: hapticLight,
+  medium: hapticMedium,
+  heavy: hapticHeavy,
+  success: hapticSuccess,
+};
+
+const sameView = (a: CameraView, b: CameraView) =>
+  Math.abs(a.cx - b.cx) < 1 && Math.abs(a.cy - b.cy) < 1 && Math.abs(a.scale - b.scale) < 0.0005;
+
+/** Master-px distance (in screen px) beyond which the recenter control appears. */
+const RECENTER_PX = 36;
+const TAP_SLOP_PX = 8;
 
 export interface PropertySceneViewProps {
   scene: PropertyScene;
@@ -143,6 +179,12 @@ export interface PropertySceneViewProps {
   /** Screen-space chip shown as the build lands, e.g. "+$1.2K/hr". */
   buildIncomeLabel?: string | null;
   onBuildDone?: (id: string) => void;
+  /** Progressive mode: category whose structure is highlighted. */
+  selectedCategory?: TycoonCategoryCode | null;
+  /** Progressive mode: tap on a built structure. */
+  onSelectCategory?: (category: TycoonCategoryCode) => void;
+  /** Progressive mode: bump `n` to pan the selected structure on screen. */
+  revealRequest?: { category: TycoonCategoryCode; n: number } | null;
 }
 
 const FX_Z = 2000;
@@ -271,7 +313,7 @@ function resolveFocus(
   layout: PropertyLayoutVariant,
 ): ScreenRect {
   if (override) return override;
-  if (mode === 'full') return fullPropertyFocus();
+  if (mode === 'full' || mode === 'progressive') return fullPropertyFocus();
   return layout === 'compact' ? startingViewFocusCompact(scene, activeEvent) : startingViewFocus(scene, activeEvent);
 }
 
@@ -298,11 +340,198 @@ export function PropertySceneView({
   build = null,
   buildIncomeLabel = null,
   onBuildDone,
+  selectedCategory = null,
+  onSelectCategory,
+  revealRequest = null,
 }: PropertySceneViewProps) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const prevFocus = useRef<ScreenRect | null>(null);
   const preferReduced = reducedMotion ?? (typeof window !== 'undefined' ? getPrefersReducedMotion() : false);
+  const progressive = focusMode === 'progressive';
+
+  /* ── progressive camera ── */
+  const cam = useRef<CameraView | null>(null);
+  const camTween = useRef<gsap.core.Animation | null>(null);
+  const userMoved = useRef(false);
+  const [offCenter, setOffCenter] = useState(false);
+  const overview = useMemo(
+    () => (progressive ? overviewView(scene, width, height) : null),
+    [progressive, scene, width, height],
+  );
+  const overviewRef = useRef(overview);
+  overviewRef.current = overview;
+  const sizeRef = useRef({ width, height });
+  sizeRef.current = { width, height };
+
+  const applyCam = useCallback(() => {
+    const el = canvas.current;
+    const v = cam.current;
+    if (!el || !v) return;
+    const { width: w, height: h } = sizeRef.current;
+    gsap.set(el, { x: w / 2 - v.cx * v.scale, y: h / 2 - v.cy * v.scale, scale: v.scale, transformOrigin: '0 0' });
+  }, []);
+
+  const moveCam = useCallback(
+    (to: CameraView, duration: number, ease = 'power2.inOut') => {
+      camTween.current?.kill();
+      if (!cam.current || duration <= 0.01) {
+        cam.current = { ...to };
+        applyCam();
+        return null;
+      }
+      const tw = gsap.to(cam.current, { ...to, duration, ease, onUpdate: applyCam, overwrite: true });
+      camTween.current = tw;
+      return tw;
+    },
+    [applyCam],
+  );
+
+  const syncOffCenter = useCallback(() => {
+    const v = cam.current;
+    const o = overviewRef.current;
+    if (!v || !o) return;
+    const px = Math.hypot(v.cx - o.cx, v.cy - o.cy) * v.scale;
+    const off = px > RECENTER_PX || Math.abs(v.scale / o.scale - 1) > 0.04;
+    userMoved.current = off;
+    setOffCenter(off);
+  }, []);
+
+  const recenter = useCallback(() => {
+    const o = overviewRef.current;
+    if (!o) return;
+    userMoved.current = false;
+    setOffCenter(false);
+    moveCam(o, preferReduced ? 0 : 0.6);
+  }, [moveCam, preferReduced]);
+
+  const buildActive = useRef(false);
+  buildActive.current = Boolean(build);
+
+  // Rest on the overview; ease when progression changes it (builds drive their own camera).
+  useEffect(() => {
+    if (!progressive || !overview) return;
+    if (!cam.current) {
+      cam.current = { ...overview };
+      applyCam();
+      return;
+    }
+    if (buildActive.current) return;
+    if (userMoved.current) {
+      const { width: w, height: h } = sizeRef.current;
+      moveCam(clampView(cam.current, w, h), 0);
+      syncOffCenter();
+      return;
+    }
+    if (sameView(cam.current, overview)) return;
+    moveCam(overview, preferReduced ? 0 : 0.8);
+  }, [applyCam, moveCam, overview, preferReduced, progressive, syncOffCenter]);
+
+  useEffect(
+    () => () => {
+      camTween.current?.kill();
+    },
+    [],
+  );
+
+  // Bring a selected structure on screen without changing zoom.
+  useEffect(() => {
+    if (!progressive || !revealRequest || !cam.current || buildActive.current) return;
+    const rect = categorySiteRect(scene, revealRequest.category);
+    if (!rect) return;
+    const { width: w, height: h } = sizeRef.current;
+    const to = revealView(rect, cam.current, w, h);
+    if (sameView(to, cam.current)) return;
+    moveCam(to, preferReduced ? 0 : 0.5);
+    userMoved.current = true;
+    window.setTimeout(syncOffCenter, preferReduced ? 0 : 520);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revealRequest?.n]);
+
+  const drag = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    start: CameraView;
+    moved: boolean;
+    samples: { t: number; x: number; y: number }[];
+  } | null>(null);
+
+  const onPointerDown = useCallback(
+    (e: ReactPointerEvent<HTMLDivElement>) => {
+      if (!progressive || !cam.current || drag.current) return;
+      if ((e.target as HTMLElement).closest('button')) return;
+      drag.current = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        start: { ...cam.current },
+        moved: false,
+        samples: [{ t: performance.now(), x: e.clientX, y: e.clientY }],
+      };
+    },
+    [progressive],
+  );
+
+  const onPointerMove = useCallback(
+    (e: ReactPointerEvent<HTMLDivElement>) => {
+      const d = drag.current;
+      if (!d || d.id !== e.pointerId || !cam.current) return;
+      const dx = e.clientX - d.x;
+      const dy = e.clientY - d.y;
+      if (!d.moved) {
+        if (Math.hypot(dx, dy) < TAP_SLOP_PX) return;
+        d.moved = true;
+        camTween.current?.kill();
+        root.current?.setPointerCapture(e.pointerId);
+      }
+      const { width: w, height: h } = sizeRef.current;
+      cam.current = clampView(
+        { cx: d.start.cx - dx / d.start.scale, cy: d.start.cy - dy / d.start.scale, scale: d.start.scale },
+        w,
+        h,
+      );
+      applyCam();
+      d.samples.push({ t: performance.now(), x: e.clientX, y: e.clientY });
+      if (d.samples.length > 6) d.samples.shift();
+    },
+    [applyCam],
+  );
+
+  const onPointerUp = useCallback(
+    (e: ReactPointerEvent<HTMLDivElement>) => {
+      const d = drag.current;
+      if (!d || d.id !== e.pointerId) return;
+      drag.current = null;
+      if (root.current?.hasPointerCapture(e.pointerId)) root.current.releasePointerCapture(e.pointerId);
+      const v = cam.current;
+      if (!v) return;
+      if (!d.moved) {
+        if (e.type !== 'pointerup' || !onSelectCategory) return;
+        const r = root.current!.getBoundingClientRect();
+        const { width: w, height: h } = sizeRef.current;
+        const mx = v.cx + (e.clientX - r.left - w / 2) / v.scale;
+        const my = v.cy + (e.clientY - r.top - h / 2) / v.scale;
+        const hit = categoryAt(scene, mx, my);
+        if (hit) onSelectCategory(hit);
+        return;
+      }
+      // Momentum from the last ~100ms of movement.
+      const first = d.samples[0]!;
+      const last = d.samples[d.samples.length - 1]!;
+      const dt = Math.max(16, last.t - first.t);
+      const vx = (last.x - first.x) / dt;
+      const vy = (last.y - first.y) / dt;
+      const { width: w, height: h } = sizeRef.current;
+      if (!preferReduced && Math.hypot(vx, vy) > 0.25) {
+        const glide = 220;
+        moveCam(clampView({ cx: v.cx - (vx * glide) / v.scale, cy: v.cy - (vy * glide) / v.scale, scale: v.scale }, w, h), 0.55, 'power3.out')
+          ?.eventCallback('onComplete', syncOffCenter);
+      }
+      syncOffCenter();
+    },
+    [moveCam, onSelectCategory, preferReduced, scene, syncOffCenter],
+  );
 
   const displayScene = useMemo(
     () => (layoutVariant === 'compact' ? applyCompactLayout(scene) : scene),
@@ -337,7 +566,7 @@ export function PropertySceneView({
   useGSAP(
     () => {
       const el = canvas.current;
-      if (!el) return;
+      if (!el || progressive) return;
       const apply = (f: SceneFit) => {
         gsap.set(el, {
           x: f.offsetX,
@@ -380,6 +609,7 @@ export function PropertySceneView({
         targetFit.offsetY,
         preferReduced,
         easeFocusMove,
+        progressive,
       ],
       revertOnUpdate: false,
     },
@@ -411,6 +641,13 @@ export function PropertySceneView({
     { scope: root, dependencies: [activeEvent?.id], revertOnUpdate: true },
   );
 
+  const buildTarget = useMemo(() => {
+    if (!progressive || !build || build.reduced || !overview) return null;
+    const from = userMoved.current && cam.current ? cam.current : overview;
+    return buildView(build.focus, from, width, height, build.kind);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [build?.id, progressive, width, height]);
+
   const onBuildDoneRef = useRef(onBuildDone);
   onBuildDoneRef.current = onBuildDone;
 
@@ -424,9 +661,48 @@ export function PropertySceneView({
       const chip = host.querySelector<HTMLElement>('[data-fx="income"]');
       const banner = host.querySelector<HTMLElement>('[data-fx="arena"]');
       const total = build.durationMs / 1000;
+
+      // Progressive camera: visit the site, build, then settle on the new overview.
+      let lead = 0;
+      let settle = 0;
+      if (progressive && cam.current && overviewRef.current && !build.reduced) {
+        const { width: w, height: h } = sizeRef.current;
+        const target = buildTarget ?? cam.current;
+        const travel = Math.hypot(target.cx - cam.current.cx, target.cy - cam.current.cy) * target.scale;
+        const zoom = Math.abs(target.scale / cam.current.scale - 1);
+        if (travel > 6 || zoom > 0.02) lead = build.kind === 'evolution' ? 0.45 : 0.36;
+        const camTl = gsap.timeline();
+        if (lead) camTl.to(cam.current, { ...target, duration: lead, ease: 'power2.inOut', onUpdate: applyCam });
+        const back = overviewRef.current;
+        if (!sameView(back, target)) {
+          settle = build.kind === 'evolution' ? 0.7 : 0.5;
+          camTl.to(
+            cam.current,
+            { ...back, duration: settle, ease: 'power2.inOut', onUpdate: applyCam },
+            lead + total * (build.kind === 'detail' ? 0.9 : 0.96),
+          );
+        }
+        camTl.eventCallback('onComplete', () => {
+          userMoved.current = false;
+          setOffCenter(false);
+        });
+        camTween.current?.kill();
+        camTween.current = camTl;
+      }
+
       const done = () => onBuildDoneRef.current?.(build.id);
       const tl = gsap.timeline({ onComplete: done });
-      const at = (p: number) => p * total;
+      const at = (p: number) => lead + p * total;
+      const dur = (p: number) => p * total;
+      if (settle) tl.set({}, {}, lead + total + settle * 0.6);
+      for (const s of build.sound) {
+        const play = CUE_SOUNDS[s.cue];
+        if (play) tl.call(play, undefined, at(s.at));
+      }
+      for (const hpt of build.haptic) {
+        const fire = CUE_HAPTICS[hpt.kind];
+        if (fire) tl.call(fire, undefined, at(hpt.at));
+      }
 
       if (build.reduced) {
         tl.fromTo(reveal, { opacity: 0 }, { opacity: 1, duration: total, ease: 'none' }, 0);
@@ -449,30 +725,30 @@ export function PropertySceneView({
       const sparkW = phaseWindow(build, 'sparkle') ?? { start: 0.7, end: 1 };
       const lights = phaseWindow(build, 'lights');
 
-      tl.fromTo(glow, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: at(0.25), ease: 'power2.out' }, 0);
-      tl.to(glow, { opacity: 0, duration: at(0.3), ease: 'power1.in' }, at(0.7));
+      tl.fromTo(glow, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: dur(0.25), ease: 'power2.out' }, lead);
+      tl.to(glow, { opacity: 0, duration: dur(0.3), ease: 'power1.in' }, at(0.7));
 
       if (build.kind === 'detail') {
         tl.fromTo(
           reveal,
           { opacity: 0, scale: 0.6, transformOrigin: '50% 90%' },
-          { opacity: 1, scale: 1, duration: at(rise.end - rise.start), ease: 'back.out(2.2)', stagger: 0.04 },
+          { opacity: 1, scale: 1, duration: dur(rise.end - rise.start), ease: 'back.out(2.2)', stagger: 0.04 },
           at(rise.start),
         );
       } else {
         tl.set(reveal, { opacity: 0, clipPath: 'inset(100% 0% 0% 0%)' }, 0);
         tl.to(
           reveal,
-          { opacity: 1, clipPath: 'inset(0% 0% 0% 0%)', duration: at(rise.end - rise.start), ease: 'power2.inOut' },
+          { opacity: 1, clipPath: 'inset(0% 0% 0% 0%)', duration: dur(rise.end - rise.start), ease: 'power2.inOut' },
           at(rise.start),
         );
-        tl.to(retire, { opacity: 0, duration: at(rise.end - rise.start), ease: 'power1.inOut' }, at(rise.start));
+        tl.to(retire, { opacity: 0, duration: dur(rise.end - rise.start), ease: 'power1.inOut' }, at(rise.start));
       }
 
       if (scaf && scaffold.length) {
-        const up = at(Math.min(0.18, scaf.end - scaf.start));
+        const up = dur(Math.min(0.18, scaf.end - scaf.start));
         tl.fromTo(scaffold, { opacity: 0, yPercent: 6 }, { opacity: 1, yPercent: 0, duration: up, ease: 'power2.out' }, at(scaf.start));
-        tl.to(scaffold, { opacity: 0, yPercent: 4, duration: at(0.14), ease: 'power1.in' }, at(Math.min(rise.end, scaf.end + 0.12)));
+        tl.to(scaffold, { opacity: 0, yPercent: 4, duration: dur(0.14), ease: 'power1.in' }, at(Math.min(rise.end, scaf.end + 0.12)));
       }
 
       if (dustW && dust.length) {
@@ -480,7 +756,7 @@ export function PropertySceneView({
         dust.forEach((el) => {
           const order = Number(el.dataset.order ?? 0);
           const start = at(dustW.start) + order * 0.07;
-          const life = Math.max(0.55, at(dustW.end - dustW.start) * 1.6);
+          const life = Math.max(0.5, dur(dustW.end - dustW.start) * 1.6);
           tl.set(el, { opacity: 1, backgroundPosition: '0px 0px' }, start);
           tl.to(
             el,
@@ -500,13 +776,13 @@ export function PropertySceneView({
       }
 
       if (lights && bloom.length) {
-        tl.fromTo(bloom, { opacity: 0, scale: 0.7 }, { opacity: 0.9, scale: 1, duration: at(lights.end - lights.start), ease: 'power2.out' }, at(lights.start));
+        tl.fromTo(bloom, { opacity: 0, scale: 0.7 }, { opacity: 0.9, scale: 1, duration: dur(lights.end - lights.start), ease: 'power2.out' }, at(lights.start));
         tl.to(bloom, { opacity: 0, duration: 0.45, ease: 'power1.in' }, at(lights.end));
       }
 
       if (sparkle.length) {
         const s = sparkle[0]!;
-        const life = Math.max(0.5, at(sparkW.end - sparkW.start) + 0.25);
+        const life = Math.max(0.5, dur(sparkW.end - sparkW.start) + 0.25);
         tl.set(s, { opacity: 1, backgroundPosition: '0px 0px' }, at(sparkW.start));
         tl.to(
           s,
@@ -519,7 +795,7 @@ export function PropertySceneView({
       const land = at(build.kind === 'detail' ? 0.45 : rise.end);
       if (banner) {
         tl.fromTo(banner, { opacity: 0, y: 10, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.35, ease: 'back.out(1.8)' }, land - 0.1);
-        tl.to(banner, { opacity: 0, y: -6, duration: 0.3, ease: 'power1.in' }, land + 1.6);
+        tl.to(banner, { opacity: 0, y: -6, duration: 0.3, ease: 'power1.in' }, land + 1.25);
       }
       if (chip) {
         tl.fromTo(chip, { opacity: 0, y: 12, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: 'back.out(2)' }, land);
@@ -532,12 +808,26 @@ export function PropertySceneView({
     { scope: root, dependencies: [build?.id], revertOnUpdate: true },
   );
 
+  const selection = useMemo(() => {
+    if (!progressive || !selectedCategory) return null;
+    const rect = categorySiteRect(displayScene, selectedCategory);
+    if (!rect) return null;
+    const own = displayScene.layers.filter((l) => l.category === selectedCategory && l.kind === 'exterior');
+    const z = own.length ? Math.min(...own.map((l) => l.z)) - 1 : 401;
+    return { rect, z };
+  }, [displayScene, progressive, selectedCategory]);
+
   const revealIds = useMemo(() => new Set(build?.revealLayerIds ?? []), [build]);
   const chipAt = build
-    ? {
-        x: targetFit.offsetX + (build.focus.x + build.focus.w / 2) * targetFit.scale,
-        y: targetFit.offsetY + build.focus.y * targetFit.scale,
-      }
+    ? buildTarget
+      ? {
+          x: width / 2 + (build.focus.x + build.focus.w / 2 - buildTarget.cx) * buildTarget.scale,
+          y: height / 2 + (build.focus.y - buildTarget.cy) * buildTarget.scale,
+        }
+      : {
+          x: targetFit.offsetX + (build.focus.x + build.focus.w / 2) * targetFit.scale,
+          y: targetFit.offsetY + build.focus.y * targetFit.scale,
+        }
     : null;
 
   return (
@@ -545,13 +835,19 @@ export function PropertySceneView({
       ref={root}
       data-focus-mode={focusMode}
       data-layout={layoutVariant}
-      data-focus-scale={targetFit.scale.toFixed(4)}
+      data-focus-scale={(progressive ? (overview?.scale ?? 0) : targetFit.scale).toFixed(4)}
+      onPointerDown={progressive ? onPointerDown : undefined}
+      onPointerMove={progressive ? onPointerMove : undefined}
+      onPointerUp={progressive ? onPointerUp : undefined}
+      onPointerCancel={progressive ? onPointerUp : undefined}
       style={{
         position: 'relative',
         width,
         height,
         overflow: 'hidden',
-        background: 'linear-gradient(#bfe3ff, #e0f2fe 40%, #dcfce7 60%)',
+        background: progressive ? '#8fae3c' : 'linear-gradient(#bfe3ff, #e0f2fe 40%, #dcfce7 60%)',
+        touchAction: progressive ? 'none' : undefined,
+        cursor: progressive ? 'grab' : undefined,
       }}
       aria-label={`Franchise property, ${displayScene.architecture.name}, Franchise Level ${displayScene.franchise.level}`}
       role="img"
@@ -574,6 +870,19 @@ export function PropertySceneView({
           <SpriteLayer key={l.id} layer={l} role={revealIds.has(l.id) ? 'reveal' : undefined} />
         ))}
         {build ? <BuildFx key={build.id} plan={build} /> : null}
+        {progressive && selection ? (
+          <div
+            data-fx="selected"
+            className="frx-prop__sel"
+            style={{
+              left: Math.round(selection.rect.x - selection.rect.w * 0.12),
+              top: Math.round(selection.rect.y + selection.rect.h * 0.45),
+              width: Math.round(selection.rect.w * 1.24),
+              height: Math.round(selection.rect.h * 0.7),
+              zIndex: selection.z,
+            }}
+          />
+        ) : null}
         {/* Gym mock under the hardwood sprite (z 430) so the open front keeps the court visible. */}
         {showGymMock ? (
           <svg
@@ -676,6 +985,14 @@ export function PropertySceneView({
           <span className="frx-prop__arena-k">Arena upgraded</span>
           <span className="frx-prop__arena-n">{build.arenaName}</span>
         </div>
+      ) : null}
+      {progressive && offCenter && !build ? (
+        <button type="button" className="frx-prop__recenter" aria-label="Recenter property" onClick={recenter}>
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <circle cx="12" cy="12" r="3.2" fill="currentColor" />
+            <path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+          </svg>
+        </button>
       ) : null}
     </div>
   );

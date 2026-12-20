@@ -9,7 +9,13 @@
 
 import type { TycoonCategoryCode } from '@/lib/tradeup/tycoon/config';
 import { CONTENT_BOUNDS, SCAFFOLD_BOUNDS } from './contentBounds';
-import type { ConstructionEvent, ConstructionKind, ConstructionPhase, ConstructionPhaseSpec } from './construction';
+import type {
+  ConstructionEvent,
+  ConstructionKind,
+  ConstructionPhase,
+  ConstructionPhaseSpec,
+  ConstructionTiming,
+} from './construction';
 import { rectUnion, type ScreenRect } from './projection';
 import type { PropertyScene, SceneLayer } from './scene';
 
@@ -30,6 +36,8 @@ export interface BuildPlan {
   category: TycoonCategoryCode | null;
   durationMs: number;
   phases: readonly ConstructionPhaseSpec[];
+  sound: ConstructionTiming['sound'];
+  haptic: ConstructionTiming['haptic'];
   reduced: boolean;
   /** Layers new in the confirmed scene. They rise in during the build. */
   revealLayerIds: string[];
@@ -79,7 +87,7 @@ export function placeScaffold(size: ScaffoldSize, site: ScreenRect): ScreenRect 
   const img = SCAFFOLD_IMAGE_SIZE[size];
   const b = SCAFFOLD_BOUNDS[`fx.scaffold-${size}`] ?? [0, 0, img.w, img.h];
   const [bx, by, bw, bh] = b;
-  const scale = Math.min((site.w * 0.96) / bw, (site.h * 1.08) / bh);
+  const scale = Math.min((site.w * 0.9) / bw, (site.h * 0.96) / bh);
   const w = img.w * scale;
   const h = img.h * scale;
   const frameLeft = site.x + (site.w - bw * scale) / 2;
@@ -138,7 +146,8 @@ export function planPurchaseBuild(
     const purchasedLayers = purchased
       ? revealed.filter((l) => l.category === purchased.category && l.kind === 'exterior')
       : [];
-    sites = [site(archRect, true), ...categorySites(purchasedLayers, purchased?.kind === 'stage')];
+    // An arena-sized scaffold would bury the court; the arena rises through dust and light instead.
+    sites = [site(archRect, false), ...categorySites(purchasedLayers, purchased?.kind === 'stage')];
   } else {
     const own = revealed.filter((l) => l.category === lead.category);
     sites = categorySites(own, lead.kind === 'stage');
@@ -152,6 +161,8 @@ export function planPurchaseBuild(
     category: lead.kind === 'evolution' ? (events.find((e) => e.kind !== 'evolution')?.category ?? null) : lead.category,
     durationMs: lead.timing.durationMs,
     phases: lead.timing.phases,
+    sound: lead.timing.sound,
+    haptic: lead.timing.haptic,
     reduced,
     revealLayerIds,
     retireLayers,
