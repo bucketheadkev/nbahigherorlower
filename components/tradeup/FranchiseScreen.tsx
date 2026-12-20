@@ -355,7 +355,7 @@ const UPGRADE_META: Record<
 const SHORT_TITLE: Record<string, string> = {
   arena_capacity: 'Capacity',
   ticket_sales: 'Tickets',
-  concessions: 'Concessions',
+  concessions: 'Conces',
   merchandise: 'Merch',
   broadcasting: 'Broadcast',
   sponsorships: 'Sponsors',
@@ -1175,15 +1175,22 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
     (code: TycoonCategoryCode) => {
       const cur = directorRef.current?.current();
       if (!cur) return;
+      // Cap warm cache — decoding every HD plate contributed to iPhone WebView pressure.
+      if (preloaded.current.size > 24) {
+        for (const k of [...preloaded.current].slice(0, 8)) preloaded.current.delete(k);
+      }
       const levels = { ...cur.levels, [code]: Math.min(TYCOON_CATEGORY_MAX_LEVEL, (cur.levels[code] ?? 0) + 1) };
       const next = presentScene(buildPropertyScene({ owned: true, upgradeLevels: levels }));
       const have = new Set(cur.layers.map((l) => l.file));
+      let added = 0;
       for (const l of next.layers) {
         if (have.has(l.file) || preloaded.current.has(l.file)) continue;
+        if (l.kind !== 'exterior' && l.kind !== 'arch' && l.kind !== 'prop') continue;
         preloaded.current.add(l.file);
         const img = new Image();
         img.decoding = 'async';
         img.src = l.file;
+        if (++added >= 6) break;
       }
     },
     [],

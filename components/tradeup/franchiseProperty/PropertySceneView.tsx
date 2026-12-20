@@ -7,10 +7,12 @@ import {
   PROPERTY_MASTER_HEIGHT,
   PROPERTY_MASTER_WIDTH,
   applyCompactLayout,
+  applyEarnedOverview,
   buildView,
   categoryAt,
   categorySiteRect,
   clampView,
+  isWiderOrEqual,
   overviewView,
   revealView,
   type CameraView,
@@ -113,6 +115,8 @@ function SpriteLayer({ layer, role }: { layer: SceneLayer; role?: 'reveal' | 're
       src={layer.file}
       alt=""
       draggable={false}
+      decoding="async"
+      loading={role === 'reveal' ? 'eager' : 'lazy'}
       data-build={role}
       data-layer-id={layer.id}
       style={{
@@ -402,15 +406,16 @@ export function PropertySceneView({
     if (!o) return;
     userMoved.current = false;
     setOffCenter(false);
-    moveCam(o, preferReduced ? 0 : 0.6);
+    moveCam(o, preferReduced ? 0 : 0.55);
   }, [moveCam, preferReduced]);
 
   const buildActive = useRef(false);
   buildActive.current = Boolean(build);
 
-  // Rest on the overview; ease when progression changes it (builds drive their own camera).
+  // Earned overview widens with stage; never zoom back in. Manual framing is preserved.
   useEffect(() => {
     if (!progressive || !overview) return;
+    const { width: w, height: h } = sizeRef.current;
     if (!cam.current) {
       cam.current = { ...overview };
       applyCam();
@@ -418,13 +423,17 @@ export function PropertySceneView({
     }
     if (buildActive.current) return;
     if (userMoved.current) {
-      const { width: w, height: h } = sizeRef.current;
-      moveCam(clampView(cam.current, w, h), 0);
+      moveCam(clampView(cam.current, w, h, overview), 0);
       syncOffCenter();
       return;
     }
     if (sameView(cam.current, overview)) return;
-    moveCam(overview, preferReduced ? 0 : 0.8);
+    // Only ease when the earned view is wider (or equal) — never reverse zoom-out.
+    if (!isWiderOrEqual(overview, cam.current)) {
+      moveCam(applyEarnedOverview(cam.current, overview, w, h), preferReduced ? 0 : 0.55);
+      return;
+    }
+    moveCam(overview, preferReduced ? 0 : 0.7);
   }, [applyCam, moveCam, overview, preferReduced, progressive, syncOffCenter]);
 
   useEffect(
@@ -434,17 +443,18 @@ export function PropertySceneView({
     [],
   );
 
-  // Bring a selected structure on screen without changing zoom.
+  // Bring a selected structure on screen — pan at current scale; zoom out only if needed.
   useEffect(() => {
     if (!progressive || !revealRequest || !cam.current || buildActive.current) return;
     const rect = categorySiteRect(scene, revealRequest.category);
     if (!rect) return;
     const { width: w, height: h } = sizeRef.current;
-    const to = revealView(rect, cam.current, w, h);
+    const earned = overviewRef.current;
+    const to = revealView(rect, cam.current, w, h, earned);
     if (sameView(to, cam.current)) return;
-    moveCam(to, preferReduced ? 0 : 0.5);
+    moveCam(to, preferReduced ? 0 : 0.45);
     userMoved.current = true;
-    window.setTimeout(syncOffCenter, preferReduced ? 0 : 520);
+    window.setTimeout(syncOffCenter, preferReduced ? 0 : 480);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealRequest?.n]);
 
@@ -456,11 +466,42 @@ export function PropertySceneView({
     moved: boolean;
     samples: { t: number; x: number; y: number }[];
   } | null>(null);
+  const pinch = useRef<{
+    a: number;
+    b: number;
+    startDist: number;
+    startScale: number;
+    midX: number;
+    midY: number;
+    start: CameraView;
+  } | null>(null);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
 
   const onPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
-      if (!progressive || !cam.current || drag.current) return;
+      if (!progressive || !cam.current) return;
       if ((e.target as HTMLElement).closest('button')) return;
+      pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.current.size === 2 && cam.current) {
+        const pts = [...pointers.current.values()];
+        const a = pts[0]!;
+        const b = pts[1]!;
+        const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+        drag.current = null;
+        camTween.current?.kill();
+        pinch.current = {
+          a: e.pointerId,
+          b: [...pointers.current.keys()].find((id) => id !== e.pointerId) ?? e.pointerId,
+          startDist: dist,
+          startScale: cam.current.scale,
+          midX: (a.x + b.x) / 2,
+          midY: (a.y + b.y) / 2,
+          start: { ...cam.current },
+        };
+        root.current?.setPointerCapture(e.pointerId);
+        return;
+      }
+      if (drag.current || pinch.current) return;
       drag.current = {
         id: e.pointerId,
         x: e.clientX,
@@ -475,6 +516,33 @@ export function PropertySceneView({
 
   const onPointerMove = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
+      if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const { width: w, height: h } = sizeRef.current;
+      const earned = overviewRef.current;
+
+      if (pinch.current && pointers.current.size >= 2 && cam.current) {
+        const pts = [...pointers.current.values()];
+        const a = pts[0]!;
+        const b = pts[1]!;
+        const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+        const midX = (a.x + b.x) / 2;
+        const midY = (a.y + b.y) / 2;
+        const p = pinch.current;
+        const nextScale = p.startScale * (dist / p.startDist);
+        // Zoom about the pinch midpoint in view space.
+        const r = root.current?.getBoundingClientRect();
+        if (r) {
+          const mx = p.start.cx + (p.midX - r.left - w / 2) / p.start.scale;
+          const my = p.start.cy + (p.midY - r.top - h / 2) / p.start.scale;
+          const cx = mx - (midX - r.left - w / 2) / nextScale;
+          const cy = my - (midY - r.top - h / 2) / nextScale;
+          cam.current = clampView({ cx, cy, scale: nextScale }, w, h, earned);
+          applyCam();
+          userMoved.current = true;
+        }
+        return;
+      }
+
       const d = drag.current;
       if (!d || d.id !== e.pointerId || !cam.current) return;
       const dx = e.clientX - d.x;
@@ -485,11 +553,11 @@ export function PropertySceneView({
         camTween.current?.kill();
         root.current?.setPointerCapture(e.pointerId);
       }
-      const { width: w, height: h } = sizeRef.current;
       cam.current = clampView(
         { cx: d.start.cx - dx / d.start.scale, cy: d.start.cy - dy / d.start.scale, scale: d.start.scale },
         w,
         h,
+        earned,
       );
       applyCam();
       d.samples.push({ t: performance.now(), x: e.clientX, y: e.clientY });
@@ -500,6 +568,16 @@ export function PropertySceneView({
 
   const onPointerUp = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
+      pointers.current.delete(e.pointerId);
+      if (pinch.current) {
+        if (pointers.current.size < 2) {
+          pinch.current = null;
+          if (root.current?.hasPointerCapture(e.pointerId)) root.current.releasePointerCapture(e.pointerId);
+          syncOffCenter();
+        }
+        drag.current = null;
+        return;
+      }
       const d = drag.current;
       if (!d || d.id !== e.pointerId) return;
       drag.current = null;
@@ -516,17 +594,25 @@ export function PropertySceneView({
         if (hit) onSelectCategory(hit);
         return;
       }
-      // Momentum from the last ~100ms of movement.
       const first = d.samples[0]!;
       const last = d.samples[d.samples.length - 1]!;
       const dt = Math.max(16, last.t - first.t);
       const vx = (last.x - first.x) / dt;
       const vy = (last.y - first.y) / dt;
       const { width: w, height: h } = sizeRef.current;
+      const earned = overviewRef.current;
       if (!preferReduced && Math.hypot(vx, vy) > 0.25) {
         const glide = 220;
-        moveCam(clampView({ cx: v.cx - (vx * glide) / v.scale, cy: v.cy - (vy * glide) / v.scale, scale: v.scale }, w, h), 0.55, 'power3.out')
-          ?.eventCallback('onComplete', syncOffCenter);
+        moveCam(
+          clampView(
+            { cx: v.cx - (vx * glide) / v.scale, cy: v.cy - (vy * glide) / v.scale, scale: v.scale },
+            w,
+            h,
+            earned,
+          ),
+          0.55,
+          'power3.out',
+        )?.eventCallback('onComplete', syncOffCenter);
       }
       syncOffCenter();
     },
@@ -643,8 +729,8 @@ export function PropertySceneView({
 
   const buildTarget = useMemo(() => {
     if (!progressive || !build || build.reduced || !overview) return null;
-    const from = userMoved.current && cam.current ? cam.current : overview;
-    return buildView(build.focus, from, width, height, build.kind);
+    const from = cam.current ?? overview;
+    return buildView(build.focus, from, width, height, build.kind, overview);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [build?.id, progressive, width, height]);
 
@@ -662,29 +748,38 @@ export function PropertySceneView({
       const banner = host.querySelector<HTMLElement>('[data-fx="arena"]');
       const total = build.durationMs / 1000;
 
-      // Progressive camera: visit the site, build, then settle on the new overview.
+      // Progressive camera: pan (and zoom out only if needed). Never dive in; never zoom back in after.
       let lead = 0;
       let settle = 0;
       if (progressive && cam.current && overviewRef.current && !build.reduced) {
         const { width: w, height: h } = sizeRef.current;
-        const target = buildTarget ?? cam.current;
+        const earned = overviewRef.current;
+        const target = buildTarget ?? buildView(build.focus, cam.current, w, h, build.kind, earned);
         const travel = Math.hypot(target.cx - cam.current.cx, target.cy - cam.current.cy) * target.scale;
-        const zoom = Math.abs(target.scale / cam.current.scale - 1);
-        if (travel > 6 || zoom > 0.02) lead = build.kind === 'evolution' ? 0.45 : 0.36;
+        const zoomOut = cam.current.scale - target.scale;
+        if (travel > 8 || zoomOut > 0.01) lead = build.kind === 'evolution' ? 0.4 : 0.32;
         const camTl = gsap.timeline();
         if (lead) camTl.to(cam.current, { ...target, duration: lead, ease: 'power2.inOut', onUpdate: applyCam });
-        const back = overviewRef.current;
-        if (!sameView(back, target)) {
-          settle = build.kind === 'evolution' ? 0.7 : 0.5;
+        // After the build, ease to the earned overview only when it is wider and the player
+        // has not taken manual control. Never reverse an earned zoom-out.
+        const back = earned;
+        if (!userMoved.current && isWiderOrEqual(back, target) && !sameView(back, target)) {
+          settle = build.kind === 'evolution' ? 0.55 : 0.4;
           camTl.to(
             cam.current,
             { ...back, duration: settle, ease: 'power2.inOut', onUpdate: applyCam },
-            lead + total * (build.kind === 'detail' ? 0.9 : 0.96),
+            lead + total * (build.kind === 'detail' ? 0.92 : 0.97),
           );
+        } else if (!userMoved.current && !isWiderOrEqual(back, target)) {
+          // Earned view somehow tighter — keep the wider framing.
+          camTl.call(() => {
+            if (!cam.current) return;
+            cam.current = applyEarnedOverview(cam.current, back, w, h);
+            applyCam();
+          });
         }
         camTl.eventCallback('onComplete', () => {
-          userMoved.current = false;
-          setOffCenter(false);
+          syncOffCenter();
         });
         camTween.current?.kill();
         camTween.current = camTl;
@@ -694,7 +789,7 @@ export function PropertySceneView({
       const tl = gsap.timeline({ onComplete: done });
       const at = (p: number) => lead + p * total;
       const dur = (p: number) => p * total;
-      if (settle) tl.set({}, {}, lead + total + settle * 0.6);
+      if (settle) tl.set({}, {}, lead + total + settle * 0.55);
       for (const s of build.sound) {
         const play = CUE_SOUNDS[s.cue];
         if (play) tl.call(play, undefined, at(s.at));
@@ -845,7 +940,7 @@ export function PropertySceneView({
         width,
         height,
         overflow: 'hidden',
-        background: progressive ? '#8fae3c' : 'linear-gradient(#bfe3ff, #e0f2fe 40%, #dcfce7 60%)',
+        background: progressive ? '#9aa3ab' : 'linear-gradient(#bfe3ff, #e0f2fe 40%, #dcfce7 60%)',
         touchAction: progressive ? 'none' : undefined,
         cursor: progressive ? 'grab' : undefined,
       }}

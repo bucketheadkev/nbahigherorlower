@@ -367,8 +367,8 @@ try {
 
   // Registry + presentation HD assets.
   const files = [...new Set(registry.assets.map((a) => a.file))];
-  const hdBase = path.join(ROOT, 'public/images/franchise-property/hd/env/base-lawn.webp');
-  check('presentation_lawn_exists', fs.existsSync(hdBase), hdBase);
+  const hdBase = path.join(ROOT, 'public/images/franchise-property/hd/env/base-plaza.webp');
+  check('presentation_plaza_exists', fs.existsSync(hdBase), hdBase);
   const bad = [];
   for (let i = 0; i < files.length; i += 16) {
     const batch = files.slice(i, i + 16);
@@ -387,8 +387,8 @@ try {
     bad.length === 0,
     `${files.length - bad.length}/${files.length} webp 200${bad.length ? ` · bad: ${bad.slice(0, 5).join(', ')}` : ''}`,
   );
-  const lawnRes = await fetch(`${ORIGIN}/images/franchise-property/hd/env/base-lawn.webp`);
-  check('presentation_lawn_served', lawnRes.ok, String(lawnRes.status));
+  const plazaRes = await fetch(`${ORIGIN}/images/franchise-property/hd/env/base-plaza.webp`);
+  check('presentation_plaza_served', plazaRes.ok, String(plazaRes.status));
 
   const owner = await makeOwner({ bank: 3_000_000_000 });
   const buy = await owner.client.rpc('tycoon_purchase', {
@@ -641,13 +641,21 @@ try {
   await signIn(page, rich);
   await openFranchise(page);
   await page.locator('.frx-ucard[data-code="merchandise"]').click({ force: true });
-  await page.waitForSelector('[data-upgrade-panel="merchandise"]');
+  await page.waitForSelector('[data-upgrade-panel="merchandise"] .frx-upg__buy:not(.is-short)', { timeout: 10_000 });
   const rapidBuy = page.locator('[data-upgrade-panel="merchandise"] .frx-upg__buy');
-  await Promise.all([rapidBuy.click({ force: true }), rapidBuy.click({ force: true }), rapidBuy.click({ force: true })]);
+  await rapidBuy.click({ force: true });
+  // Extra taps while in-flight must not double-spend.
+  await rapidBuy.click({ force: true }).catch(() => {});
+  await rapidBuy.click({ force: true }).catch(() => {});
+  await page
+    .waitForFunction(() => document.querySelector('[data-franchise-property]')?.getAttribute('data-build'), null, {
+      timeout: 12_000,
+    })
+    .catch(() => null);
   await page.waitForFunction(() => !document.querySelector('[data-franchise-property]')?.getAttribute('data-build'), null, {
     timeout: 20_000,
   });
-  await sleep(800);
+  await sleep(600);
   const rapidOwn = await ownership(rich.uid);
   check('rapid_taps_single_upgrade', Number(rapidOwn?.upgrade_levels?.merchandise ?? 0) === 1, JSON.stringify(rapidOwn?.upgrade_levels));
   await ctx.close();

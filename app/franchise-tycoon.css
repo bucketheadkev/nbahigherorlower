@@ -3150,6 +3150,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 0.68rem;
+  letter-spacing: 0.02em;
   font-family: var(--frx-display);
   font-size: 0.8rem;
   font-weight: 800;

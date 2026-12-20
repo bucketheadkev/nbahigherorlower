@@ -1,0 +1,56 @@
+# Franchise arena replacement artwork specs
+
+Commit baseline: property renderer on `feature/home-xp-progression`.
+Projection: fixed 3200×2000 master canvas. Do not change anchors to force art.
+
+## Contract
+
+| Stage | Arch slug | Cohesive asset id | Suppress when present |
+|------:|-----------|-------------------|------------------------|
+| 1–3 | open cutaway gym → early arenas | optional `arch.a0N.building` | none (layered fallback) |
+| 4–10 | enclosed arenas | **required** `arch.a0N.building` | `floor`, `roof_frame`, `shell_back`, `shell_front`, all `court.*`, all `interior.*` |
+
+- File path (presentation): `/images/franchise-property/hd/arch/a0N-<slug>/building.webp`
+- Registry / presentation key: `arch.a0N.building`
+- Format: WebP, **straight alpha**, stylized 2D (no photo textures)
+- One cohesive transparent building plate per stage
+- Apron layers (`apron`, `apron_front`) stay; external facilities stay
+- Until the file exists, the live layered shell/floor/court stack remains the fallback
+
+`presentScene` already implements this via `ENCLOSED_ARENA_FROM_ARCH = 4` and `cohesiveArenaAssetId()`.
+
+## Exact footprints (content bounds / visible artwork)
+
+Use these as the **rect** for `arch.a0N.building` (master px). Prefer matching the visible silhouette; transparent padding outside the silhouette is OK but should stay inside this box.
+
+| Stage | Filename | Anchor rect `[x, y, w, h]` | Notes |
+|------:|----------|----------------------------|-------|
+| 1 | `arch/a01-neighborhood-gym/building.webp` | `[1354, 789, 486, 332]` | Exposed court + shell |
+| 2 | `arch/a02-community-center/building.webp` | `[1266, 729, 652, 429]` | Exposed court |
+| 3 | `arch/a03-high-school-arena/building.webp` | `[1204, 666, 774, 529]` | Exposed court |
+| 4 | `arch/a04-college-fieldhouse/building.webp` | `[1153, 607, 872, 615]` | **Enclosed roof** |
+| 5 | `arch/a05-division-one-arena/building.webp` | `[1104, 534, 964, 716]` | Enclosed |
+| 6 | `arch/a06-minor-league-arena/building.webp` | `[1067, 484, 1039, 784]` | Enclosed |
+| 7 | `arch/a07-professional-arena/building.webp` | `[1026, 435, 1114, 852]` | Enclosed |
+| 8 | `arch/a08-luxury-arena/building.webp` | `[999, 396, 1167, 900]` | Enclosed |
+| 9 | `arch/a09-championship-arena/building.webp` | `[982, 363, 1198, 942]` | Enclosed |
+| 10 | `arch/a10-billionaires-arena/building.webp` | `[968, 323, 1220, 991]` | Enclosed |
+
+## Presentation registry entry (after art lands)
+
+```ts
+'arch.a07.building': {
+  file: '/images/franchise-property/hd/arch/a07-professional-arena/building.webp',
+  rect: [1026, 435, 1114, 852],
+},
+```
+
+Then re-run or hand-append into `presentationAssets.ts` / generator.
+
+## Consistency rules
+
+1. Same isometric / fixed-camera projection as existing masters.
+2. Ground contact must sit on the plaza / apron — no floating.
+3. Transparent outside the building silhouette.
+4. Do not include parking, concessions, or street props in the building plate.
+5. Stages 1–3 may still ship as layered art; stages 4–10 should prefer the single plate.

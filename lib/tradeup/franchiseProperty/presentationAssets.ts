@@ -11,7 +11,7 @@ export interface PresentationAsset {
 }
 
 export const PRESENTATION_ASSETS: Readonly<Record<string, PresentationAsset>> = {
-  'env.base': { file: '/images/franchise-property/hd/env/base-lawn.webp', rect: [0, -400, 3200, 2700] },
+  'env.base': { file: '/images/franchise-property/hd/env/base-plaza.webp', rect: [0, -80, 3200, 2160] },
   'env.foreground': { file: '/images/franchise-property/hd/env/foreground.webp' },
   'court.hardwood': { file: '/images/franchise-property/hd/court/hardwood.webp' },
   'arch.a01.apron': { file: '/images/franchise-property/hd/arch/a01-neighborhood-gym/apron.webp' },

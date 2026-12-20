@@ -2,13 +2,10 @@
  * Builds the on-device presentation set for the Franchise property from the installed masters
  * and writes lib/tradeup/franchiseProperty/presentationAssets.ts.
  *
- * - Full master resolution (the progression camera frames the gym up close on 3× phones).
- * - env.base → one continuous lawn in the arena apron's grass: no service road, side lanes,
- *   plot kerbs or photographic skyline; an illustrated tree line (foreground tree sprites)
- *   closes the back of the lot; the arena walkway continues to the street.
- * - Exterior stage tiles → the built structure only (plot rectangle, dot markers and stage-0
- *   dressing removed). Baked plot shadows become real translucent shadows.
- * - Arena apron → feathered edges so it melts into the lawn.
+ * - env.base → light-gray concrete entertainment-district plaza (subtle seams, no mirrored
+ *   lawn, no dense forest). Street frontage kept; sparse perimeter planting only.
+ * - Exterior stage tiles → structure-only cut-outs with translucent plot shadows.
+ * - Arena apron → feathered into the plaza.
  *
  * Run after installing or replacing artwork: npm run franchise:presentation
  */
@@ -54,32 +51,23 @@ async function writeRaw(img: Raw, rel: string, opts: { scale?: number; quality?:
 const relOf = (a: PropertyAsset) => a.master.replace('design/franchise-property/masters/', '').replace(/\.png$/, '.webp');
 const isGrass = (r: number, g: number, b: number) => g > b + 40 && g >= r;
 
-/* ── lawn ── */
+/* ── concrete plaza ── */
 
-/**
- * The lawn extends past the master (forest above, verge below) so a portrait camera can
- * widen to the developed complex without showing the canvas edge.
- */
-const EXTEND = { top: 400, bottom: 300 };
+/** Modest pad so portrait cameras can widen without huge empty terrain. */
+const EXTEND = { top: 80, bottom: 80 };
 
-async function buildLawn(base: Raw, apron: Raw, apronRect: { x: number; y: number }): Promise<Raw> {
+function hash2(x: number, y: number): number {
+  let n = (x * 374761393 + y * 668265263) | 0;
+  n = (n ^ (n >>> 13)) * 1274126177;
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+}
+
+/** Light-gray concrete entertainment district with subtle seams — no mirrored lawn. */
+async function buildPlaza(base: Raw, apron: Raw, apronRect: { x: number; y: number }): Promise<Raw> {
   const { w } = base;
   const H = base.h + EXTEND.top + EXTEND.bottom;
   const out = Buffer.alloc(w * H * 4);
-  // Clean lawn patch from inside the apron's hedge ring (left of the walkway, no flowers).
-  const src = { x: 200, y: 185, w: 340, h: 280 };
-  const sample = (x: number, y: number): [number, number, number] => {
-    const tx = Math.floor(x / src.w);
-    const ty = Math.floor(y / src.h);
-    let lx = x % src.w;
-    let ly = y % src.h;
-    if (tx % 2) lx = src.w - 1 - lx;
-    if (ty % 2) ly = src.h - 1 - ly;
-    const i = ((src.y + ly) * apron.w + (src.x + lx)) * 4;
-    return [apron.data[i]!, apron.data[i + 1]!, apron.data[i + 2]!];
-  };
-  // Lawn everywhere except the street frontage (sidewalk, boulevard, verge) — the photographic
-  // sky, skyline and tree band are replaced by an illustrated tree line (stamped later).
+  const SEAM = 96;
   for (let oy = 0; oy < H; oy++) {
     const y = oy - EXTEND.top;
     for (let x = 0; x < w; x++) {
@@ -91,14 +79,23 @@ async function buildLawn(base: Raw, apron: Raw, apronRect: { x: number; y: numbe
           continue;
         }
       }
-      const [r, g, b] = sample(x - LOT.x0 + src.w * 4, y + src.h * 4 - LOT.y0);
-      out[o] = r;
-      out[o + 1] = g;
-      out[o + 2] = b;
+      // Base concrete with soft value variation (no tiling mirrors).
+      const n = hash2(x >> 1, y >> 1) * 0.55 + hash2(x, y) * 0.45;
+      let v = 168 + Math.floor(n * 22);
+      // Pavement seams — thin darker lines on a large grid.
+      const sx = x % SEAM;
+      const sy = ((y % SEAM) + SEAM) % SEAM;
+      if (sx === 0 || sy === 0) v -= 18;
+      else if (sx === 1 || sy === 1 || sx === SEAM - 1 || sy === SEAM - 1) v -= 8;
+      // Slight warm/cool shift so the plaza isn't flat gray.
+      const warm = hash2(x + 3, y + 7) > 0.55 ? 4 : 0;
+      out[o] = Math.max(0, Math.min(255, v + warm));
+      out[o + 1] = Math.max(0, Math.min(255, v + 1));
+      out[o + 2] = Math.max(0, Math.min(255, v - warm));
       out[o + 3] = 255;
     }
   }
-  // The boulevard runs off both canvas edges instead of stopping at the block corners.
+  // Extend the boulevard off both canvas edges.
   const BLOCK = { x0: 161 + 10, x1: 3039 - 10 };
   const TILE = { x: 300, w: 100 };
   for (let y = LOT.sidewalkY; y < base.h; y++) {
@@ -116,7 +113,6 @@ async function buildLawn(base: Raw, apron: Raw, apronRect: { x: number; y: numbe
   // Arena walkway continues from the apron down to the street sidewalk.
   const path = { x0: 553, x1: 643 };
   const apronBottom = apronRect.y + apron.h;
-  // Starts under the apron's feathered edge so the walkway never fades to grass.
   for (let y = apronBottom - APRON_FEATHER - 2; y < LOT.sidewalkY + 4; y++) {
     const sy = y < apronBottom ? y - apronRect.y : apron.h - 34 + ((y - apronBottom) % 34);
     for (let x = path.x0 - 2; x < path.x1 + 2; x++) {
@@ -175,39 +171,48 @@ async function treeSprites(fg: Raw): Promise<Buffer[]> {
   return out;
 }
 
-/** Deterministic forest edge: staggered rows from the top of the master down to the lot's back edge. */
-async function stampTreeLine(lawn: Raw, trees: Buffer[]): Promise<Raw> {
-  let seed = 1234567;
+/** Sparse perimeter planting only — no dense forest wall. */
+async function stampPerimeterPlanting(plaza: Raw, trees: Buffer[]): Promise<Raw> {
+  if (!trees.length) return plaza;
+  let seed = 424242;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
   const metas = await Promise.all(trees.map((t) => sharp(t).metadata()));
   const comps: { input: Buffer; left: number; top: number }[] = [];
-  const BACK_EDGE = 560 + EXTEND.top;
-  for (let row = 0, baseY = 30; baseY <= BACK_EDGE; row++, baseY += 34 + Math.round(rnd() * 10)) {
-    const front = baseY > BACK_EDGE - 50;
-    // Farther rows sit darker so the tree line reads with depth.
-    const shade = 0.72 + 0.28 * (baseY / BACK_EDGE);
-    for (let x = -60 + rnd() * 50; x < lawn.w + 60; x += front ? 70 + rnd() * 60 : 46 + rnd() * 34) {
-      const k = Math.floor(rnd() * trees.length);
-      const s = (front ? 1.0 : 0.85) + rnd() * 0.4;
-      const m = metas[k]!;
-      const tw = Math.round(m.width! * s);
-      const th = Math.round(m.height! * s);
-      const left = Math.round(x - tw / 2);
-      const top = Math.round(baseY + (rnd() - 0.5) * 24 - th);
-      if (left + tw <= 0 || left >= lawn.w || top + th <= 0) continue;
-      let tree = sharp(trees[k]!).resize(tw, th);
-      if (rnd() < 0.5) tree = tree.flop();
-      const img = await tree.modulate({ brightness: shade * (0.94 + rnd() * 0.12) }).png().toBuffer();
-      const cx = Math.max(0, -left);
-      const cy = Math.max(0, -top);
-      const cw = Math.min(tw - cx, lawn.w - Math.max(0, left));
-      const ch = Math.min(th - cy, lawn.h - Math.max(0, top));
-      if (cw <= 0 || ch <= 0) continue;
-      const part = cx || cy || cw < tw || ch < th ? await sharp(img).extract({ left: cx, top: cy, width: cw, height: ch }).png().toBuffer() : img;
-      comps.push({ input: part, left: Math.max(0, left), top: Math.max(0, top) });
+  const place = async (x: number, baseY: number, scale: number, shade: number) => {
+    const k = Math.floor(rnd() * trees.length);
+    const m = metas[k]!;
+    const tw = Math.round(m.width! * scale);
+    const th = Math.round(m.height! * scale);
+    const left = Math.round(x - tw / 2);
+    const top = Math.round(baseY - th);
+    if (left + tw <= 0 || left >= plaza.w || top + th <= 0 || top >= plaza.h) return;
+    let tree = sharp(trees[k]!).resize(tw, th);
+    if (rnd() < 0.5) tree = tree.flop();
+    const img = await tree.modulate({ brightness: shade }).png().toBuffer();
+    const cx = Math.max(0, -left);
+    const cy = Math.max(0, -top);
+    const cw = Math.min(tw - cx, plaza.w - Math.max(0, left));
+    const ch = Math.min(th - cy, plaza.h - Math.max(0, top));
+    if (cw <= 0 || ch <= 0) return;
+    const part =
+      cx || cy || cw < tw || ch < th
+        ? await sharp(img).extract({ left: cx, top: cy, width: cw, height: ch }).png().toBuffer()
+        : img;
+    comps.push({ input: part, left: Math.max(0, left), top: Math.max(0, top) });
+  };
+  // One restrained row along the back lot edge.
+  const backY = 520 + EXTEND.top;
+  for (let x = 120 + rnd() * 80; x < plaza.w - 80; x += 220 + rnd() * 160) {
+    await place(x, backY + rnd() * 20, 0.7 + rnd() * 0.25, 0.88 + rnd() * 0.1);
+  }
+  // A few intentional side plantings — not a continuous wall.
+  for (const x of [90, plaza.w - 90]) {
+    for (let i = 0; i < 3; i++) {
+      await place(x + (rnd() - 0.5) * 40, 720 + EXTEND.top + i * 220 + rnd() * 40, 0.55 + rnd() * 0.2, 0.9);
     }
   }
-  const { data, info } = await sharp(lawn.data, { raw: { width: lawn.w, height: lawn.h, channels: 4 } })
+  if (!comps.length) return plaza;
+  const { data, info } = await sharp(plaza.data, { raw: { width: plaza.w, height: plaza.h, channels: 4 } })
     .composite(comps)
     .raw()
     .toBuffer({ resolveWithObject: true });
@@ -412,12 +417,12 @@ const apronAsset = byId.get('arch.a01.apron')!;
 const apronRaw = await raw(masterOf(apronAsset));
 const baseAsset = byId.get('env.base')!;
 const fgAsset = byId.get('env.foreground')!;
-const lawn = await stampTreeLine(
-  await buildLawn(await raw(masterOf(baseAsset)), apronRaw, apronAsset.rect),
+const plaza = await stampPerimeterPlanting(
+  await buildPlaza(await raw(masterOf(baseAsset)), apronRaw, apronAsset.rect),
   await treeSprites(await raw(masterOf(fgAsset))),
 );
 rows.push(
-  `  'env.base': { file: '${await writeRaw(lawn, 'env/base-lawn.webp', { scale: 0.75, quality: 74 })}', rect: [0, ${-EXTEND.top}, ${lawn.w}, ${lawn.h}] },`,
+  `  'env.base': { file: '${await writeRaw(plaza, 'env/base-plaza.webp', { scale: 0.75, quality: 74 })}', rect: [0, ${-EXTEND.top}, ${plaza.w}, ${plaza.h}] },`,
 );
 
 let cuts = 0;
