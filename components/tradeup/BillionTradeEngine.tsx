@@ -1281,6 +1281,7 @@ export function BillionTradeEngine({
         }
         // Charge only when the swap lands — spin/reroll can cancel free.
         if (!canAffordPerk(id) && getPerkStock(id) <= 0) {
+          playReject();
           setStatus('Need 100 coins for that perk.');
           return;
         }
@@ -1292,6 +1293,7 @@ export function BillionTradeEngine({
         return;
       }
       if (!purchasePerkActivation(id, isClassicRun ? runPayoutRef() : null)) {
+        playReject();
         setStatus('Need 100 coins for that perk.');
         return;
       }
@@ -1313,6 +1315,7 @@ export function BillionTradeEngine({
       isClassicRun,
       perksAllowed,
       phase,
+      playReject,
       runPayoutRef,
       slots,
       spinSyncing,
@@ -1341,6 +1344,7 @@ export function BillionTradeEngine({
         }
       }
       if (!canAffordPerk(id) && getPerkStock(id) <= 0) {
+        playReject();
         setStatus('Need 100 coins for that perk.');
         return;
       }
@@ -1352,6 +1356,7 @@ export function BillionTradeEngine({
       doubleDraftLeft,
       perksAllowed,
       phase,
+      playReject,
       slots,
       spinSyncing,
       spunEra,
@@ -2962,8 +2967,16 @@ export function BillionTradeEngine({
           const pending = spendConfirm;
           if (!pending) return;
           if (pending.kind === 'reroll' && !canPayReroll) {
+            playReject();
             setStatus(`Need ${COINS_REROLL_COST} coins, or watch a rewarded ad.`);
             return;
+          }
+          if (pending.kind === 'perk' && pending.perkId) {
+            if (!canAffordPerk(pending.perkId) && getPerkStock(pending.perkId) <= 0) {
+              playReject();
+              setStatus('Need 100 coins for that perk.');
+              return;
+            }
           }
           setSpendConfirm(null);
           if (pending.kind === 'perk' && pending.perkId) applyPerk(pending.perkId);

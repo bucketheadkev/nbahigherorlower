@@ -377,49 +377,81 @@
 }
 
 .cv-selects {
+  position: relative;
+  z-index: 6;
   display: grid;
   grid-template-columns: 1.45fr 1fr;
   gap: 0.5rem;
+  isolation: isolate;
 }
 
 .cv-select {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
-  height: 2.5rem;
+  min-height: 2.5rem;
   padding: 0 2rem 0 0.85rem;
   border-radius: 0.8rem;
-  background: var(--rh11-cb-face);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 55%),
+    var(--rh11-cb-face);
   box-shadow:
     inset 0 1px 0 rgba(170, 198, 255, 0.5),
-    inset 0 0 0 1px rgba(120, 160, 255, 0.2),
+    inset 0 0 0 1px rgba(120, 160, 255, 0.22),
     0 2px 0 var(--rh11-cb-lip);
   font-family: var(--rh10-display);
   font-size: 0.95rem;
   font-weight: 800;
   letter-spacing: 0.02em;
+  color: #fff;
 }
 
-.cv-select.is-set {
-  background: var(--rh11-or-face);
+.cv-select.is-open {
+  z-index: 20;
+}
+
+.cv-select.is-set:not(.cv-select--era) {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(180deg, #2a4f9e 0%, #1a356e 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 228, 204, 0.8),
-    0 2px 0 var(--rh11-or-lip);
+    inset 0 1px 0 rgba(190, 214, 255, 0.55),
+    inset 0 0 0 1px rgba(140, 180, 255, 0.35),
+    0 2px 0 var(--rh11-cb-lip);
+}
+
+.cv-select__trigger {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0 2rem 0 0.85rem;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cv-select.is-open .cv-select__trigger {
+  box-shadow: inset 0 0 0 2px rgba(120, 170, 255, 0.35);
 }
 
 .cv-select__label {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.cv-select select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  font-size: 16px;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .cv-select__caret {
@@ -433,6 +465,64 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   pointer-events: none;
+  transition: transform 0.18s ease;
+}
+
+.cv-select.is-open .cv-select__caret {
+  transform: rotate(180deg);
+}
+
+/* In-game team menu — same navy/blue language as leaderboard / bank filters. */
+.cv-select__menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: min(52vh, 20rem);
+  margin: 0;
+  padding: 0.3rem;
+  overflow: auto;
+  list-style: none;
+  border-radius: 0.8rem;
+  border: 1px solid rgba(120, 165, 230, 0.42);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 40%),
+    linear-gradient(180deg, #1a2d52 0%, #0e1a34 100%);
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(40, 70, 120, 0.35);
+  -webkit-overflow-scrolling: touch;
+}
+
+.cv-select__option {
+  appearance: none;
+  width: 100%;
+  display: block;
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: rgba(210, 225, 255, 0.88);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cv-select__option:active {
+  background: rgba(80, 130, 210, 0.22);
+}
+
+.cv-select__option.is-selected {
+  color: #fff;
+  background: linear-gradient(90deg, rgba(80, 130, 210, 0.4), rgba(50, 90, 160, 0.16));
 }
 
 .cv-summary {

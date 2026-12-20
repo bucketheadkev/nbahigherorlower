@@ -41,7 +41,15 @@ interface SheetProps {
 export function hasDailyAttention(state: DailyEngagementState | null): boolean {
   if (!state) return false;
   if (state.login.claimable) return true;
-  if (state.challenges.some((c) => !c.claimed && c.progress >= c.goal)) return true;
+  // Challenge payout only after every play is cleared.
+  const plays = state.challenges;
+  if (
+    plays.length > 0 &&
+    plays.every((c) => c.progress >= c.goal) &&
+    plays.some((c) => !c.claimed)
+  ) {
+    return true;
+  }
   return state.daily_trivia.status === 'unissued';
 }
 
@@ -127,16 +135,28 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
     setToast(`Day ${res.day} · +${res.coins} coins · +${res.xp} XP`);
   };
 
-  const claimChallenge = async (kind: DailyChallengeKind) => {
-    if (busy) return;
+  const claimChallenges = async () => {
+    if (busy || !state) return;
+    const plays = state.challenges;
+    if (!plays.every((c) => c.progress >= c.goal) || !plays.some((c) => !c.claimed)) {
+      setToast('Finish all 3 plays to claim.');
+      return;
+    }
     unlockGameAudio();
     hapticTap();
-    setBusy(kind);
-    const res = await claimDailyChallenge(kind);
+    setBusy('challenges');
+    // Kind is ignored — payout requires the full set (guest + permanent).
+    const res = await claimDailyChallenge(plays[0]!.kind);
     setBusy(null);
     if ('state' in res && res.state) apply(res.state);
     if ('error' in res) {
-      setToast(res.error === 'incomplete' ? 'Not finished yet.' : 'Couldn’t claim. Try again.');
+      setToast(
+        res.error === 'incomplete'
+          ? 'Finish all 3 plays to claim.'
+          : res.error === 'already_claimed'
+            ? 'Already claimed today.'
+            : 'Couldn’t claim. Try again.',
+      );
       return;
     }
     playTriviaClaimSound();
@@ -190,48 +210,76 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
 
                 <section className="cc-sec" aria-label="Daily challenges">
                   <h3 className="cc-sec__title">Today’s plays</h3>
-                  <ul className="cc-plays">
-                    {state.challenges.map((c) => {
-                      const done = c.progress >= c.goal;
-                      const copy = DAILY_CHALLENGE_COPY[c.kind];
-                      return (
-                        <li key={c.kind} className={`cc-play${c.claimed ? ' is-claimed' : done ? ' is-ready' : ''}`}>
-                          <span className="cc-play__box" aria-hidden>
-                            {c.claimed ? (
-                              <svg viewBox="0 0 24 24">
-                                <path d="M5 12.5 10 17l9-10" />
-                              </svg>
-                            ) : null}
-                          </span>
-                          <span className="cc-play__copy">
-                            <strong>{copy.title}</strong>
-                            <span className="cc-play__bar" aria-hidden>
-                              <i style={{ width: `${Math.round((Math.min(c.progress, c.goal) / c.goal) * 100)}%` }} />
-                            </span>
-                            <em>
-                              {Math.min(c.progress, c.goal)}/{c.goal} · +{c.coins} coins · +{c.xp} XP
-                            </em>
-                          </span>
-                          {c.claimed ? (
-                            <span className="cc-play__done">Done</span>
-                          ) : done ? (
-                            <button
-                              type="button"
-                              className="cc-btn cc-btn--money cc-btn--sm ui-tap"
-                              disabled={busy != null}
-                              onClick={() => void claimChallenge(c.kind)}
-                            >
-                              Claim
-                            </button>
-                          ) : (
-                            <button type="button" className="cc-btn cc-btn--cobalt cc-btn--sm ui-tap" onClick={() => playFor(c.kind)}>
-                              Play
-                            </button>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  {(() => {
+                    const plays = state.challenges;
+                    const allClear = plays.length > 0 && plays.every((c) => c.progress >= c.goal);
+                    const anyUnclaimed = plays.some((c) => !c.claimed);
+                    const canClaim = allClear && anyUnclaimed;
+                    const bundleCoins = plays.filter((c) => !c.claimed).reduce((sum, c) => sum + c.coins, 0);
+                    const bundleXp = plays.filter((c) => !c.claimed).reduce((sum, c) => sum + c.xp, 0);
+                    return (
+                      <>
+                        <ul className="cc-plays">
+                          {plays.map((c) => {
+                            const done = c.progress >= c.goal;
+                            const copy = DAILY_CHALLENGE_COPY[c.kind];
+                            return (
+                              <li
+                                key={c.kind}
+                                className={`cc-play${c.claimed ? ' is-claimed' : done ? ' is-ready' : ''}`}
+                              >
+                                <span className="cc-play__box" aria-hidden>
+                                  {c.claimed || done ? (
+                                    <svg viewBox="0 0 24 24">
+                                      <path d="M5 12.5 10 17l9-10" />
+                                    </svg>
+                                  ) : null}
+                                </span>
+                                <span className="cc-play__copy">
+                                  <strong>{copy.title}</strong>
+                                  <span className="cc-play__bar" aria-hidden>
+                                    <i
+                                      style={{
+                                        width: `${Math.round((Math.min(c.progress, c.goal) / c.goal) * 100)}%`,
+                                      }}
+                                    />
+                                  </span>
+                                  <em>
+                                    {Math.min(c.progress, c.goal)}/{c.goal}
+                                  </em>
+                                </span>
+                                {c.claimed ? (
+                                  <span className="cc-play__done">Done</span>
+                                ) : done ? (
+                                  <span className="cc-play__done">Cleared</span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="cc-btn cc-btn--cobalt cc-btn--sm ui-tap"
+                                    onClick={() => playFor(c.kind)}
+                                  >
+                                    Play
+                                  </button>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                        {canClaim ? (
+                          <button
+                            type="button"
+                            className="cc-btn cc-btn--money cc-plays__claim ui-tap"
+                            disabled={busy != null}
+                            onClick={() => void claimChallenges()}
+                          >
+                            Claim all · +{bundleCoins} coins · +{bundleXp} XP
+                          </button>
+                        ) : anyUnclaimed ? (
+                          <p className="cc-plays__hint">Finish all 3 plays to claim rewards.</p>
+                        ) : null}
+                      </>
+                    );
+                  })()}
                 </section>
               </div>
 

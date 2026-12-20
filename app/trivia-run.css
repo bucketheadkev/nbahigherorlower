@@ -2223,6 +2223,20 @@
   color: #12a463;
 }
 
+.cc-plays__hint {
+  margin: 0.55rem 0 0;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: rgba(40, 55, 120, 0.72);
+}
+
+.cc-plays__claim {
+  width: 100%;
+  margin-top: 0.65rem;
+  min-height: 2.6rem;
+}
+
 .cc-qotd__intro {
   display: grid;
   gap: 0.6rem;

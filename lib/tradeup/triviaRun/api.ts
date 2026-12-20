@@ -328,6 +328,10 @@ export async function claimDailyLogin(): Promise<
   };
 }
 
+/**
+ * Pays challenge rewards only after every play is cleared.
+ * Guest awards a single bundle; permanent claims each server row only once the set is complete.
+ */
 export async function claimDailyChallenge(
   kind: DailyChallengeKind,
 ): Promise<
@@ -339,22 +343,36 @@ export async function claimDailyChallenge(
     const { guestClaimChallenge } = await import('./guestDaily');
     return guestClaimChallenge(kind);
   }
-  const res = await rpc<Record<string, unknown>>('daily_claim_challenge', { p_kind: kind });
-  if ('ok' in res) return res;
-  const row = res.data ?? {};
-  const state = row.state as DailyEngagementState | undefined;
-  if (row.coin_balance != null) applyBalance(row.coin_balance);
-  if (!row.ok) return { ok: false, error: String(row.reason || 'claim_failed'), state };
-  applyServerXp(row.xp_ref, row.xp_granted);
-  if ((Number(row.coins) || 0) <= 0 && (Number(row.xp_granted) || 0) <= 0) {
-    return { ok: false, error: 'claim_failed', state };
+
+  const current = await fetchDailyEngagement();
+  if (!current?.challenges?.length) return { ok: false, error: 'claim_failed' };
+  const allClear = current.challenges.every((c) => c.progress >= c.goal);
+  if (!allClear) return { ok: false, error: 'incomplete', state: current };
+  const pending = current.challenges.filter((c) => !c.claimed);
+  if (!pending.length) return { ok: false, error: 'already_claimed', state: current };
+
+  let coins = 0;
+  let xp = 0;
+  let state: DailyEngagementState = current;
+  for (const challenge of pending) {
+    const res = await rpc<Record<string, unknown>>('daily_claim_challenge', {
+      p_kind: challenge.kind,
+    });
+    if ('ok' in res) return { ...res, state };
+    const row = res.data ?? {};
+    if (row.state && Array.isArray((row.state as DailyEngagementState).challenges)) {
+      state = row.state as DailyEngagementState;
+    }
+    if (row.coin_balance != null) applyBalance(row.coin_balance);
+    if (!row.ok) {
+      return { ok: false, error: String(row.reason || 'claim_failed'), state };
+    }
+    applyServerXp(row.xp_ref, row.xp_granted);
+    coins += Number(row.coins) || 0;
+    xp += Number(row.xp_granted) || 0;
   }
-  return {
-    ok: true,
-    coins: Number(row.coins) || 0,
-    xp: Number(row.xp_granted) || 0,
-    state: state as DailyEngagementState,
-  };
+  if (coins <= 0 && xp <= 0) return { ok: false, error: 'claim_failed', state };
+  return { ok: true, coins, xp, state };
 }
 
 /**

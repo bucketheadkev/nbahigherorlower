@@ -353,18 +353,15 @@ export function CommunityVotingScreen({ onExit }: Props) {
           ) : null}
         </label>
         <div className="cv-selects">
-          <label className={`cv-select${team ? ' is-set' : ''}`}>
-            <span className="cv-select__label">{team ? teams.find(([id]) => id === team)?.[1] : 'All teams'}</span>
-            <select aria-label="Team" value={team} onChange={(e) => setTeam(e.target.value)}>
-              <option value="">All teams</option>
-              {teams.map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-            <Caret />
-          </label>
+          <TeamFilter
+            value={team}
+            options={teams}
+            onChange={(next) => {
+              playTap();
+              setTeam(next);
+            }}
+            onToggle={playTap}
+          />
           <div className="cv-select cv-select--era is-locked" aria-label={`Decade locked to ${activeEra}`}>
             <span className="cv-select__label">{activeEra}</span>
           </div>
@@ -610,5 +607,80 @@ function Caret() {
     <svg className="cv-select__caret" viewBox="0 0 12 8" aria-hidden>
       <path d="M1.5 1.75 6 6.25l4.5-4.5" />
     </svg>
+  );
+}
+
+/** Game-styled team menu (matches leaderboard / bank filter chrome — not the iOS native select). */
+function TeamFilter({
+  value,
+  options,
+  onChange,
+  onToggle,
+}: {
+  value: string;
+  options: Array<[string, string]>;
+  onChange: (next: string) => void;
+  onToggle: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const label = value ? options.find(([id]) => id === value)?.[1] ?? value : 'All teams';
+
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e: MouseEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const items: Array<[string, string]> = [['', 'All teams'], ...options];
+
+  return (
+    <div
+      className={`cv-select cv-select--menu${value ? ' is-set' : ''}${open ? ' is-open' : ''}`}
+      ref={rootRef}
+    >
+      <button
+        type="button"
+        className="cv-select__trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label="Team"
+        onClick={() => {
+          onToggle();
+          setOpen((v) => !v);
+        }}
+      >
+        <span className="cv-select__label">{label}</span>
+        <Caret />
+      </button>
+      {open ? (
+        <ul className="cv-select__menu" role="listbox" aria-label="Team">
+          {items.map(([id, name]) => (
+            <li key={id || 'all'} role="option" aria-selected={value === id}>
+              <button
+                type="button"
+                className={`cv-select__option${value === id ? ' is-selected' : ''}`}
+                onClick={() => {
+                  onChange(id);
+                  setOpen(false);
+                }}
+              >
+                {name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }

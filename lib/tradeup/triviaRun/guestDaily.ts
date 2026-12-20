@@ -220,32 +220,50 @@ export function guestClaimLogin():
   return { ok: true, coins, xp, day, state: toState(row) };
 }
 
+/**
+ * Challenge rewards pay out only after all three plays are cleared.
+ * `kind` is kept for API compatibility; the claim is always a full-set payout.
+ */
 export function guestClaimChallenge(
-  kind: DailyChallengeKind,
+  _kind: DailyChallengeKind,
 ):
   | { ok: true; coins: number; xp: number; state: DailyEngagementState }
   | { ok: false; error: string; state: DailyEngagementState } {
   const row = ensureToday();
   const today = pacificToday();
-  const cfg = CHALLENGE_REWARDS[kind];
   const stateBefore = toState(row);
-  if (row.claimed[kind] === today) {
+  const kinds = ['classic', 'trivia_clear', 'trivia_correct'] as const;
+
+  for (const kind of kinds) {
+    const cfg = CHALLENGE_REWARDS[kind];
+    const progress =
+      kind === 'classic'
+        ? row.classic_progress
+        : kind === 'trivia_clear'
+          ? row.trivia_clear_progress
+          : row.trivia_correct_progress;
+    if (progress < cfg.goal) {
+      return { ok: false, error: 'incomplete', state: stateBefore };
+    }
+  }
+
+  let coins = 0;
+  let xp = 0;
+  for (const kind of kinds) {
+    if (row.claimed[kind] === today) continue;
+    const cfg = CHALLENGE_REWARDS[kind];
+    coins += cfg.coins;
+    xp += cfg.xp;
+    row.claimed[kind] = today;
+  }
+  if (coins <= 0 && xp <= 0) {
     return { ok: false, error: 'already_claimed', state: stateBefore };
   }
-  const progress =
-    kind === 'classic'
-      ? row.classic_progress
-      : kind === 'trivia_clear'
-        ? row.trivia_clear_progress
-        : row.trivia_correct_progress;
-  if (progress < cfg.goal) {
-    return { ok: false, error: 'incomplete', state: stateBefore };
-  }
-  const ref = `guest_daily_challenge:${kind}:${today}`;
-  bumpXpCoins(ref, cfg.xp, cfg.coins);
-  row.claimed[kind] = today;
+
+  // One ledger ref for the full set — never award a single play on its own.
+  bumpXpCoins(`guest_daily_challenge:bundle:${today}`, xp, coins);
   write(row);
-  return { ok: true, coins: cfg.coins, xp: cfg.xp, state: toState(row) };
+  return { ok: true, coins, xp, state: toState(row) };
 }
 
 export function guestNoteClassicComplete(): DailyEngagementState {
