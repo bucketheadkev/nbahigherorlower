@@ -56,8 +56,10 @@ import {
 import {
   ConstructionDirector,
   FACILITIES,
+  HUB_TRAY_ORDER,
   architectureForUpgrades,
   buildPropertyScene,
+  isFranchiseHubPreviewEnabled,
   isFranchisePropertyV2Enabled,
   planPurchaseBuild,
   presentScene,
@@ -67,6 +69,7 @@ import {
 } from '@/lib/tradeup/franchiseProperty';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
 import { FranchisePropertyPanel } from './franchiseProperty/FranchisePropertyPanel';
+import { FranchiseHubPreviewPanel } from './franchiseProperty/FranchiseHubPreview';
 import { HomeRisingBubbles } from './home/HomeRisingBubbles';
 
 interface FranchiseScreenProps {
@@ -958,6 +961,12 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
 
   /* ── property (v2) ── */
   const propertyV2 = useMemo(() => isFranchisePropertyV2Enabled(), []);
+  const [hubPreview, setHubPreview] = useState(false);
+  useEffect(() => {
+    setHubPreview(isFranchiseHubPreviewEnabled());
+  }, []);
+  const [hubMoreOpen, setHubMoreOpen] = useState(false);
+  const [selectedArena, setSelectedArena] = useState(false);
   const accountUserId = 'user' in accountState ? accountState.user.id : null;
   const directorRef = useRef<ConstructionDirector | null>(null);
   if (!directorRef.current) directorRef.current = new ConstructionDirector();
@@ -1201,6 +1210,7 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
       playNavTickSound();
       hapticLight();
       model.clearError();
+      setSelectedArena(false);
       setSelectedCode((cur) => (from === 'tray' && cur === code ? null : code));
       if (from === 'tray') setRevealReq((r) => ({ category: code, n: (r?.n ?? 0) + 1 }));
       preloadNext(code);
@@ -1213,6 +1223,24 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
       }
     },
     [model, preloadNext, reduced],
+  );
+
+  const selectArenaTile = useCallback(
+    (from: 'tray' | 'property') => {
+      playNavTickSound();
+      hapticLight();
+      model.clearError();
+      setSelectedCode(null);
+      setSelectedArena((cur) => (from === 'tray' ? !cur : true));
+      if (from === 'property') {
+        window.requestAnimationFrame(() => {
+          trayRef.current
+            ?.querySelector<HTMLElement>(`[data-code="arena"]`)
+            ?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
+        });
+      }
+    },
+    [model, reduced],
   );
 
   const buyUpgrade = useCallback(
@@ -1378,7 +1406,9 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
       <span className="frx__bg" aria-hidden />
       <HomeRisingBubbles tone="white" pace="slow" />
       <div className="frx__col">
-        {previewKind ? <p className="frx-previewtag">Preview · simulated ({previewKind})</p> : null}
+        {previewKind && !isFranchiseHubPreviewEnabled() ? (
+          <p className="frx-previewtag">Preview · simulated ({previewKind})</p>
+        ) : null}
 
         {firstLoad ? (
           <div className="frx-skel" aria-busy="true" aria-label="Loading franchise">
@@ -1400,6 +1430,10 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
             const page = Math.min(upgradePage, pageCount - 1);
             const pageRows = categories.slice(page * perPage, page * perPage + perPage);
             if (propertyV2 && shownScene) {
+              const hubLevels = owned.upgradeLevels ?? {};
+              const trayRows = hubPreview
+                ? HUB_TRAY_ORDER.map((code) => categories.find((c) => c.code === code)).filter(Boolean)
+                : categories;
               const sel = selectedCode ? (categories.find((c) => c.code === selectedCode) ?? null) : null;
               const selAffordable = Boolean(sel && sel.nextCost != null && bankActual >= sel.nextCost);
               const gainHr = sel?.nextLevel ? Math.floor((tycoonUpgradeStep(sel.nextLevel)?.incomeAddDaily ?? 0) / 24) : 0;
@@ -1452,16 +1486,31 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
                     </div>
                   </header>
 
-                  <FranchisePropertyPanel
-                    scene={shownScene}
-                    build={build?.plan ?? null}
-                    incomeLabel={build?.income ?? null}
-                    reduced={reduced}
-                    onBuildDone={onBuildDone}
-                    selectedCategory={selectedCode}
-                    onSelectCategory={(code) => selectCategory(code, 'property')}
-                    revealRequest={revealReq}
-                  />
+                  {hubPreview ? (
+                    <FranchiseHubPreviewPanel
+                      build={build?.plan ?? null}
+                      incomeLabel={build?.income ?? null}
+                      reduced={reduced}
+                      onBuildDone={onBuildDone}
+                      selectedCategory={selectedCode}
+                      selectedArena={selectedArena}
+                      onSelectCategory={(code) => selectCategory(code, 'property')}
+                      onSelectArena={() => selectArenaTile('property')}
+                      levels={hubLevels}
+                      arenaLevel={arena.level}
+                    />
+                  ) : (
+                    <FranchisePropertyPanel
+                      scene={shownScene}
+                      build={build?.plan ?? null}
+                      incomeLabel={build?.income ?? null}
+                      reduced={reduced}
+                      onBuildDone={onBuildDone}
+                      selectedCategory={selectedCode}
+                      onSelectCategory={(code) => selectCategory(code, 'property')}
+                      revealRequest={revealReq}
+                    />
+                  )}
 
                   <section
                     className={`frx-cbar${live.capped ? ' is-capped' : ''}${!live.passiveEnabled ? ' is-paused' : ''}`}
@@ -1493,8 +1542,43 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
                     <Alert message={friendlyError(visibleError.code)} onDismiss={model.clearError} />
                   ) : null}
 
-                  <section className={`frx-upg${sel ? ' is-open' : ''}`} aria-label="Franchise upgrades">
-                    {sel ? (
+                  <section className={`frx-upg${hubPreview ? ' frx-upg--hub' : ''}${sel || selectedArena ? ' is-open' : ''}`} aria-label="Franchise upgrades">
+                    {selectedArena ? (
+                      <div key="arena-progress" className={`frx-upg__panel${arena.maxed ? ' is-max' : ''}`} data-upgrade-panel="arena">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img className="frx-upg__picon" src="/images/franchise-property/hub-preview/arena.webp" alt="" draggable={false} />
+                        <div className="frx-upg__info">
+                          <span className="frx-upg__name">Arena</span>
+                          {arena.maxed ? (
+                            <span className="frx-upg__lv">
+                              Level {arena.level} <b className="frx-upg__maxtag">Max</b>
+                            </span>
+                          ) : (
+                            <span className="frx-upg__lv">
+                              Level {arena.level}
+                              <span className="frx-upg__gain">{Math.round(arena.progress * 100)}% to next</span>
+                            </span>
+                          )}
+                          <span className="frx-upg__unlock is-arena">
+                            {arena.maxed ? 'Maximum arena unlocked' : `Next milestone · ${architectureForUpgrades(owned.upgradesPurchased + (arena.remaining || 1)).name}`}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="frx-upg__close"
+                          aria-label="Close arena"
+                          onClick={() => {
+                            playUiBackSound();
+                            hapticLight();
+                            setSelectedArena(false);
+                          }}
+                        >
+                          <svg viewBox="0 0 16 16" aria-hidden>
+                            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+                          </svg>
+                        </button>
+                      </div>
+                    ) : sel ? (
                       <div
                         key={`${sel.code}`}
                         className={`frx-upg__panel${sel.completed ? ' is-max' : ''}`}
@@ -1557,9 +1641,16 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
                         </button>
                       </div>
                     ) : null}
-                    <div className="frx-upg__traywrap">
-                      <div ref={trayRef} className="frx-upg__tray" role="listbox" aria-label="Upgrades" aria-orientation="horizontal">
-                        {categories.map((row) => {
+                    <div className={`frx-upg__traywrap${hubPreview ? ' frx-upg__traywrap--hub' : ''}`}>
+                      <div
+                        ref={trayRef}
+                        className={`frx-upg__tray${hubPreview ? ' frx-upg__tray--hub-primary' : ''}`}
+                        role="listbox"
+                        aria-label="Upgrades"
+                        aria-orientation="horizontal"
+                      >
+                        {(hubPreview ? trayRows : categories).map((row) => {
+                          if (!row) return null;
                           const affordable = Boolean(!row.completed && row.nextCost != null && bankActual >= row.nextCost);
                           const flashed = upgradeFlash > 0 && flashCode === row.code;
                           const on = selectedCode === row.code;
@@ -1581,7 +1672,69 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
                             </button>
                           );
                         })}
+                        {hubPreview ? (
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={selectedArena}
+                            data-code="arena"
+                            className={`frx-ucard${selectedArena ? ' is-on' : ''}${arena.maxed ? ' is-max' : ' is-ready'}`}
+                            onClick={() => selectArenaTile('tray')}
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img className="frx-ucard__icon" src="/images/franchise-property/hub-preview/arena.webp" alt="" draggable={false} />
+                            <span className="frx-ucard__name">Arena</span>
+                            <span className="frx-ucard__lvl">Lv {arena.level}</span>
+                            <span className="frx-ucard__price">{arena.maxed ? 'MAX' : `${Math.round(arena.progress * 100)}%`}</span>
+                          </button>
+                        ) : null}
                       </div>
+                      {hubPreview ? (
+                        <>
+                          <button
+                            type="button"
+                            className={`frx-upg__more${hubMoreOpen ? ' is-open' : ''}`}
+                            aria-expanded={hubMoreOpen}
+                            aria-controls="frx-hub-secondary-tray"
+                            onClick={() => setHubMoreOpen((v) => !v)}
+                          >
+                            {hubMoreOpen ? 'Less' : 'More'}
+                          </button>
+                          {hubMoreOpen ? (
+                            <div
+                              id="frx-hub-secondary-tray"
+                              className="frx-upg__tray frx-upg__tray--hub-secondary"
+                              role="listbox"
+                              aria-label="More upgrades"
+                              aria-orientation="horizontal"
+                            >
+                              {categories
+                                .filter((c) => !(HUB_TRAY_ORDER as readonly string[]).includes(c.code))
+                                .map((row) => {
+                                  const affordable = Boolean(!row.completed && row.nextCost != null && bankActual >= row.nextCost);
+                                  const on = selectedCode === row.code;
+                                  return (
+                                    <button
+                                      key={`more-${row.code}`}
+                                      type="button"
+                                      role="option"
+                                      aria-selected={on}
+                                      data-code={row.code}
+                                      className={`frx-ucard frx-ucard--secondary${on ? ' is-on' : ''}${row.completed ? ' is-max' : affordable ? ' is-ready' : ' is-short'}`}
+                                      onClick={() => selectCategory(row.code as TycoonCategoryCode, 'tray')}
+                                    >
+                                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                                      <img className="frx-ucard__icon" src={`/images/franchise-property/icons/${row.code}.webp`} alt="" draggable={false} />
+                                      <span className="frx-ucard__name">{SHORT_TITLE[row.code] ?? row.title}</span>
+                                      <span className="frx-ucard__lvl">Lv {row.level}</span>
+                                      <span className="frx-ucard__price">{row.completed ? 'MAX' : compactCash(row.nextCost ?? 0)}</span>
+                                    </button>
+                                  );
+                                })}
+                            </div>
+                          ) : null}
+                        </>
+                      ) : null}
                     </div>
                   </section>
                 </>

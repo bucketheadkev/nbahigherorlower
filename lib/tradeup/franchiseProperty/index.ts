@@ -16,3 +16,5 @@ export * from './contentBounds';
 export * from './presentationAssets';
 export * from './presentation';
 export * from './camera';
+export * from './hubPreview';
+export * from './hubLayers';

@@ -26,7 +26,7 @@ export function shouldForceFullMotion(): boolean {
       return true;
     }
     if (localStorage.getItem(FULL_MOTION_STORAGE_KEY) === '1') return true;
-  } catch {
+  } catch (_err) {
     // ignore storage / URL issues
   }
 
@@ -70,4 +70,4 @@ export function subscribeReducedMotion(onStoreChange: () => void): () => void {
  * Inline boot script — runs before paint so CSS reduced-motion / full-motion
  * gates match on website and Capacitor immediately.
  */
-export const FULL_MOTION_BOOT_SCRIPT = `(function(){try{var k=${JSON.stringify(FULL_MOTION_STORAGE_KEY)};var a=${JSON.stringify(FULL_MOTION_ATTR)};var p=new URLSearchParams(location.search);if(p.get('fullMotion')==='0'||p.get('motion')==='reduce'){localStorage.removeItem(k);return;}if(p.get('fullMotion')==='1'||p.get('motion')==='full')localStorage.setItem(k,'1');document.documentElement.setAttribute(a,'');}}catch(e){}})();`;
+export const FULL_MOTION_BOOT_SCRIPT = `(function(){try{var k=${JSON.stringify(FULL_MOTION_STORAGE_KEY)};var a=${JSON.stringify(FULL_MOTION_ATTR)};var p=new URLSearchParams(location.search);if(p.get('fullMotion')==='0'||p.get('motion')==='reduce'){localStorage.removeItem(k);return;}if(p.get('fullMotion')==='1'||p.get('motion')==='full')localStorage.setItem(k,'1');document.documentElement.setAttribute(a,'');}catch(e){}})();`;
