@@ -178,7 +178,13 @@ export function HomeVault({
   useLayoutEffect(() => {
     const goal = goalRef.current;
     if (!goal) return;
-    const sync = () => setGoalWidth(Math.round(goal.getBoundingClientRect().width));
+    const sync = () => {
+      const w = Math.round(goal.getBoundingClientRect().width);
+      if (w <= 0) return;
+      setGoalWidth(w);
+      const host = goal.closest('.rh9-vault__readout');
+      if (host instanceof HTMLElement) host.style.setProperty('--rh9-goal-w', `${w}px`);
+    };
     sync();
     const observer = new ResizeObserver(sync);
     observer.observe(goal);
@@ -391,6 +397,7 @@ export function HomeVault({
             </span>
           </span>
         </button>
+        {/* Same 1fr + auto grid as .rh9-vault__track so 25/50/75% lines up with rail ticks. */}
         <div className="rh9-vault__prizes">
           <div className="rh9-vault__prize-rail">
             {milestones.slice(0, 3).map((def) => {
@@ -436,7 +443,7 @@ export function HomeVault({
             className={`rh9-vault__prize rh9-vault__prize--wall${
               bankMilestoneDone(4, progression.claimed, progression.bankBaseline) ? ' is-claimed' : ''
             }${nextUnearned === 4 ? ' is-next' : ''}${pulseKey === 'bank:4' ? ' is-pulse' : ''}`}
-            style={goalWidth ? { width: goalWidth } : undefined}
+            style={goalWidth != null && goalWidth > 0 ? { width: goalWidth, minWidth: goalWidth, maxWidth: goalWidth } : undefined}
             aria-label={t('home.wallOfFame')}
             onClick={onOpenWall}
             onPointerDown={onPressIn}

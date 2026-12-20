@@ -499,7 +499,7 @@ export function ClassicRunResults({
                   gain={xpGain}
                   playKey={xpKey}
                   active={done}
-                  delayMs={skipped ? 120 : 260}
+                  delayMs={0}
                   breakdown={xpParts}
                   className="cr-xp"
                 />

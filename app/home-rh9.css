@@ -418,9 +418,11 @@
   --rh9-gold: #ffcf5a;
 }
 
-/* Bar row: meter (with riding % tag) + the $1B goal cap. */
+/* Bar row: meter (with riding % tag) + the $1B goal cap.
+   Same grid as .rh9-vault__prizes so presents share the meter column width. */
 .rh9-vault__track {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: flex-end;
   gap: 0.4rem;
   width: 100%;
@@ -612,31 +614,33 @@
 }
 
 /* ---------- Milestone rewards (under the bar) ---------- */
+/* Present SVG has ~16/48 transparent top pad — pull up so visible art sits ~3–5px under the rail. */
 
 .rh9-vault__prizes {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: flex-start;
   gap: 0.4rem;
   width: 100%;
-  margin-top: 0.28rem;
+  margin-top: 0;
   overflow: visible;
 }
 
 .rh9-vault__prize-rail {
   position: relative;
-  flex: 1 1 auto;
   min-width: 0;
-  height: 2.45rem;
+  height: 2.2rem;
   overflow: visible;
 }
 
 .rh9-vault__prize {
   position: absolute;
-  top: -0.12rem;
+  /* Negative top cancels PresentIcon transparent pad (~16/48); ~3–5px under the rail. */
+  top: -0.62rem;
   display: grid;
   place-items: center;
   width: 2.75rem;
-  height: 2.45rem;
+  height: 2.2rem;
   margin: 0;
   padding: 0;
   border: 0;
@@ -649,11 +653,13 @@
 .rh9-vault__prize--wall {
   position: relative;
   left: auto;
-  flex: none;
-  height: 2.45rem;
+  /* Match $1B goal chip width (set via --rh9-goal-w from HomeVault). Overrides .rh9-vault__prize width. */
+  width: var(--rh9-goal-w, 3.55rem);
+  height: 2.2rem;
   transform: none;
   color: #ffd56a;
   filter: drop-shadow(0 0 8px rgba(255, 200, 80, 0.45));
+  box-sizing: border-box;
 }
 
 .rh9-vault__present {
@@ -922,7 +928,7 @@
   }
 
   .rh9-vault__prizes {
-    margin-top: 0.2rem;
+    margin-top: 0;
   }
 
   .rh9-actions {

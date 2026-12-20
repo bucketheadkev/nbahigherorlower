@@ -118,7 +118,7 @@ export function ClassicRunRewards({
               gain={{ fromTotalXp: model.fromTotalXp, toTotalXp: model.toTotalXp, gained: model.xpGained }}
               playKey={model.xpKey ?? `rewards:${model.fromTotalXp}:${model.toTotalXp}`}
               active={ready}
-              delayMs={skipped ? 0 : 200}
+              delayMs={0}
               className="cr-rewards-screen__xgm"
             />
             {leveled ? (

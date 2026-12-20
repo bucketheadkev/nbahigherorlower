@@ -1408,7 +1408,21 @@ export function warmResultsRevealSounds(): void {
   if (typeof window === 'undefined') return;
   unlockGameAudio();
   (
-    ['eval_start', 'eval_row_0', 'eval_row_1', 'eval_row_2', 'eval_row_3', 'eval_row_4', 'eval_suspense', 'result_win', 'result_loss', 'total_settle', 'meter_tick'] as const
+    [
+      'eval_start',
+      'eval_row_0',
+      'eval_row_1',
+      'eval_row_2',
+      'eval_row_3',
+      'eval_row_4',
+      'eval_suspense',
+      'result_win',
+      'result_loss',
+      'total_settle',
+      'meter_tick',
+      'xp_level',
+      'xp_settle',
+    ] as const
   ).forEach((c) => void ensureCueBuffer(c));
 }
 

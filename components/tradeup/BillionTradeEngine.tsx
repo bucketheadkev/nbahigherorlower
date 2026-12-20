@@ -89,7 +89,6 @@ import { contrastOnPrimary, getTeamColors, teamGlowColor, teamRingColor } from '
 import { hapticMedium, hapticSelection, hapticSlam, hapticSlotConfirm, hapticTap } from '@/lib/tradeup/haptics';
 import { measureDraftSlam } from '@/lib/tradeup/draftSlamRects';
 import {
-  playEvalCameraFlashSound,
   playJerseyTapSound,
   playPlayerSelectSound,
   playRerollSound,
@@ -1162,11 +1161,10 @@ export function BillionTradeEngine({
               const audioHoldMs =
                 (reduceMotion ? 0 : arenaLayout ? 760 + CAMERA_PAN_MS : 480) + 2200;
               primeGameAudioForDelayedSfx(audioHoldMs);
-              // The fifth jersey lands, a camera flash pops and the house lights cut, then the
-              // Final Five slate plays before the evaluation shutters open (see .cr-pan).
+              // Fifth jersey lands → house lights out + Final Five slate → evaluation.
+              // No camera flash / white frame (see .cr-pan).
               resetTimerRef.current = window.setTimeout(() => {
                 setArenaBlackout(true);
-                if (arenaLayout && !reduceMotion) playEvalCameraFlashSound();
                 resetTimerRef.current = window.setTimeout(
                   () => setPhase('reveal'),
                   reduceMotion ? 0 : arenaLayout ? CAMERA_PAN_MS : 300,
@@ -2395,7 +2393,6 @@ export function BillionTradeEngine({
                     ))}
                   </span>
                 </div>
-                <span className="cr-pan__flash" />
               </div>
             ) : (
               <div className="cr-blackout" aria-hidden />

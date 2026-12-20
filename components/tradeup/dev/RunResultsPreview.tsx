@@ -24,7 +24,8 @@ export function RunResultsPreview() {
   const [show, setShow] = useState<'1' | 'dynasty' | 'classic' | 'fail' | 'rewards' | 'h2h' | null>(null);
   const [previewKey] = useState(() => `preview:${Date.now()}`);
   useEffect(() => {
-    if (process.env.NODE_ENV === 'production') return;
+    // Local / staging only — never on Vercel production.
+    if (process.env.NEXT_PUBLIC_VERCEL_ENV === 'production') return;
     const mode = new URLSearchParams(window.location.search).get('runResultsPreview');
     setShow(
       mode === '1' || mode === 'dynasty' || mode === 'classic' || mode === 'fail' || mode === 'rewards' || mode === 'h2h'
@@ -130,19 +131,28 @@ export function RunResultsPreview() {
   const total = roster.reduce((s, p) => s + p.dollarValue, 0);
 
   if (show === 'classic' || show === 'fail') {
-    return (
-      <ClassicRunResults
-        roster={roster}
-        reduceMotion={show === 'fail'}
-        onTotalSettled={() => undefined}
-        onComplete={() => undefined}
-        onContinue={() => setShow(null)}
-        bonusTriviaUnlocked={show === 'classic'}
-        xpGain={{ fromTotalXp: 120, toTotalXp: 520, gained: 400 }}
-        xpKey={previewKey}
-        coins={show === 'classic' ? 75 : 25}
-        bankRollover={Math.max(0, total - 1_000_000_000)}
-      />
+    // ClassicRunResults portals itself to <body> at z-index 215. An opaque wrapper
+    // above that would hide the evaluation screen (black frame in screenshots).
+    return createPortal(
+      <>
+        <div
+          aria-hidden
+          style={{ position: 'fixed', inset: 0, zIndex: 214, background: '#010814', pointerEvents: 'none' }}
+        />
+        <ClassicRunResults
+          roster={roster}
+          reduceMotion={show === 'fail'}
+          onTotalSettled={() => undefined}
+          onComplete={() => undefined}
+          onContinue={() => setShow(null)}
+          bonusTriviaUnlocked={show === 'classic'}
+          xpGain={{ fromTotalXp: 120, toTotalXp: 520, gained: 400 }}
+          xpKey={previewKey}
+          coins={show === 'classic' ? 75 : 25}
+          bankRollover={Math.max(0, total - 1_000_000_000)}
+        />
+      </>,
+      document.body,
     );
   }
 

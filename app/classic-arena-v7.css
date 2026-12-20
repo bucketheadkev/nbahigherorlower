@@ -2180,8 +2180,8 @@ html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .pkd__
 
 /* =========================================================
    Fifth pick → evaluation (CAMERA_PAN_MS = 1.38s in BillionTradeEngine):
-   a camera flash pops over the court, the house lights cut to black, the Final Five slate
-   flickers on, then fades to the dark that ClassicRunResults splits open (.cr__shutter).
+   house lights cut to black, the Final Five slate flickers on, then fades to the dark
+   that ClassicRunResults splits open (.cr__shutter). No white camera flash.
    ========================================================= */
 
 .billion-shell--arena.is-camera-out .cj-arena,
@@ -2203,22 +2203,16 @@ html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .pkd__
 }
 
 .cr-pan__out,
-.cr-pan__flash,
 .cr-pan__slate {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-/* Lights out: the court drops to black under the flash. */
+/* Lights out: the court drops to black under the slate. */
 .cr-pan__out {
   background: #000418;
   animation: v7-pan-out var(--pan-d) linear both;
-}
-
-.cr-pan__flash {
-  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #f6f8ff 46%, #dbe5ff 100%);
-  animation: v7-pan-flash var(--pan-d) linear both;
 }
 
 .cr-pan__slate {
@@ -2329,7 +2323,6 @@ html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .pkd__
 .cr-pan__pips i:nth-child(4) { animation-delay: 1.02s; }
 .cr-pan__pips i:nth-child(5) { animation-delay: 1.08s; }
 
-.cr-pan.is-instant .cr-pan__flash,
 .cr-pan.is-instant .cr-pan__slate {
   display: none;
 }
@@ -2341,13 +2334,6 @@ html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .pkd__
 @keyframes v7-pan-out {
   0%, 8% { opacity: 0; }
   22%, 100% { opacity: 1; }
-}
-
-@keyframes v7-pan-flash {
-  0% { opacity: 0; }
-  2% { opacity: 1; }
-  7% { opacity: 0.9; }
-  28%, 100% { opacity: 0; }
 }
 
 /* The slate flickers on like house lights, holds, then hands off to the shutter's dark. */

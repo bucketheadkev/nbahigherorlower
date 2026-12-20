@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { playXpFillTick, playXpLevelPing, playXpSettle } from '@/lib/tradeup/gameAudio';
+import { playXpFillTick, playXpLevelPing, playXpSettle, warmProgressionSounds } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { requestProgressionPresent } from '@/lib/tradeup/progression/state';
@@ -85,6 +85,11 @@ export function XpGainMeter({
     { scope: root, dependencies: [] },
   );
 
+  // Warm XP cues as soon as the meter mounts so the first tick isn't gated on decode.
+  useEffect(() => {
+    warmProgressionSounds();
+  }, []);
+
   useGSAP(
     () => {
       if (!active || still || phase !== 'idle') return;
@@ -93,6 +98,7 @@ export function XpGainMeter({
       if (!fill) return;
       played.add(playKey);
       setPhase('filling');
+      warmProgressionSounds();
 
       const segments: Array<{ toXp: number; levelEnd: boolean; level: number }> = [];
       let cursor = from;
@@ -109,8 +115,11 @@ export function XpGainMeter({
       const proxy = { xp: from };
       let lastTick = -1;
 
+      // Count + bar + ticks start on frame 0. Optional delayMs is a soft lead-in only
+      // (Classic/Home pass 0). Entrance fade overlaps the tally — never blocks it.
+      const lead = Math.max(0, delayMs) / 1000;
       const t = gsap.timeline({
-        delay: delayMs / 1000,
+        delay: lead,
         onComplete: () => {
           setCounted(gain.gained);
           setPhase('done');
@@ -119,31 +128,36 @@ export function XpGainMeter({
           present();
         },
       });
-      t.fromTo(q('.xgm'), { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.35, ease: 'power3.out' });
+      gsap.set(q('.xgm'), { opacity: 1, y: 0 });
+      t.fromTo(q('.xgm'), { opacity: 0.55, y: 4 }, { opacity: 1, y: 0, duration: 0.16, ease: 'power2.out' }, 0);
 
       segments.forEach((seg, i) => {
         const span = seg.toXp - (i === 0 ? from : segments[i - 1]!.toXp);
         const dur = Math.max(0.26, (span / totalSpan) * budget);
-        t.to(proxy, {
-          xp: seg.toXp,
-          duration: dur,
-          ease: segments.length === 1 ? 'power2.out' : i === segments.length - 1 ? 'power2.out' : 'power1.in',
-          onUpdate: () => {
-            // Hold the bar at 100% of this level until the rollover beat.
-            const topped = seg.levelEnd && proxy.xp >= seg.toXp - 0.5;
-            const p = progressFromTotalXp(topped ? seg.toXp - 1 : proxy.xp);
-            gsap.set(fill, { scaleX: Math.max(0.02, topped ? 1 : p.fill) });
-            setInto(topped ? p.xpForNext : p.xpIntoLevel);
-            setNeed(p.xpForNext);
-            const gainedNow = Math.round(((proxy.xp - from) / totalSpan) * gain.gained);
-            setCounted(gainedNow);
-            const step = Math.floor(((proxy.xp - from) / totalSpan) * 12);
-            if (step !== lastTick) {
-              lastTick = step;
-              playXpFillTick(step);
-            }
+        t.to(
+          proxy,
+          {
+            xp: seg.toXp,
+            duration: dur,
+            ease: segments.length === 1 ? 'power2.out' : i === segments.length - 1 ? 'power2.out' : 'power1.in',
+            onUpdate: () => {
+              // Hold the bar at 100% of this level until the rollover beat.
+              const topped = seg.levelEnd && proxy.xp >= seg.toXp - 0.5;
+              const p = progressFromTotalXp(topped ? seg.toXp - 1 : proxy.xp);
+              gsap.set(fill, { scaleX: Math.max(0.02, topped ? 1 : p.fill) });
+              setInto(topped ? p.xpForNext : p.xpIntoLevel);
+              setNeed(p.xpForNext);
+              const gainedNow = Math.round(((proxy.xp - from) / totalSpan) * gain.gained);
+              setCounted(gainedNow);
+              const step = Math.floor(((proxy.xp - from) / totalSpan) * 12);
+              if (step !== lastTick) {
+                lastTick = step;
+                playXpFillTick(step);
+              }
+            },
           },
-        });
+          i === 0 ? 0 : '>',
+        );
         if (seg.levelEnd) {
           t.call(() => {
             playXpLevelPing();
