@@ -2517,6 +2517,196 @@
   }
 }
 
+/* ---------- Property v2 (layered property + 2×5 upgrade rows) ---------- */
+
+.frx-prop {
+  position: relative;
+  /* Grows first (up to its inline max-height); upgrade rows take what is left. */
+  flex: 1000 1 0;
+  min-height: 9.5rem;
+  margin: 0 calc(-1 * max(0.75rem, env(safe-area-inset-left, 0px)));
+  overflow: hidden;
+  background: linear-gradient(180deg, rgb(141, 200, 251) 0%, rgb(141, 200, 251) 50%, rgb(109, 124, 35) 50%, rgb(109, 124, 35) 100%);
+  box-shadow:
+    inset 0 10px 18px -10px rgba(0, 10, 70, 0.55),
+    inset 0 -10px 18px -10px rgba(0, 10, 70, 0.55);
+}
+
+.frx-prop > [role='img'] {
+  position: absolute !important;
+  inset: 0;
+}
+
+.frx-prop__income {
+  position: absolute;
+  z-index: 5;
+  transform: translate(-50%, -100%);
+  padding: 0.28rem 0.62rem 0.3rem;
+  border-radius: 999px;
+  border: 1.5px solid rgba(160, 255, 205, 0.75);
+  background: linear-gradient(180deg, #19c97a 0%, #0c9a5a 100%);
+  box-shadow: 0 6px 16px rgba(0, 40, 20, 0.45), inset 0 1px 0 rgba(220, 255, 235, 0.55);
+  font-family: var(--frx-display);
+  font-size: 0.86rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 60, 30, 0.6);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.frx-prop__arena {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: 0.55rem;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 0.05rem;
+  padding: 0.36rem 0.95rem 0.42rem;
+  border-radius: 0.8rem;
+  border: 1.5px solid rgba(255, 200, 110, 0.8);
+  background: linear-gradient(180deg, rgba(10, 30, 120, 0.94), rgba(4, 16, 80, 0.94));
+  box-shadow: 0 10px 24px rgba(0, 6, 50, 0.5), 0 0 22px rgba(255, 150, 40, 0.35);
+  pointer-events: none;
+  opacity: 0;
+  white-space: nowrap;
+}
+
+.frx-prop__arena-k {
+  font-size: 0.56rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ffc35a;
+}
+
+.frx-prop__arena-n {
+  font-family: var(--frx-display);
+  font-size: 1.02rem;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.frx-fin__income.is-pulse em {
+  display: inline-block;
+  animation: frx-level-pop 0.6s var(--frx-ease);
+}
+
+.frx-gridwrap--v2 {
+  flex: 1 1 auto;
+  justify-content: flex-end;
+}
+
+.frx-grid--v2 {
+  flex: 1 1 auto;
+  max-height: calc(5 * 3.5rem + 4 * 0.32rem);
+  grid-template-rows: repeat(5, minmax(2.75rem, 1fr));
+  gap: 0.32rem;
+}
+
+.frx-grid--v2 .frx-tile {
+  grid-template-columns: 2.15rem minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  align-content: center;
+  justify-items: start;
+  column-gap: 0.42rem;
+  row-gap: 0.14rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.5rem 0.3rem 0.36rem;
+  border-radius: 0.75rem;
+  text-align: left;
+}
+
+.frx-grid--v2 .frx-tile__art {
+  grid-row: 1 / span 2;
+  width: 2.15rem;
+  height: 2.15rem;
+}
+
+.frx-grid--v2 .frx-tile__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0, 8, 60, 0.45));
+}
+
+.frx-grid--v2 .frx-tile__name {
+  grid-column: 2;
+  grid-row: 1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.7rem;
+}
+
+.frx-grid--v2 .frx-segs--tile {
+  grid-column: 2;
+  grid-row: 2;
+  max-width: none;
+  margin: 0;
+}
+
+.frx-grid--v2 .frx-tile__price {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+}
+
+.frx-grid--v2 .frx-tile__lvl {
+  grid-column: 3;
+  grid-row: 2;
+  justify-self: end;
+}
+
+@media (max-width: 380px) {
+  .frx-grid--v2 .frx-tile {
+    grid-template-columns: 1.9rem minmax(0, 1fr) auto;
+    column-gap: 0.34rem;
+    padding-inline: 0.3rem 0.42rem;
+  }
+
+  .frx-grid--v2 .frx-tile__art {
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+
+  .frx-grid--v2 .frx-tile__name {
+    font-size: 0.64rem;
+    letter-spacing: 0;
+  }
+}
+
+@media (max-height: 740px) {
+  .frx-grid--v2 {
+    grid-template-rows: repeat(5, minmax(2.45rem, 1fr));
+    gap: 0.26rem;
+  }
+
+  .frx-grid--v2 .frx-tile {
+    min-height: 2.45rem;
+    padding-block: 0.22rem;
+  }
+
+  .frx-grid--v2 .frx-tile__art {
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+
+  .frx-prop {
+    min-height: 8rem;
+  }
+}
+
 /* ---------- Reduced motion ---------- */
 
 .frx--calm *,

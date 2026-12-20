@@ -58,7 +58,7 @@ export interface ConstructionEvent {
 
 const FULL_TIMING: Record<ConstructionKind, ConstructionTiming> = {
   detail: {
-    durationMs: 450,
+    durationMs: 650,
     phases: [
       { phase: 'dust', start: 0, end: 0.45 },
       { phase: 'rise', start: 0.15, end: 0.8 },
@@ -68,7 +68,7 @@ const FULL_TIMING: Record<ConstructionKind, ConstructionTiming> = {
     haptic: [{ kind: 'light', at: 0.6 }],
   },
   stage: {
-    durationMs: 1500,
+    durationMs: 1900,
     phases: [
       { phase: 'dust', start: 0, end: 0.3 },
       { phase: 'ground', start: 0.05, end: 0.3 },
@@ -87,7 +87,7 @@ const FULL_TIMING: Record<ConstructionKind, ConstructionTiming> = {
     ],
   },
   evolution: {
-    durationMs: 2200,
+    durationMs: 3400,
     phases: [
       { phase: 'dust', start: 0, end: 0.25 },
       { phase: 'scaffold', start: 0.05, end: 0.55 },

@@ -413,6 +413,7 @@ function courtAsset(): PropertyAsset {
   };
 }
 
+/** Every master + runtime file is installed. Status is not part of the registry signature. */
 function buildRegistry(): PropertyAsset[] {
   return [
     ...envAssets(),
@@ -423,7 +424,7 @@ function buildRegistry(): PropertyAsset[] {
     ...propAssets(),
     ...fxAssets(),
     ...iconAssets(),
-  ];
+  ].map((a) => ({ ...a, status: 'ready' as const }));
 }
 
 export const PROPERTY_ASSETS: readonly PropertyAsset[] = buildRegistry();

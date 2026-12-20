@@ -10,3 +10,6 @@ export * from './featureFlag';
 export * from './framing';
 export * from './detailContinuity';
 export * from './artLimits';
+export * from './compactLayout';
+export * from './buildPlan';
+export * from './contentBounds';

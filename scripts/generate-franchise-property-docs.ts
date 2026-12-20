@@ -25,6 +25,7 @@ import {
   INTERIOR_CLASS_ORDER,
   LOT,
   PROPERTY_ASSETS,
+  groundAnchor,
   PROPERTY_MASTER_HEIGHT,
   PROPERTY_MASTER_WIDTH,
   PROPERTY_RUNTIME_SCALE,
@@ -354,8 +355,53 @@ function level50Svg(): string {
 // Registration guides for the Level 1 prototype assets
 // ---------------------------------------------------------------------------
 
+function guidePoly(
+  pts: { x: number; y: number }[],
+  stroke: string,
+  fill: string,
+  strokeWidth = 3,
+) {
+  return `<polygon points="${pts.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}"/>`;
+}
+
+/** Full-canvas env.base guide: lot ground + infrastructure painted into base (canonical layout). */
+function envBaseGuideSvg(a: PropertyAsset): string {
+  const r = a.rect;
+  const lot: WorldBox = { x0: LOT.x0, x1: LOT.x1, y0: LOT.y0, y1: LOT.y1, z0: 0, z1: 0.1 };
+  const p = (x: number, y: number, z: number) => {
+    const q = project({ x, y, z });
+    return { x: q.x - r.x, y: q.y - r.y };
+  };
+  const ground = (b: WorldBox) => [p(b.x0, b.y0, b.z0), p(b.x1, b.y0, b.z0), p(b.x1, b.y1, b.z0), p(b.x0, b.y1, b.z0)];
+  const lotPts = ground(lot);
+  const anchorPt = groundAnchor(lot);
+  const anchor = { x: anchorPt.x - r.x, y: anchorPt.y - r.y };
+  const focus = propertyFocusRect();
+  const infra = Object.entries(INFRASTRUCTURE)
+    .map(([key, b]) => {
+      const pts = ground(b);
+      return `${guidePoly(pts, '#64748b', 'rgba(100,116,139,0.22)', 2)}<text x="${pts[3]!.x + 8}" y="${pts[3]!.y - 8}" font-size="22" fill="#475569">${esc(key)}</text>`;
+    })
+    .join('\n');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${r.w}" height="${r.h}" viewBox="0 0 ${r.w} ${r.h}" font-family="Helvetica, Arial, sans-serif">
+<rect width="100%" height="100%" fill="#ffffff" stroke="#ff00ff" stroke-width="4"/>
+<text x="24" y="48" font-size="36" fill="#64748b">sky / skyline bleed (above lot)</text>
+${guidePoly(lotPts, '#16a34a', 'rgba(22,163,74,0.14)', 4)}
+${infra}
+<rect x="${focus.x}" y="${focus.y}" width="${focus.w}" height="${focus.h}" fill="none" stroke="#db2777" stroke-width="3" stroke-dasharray="18 12"/>
+<text x="${focus.x + 12}" y="${focus.y + 36}" font-size="28" fill="#db2777">focus rect (never crop)</text>
+<line x1="${anchor.x - 40}" y1="${anchor.y}" x2="${anchor.x + 40}" y2="${anchor.y}" stroke="#dc2626" stroke-width="5"/>
+<line x1="${anchor.x}" y1="${anchor.y - 40}" x2="${anchor.x}" y2="${anchor.y + 40}" stroke="#dc2626" stroke-width="5"/>
+<text x="24" y="96" font-size="42" font-weight="700" fill="#0b1f3a">${esc(a.id)}</text>
+<text x="24" y="140" font-size="28" fill="#334155">${r.w}×${r.h} master px · canvas offset (${r.x}, ${r.y}) · ${esc(boxText(lot))} · roads in base</text>
+<text x="24" y="180" font-size="24" fill="#64748b">green = lot ground · grey = infrastructure · magenta dash = focus · red = lot front-centre anchor</text>
+</svg>`;
+}
+
 function guideSvg(a: PropertyAsset): string | null {
-  if (!a.worldBox || a.group === 'prop') return null;
+  if (a.group === 'prop') return null;
+  if (a.id === 'env.base') return envBaseGuideSvg(a);
+  if (!a.worldBox) return null;
   const r = a.rect;
   const s = 1; // full master resolution
   const p = (x: number, y: number, z: number) => {
@@ -366,13 +412,11 @@ function guideSvg(a: PropertyAsset): string | null {
   const gl = [p(b.x0, b.y0, b.z0), p(b.x1, b.y0, b.z0), p(b.x1, b.y1, b.z0), p(b.x0, b.y1, b.z0)];
   const tp = [p(b.x0, b.y0, b.z1), p(b.x1, b.y0, b.z1), p(b.x1, b.y1, b.z1), p(b.x0, b.y1, b.z1)];
   const anchor = { x: a.anchor.x - r.x, y: a.anchor.y - r.y };
-  const poly = (pts: { x: number; y: number }[], stroke: string, fill: string) =>
-    `<polygon points="${pts.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${r.w}" height="${r.h}" viewBox="0 0 ${r.w} ${r.h}" font-family="Helvetica, Arial, sans-serif">
 <rect width="100%" height="100%" fill="#ffffff" stroke="#ff00ff" stroke-width="4"/>
-${poly(gl, '#16a34a', 'rgba(22,163,74,0.12)')}
-${b.z1 - b.z0 > 0.6 ? poly(tp, '#2563eb', 'rgba(37,99,235,0.06)') : ''}
-${b.z1 - b.z0 > 0.6 ? poly([tp[3]!, tp[2]!, gl[2]!, gl[3]!], '#2563eb', 'rgba(37,99,235,0.1)') : ''}
+${guidePoly(gl, '#16a34a', 'rgba(22,163,74,0.12)')}
+${b.z1 - b.z0 > 0.6 ? guidePoly(tp, '#2563eb', 'rgba(37,99,235,0.06)') : ''}
+${b.z1 - b.z0 > 0.6 ? guidePoly([tp[3]!, tp[2]!, gl[2]!, gl[3]!], '#2563eb', 'rgba(37,99,235,0.1)') : ''}
 <line x1="${anchor.x - 30}" y1="${anchor.y}" x2="${anchor.x + 30}" y2="${anchor.y}" stroke="#dc2626" stroke-width="4"/>
 <line x1="${anchor.x}" y1="${anchor.y - 30}" x2="${anchor.x}" y2="${anchor.y + 30}" stroke="#dc2626" stroke-width="4"/>
 <text x="16" y="40" font-size="${Math.max(18, Math.min(34, r.w / 22))}" font-weight="700" fill="#0b1f3a">${esc(a.id)}</text>
@@ -493,7 +537,12 @@ function tables(): Record<string, string> {
     '| Pri | Asset id | File (runtime) | Master px w×h | Canvas offset | z | Guide | Brief |',
     '|---|---|---|---|---|---|---|---|',
     ...prototypeRows.map((a) => {
-      const guide = a.worldBox && a.group !== 'prop' ? `\`guides/${a.id}.png\`` : '—';
+      const guide =
+        a.group === 'prop' || a.group === 'fx' || a.group === 'icon'
+          ? '—'
+          : a.worldBox || a.id === 'env.base'
+            ? `\`guides/${a.id}.png\``
+            : '—';
       const off = a.group === 'prop' || a.group === 'fx' || a.group === 'icon' ? 'local' : `${a.rect.x}, ${a.rect.y}`;
       return `| ${priority(a)} | \`${a.id}\` | \`${a.file.replace('/images/franchise-property/', '')}\` | ${a.rect.w}×${a.rect.h} | ${off} | ${a.z} | ${guide} | ${esc(a.note)} |`;
     }),

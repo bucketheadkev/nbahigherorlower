@@ -393,7 +393,7 @@ This set fully exercises Franchise Levels 1–4 (up to 4 upgrades, Neighborhood 
 
 | Pri | Asset id | File (runtime) | Master px w×h | Canvas offset | z | Guide | Brief |
 |---|---|---|---|---|---|---|---|
-| P0 | `env.base` | `env/base.webp` | 3200×2000 | 0, 0 | 0 | — | Opaque full canvas: sky + distant skyline, lot ground, roads, lanes, sidewalks, perimeter planting. |
+| P0 | `env.base` | `env/base.webp` | 3200×2000 | 0, 0 | 0 | `guides/env.base.png` | Opaque full canvas: sky + distant skyline, lot ground, roads, lanes, sidewalks, perimeter planting. |
 | P0 | `fx.dust-sheet` | `fx/dust-sheet.webp` | 2048×256 | local | 0 | — | 8-frame horizontal sheet, 256×256 per frame. Warm beige construction dust puff. |
 | P0 | `fx.sparkle-sheet` | `fx/sparkle-sheet.webp` | 2048×256 | local | 0 | — | 8-frame completion sparkle, white/gold, additive-friendly on dark and light ground. |
 | P0 | `ext.global_expansion.plaza.s0` | `exterior/global_expansion/plaza_s0.webp` | 740×536 | 188, 392 | 300 | `guides/ext.global_expansion.plaza.s0.png` | Undeveloped Global Plaza (left back): finished landscaping, never an empty construction grid. |
@@ -403,14 +403,14 @@ This set fully exercises Franchise Levels 1–4 (up to 4 upgrades, Neighborhood 
 | P0 | `arch.a01.apron` | `arch/a01-neighborhood-gym/apron.webp` | 1201×722 | 999, 666 | 400 | `guides/arch.a01.apron.png` | Flat ground for the whole arena reservation + plaza: lawn, paths, planting ≤ 0.5 m. Unbuilt reservation must read as a finished park. |
 | P0 | `arch.a01.shell_back` | `arch/a01-neighborhood-gym/shell_back.webp` | 492×335 | 1348, 786 | 410 | `guides/arch.a01.shell_back.png` | Back + side walls and back-of-house mass. Nothing in front of the court line. |
 | P0 | `arch.a01.floor` | `arch/a01-neighborhood-gym/floor.webp` | 481×260 | 1359, 861 | 420 | `guides/arch.a01.floor.png` | Interior floor surround inside the walls. The shared court is drawn on top. |
-| P0 | `court.hardwood` | `court/hardwood.webp` | 344×143 | 1428, 920 | 430 | `guides/court.hardwood.png` | Regulation hardwood court, long axis horizontal. Shared by all ten architectures. |
+| P0 | `court.hardwood` | `court/hardwood.webp` | 344×143 | 1428, 920 | 430 | `guides/court.hardwood.png` | Regulation hardwood court, long axis horizontal. Shared by all ten architectures. Opaque interior; transparent outside the court outline. Scale-test asset installed. |
 | P0 | `int.s.arena_capacity.bowl.s1` | `interior/s/arena_capacity/bowl_s1.webp` | 450×264 | 1372, 843 | 440 | `guides/int.s.arena_capacity.bowl.s1.png` | Basic wooden benches — shared by arches 1, 2. |
 | P0 | `int.s.sponsorships.bowl.s1` | `interior/s/sponsorships/bowl_s1.webp` | 451×274 | 1371, 833 | 450 | `guides/int.s.sponsorships.bowl.s1.png` | Small advertising banners — shared by arches 1, 2. |
 | P0 | `int.s.luxury_suites.upper.s1` | `interior/s/luxury_suites/upper_s1.webp` | 451×271 | 1371, 818 | 460 | `guides/int.s.luxury_suites.upper.s1.png` | Reserved seating — shared by arches 1, 2. |
 | P0 | `arch.a01.roof_frame` | `arch/a01-neighborhood-gym/roof_frame.webp` | 492×335 | 1348, 786 | 470 | `guides/arch.a01.roof_frame.png` | Open cutaway roof frame / truss. Drops rigging to the class rig plane at the court centre. |
 | P0 | `int.s.broadcasting.rig.s1` | `interior/s/broadcasting/rig_s1.webp` | 454×292 | 1368, 815 | 480 | `guides/int.s.broadcasting.rig.s1.png` | Courtside camera equipment — shared by arches 1, 2. |
 | P0 | `int.s.entertainment.rig.s1` | `interior/s/entertainment/rig_s1.webp` | 455×300 | 1367, 807 | 490 | `guides/int.s.entertainment.rig.s1.png` | Basic arena lighting — shared by arches 1, 2. |
-| P0 | `arch.a01.shell_front` | `arch/a01-neighborhood-gym/shell_front.webp` | 489×92 | 1351, 1029 | 500 | `guides/arch.a01.shell_front.png` | Front (south) facade, entrance and marquee. Must stay ≤ the front wall height so the bowl stays visible. |
+| P0 | `arch.a01.shell_front` | `arch/a01-neighborhood-gym/shell_front.webp` | 489×92 | 1351, 1029 | 500 | `guides/arch.a01.shell_front.png` | Front (south) facade, entrance and marquee. Must stay ≤ the front wall height so the bowl stays visible. CUTAWAY: a01 shell_front starts y1029 while court.hardwood ends y1063 — opaque facade paint is forbidden in the court X band (≈1428–1772) above the court front edge. Use a transparent cutaway / mask so the court floor stays visible through the open bowl. Bounding-box overlap is not proof of obstruction. |
 | P0 | `arch.a01.apron_front` | `arch/a01-neighborhood-gym/apron_front.webp` | 1208×314 | 992, 1074 | 505 | `guides/arch.a01.apron_front.png` | Trees, lamps and planters between the facade and the plaza edge (≤ 6 m). Drawn over the facade base. |
 | P0 | `ext.parking.lot.s0` | `exterior/parking/lot_s0.webp` | 718×637 | 210, 880 | 600 | `guides/ext.parking.lot.s0.png` | Undeveloped Parking (front left): finished landscaping, never an empty construction grid. |
 | P0 | `ext.parking.lot.s1` | `exterior/parking/lot_s1.webp` | 718×637 | 210, 880 | 600 | `guides/ext.parking.lot.s1.png` | Small paved parking area. Painted as a full zone tile (ground + structure). |

@@ -9,19 +9,20 @@ import {
   ConstructionDirector,
   COURT_HOOPS,
   a01CourtCutaway,
+  analyzeCompactStageReplay,
   buildPropertyScene,
+  compactScaleGain,
+  compactStageReplaySpec,
   concessions2to3,
   continuitySummary,
-  fitFocus,
-  fitScene,
-  fullPropertyFocus,
   parking3to4,
   propReadability,
   registrySignature,
   sceneInputFromSnapshot,
-  startingViewFocus,
+  validateCompactLayout,
   type ConstructionEvent,
   type PropertyScene,
+  type WorldBox,
 } from '@/lib/tradeup/franchiseProperty';
 import { PropertySceneView } from '@/components/tradeup/franchiseProperty/PropertySceneView';
 
@@ -78,11 +79,15 @@ export function FranchisePropertyLab() {
   const activeRef = useRef<ConstructionEvent | null>(null);
   activeRef.current = active;
   const [log, setLog] = useState<string[]>([]);
-  const [phoneIdx, setPhoneIdx] = useState(0);
-  const [labels, setLabels] = useState(true);
+  const [labels, setLabels] = useState(false);
+  const [diagnostics, setDiagnostics] = useState(false);
   const [reduced, setReduced] = useState(false);
   const [accountNote, setAccountNote] = useState<string | null>(null);
+  const [ghostBoxes, setGhostBoxes] = useState<WorldBox[] | null>(null);
+  const [replayNote, setReplayNote] = useState<string | null>(null);
+  const [replayBusy, setReplayBusy] = useState(false);
   const seq = useRef(0);
+  const replayLock = useRef(false);
 
   useEffect(() => {
     document.documentElement.classList.remove('oneb-booting');
@@ -134,6 +139,41 @@ export function FranchisePropertyLab() {
     [playNext, pushLog, reduced],
   );
 
+  const replayCompactStage = useCallback(
+    async (category: 'parking' | 'concessions') => {
+      if (replayLock.current) return;
+      replayLock.current = true;
+      setReplayBusy(true);
+      const spec = compactStageReplaySpec(category);
+      const report = analyzeCompactStageReplay(category);
+      const fromLevels = { ...zeroLevels(), [category]: spec.fromLevel } as Levels;
+      const toLevels = { ...zeroLevels(), [category]: spec.toLevel } as Levels;
+      adopt(fromLevels, `replay ${category} stage ${spec.fromStage}`);
+      setGhostBoxes([spec.fromBox]);
+      setReplayNote(
+        `${category} stage ${spec.fromStage}→${spec.toStage} · L${spec.fromLevel}→L${spec.toLevel} · relocate across service lane · absorb ${spec.propsAbsorbed}× ${spec.prop}` +
+          (report.ok ? ' · checks OK' : ` · issues: ${report.issues.join('; ')}`),
+      );
+      pushLog(
+        `replay prepare ${category} s${spec.fromStage} @ compact ${JSON.stringify(spec.fromBox)} · props ${spec.propsAbsorbed}× ${spec.prop}`,
+      );
+      const holdMs = reduced ? 80 : 1200;
+      await new Promise((r) => setTimeout(r, holdMs));
+      seq.current += 1;
+      confirm(toLevels, `replay_${category}_${seq.current}`);
+      pushLog(
+        `replay relocate ${category} → s${spec.toStage} @ compact ${JSON.stringify(spec.toBox)} · ghost kept · camera eases`,
+      );
+      pushLog(report.propAccounting);
+      await new Promise((r) => setTimeout(r, reduced ? 200 : 2000));
+      setGhostBoxes(null);
+      setReplayBusy(false);
+      replayLock.current = false;
+      pushLog(`replay ${category} done · ghost cleared`);
+    },
+    [adopt, confirm, pushLog, reduced],
+  );
+
   const buy = useCallback(
     (code: TycoonCategoryCode) => {
       if (levels[code] >= TYCOON_CATEGORY_MAX_LEVEL) return;
@@ -161,16 +201,22 @@ export function FranchisePropertyLab() {
     );
   }, [adopt]);
 
-  const phone = PHONES[phoneIdx]!;
-  const startFocus = useMemo(() => startingViewFocus(scene, active), [scene, active]);
-  const startFit = useMemo(() => fitFocus(phone.width, phone.propertyH, startFocus), [phone, startFocus]);
-  const fullPropertyFit = useMemo(() => fitScene(phone.width, phone.propertyH, fullPropertyFocus()), [phone]);
-
   const cutaway = useMemo(() => a01CourtCutaway(), []);
   const p34 = useMemo(() => parking3to4(), []);
   const c23 = useMemo(() => concessions2to3(), []);
-  const pennant = useMemo(() => propReadability('section-pennant', phone.width, phone.propertyH), [phone]);
-  const car = useMemo(() => propReadability('parked-car', phone.width, phone.propertyH), [phone]);
+  const compactReport = useMemo(() => validateCompactLayout(), []);
+  const parkReplayReport = useMemo(() => analyzeCompactStageReplay('parking'), []);
+  const foodReplayReport = useMemo(() => analyzeCompactStageReplay('concessions'), []);
+  const scaleByPhone = useMemo(
+    () =>
+      PHONES.map((p) => ({
+        name: p.name,
+        ...compactScaleGain(scene, p.width, p.propertyH),
+      })),
+    [scene],
+  );
+  const pennant = useMemo(() => propReadability('section-pennant', 390, 260), []);
+  const car = useMemo(() => propReadability('parked-car', 390, 260), []);
   const readyCount = scene.layers.filter((l) => l.status === 'ready').length;
 
   return (
@@ -194,16 +240,6 @@ export function FranchisePropertyLab() {
         </p>
 
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
-          {PHONES.map((p, i) => (
-            <button
-              key={p.name}
-              type="button"
-              style={{ ...btn, background: i === phoneIdx ? '#0b1f3a' : '#fff', color: i === phoneIdx ? '#fff' : '#0b1f3a' }}
-              onClick={() => setPhoneIdx(i)}
-            >
-              {p.name}
-            </button>
-          ))}
           {SCALE_PRESETS.map((p) => (
             <button key={p.id} type="button" style={btn} onClick={() => adopt(p.levels(), p.label)}>
               {p.label}
@@ -220,76 +256,133 @@ export function FranchisePropertyLab() {
           >
             → Community Center (5 upgrades)
           </button>
-          <button type="button" style={btn} onClick={() => setLabels((v) => !v)}>
+          <button
+            type="button"
+            style={btn}
+            onClick={() => {
+              setDiagnostics((v) => {
+                const next = !v;
+                if (!next) setLabels(false);
+                return next;
+              });
+            }}
+          >
+            Diagnostics {diagnostics ? 'on' : 'off'}
+          </button>
+          <button
+            type="button"
+            style={btn}
+            disabled={!diagnostics}
+            onClick={() => setLabels((v) => !v)}
+          >
             Labels {labels ? 'on' : 'off'}
           </button>
           <button type="button" style={btn} onClick={() => setReduced((v) => !v)}>
             Reduced motion {reduced ? 'on' : 'off'}
+          </button>
+          <button
+            type="button"
+            style={{ ...btn, borderColor: '#22c55e' }}
+            disabled={replayBusy}
+            onClick={() => void replayCompactStage('parking')}
+          >
+            Replay Parking s1→s2 (compact)
+          </button>
+          <button
+            type="button"
+            style={{ ...btn, borderColor: '#22c55e' }}
+            disabled={replayBusy}
+            onClick={() => void replayCompactStage('concessions')}
+          >
+            Replay Concessions s1→s2 (compact)
           </button>
           <button type="button" style={btn} onClick={() => void loadAccount()}>
             Load my account (read-only)
           </button>
         </div>
         {accountNote ? <p style={{ margin: '0 0 8px', color: '#475569' }}>{accountNote}</p> : null}
+        {replayNote ? (
+          <p style={{ margin: '0 0 8px', color: '#166534', background: '#dcfce7', padding: '6px 10px', borderRadius: 8 }}>
+            {replayNote}
+            {ghostBoxes ? ' · red dashed = prior stage ghost' : ''}
+          </p>
+        ) : null}
 
-        <div data-shot="pair" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          <div>
-            <div style={{ fontWeight: 700, marginBottom: 4 }}>Full property (fixed)</div>
-            <div
-              data-shot="full"
-              style={{
-                width: phone.width,
-                height: phone.propertyH,
-                borderRadius: 12,
-                overflow: 'hidden',
-                boxShadow: '0 0 0 1px #cbd5e1',
-                maxWidth: '100%',
-              }}
-            >
-              <PropertySceneView
-                scene={scene}
-                width={phone.width}
-                height={phone.propertyH}
-                debug
-                labels={labels}
-                focusMode="full"
-                activeEvent={null}
-                reducedMotion={reduced}
-              />
+        <h2 style={{ fontSize: 14, margin: '0 0 8px' }}>
+          Current vs compact · SVG mockups (temporary, not final) · registry unchanged
+        </h2>
+        <p style={{ margin: '0 0 10px', color: '#475569', fontSize: 12 }}>
+          Compact gym + parking use simple SVG mockups (open front keeps the court visible; stage 2 keeps two absorbed
+          cars). Diagnostics off by default. Scales:{' '}
+          {scaleByPhone.map((s) => (
+            <span key={s.name} style={{ marginRight: 10 }}>
+              {s.name} prod {s.production.toFixed(3)} → compact {s.compact.toFixed(3)}
+            </span>
+          ))}
+        </p>
+        <div data-shot="layout-compare" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {PHONES.map((phone) => (
+            <div key={phone.name}>
+              <div style={{ fontWeight: 700, marginBottom: 6 }}>{phone.name} property strip ({phone.width}×{phone.propertyH})</div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <div>
+                  <div style={{ fontWeight: 600, marginBottom: 4, fontSize: 12 }}>Current layout</div>
+                  <div
+                    style={{
+                      width: phone.width,
+                      height: phone.propertyH,
+                      borderRadius: 12,
+                      overflow: 'hidden',
+                      boxShadow: '0 0 0 1px #cbd5e1',
+                      maxWidth: '100%',
+                    }}
+                  >
+                    <PropertySceneView
+                      scene={scene}
+                      width={phone.width}
+                      height={phone.propertyH}
+                      debug={diagnostics}
+                      labels={labels}
+                      focusMode="starting"
+                      layoutVariant="production"
+                      activeEvent={null}
+                      reducedMotion={reduced}
+                      labMockups
+                    />
+                  </div>
+                </div>
+                <div>
+                  <div style={{ fontWeight: 600, marginBottom: 4, fontSize: 12 }}>Compact option</div>
+                  <div
+                    style={{
+                      width: phone.width,
+                      height: phone.propertyH,
+                      borderRadius: 12,
+                      overflow: 'hidden',
+                      boxShadow: '0 0 0 1px #22c55e',
+                      maxWidth: '100%',
+                    }}
+                  >
+                    <PropertySceneView
+                      scene={scene}
+                      width={phone.width}
+                      height={phone.propertyH}
+                      debug={diagnostics}
+                      labels={labels}
+                      focusMode="starting"
+                      layoutVariant="compact"
+                      activeEvent={active}
+                      onEventDone={phone.name === '390×844' ? playNext : undefined}
+                      reducedMotion={reduced}
+                      ghostBoxes={ghostBoxes}
+                      easeFocusMove
+                      labMockups
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
-            <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
-              scale {fullPropertyFit.scale.toFixed(3)} · never crops max footprints
-            </div>
-          </div>
-          <div>
-            <div style={{ fontWeight: 700, marginBottom: 4 }}>Starting view (auto-framed)</div>
-            <div
-              data-shot="starting"
-              style={{
-                width: phone.width,
-                height: phone.propertyH,
-                borderRadius: 12,
-                overflow: 'hidden',
-                boxShadow: '0 0 0 1px #cbd5e1',
-                maxWidth: '100%',
-              }}
-            >
-              <PropertySceneView
-                scene={scene}
-                width={phone.width}
-                height={phone.propertyH}
-                debug
-                labels={labels}
-                focusMode="starting"
-                activeEvent={active}
-                onEventDone={playNext}
-                reducedMotion={reduced}
-              />
-            </div>
-            <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
-              scale {startFit.scale.toFixed(3)} · focus {Math.round(startFocus.w)}×{Math.round(startFocus.h)} · eases only on expand
-            </div>
-          </div>
+          ))}
         </div>
 
         <h2 style={{ fontSize: 14, margin: '16px 0 6px' }}>Confirmed purchases</h2>
@@ -327,12 +420,24 @@ export function FranchisePropertyLab() {
               ))}
             </ul>
           </details>
+          <p style={{ margin: '0 0 8px' }}>
+            <b>3 · Phone readability (390×844 strip).</b> Pennant master {pennant.master.w}×{pennant.master.h} → full{' '}
+            {pennant.fullPropertyCss.w.toFixed(1)}×{pennant.fullPropertyCss.h.toFixed(1)} css px ({pennant.verdict}). Car master{' '}
+            {car.master.w}×{car.master.h} → full {car.fullPropertyCss.w.toFixed(1)}×{car.fullPropertyCss.h.toFixed(1)} (
+            {car.verdict}). Proposal: {car.proposal}
+          </p>
+          <p style={{ margin: '0 0 8px' }}>
+            <b>4 · Compact expansion.</b> Collision check {compactReport.ok ? 'OK' : 'FAIL'}.
+            {compactReport.issues.length ? ` Issues: ${compactReport.issues.join('; ')}.` : ''}{' '}
+            {compactReport.expansionNotes.slice(0, 4).join(' ')}
+          </p>
           <p style={{ margin: 0 }}>
-            <b>3 · Phone readability ({phone.name} property strip).</b> Pennant master {pennant.master.w}×{pennant.master.h} →
-            full {pennant.fullPropertyCss.w.toFixed(1)}×{pennant.fullPropertyCss.h.toFixed(1)} css px (
-            {pennant.verdict}); starting {pennant.startingViewCss.w.toFixed(1)}×{pennant.startingViewCss.h.toFixed(1)}. Car
-            master {car.master.w}×{car.master.h} → full {car.fullPropertyCss.w.toFixed(1)}×{car.fullPropertyCss.h.toFixed(1)} (
-            {car.verdict}); starting {car.startingViewCss.w.toFixed(1)}×{car.startingViewCss.h.toFixed(1)}. Proposal: {car.proposal}
+            <b>5 · Compact s1→s2 replay.</b> Parking: {parkReplayReport.ok ? 'OK' : 'issues'} —{' '}
+            {parkReplayReport.propAccounting} Concessions: {foodReplayReport.ok ? 'OK' : 'issues'} —{' '}
+            {foodReplayReport.propAccounting}
+            {[...parkReplayReport.issues, ...foodReplayReport.issues].length
+              ? ` Problems: ${[...parkReplayReport.issues, ...foodReplayReport.issues].join('; ')}`
+              : ' No overlap/clip issues in focus checks; s1/s2 footprints do not overlap (relocation is readable).'}
           </p>
         </div>
 

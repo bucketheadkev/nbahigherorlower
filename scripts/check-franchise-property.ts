@@ -40,7 +40,11 @@ import {
   planFranchiseLayout,
   project,
   a01CourtCutaway,
+  artworkRect,
+  analyzeCompactStageReplay,
+  compactScaleGain,
   concessions2to3,
+  exteriorPurchasedFramingBox,
   fitFocus,
   fitScene,
   focusExpanded,
@@ -53,6 +57,7 @@ import {
   rectInside,
   registrySignature,
   startingViewFocus,
+  validateCompactLayout,
   sceneInputFromSnapshot,
   stageForLevel,
   uniqueAssetFiles,
@@ -447,6 +452,23 @@ check('starting view tightens on empty lot and expands for exterior facilities',
   const start = fitFocus(375, 161, e);
   assert.ok(start.scale > full.scale * 1.2, `starting ${start.scale} should zoom past full ${full.scale}`);
 });
+check('Parking-only framing uses purchased stage footprint, not max garage reservation', () => {
+  const parking = buildPropertyScene({ owned: true, upgradeLevels: { parking: 1 } });
+  const garage = buildPropertyScene({ owned: true, upgradeLevels: { parking: 10 } });
+  const p1 = startingViewFocus(parking);
+  const p10 = startingViewFocus(garage);
+  const maxOverlay = propertyAsset('ext.parking.lot.s1')!.rect;
+  // Stage-1 focus must stay tighter than unioning the gym with the registered max-zone overlay.
+  assert.ok(p1.w < maxOverlay.w + 900, `p1 width ${p1.w} still near max-zone span`);
+  assert.ok(p1.w * p1.h < p10.w * p10.h, 'garage stage must widen framing vs small lot');
+  const scale390 = fitFocus(390, 260, p1).scale;
+  assert.ok(scale390 > 0.25, `Parking-only starting scale ${scale390} still near max-zone 0.22`);
+  // Purchased stage-1 framing box stays inside the focus.
+  const box = exteriorPurchasedFramingBox('parking', 1, 4);
+  const foot = artworkRect(box);
+  assert.ok(foot.x >= p1.x - 1 && foot.y >= p1.y - 1);
+  assert.ok(foot.x + foot.w <= p1.x + p1.w + 1 && foot.y + foot.h <= p1.y + p1.h + 1);
+});
 check('detail continuity contracts for Parking 3→4 and Concessions 2→3 (visual pending)', () => {
   const p = parking3to4();
   assert.equal(p.propsBefore, 2);
@@ -471,13 +493,56 @@ check('a01 cutaway overlap band and prop phone sizes are documented', () => {
   assert.equal(car.master.h, 31);
   assert.ok(pennant.fullPropertyCss.w < 4, 'pennant unreadably small at full framing');
 });
+check('compact lab layout: no collisions; early stages tighten zoom; registry untouched', () => {
+  const report = validateCompactLayout();
+  assert.equal(report.ok, true, report.issues.join('; '));
+  assert.ok(report.expansionNotes.some((n) => n.includes('parking')));
+  assert.equal(registrySignature(), '151j5mp');
+  const both = buildPropertyScene({ owned: true, upgradeLevels: { parking: 1, concessions: 1 } });
+  const gain = compactScaleGain(both, 390, 260);
+  assert.ok(gain.compact > gain.production + 0.05, `compact ${gain.compact} vs prod ${gain.production}`);
+  assert.ok(gain.compact >= 0.3, `compact both should stay near 0.32, got ${gain.compact}`);
+});
+check('compact s1→s2 replay: no lane overlap, no clip, props absorbed', () => {
+  for (const cat of ['parking', 'concessions'] as const) {
+    const r = analyzeCompactStageReplay(cat);
+    assert.equal(r.ok, true, r.issues.join('; '));
+    assert.equal(r.overlapsLane, false);
+    assert.equal(r.footprintsOverlapEachOther, false);
+    assert.equal(r.clippedAt375, false);
+    assert.ok(r.propsAbsorbed >= 1, `${cat} should absorb detail props`);
+  }
+});
 
 console.log('Flags + docs');
-check('development flag is off in release builds', () => {
-  const prev = process.env.NODE_ENV;
-  (process.env as Record<string, string>).NODE_ENV = 'production';
-  assert.equal(isFranchisePropertyV2Enabled(), false);
-  (process.env as Record<string, string>).NODE_ENV = prev ?? 'development';
+check('property flag: off in release builds unless opted in, never on Vercel production', () => {
+  const env = process.env as Record<string, string | undefined>;
+  const saved = {
+    NODE_ENV: env.NODE_ENV,
+    NEXT_PUBLIC_FRANCHISE_PROPERTY_V2: env.NEXT_PUBLIC_FRANCHISE_PROPERTY_V2,
+    NEXT_PUBLIC_VERCEL_ENV: env.NEXT_PUBLIC_VERCEL_ENV,
+  };
+  const run = (vars: Partial<typeof saved>) => {
+    for (const k of Object.keys(saved) as (keyof typeof saved)[]) {
+      if (vars[k] === undefined) delete env[k];
+      else env[k] = vars[k];
+    }
+    return isFranchisePropertyV2Enabled();
+  };
+  try {
+    assert.equal(run({ NODE_ENV: 'production' }), false);
+    assert.equal(run({ NODE_ENV: 'production', NEXT_PUBLIC_FRANCHISE_PROPERTY_V2: '1' }), true);
+    assert.equal(
+      run({ NODE_ENV: 'production', NEXT_PUBLIC_FRANCHISE_PROPERTY_V2: '1', NEXT_PUBLIC_VERCEL_ENV: 'production' }),
+      false,
+    );
+    assert.equal(run({ NODE_ENV: 'development', NEXT_PUBLIC_FRANCHISE_PROPERTY_V2: '0' }), false);
+  } finally {
+    for (const k of Object.keys(saved) as (keyof typeof saved)[]) {
+      if (saved[k] === undefined) delete env[k];
+      else env[k] = saved[k];
+    }
+  }
 });
 check('manifest + diagrams exist and generated blocks are current', () => {
   const root = path.resolve(import.meta.dirname, '..');

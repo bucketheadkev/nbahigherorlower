@@ -51,7 +51,17 @@ import {
   tycoonArenaStage,
   tycoonUpgradeStep,
 } from '@/lib/tradeup/tycoon/config';
+import {
+  ConstructionDirector,
+  buildPropertyScene,
+  isFranchisePropertyV2Enabled,
+  planPurchaseBuild,
+  sceneInputFromSnapshot,
+  type BuildPlan,
+  type PropertyScene,
+} from '@/lib/tradeup/franchiseProperty';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
+import { FranchisePropertyPanel } from './franchiseProperty/FranchisePropertyPanel';
 import { HomeRisingBubbles } from './home/HomeRisingBubbles';
 
 interface FranchiseScreenProps {
@@ -941,6 +951,87 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
     later(() => setBankPulse(false), 700);
   }, [later]);
 
+  /* ── property (v2) ── */
+  const propertyV2 = useMemo(() => isFranchisePropertyV2Enabled(), []);
+  const accountUserId = 'user' in accountState ? accountState.user.id : null;
+  const directorRef = useRef<ConstructionDirector | null>(null);
+  if (!directorRef.current) directorRef.current = new ConstructionDirector();
+  const purchasingRef = useRef(false);
+  const [shownScene, setShownScene] = useState<PropertyScene | null>(null);
+  const [build, setBuild] = useState<{ plan: BuildPlan; income: string | null } | null>(null);
+  const [incomePulse, setIncomePulse] = useState(false);
+  const levelsKey = owned ? JSON.stringify(owned.upgradeLevels ?? {}) : '';
+  const confirmedScene = useMemo(
+    () => (propertyV2 && state?.owned ? buildPropertyScene(sceneInputFromSnapshot(state)) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [propertyV2, levelsKey, owned?.level],
+  );
+
+  useEffect(() => {
+    if (!confirmedScene || purchasingRef.current || build) return;
+    directorRef.current!.setBaseline(confirmedScene, accountUserId);
+    setShownScene((prev) => (prev?.signature === confirmedScene.signature ? prev : confirmedScene));
+  }, [accountUserId, build, confirmedScene]);
+
+  useEffect(() => {
+    if (active) return;
+    directorRef.current!.interrupt();
+    setBuild(null);
+  }, [active]);
+
+  const onBuildDone = useCallback((id: string) => {
+    setBuild((cur) => (cur?.plan.id === id ? null : cur));
+  }, []);
+
+  /** Plays the construction for a confirmed purchase. Returns false when nothing visual changed. */
+  const playPurchaseBuild = useCallback(
+    async (snapshot: NonNullable<Awaited<ReturnType<TycoonFranchiseModel['upgrade']>>>, prevDaily: number) => {
+      const director = directorRef.current!;
+      const prev = director.current();
+      const next = buildPropertyScene(sceneInputFromSnapshot(snapshot));
+      const requestId = `${snapshot.owned?.upgradedAt ?? snapshot.serverTime}:${next.signature}:${next.upgrades}`;
+      const events = director.confirmPurchase(requestId, next, {
+        reducedMotion: reduced,
+        soundEnabled: false,
+        hapticsEnabled: false,
+      });
+      const plan = prev ? planPurchaseBuild(prev, next, events) : null;
+      if (plan) {
+        const files = next.layers.filter((l) => plan.revealLayerIds.includes(l.id)).map((l) => l.file);
+        await Promise.race([
+          Promise.all(
+            files.map((src) => {
+              const img = new Image();
+              img.src = src;
+              return img.decode().catch(() => undefined);
+            }),
+          ),
+          new Promise((r) => window.setTimeout(r, 1200)),
+        ]);
+      }
+      const nextDaily = snapshot.earnings?.dailyIncome ?? prevDaily;
+      const deltaHr = Math.floor(nextDaily / 24) - Math.floor(prevDaily / 24);
+      setShownScene(next);
+      setBuild(plan ? { plan, income: deltaHr > 0 ? `+${compactCash(deltaHr)}/hr` : null } : null);
+      if (plan) {
+        later(() => {
+          setIncomePulse(true);
+          later(() => setIncomePulse(false), 800);
+        }, Math.round(plan.durationMs * (plan.kind === 'detail' ? 0.5 : 0.85)));
+      }
+      return Boolean(plan);
+    },
+    [later, reduced],
+  );
+
+  useEffect(() => {
+    if (!propertyV2) return;
+    for (const src of ['scaffold-small', 'scaffold-medium', 'scaffold-large', 'dust-sheet', 'sparkle-sheet', 'light-bloom']) {
+      const img = new Image();
+      img.src = `/images/franchise-property/fx/${src}.webp`;
+    }
+  }, [propertyV2]);
+
   /* ── collect ── */
   const onCollect = useCallback(async () => {
     if (mutating || collectingRef.current || !owned) return;
@@ -1017,9 +1108,12 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
     const before = { level: owned.level, bonus: owned.classicBonus };
     const code = pendingUpgrade.code;
     const title = pendingUpgrade.title;
+    const prevDaily = state?.earnings?.dailyIncome ?? live.dailyIncome ?? 0;
     setBankFreeze(bankActual);
+    if (propertyV2) purchasingRef.current = true;
     const res = await model.upgrade(code, pendingUpgrade.nextLevel);
     if (!res || !res.owned) {
+      purchasingRef.current = false;
       setBankFreeze(null);
       playErrorSound();
       hapticError();
@@ -1032,6 +1126,16 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
     playLevelUpSound(evolved);
     hapticSuccess();
     pulseBank();
+    if (propertyV2) {
+      setUpgradeOpen(false);
+      setPendingUpgrade(null);
+      try {
+        await playPurchaseBuild(res, prevDaily);
+      } finally {
+        purchasingRef.current = false;
+      }
+      return;
+    }
     const nextCat = res.categories.find((row) => row.code === code) ?? null;
     if (nextCat && !nextCat.completed && nextCat.nextLevel != null && nextCat.nextCost != null) {
       setPendingUpgrade(nextCat);
@@ -1051,7 +1155,7 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
         toBonus: res.owned.classicBonus,
       });
     }
-  }, [bankActual, later, model, mutating, owned, pendingUpgrade, pulseBank]);
+  }, [bankActual, later, live.dailyIncome, model, mutating, owned, pendingUpgrade, playPurchaseBuild, propertyV2, pulseBank, state?.earnings?.dailyIncome]);
 
   /* ── purchase ── */
   const openBuy = useCallback(() => {
@@ -1193,9 +1297,10 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
           (() => {
             const arena = tycoonArenaProgress(owned.upgradesPurchased);
             const incomePerHour = Math.floor((live.dailyIncome ?? 0) / 24);
-            const pageCount = Math.max(1, Math.ceil(categories.length / upgradesPerPage));
+            const perPage = propertyV2 ? categories.length : upgradesPerPage;
+            const pageCount = Math.max(1, Math.ceil(categories.length / perPage));
             const page = Math.min(upgradePage, pageCount - 1);
-            const pageRows = categories.slice(page * upgradesPerPage, page * upgradesPerPage + upgradesPerPage);
+            const pageRows = categories.slice(page * perPage, page * perPage + perPage);
             return (
               <>
                 <header className="frx-dashhead">
@@ -1220,7 +1325,7 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
                     <TweenNumber value={bankShown} instant={reduced} durationMs={720} format={formatCash} />
                   </div>
                   <div className="frx-fin__meta">
-                    <span className="frx-fin__income">
+                    <span className={`frx-fin__income${incomePulse ? ' is-pulse' : ''}`}>
                       <em>+{compactCash(incomePerHour)}</em>/hr
                     </span>
                     <span className="frx-fin__lvl">
@@ -1232,6 +1337,16 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
                     <i style={{ width: `${Math.round(arena.progress * 100)}%` }} />
                   </div>
                 </section>
+
+                {propertyV2 && shownScene ? (
+                  <FranchisePropertyPanel
+                    scene={shownScene}
+                    build={build?.plan ?? null}
+                    incomeLabel={build?.income ?? null}
+                    reduced={reduced}
+                    onBuildDone={onBuildDone}
+                  />
+                ) : null}
 
                 <section
                   className={`frx-collect${live.capped ? ' is-capped' : ''}${!live.passiveEnabled ? ' is-paused' : ''}`}
@@ -1263,8 +1378,8 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
                   <Alert message={friendlyError(visibleError.code)} onDismiss={model.clearError} />
                 ) : null}
 
-                <section className="frx-gridwrap" aria-label="Franchise upgrades">
-                  <div className={`frx-grid frx-grid--${upgradesPerPage}`}>
+                <section className={`frx-gridwrap${propertyV2 ? ' frx-gridwrap--v2' : ''}`} aria-label="Franchise upgrades">
+                  <div className={propertyV2 ? 'frx-grid frx-grid--v2' : `frx-grid frx-grid--${upgradesPerPage}`}>
                     {pageRows.map((row) => {
                       const meta = UPGRADE_META[row.code] ?? UPGRADE_META.global_expansion;
                       const affordable = Boolean(row.nextCost != null && bankActual >= row.nextCost);
@@ -1286,7 +1401,12 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
                           }}
                         >
                           <span className="frx-tile__art" aria-hidden>
-                            <UpgradeIcon code={row.code} />
+                            {propertyV2 ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={`/images/franchise-property/icons/${row.code}.webp`} alt="" draggable={false} />
+                            ) : (
+                              <UpgradeIcon code={row.code} />
+                            )}
                           </span>
                           <span className="frx-tile__name">{SHORT_TITLE[row.code] ?? row.title}</span>
                           <span className="frx-tile__lvl">Lv {row.level}</span>
