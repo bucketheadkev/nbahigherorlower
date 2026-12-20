@@ -42,43 +42,66 @@ export const COMPACT_MOVED_CATEGORIES: readonly TycoonCategoryCode[] = ['parking
  */
 export const COMPACT_ZONE_STAGES: Record<ExteriorZoneId, readonly WorldBox[]> = {
   parking: [
-    // s1 — small paved pad on west apron (clear of west service lane X 64–70)
-    { x0: 74, x1: 96, y0: 70, y1: 88, z0: 0, z1: 0.5 },
-    // s2 — expanded lot inside production parking (east half), clear of lane
-    { x0: 40, x1: 64, y0: 62, y1: 90, z0: 0, z1: 0.5 },
-    // s3 — large organized lot (production band)
-    { x0: 14, x1: 64, y0: 54, y1: 96, z0: 0, z1: 1 },
-    // s4 — production multistory garage envelope
-    { x0: 6, x1: 64, y0: 50, y1: 104, z0: 0, z1: 18 },
+    // s1 — near arena west apron (lab only); later stages jump into the reserved lot
+    { x0: 72, x1: 92, y0: 70, y1: 84, z0: 0, z1: 0.5 },
+    { x0: 36, x1: 62, y0: 80, y1: 100, z0: 0, z1: 0.5 },
+    { x0: 10, x1: 62, y0: 78, y1: 104, z0: 0, z1: 1 },
+    exteriorZone('parking').box,
   ],
-  concessions: [
-    { x0: 144, x1: 166, y0: 70, y1: 88, z0: 0, z1: 0.5 },
-    { x0: 176, x1: 206, y0: 62, y1: 90, z0: 0, z1: 0.5 },
-    { x0: 176, x1: 224, y0: 56, y1: 98, z0: 0, z1: 3 },
-    { x0: 176, x1: 230, y0: 56, y1: 102, z0: 0, z1: 6 },
-    { x0: 176, x1: 234, y0: 56, y1: 104, z0: 0, z1: 10 },
+  food: [
+    { x0: 148, x1: 168, y0: 70, y1: 84, z0: 0, z1: 0.5 },
+    { x0: 182, x1: 210, y0: 88, y1: 102, z0: 0, z1: 0.5 },
+    { x0: 182, x1: 228, y0: 82, y1: 104, z0: 0, z1: 3 },
+    exteriorZone('food').box,
   ],
-  merchandise: [
-    { x0: 176, x1: 200, y0: 24, y1: 48, z0: 0, z1: 2 },
-    { x0: 176, x1: 214, y0: 16, y1: 50, z0: 0, z1: 4 },
-    { x0: 176, x1: 228, y0: 12, y1: 50, z0: 0, z1: 10 },
-    { x0: 176, x1: 234, y0: 12, y1: 50, z0: 0, z1: 16 },
+  store: [
+    { x0: 182, x1: 210, y0: 14, y1: 32, z0: 0, z1: 4 },
+    { x0: 182, x1: 224, y0: 12, y1: 34, z0: 0, z1: 8 },
+    { x0: 182, x1: 232, y0: 10, y1: 34, z0: 0, z1: 12 },
+    exteriorZone('store').box,
   ],
   tickets: [
-    { x0: 104, x1: 136, y0: 90, y1: 100, z0: 0, z1: 3 },
-    { x0: 98, x1: 142, y0: 90, y1: 102, z0: 0, z1: 5 },
-    { x0: 94, x1: 146, y0: 90, y1: 104, z0: 0, z1: 7 },
-    { x0: 92, x1: 148, y0: 90, y1: 104, z0: 0, z1: 9 },
+    { x0: 108, x1: 132, y0: 92, y1: 100, z0: 0, z1: 3 },
+    { x0: 102, x1: 138, y0: 90, y1: 102, z0: 0, z1: 5 },
+    { x0: 100, x1: 140, y0: 90, y1: 104, z0: 0, z1: 7 },
+    exteriorZone('tickets').box,
   ],
-  global: [
-    { x0: 36, x1: 64, y0: 18, y1: 38, z0: 0, z1: 4 },
-    { x0: 18, x1: 64, y0: 14, y1: 40, z0: 0, z1: 12 },
-    { x0: 8, x1: 64, y0: 12, y1: 40, z0: 0, z1: 24 },
-    { x0: 6, x1: 64, y0: 12, y1: 40, z0: 0, z1: 36 },
+  advertising: [
+    { x0: 100, x1: 140, y0: 85, y1: 89, z0: 0, z1: 3 },
+    { x0: 90, x1: 150, y0: 84, y1: 90, z0: 0, z1: 5 },
+    { x0: 80, x1: 160, y0: 84, y1: 90, z0: 0, z1: 8 },
+    exteriorZone('advertising').box,
   ],
-  global_perimeter: [{ x0: 0, x1: 240, y0: 104, y1: 107, z0: 0, z1: 10 }],
-  sponsor_billboard_left: [{ x0: 72, x1: 88, y0: 96, y1: 102, z0: 0, z1: 8 }],
-  sponsor_billboard_right: [{ x0: 152, x1: 168, y0: 96, y1: 102, z0: 0, z1: 8 }],
+  training: [
+    { x0: 20, x1: 50, y0: 14, y1: 30, z0: 0, z1: 4 },
+    { x0: 10, x1: 54, y0: 12, y1: 32, z0: 0, z1: 8 },
+    { x0: 6, x1: 56, y0: 10, y1: 34, z0: 0, z1: 12 },
+    exteriorZone('training').box,
+  ],
+  media: [
+    { x0: 12, x1: 44, y0: 38, y1: 50, z0: 0, z1: 4 },
+    { x0: 8, x1: 50, y0: 36, y1: 52, z0: 0, z1: 8 },
+    { x0: 4, x1: 52, y0: 36, y1: 54, z0: 0, z1: 10 },
+    exteriorZone('media').box,
+  ],
+  headquarters: [
+    { x0: 12, x1: 46, y0: 58, y1: 72, z0: 0, z1: 6 },
+    { x0: 8, x1: 52, y0: 56, y1: 74, z0: 0, z1: 12 },
+    { x0: 4, x1: 54, y0: 56, y1: 76, z0: 0, z1: 16 },
+    exteriorZone('headquarters').box,
+  ],
+  entertainment: [
+    { x0: 190, x1: 224, y0: 38, y1: 52, z0: 0, z1: 4 },
+    { x0: 186, x1: 230, y0: 36, y1: 54, z0: 0, z1: 8 },
+    { x0: 182, x1: 234, y0: 36, y1: 56, z0: 0, z1: 12 },
+    exteriorZone('entertainment').box,
+  ],
+  hotel: [
+    { x0: 190, x1: 226, y0: 60, y1: 74, z0: 0, z1: 8 },
+    { x0: 184, x1: 232, y0: 58, y1: 78, z0: 0, z1: 14 },
+    { x0: 180, x1: 234, y0: 58, y1: 80, z0: 0, z1: 20 },
+    exteriorZone('hotel').box,
+  ],
 };
 
 export function compactStageBox(zoneId: ExteriorZoneId, stage: number): WorldBox {
@@ -99,8 +122,6 @@ function hardObstacles(): WorldBox[] {
     INFRASTRUCTURE.serviceRoad,
     INFRASTRUCTURE.boulevard,
     exteriorZone('tickets').box,
-    exteriorZone('sponsor_billboard_left').box,
-    exteriorZone('sponsor_billboard_right').box,
   ];
 }
 
@@ -154,20 +175,19 @@ export function validateCompactLayout(): CompactCollisionReport {
   }
 
   const park = COMPACT_ZONE_STAGES.parking;
-  const food = COMPACT_ZONE_STAGES.concessions;
+  const food = COMPACT_ZONE_STAGES.food;
   for (let i = 0; i < park.length; i += 1) {
     for (let j = 0; j < food.length; j += 1) {
       if (footprintsOverlap(park[i]!, food[j]!)) {
-        issues.push(`parking s${i + 1} overlaps concessions s${j + 1}`);
+        issues.push(`parking s${i + 1} overlaps food s${j + 1}`);
       }
     }
   }
 
-  // Garage vs global plaza visibility band is a production concern; flag XY overlap only.
   for (let i = 0; i < park.length; i += 1) {
-    for (let j = 0; j < COMPACT_ZONE_STAGES.global.length; j += 1) {
-      if (footprintsOverlap(park[i]!, COMPACT_ZONE_STAGES.global[j]!)) {
-        issues.push(`parking s${i + 1} overlaps global s${j + 1}`);
+    for (let j = 0; j < COMPACT_ZONE_STAGES.headquarters.length; j += 1) {
+      if (footprintsOverlap(park[i]!, COMPACT_ZONE_STAGES.headquarters[j]!)) {
+        issues.push(`parking s${i + 1} overlaps headquarters s${j + 1}`);
       }
     }
   }
@@ -181,8 +201,7 @@ function obstacleLabel(b: WorldBox): string {
   if (b === INFRASTRUCTURE.serviceRoad) return 'service road';
   if (b === INFRASTRUCTURE.boulevard) return 'boulevard';
   if (b === exteriorZone('tickets').box) return 'tickets';
-  if (b === exteriorZone('sponsor_billboard_left').box) return 'billboard L';
-  if (b === exteriorZone('sponsor_billboard_right').box) return 'billboard R';
+  if (b === exteriorZone('advertising').box) return 'advertising';
   return 'obstacle';
 }
 

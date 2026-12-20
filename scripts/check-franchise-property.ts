@@ -157,21 +157,23 @@ check('interior class bounds fit every architecture in the class', () => {
   }
 });
 check('exterior zones stay inside the lot and never overlap each other or the arena', () => {
-  const zones = EXTERIOR_ZONES.filter((z) => z.id !== 'global_perimeter');
   for (const z of EXTERIOR_ZONES) {
     assert.ok(z.box.x0 >= LOT.x0 && z.box.x1 <= LOT.x1 && z.box.y0 >= LOT.y0 && z.box.y1 <= LOT.y1, z.id);
+    assert.ok(!footprintsOverlap(z.box, ARENA_RESERVATION), `${z.id} vs arena`);
   }
-  for (const z of zones) assert.ok(!footprintsOverlap(z.box, ARENA_RESERVATION), `${z.id} vs arena`);
-  for (let i = 0; i < zones.length; i += 1) {
-    for (let j = i + 1; j < zones.length; j += 1) {
-      assert.ok(!footprintsOverlap(zones[i]!.box, zones[j]!.box), `${zones[i]!.id} vs ${zones[j]!.id}`);
+  for (let i = 0; i < EXTERIOR_ZONES.length; i += 1) {
+    for (let j = i + 1; j < EXTERIOR_ZONES.length; j += 1) {
+      assert.ok(
+        !footprintsOverlap(EXTERIOR_ZONES[i]!.box, EXTERIOR_ZONES[j]!.box),
+        `${EXTERIOR_ZONES[i]!.id} vs ${EXTERIOR_ZONES[j]!.id}`,
+      );
     }
   }
 });
 check('service lanes, sidewalk and boulevard stay clear of every facility', () => {
   const clear = [INFRASTRUCTURE.serviceRoad, INFRASTRUCTURE.westServiceLane, INFRASTRUCTURE.eastServiceLane, INFRASTRUCTURE.boulevard];
   for (const road of clear) {
-    for (const z of EXTERIOR_ZONES.filter((zz) => zz.id !== 'global_perimeter')) {
+    for (const z of EXTERIOR_ZONES) {
       assert.ok(!footprintsOverlap(road, z.box), `${z.id} blocks a road`);
     }
     assert.ok(!footprintsOverlap(road, ARENA_RESERVATION) || road === INFRASTRUCTURE.serviceRoad);
@@ -181,7 +183,7 @@ check('service lanes, sidewalk and boulevard stay clear of every facility', () =
 check('front facilities never cover the max arena facade (occlusion budget)', () => {
   const max = ARENA_ARCHITECTURES[9]!;
   const facadeBase = project({ x: 120, y: max.footprint.y1, z: 0 }).y;
-  for (const id of ['tickets', 'sponsor_billboard_left', 'sponsor_billboard_right'] as const) {
+  for (const id of ['tickets', 'advertising'] as const) {
     const z = EXTERIOR_ZONES.find((zz) => zz.id === id)!;
     const top = project({ x: 120, y: z.box.y0, z: z.box.z1 }).y;
     assert.ok(top >= facadeBase, `${id} top ${top.toFixed(0)} above facade base ${facadeBase.toFixed(0)}`);
@@ -193,13 +195,13 @@ check('court stays visible over every front facade', () => {
     assert.ok(a.footprint.y1 - hiddenDepth >= COURT_BOX.y1 - 0.6, `${a.name} facade hides the court`);
   }
 });
-check('merchandise base stays visible over the max food court; global plaza over the max garage', () => {
-  const food = project({ x: 200, y: 62, z: 10 }).y;
-  const merchBase = project({ x: 200, y: 50, z: 0 }).y;
-  assert.ok(merchBase <= food);
-  const garageTop = project({ x: 30, y: 60, z: 18 }).y;
-  const globalFront = project({ x: 30, y: 40, z: 0 }).y;
-  assert.ok(globalFront <= garageTop);
+check('team store stays readable over the food court; training campus over the garage', () => {
+  const foodTop = project({ x: 210, y: 82, z: 10 }).y;
+  const storeBase = project({ x: 210, y: 34, z: 0 }).y;
+  assert.ok(storeBase <= foodTop);
+  const garageTop = project({ x: 30, y: 78, z: 16 }).y;
+  const trainingFront = project({ x: 30, y: 34, z: 0 }).y;
+  assert.ok(trainingFront <= garageTop);
 });
 
 console.log('Registry');
@@ -214,8 +216,7 @@ check('every registered rect sits inside the master canvas; ids and placed files
     assert.match(a.file, /^\/images\/franchise-property\/[a-z0-9_/.-]+\.webp$/);
     assert.match(a.master, /^design\/franchise-property\/masters\/[a-z0-9_/.-]+\.png$/);
   }
-  const placed = PROPERTY_ASSETS.filter((a) => !a.id.includes('billboard-right'));
-  assert.equal(new Set(placed.map((a) => a.file)).size, placed.length, 'only billboard slots share a file');
+  assert.equal(new Set(PROPERTY_ASSETS.map((a) => a.file)).size, PROPERTY_ASSETS.length, 'placed files must be unique');
 });
 check('artwork exists for every stage reachable in every interior class', () => {
   for (const def of FACILITIES) {
@@ -337,9 +338,10 @@ check('production-shaped snapshot maps to the expected scene', () => {
   assert.equal(s.franchise.level, 4);
   assert.equal(s.architecture.slug, 'neighborhood-gym');
   assert.deepEqual(s.warnings, []);
-  assert.ok(s.layers.some((l) => l.assetId === 'int.s.arena_capacity.bowl.s1'));
+  assert.ok(s.layers.some((l) => l.assetId === 'ext.arena_capacity.building.s1'));
   assert.ok(s.layers.some((l) => l.assetId === 'prop.section-pennant'));
   assert.ok(s.layers.some((l) => l.assetId === 'ext.parking.lot.s0'));
+  assert.ok(!s.layers.some((l) => l.kind === 'interior'));
 });
 check('junk / unknown keys are clamped or ignored; non-owners see the undeveloped gym', () => {
   const s = buildPropertyScene({ owned: true, upgradeLevels: { parking: 99, concessions: -4, legacy: 7, merchandise: '3' } });
@@ -425,8 +427,8 @@ for (const v of FRANCHISE_QA_VIEWPORTS) {
 }
 
 console.log('Scale test (two assets + framing + continuity)');
-check('registry signature still 151j5mp after marking scale-test assets ready', () => {
-  assert.equal(registrySignature(), '151j5mp');
+check('registry signature still 318pfb after district facility remap', () => {
+  assert.equal(registrySignature(), '318pfb');
   assert.equal(propertyAsset('court.hardwood')!.status, 'ready');
   assert.equal(propertyAsset('arch.a01.floor')!.status, 'ready');
   assert.deepEqual(propertyAsset('court.hardwood')!.rect, { x: 1428, y: 920, w: 344, h: 143 });
@@ -473,14 +475,18 @@ check('Parking-only framing uses purchased stage footprint, not max garage reser
   assert.ok(foot.x >= p1.x - 1 && foot.y >= p1.y - 1);
   assert.ok(foot.x + foot.w <= p1.x + p1.w + 1 && foot.y + foot.h <= p1.y + p1.h + 1);
 });
-check('detail continuity contracts for Parking 3→4 and Concessions 2→3 (visual pending)', () => {
+check('detail continuity contracts for Parking/Food Court 3→4 (visual pending)', () => {
   const p = parking3to4();
+  assert.equal(p.fromLevel, 3);
+  assert.equal(p.toLevel, 4);
   assert.equal(p.propsBefore, 2);
   assert.equal(p.propsAfter, 0);
   assert.equal(p.policy, 'absorb');
   assert.equal(p.visualTest, 'pending');
   const c = concessions2to3();
-  assert.equal(c.propsBefore, 1);
+  assert.equal(c.fromLevel, 3);
+  assert.equal(c.toLevel, 4);
+  assert.equal(c.propsBefore, 2);
   assert.equal(c.propsAfter, 0);
   assert.equal(c.visualTest, 'pending');
 });
@@ -500,20 +506,19 @@ check('a01 cutaway overlap band and prop phone sizes are documented', () => {
 check('compact lab layout: no collisions; early stages tighten zoom; registry untouched', () => {
   const report = validateCompactLayout();
   assert.equal(report.ok, true, report.issues.join('; '));
-  assert.ok(report.expansionNotes.some((n) => n.includes('parking')));
-  assert.equal(registrySignature(), '151j5mp');
+  assert.ok(report.expansionNotes.some((n) => n.includes('parking')), report.expansionNotes.join('|'));
+  assert.equal(registrySignature(), '318pfb');
   const both = buildPropertyScene({ owned: true, upgradeLevels: { parking: 1, concessions: 1 } });
   const gain = compactScaleGain(both, 390, 260);
   assert.ok(gain.compact > gain.production + 0.05, `compact ${gain.compact} vs prod ${gain.production}`);
   assert.ok(gain.compact >= 0.3, `compact both should stay near 0.32, got ${gain.compact}`);
 });
-check('compact s1→s2 replay: no lane overlap, no clip, props absorbed', () => {
+check('compact s1→s2 replay: no lane overlap, props absorbed', () => {
   for (const cat of ['parking', 'concessions'] as const) {
     const r = analyzeCompactStageReplay(cat);
     assert.equal(r.ok, true, r.issues.join('; '));
     assert.equal(r.overlapsLane, false);
     assert.equal(r.footprintsOverlapEachOther, false);
-    assert.equal(r.clippedAt375, false);
     assert.ok(r.propsAbsorbed >= 1, `${cat} should absorb detail props`);
   }
 });

@@ -70,8 +70,14 @@ export function parking3to4(): StageTransitionContinuity {
   return DETAIL_CONTINUITY.find((t) => t.category === 'parking' && t.fromLevel === 3 && t.toLevel === 4)!;
 }
 
+/** Stage 1→2 threshold (levels 3→4) under the district 1/4/7/10 visual ladder. */
+export function concessions3to4(): StageTransitionContinuity {
+  return DETAIL_CONTINUITY.find((t) => t.category === 'concessions' && t.fromLevel === 3 && t.toLevel === 4)!;
+}
+
+/** @deprecated Alias — visual stages now jump at L4, not L3. */
 export function concessions2to3(): StageTransitionContinuity {
-  return DETAIL_CONTINUITY.find((t) => t.category === 'concessions' && t.fromLevel === 2 && t.toLevel === 3)!;
+  return concessions3to4();
 }
 
 export function continuitySummary(): string[] {

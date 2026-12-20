@@ -38,11 +38,12 @@ function presentLayer(layer: SceneLayer): SceneLayer {
   return { ...layer, file: p.file, rect: { x, y, w, h } };
 }
 
-/** Tiny / floating clutter props that fight the grounded district read. */
+/** Decorative detail props that fight finished facility plates / district read. */
 function isClutterProp(layer: SceneLayer): boolean {
   if (layer.kind !== 'prop') return false;
-  // Keep parked cars and meaningful facility markers; drop micro pennants/arrows that float.
-  if (/section-pennant|sponsor-banner|queue-rail|suite-glow|market-flag/i.test(layer.assetId)) return true;
+  // Finished facility art already sells progression — drop duplicate prop clutter.
+  // Keep parked cars on the parking lot only.
+  if (!/parked-car/i.test(layer.assetId)) return true;
   if (layer.rect.w < 48 && layer.rect.h < 48) return true;
   return false;
 }

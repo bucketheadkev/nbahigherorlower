@@ -26,13 +26,17 @@ import {
 import { artworkRect, rectUnion, type ScreenRect, type WorldBox } from './projection';
 import type { ConstructionEvent } from './construction';
 
-/** Categories whose placements sit outside the arena reservation. */
+/** Categories whose placements sit outside the arena shell (all district facilities). */
 export const EXTERIOR_FACILITY_CATEGORIES: readonly TycoonCategoryCode[] = [
+  'arena_capacity',
   'ticket_sales',
   'concessions',
   'merchandise',
-  'parking',
+  'broadcasting',
   'sponsorships',
+  'luxury_suites',
+  'parking',
+  'entertainment',
   'global_expansion',
 ];
 

@@ -115,10 +115,10 @@ async function buildPlaza(base: Raw, apronRect: { x: number; y: number; w: numbe
     }
   }
   // Paved entrance walkway from the arena doors down to the street sidewalk (no grass apron).
-  // Centered under the reservation; slightly warmer / smoother than plaza seams.
+  // Starts at the plaza south of the arena massing so road/plaza never reads as under the building.
   const walkCx = apronRect.x + Math.round(apronRect.w / 2);
   const walkHalf = 48;
-  const walkTop = apronRect.y + Math.round(apronRect.h * 0.62);
+  const walkTop = Math.max(apronRect.y + Math.round(apronRect.h * 0.78), LOT.sidewalkY - 220);
   for (let y = walkTop; y < LOT.sidewalkY + 4; y++) {
     for (let x = walkCx - walkHalf; x <= walkCx + walkHalf; x++) {
       if (x < 0 || x >= w) continue;
@@ -436,6 +436,20 @@ for (const a of PROPERTY_ASSETS) {
   // Green landscaped apron / apron_front are retired — plaza + walkway live in env.base.
   if (a.group === 'arch' && (a.archLayer === 'apron' || a.archLayer === 'apron_front')) {
     rows.push(`  '${a.id}': { file: '${await writeRaw(transparentPlate(img.w, img.h), relOf(a))}' },`);
+    continue;
+  }
+  // Finished Facilities V2 plates: keep permanent registry rects; never cutout/crop.
+  const finishedHd = path.join(OUT_DIR, relOf(a));
+  const finishedMarker = path.join(ROOT, 'public/images/franchise-property/exterior/.finished-facilities-v2');
+  if (a.group === 'exterior' && (a.stage ?? 0) >= 1 && fs.existsSync(finishedMarker)) {
+    const runtime = path.join(ROOT, 'public', a.file.replace(/^\//, ''));
+    if (!fs.existsSync(runtime)) throw new Error(`missing finished facility ${a.file}`);
+    fs.mkdirSync(path.dirname(finishedHd), { recursive: true });
+    fs.copyFileSync(runtime, finishedHd);
+    rows.push(
+      `  '${a.id}': { file: '/images/franchise-property/hd/${relOf(a).replace(/\\/g, '/')}', rect: [${a.rect.x}, ${a.rect.y}, ${a.rect.w}, ${a.rect.h}] },`,
+    );
+    copies++;
     continue;
   }
   const dressing = a.group === 'exterior' ? byId.get(a.id.replace(/\.s\d+$/, '.s0')) : undefined;

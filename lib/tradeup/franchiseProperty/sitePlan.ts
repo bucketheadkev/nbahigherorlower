@@ -1,9 +1,13 @@
 /**
  * Franchise property — permanent site plan (world metres).
  *
- * Designed from the fully developed Billionaire's Arena backwards: every zone is
- * reserved at its maximum footprint from Level 1, so no later facility ever has to
- * move, shrink or overlap a neighbour.
+ * Designed as a basketball entertainment district around the fixed arena:
+ * left campus / media / HQ / parking, center arena + box office + advertising,
+ * right store / entertainment / hotel / food court. Every zone is reserved at its
+ * maximum footprint from Level 1 so facilities grow in place and never relocate.
+ *
+ * Arena court center, architecture footprints, and cohesive building master anchors
+ * are unchanged.
  */
 
 import type { WorldBox } from './projection';
@@ -20,14 +24,16 @@ export const COURT_BOX: WorldBox = {
 };
 
 export type ExteriorZoneId =
+  | 'training'
+  | 'media'
+  | 'headquarters'
   | 'parking'
-  | 'concessions'
-  | 'merchandise'
   | 'tickets'
-  | 'global'
-  | 'global_perimeter'
-  | 'sponsor_billboard_left'
-  | 'sponsor_billboard_right';
+  | 'advertising'
+  | 'store'
+  | 'food'
+  | 'entertainment'
+  | 'hotel';
 
 export interface ExteriorZone {
   id: ExteriorZoneId;
@@ -51,65 +57,84 @@ export const INFRASTRUCTURE = {
   frontSidewalk: { x0: 0, x1: 240, y0: 104, y1: 108, z0: 0, z1: 0.15 },
   boulevard: { x0: 0, x1: 240, y0: 108, y1: 120, z0: 0, z1: 0.1 },
   frontage: { x0: 0, x1: 240, y0: 120, y1: 125, z0: 0, z1: 0.5 },
-  parkingDriveway: { x0: 28, x1: 40, y0: 100, y1: 108, z0: 0, z1: 0.1 },
+  parkingDriveway: { x0: 20, x1: 36, y0: 100, y1: 108, z0: 0, z1: 0.1 },
+  foodDriveway: { x0: 204, x1: 220, y0: 100, y1: 108, z0: 0, z1: 0.1 },
 } as const satisfies Record<string, WorldBox>;
 
+/**
+ * District layout (world metres). Gaps of ≥2 m between neighbour footprints.
+ * Box office sits on the arena plaza axis so it reads as the entrance path.
+ */
 export const EXTERIOR_ZONES: readonly ExteriorZone[] = [
   {
-    id: 'global',
-    label: 'Global Plaza (left back)',
-    box: { x0: 6, x1: 64, y0: 12, y1: 40, z0: 0, z1: 36 },
+    id: 'training',
+    label: 'Training Facility (left back)',
+    box: { x0: 4, x1: 58, y0: 10, y1: 34, z0: 0, z1: 14 },
     z: 300,
-    note: 'Flags, monument signage, global media tower. Key features at Y ≤ 34 stay visible over the max garage.',
+    note: 'Practice gym campus west of the arena. Grows in place; stays clear of the west service lane.',
   },
   {
-    id: 'merchandise',
-    label: 'Merchandise (right wing)',
-    box: { x0: 176, x1: 234, y0: 12, y1: 50, z0: 0, z1: 16 },
+    id: 'media',
+    label: 'Media Center (left mid)',
+    box: { x0: 4, x1: 54, y0: 36, y1: 54, z0: 0, z1: 12 },
     z: 310,
-    note: 'Cart → kiosk → team store → flagship retail. Stays fully visible above the max food court.',
+    note: 'Broadcast / press building on the west campus spine.',
+  },
+  {
+    id: 'headquarters',
+    label: 'Team Headquarters (left mid-front)',
+    box: { x0: 4, x1: 56, y0: 56, y1: 76, z0: 0, z1: 18 },
+    z: 320,
+    note: 'Franchise HQ tower/office west of the arena mid-block.',
   },
   {
     id: 'parking',
     label: 'Parking (front left)',
-    box: { x0: 6, x1: 64, y0: 50, y1: 104, z0: 0, z1: 18 },
+    box: { x0: 4, x1: 62, y0: 78, y1: 104, z0: 0, z1: 16 },
     z: 600,
-    note: 'Vehicle entry from the boulevard driveway at X 28–40. Max garage footprint X 8–60, Y 60–100.',
-  },
-  {
-    id: 'concessions',
-    label: 'Concessions (front right)',
-    box: { x0: 176, x1: 234, y0: 56, y1: 104, z0: 0, z1: 10 },
-    z: 610,
-    note: 'Popcorn stand → premium food court. Max food court footprint Y 62–100, 10 m tall.',
-  },
-  {
-    id: 'sponsor_billboard_left',
-    label: 'Billboard L',
-    box: { x0: 72, x1: 88, y0: 96, y1: 102, z0: 0, z1: 8 },
-    z: 620,
-    note: 'Sponsorships stage 3+. Top stays below the max arena facade base.',
-  },
-  {
-    id: 'sponsor_billboard_right',
-    label: 'Billboard R',
-    box: { x0: 152, x1: 168, y0: 96, y1: 102, z0: 0, z1: 8 },
-    z: 620,
-    note: 'Sponsorships stage 3+. Top stays below the max arena facade base.',
+    note: 'Vehicle entry from the boulevard driveway. Max garage stays west of the service lane.',
   },
   {
     id: 'tickets',
-    label: 'Ticketing (front entrance)',
-    box: { x0: 92, x1: 148, y0: 90, y1: 104, z0: 0, z1: 9 },
+    label: 'Box Office (arena entrance)',
+    box: { x0: 98, x1: 142, y0: 90, y1: 104, z0: 0, z1: 9 },
     z: 630,
-    note: 'Booth → entrance gates. Canopy top stays below the max arena facade base.',
+    note: 'Centered on the arena doors; connects plaza walkway to the boulevard sidewalk.',
   },
   {
-    id: 'global_perimeter',
-    label: 'Perimeter flag line',
-    box: { x0: 0, x1: 240, y0: 104, y1: 107, z0: 0, z1: 10 },
-    z: 640,
-    note: 'Global Expansion stage 3+. Flag poles only at X 0–6, 88–92, 148–152, 234–240 (clear of lanes, billboards and gates).',
+    id: 'advertising',
+    label: 'Advertising (plaza pylons)',
+    box: { x0: 76, x1: 164, y0: 87, y1: 90, z0: 0, z1: 4 },
+    z: 615,
+    note: 'LED / partner pylons on the arena plaza, north of the box office. Height stays below the max facade base.',
+  },
+  {
+    id: 'store',
+    label: 'Team Store (right back)',
+    box: { x0: 182, x1: 236, y0: 10, y1: 34, z0: 0, z1: 14 },
+    z: 300,
+    note: 'Retail wing east of the arena, clear of the east service lane.',
+  },
+  {
+    id: 'entertainment',
+    label: 'Entertainment Center (right mid)',
+    box: { x0: 182, x1: 236, y0: 36, y1: 56, z0: 0, z1: 14 },
+    z: 310,
+    note: 'Fan entertainment / experience venue on the east campus spine.',
+  },
+  {
+    id: 'hotel',
+    label: 'Luxury Hotel (right mid-front)',
+    box: { x0: 180, x1: 236, y0: 58, y1: 80, z0: 0, z1: 24 },
+    z: 320,
+    note: 'Hotel tower east of the arena; tallest exterior facility.',
+  },
+  {
+    id: 'food',
+    label: 'Food Court (front right)',
+    box: { x0: 182, x1: 236, y0: 82, y1: 104, z0: 0, z1: 10 },
+    z: 610,
+    note: 'Street-front food court with boulevard curb cut.',
   },
 ];
 

@@ -1,13 +1,13 @@
 /**
  * Franchise property — independent facility catalogue.
  *
- * Each upgrade category owns one or more placements. A placement is either an
- * exterior zone (architecture-independent artwork) or an interior placement whose
- * artwork is shared by every architecture in the same interior size class.
+ * Backend category codes and 10 purchase levels are unchanged. Player-facing titles
+ * describe the entertainment-district buildings. Each category has four major visual
+ * stages at purchase levels 1 / 4 / 7 / 10; intervening levels add detail props and
+ * income only.
  *
- * Visual stages are derived from the category's confirmed level (0–10). Levels that
- * do not cross a stage threshold add a detail prop inside the current stage, so
- * every purchase changes the picture.
+ * All facilities are exterior placements so progression stays visible with cohesive
+ * arena buildings (interior plates are no longer used for ownership readout).
  */
 
 import type { TycoonCategoryCode } from '@/lib/tradeup/tycoon/config';
@@ -73,157 +73,81 @@ const ext = (
   hasDressing,
 });
 
-const int = (key: string, z: number, z0: number, z1: number, rigOffset?: number): PlacementDef => ({
-  key,
-  kind: 'interior',
-  interiorZ: { z0, z1, rigOffset },
-  fromStage: 1,
-  z,
-  hasDressing: false,
-});
-
-function stages(rows: ReadonlyArray<[number, string]>): VisualStage[] {
-  return rows.map(([atLevel, name], i) => ({ stage: i + 1, atLevel, name }));
+/** Four major visual stages — levels 1 / 4 / 7 / 10. */
+function districtStages(names: readonly [string, string, string, string]): VisualStage[] {
+  const at = [1, 4, 7, 10] as const;
+  return names.map((name, i) => ({ stage: i + 1, atLevel: at[i]!, name }));
 }
-
-/** Interior draw order inside the arena stack (between floor 420 and front shell 500). */
-export const INTERIOR_Z = {
-  capacity: 440,
-  sponsors: 450,
-  suites: 460,
-  broadcast: 480,
-  entertainment: 490,
-} as const;
 
 export const FACILITIES: readonly FacilityDef[] = [
   {
     category: 'arena_capacity',
-    title: 'Capacity',
-    stages: stages([
-      [1, 'Basic wooden benches'],
-      [3, 'Expanded bleachers'],
-      [5, 'Individual stadium seating'],
-      [8, 'Multiple seating tiers'],
-      [10, 'Premium professional seating'],
-    ]),
-    placements: [int('bowl', INTERIOR_Z.capacity, 0, 0.55)],
-    detailProp: { prop: 'section-pennant', label: 'Team-colour section pennant' },
+    title: 'Training Facility',
+    stages: districtStages(['Practice court shell', 'Full training gym', 'Performance center', 'Elite training complex']),
+    placements: [ext('building', 'training')],
+    detailProp: { prop: 'section-pennant', label: 'Team training banner' },
   },
   {
     category: 'ticket_sales',
-    title: 'Tickets',
-    stages: stages([
-      [1, 'Small ticket booth'],
-      [4, 'Expanded ticket windows'],
-      [7, 'Dedicated ticket office'],
-      [10, 'Professional entrance gates'],
-    ]),
+    title: 'Box Office',
+    stages: districtStages(['Ticket kiosk', 'Box office pavilion', 'Entrance canopy', 'Grand gatehouse']),
     placements: [ext('gate', 'tickets')],
     detailProp: { prop: 'queue-rail', label: 'Queue rail with team flag' },
   },
   {
     category: 'concessions',
-    title: 'Concessions',
-    stages: stages([
-      [1, 'Small popcorn stand'],
-      [3, 'Food kiosk'],
-      [5, 'Expanded concession building'],
-      [8, 'Restaurant'],
-      [10, 'Premium food court'],
-    ]),
-    placements: [ext('food', 'concessions')],
+    title: 'Food Court',
+    stages: districtStages(['Food cart row', 'Concession pavilion', 'Food court hall', 'Premium dining wing']),
+    placements: [ext('food', 'food')],
     detailProp: { prop: 'umbrella-table', label: 'Umbrella table' },
   },
   {
     category: 'merchandise',
-    title: 'Merchandise',
-    stages: stages([
-      [1, 'Merchandise cart'],
-      [4, 'Small merchandise kiosk'],
-      [7, 'Team store'],
-      [10, 'Flagship retail building'],
-    ]),
-    placements: [ext('retail', 'merchandise')],
+    title: 'Team Store',
+    stages: districtStages(['Merch cart', 'Team kiosk', 'Team store', 'Flagship retail']),
+    placements: [ext('retail', 'store')],
     detailProp: { prop: 'display-rack', label: 'Jersey display rack' },
   },
   {
     category: 'broadcasting',
-    title: 'Broadcast',
-    stages: stages([
-      [1, 'Courtside camera equipment'],
-      [3, 'Basic digital scoreboard'],
-      [5, 'Professional broadcasting equipment'],
-      [8, 'Suspended jumbotron'],
-      [10, 'Premium multi-screen display'],
-    ]),
-    placements: [int('rig', INTERIOR_Z.broadcast, 0, 0, 1)],
+    title: 'Media Center',
+    stages: districtStages(['Press booth', 'Media annex', 'Broadcast center', 'Network studio']),
+    placements: [ext('building', 'media')],
     detailProp: { prop: 'camera-rig', label: 'Extra camera position' },
   },
   {
     category: 'sponsorships',
-    title: 'Sponsors',
-    stages: stages([
-      [1, 'Small advertising banners'],
-      [4, 'Courtside advertisements'],
-      [7, 'Professional advertising boards'],
-      [10, 'Illuminated LED ribbons'],
-    ]),
-    placements: [
-      int('bowl', INTERIOR_Z.sponsors, 0, 0.7),
-      { ...ext('billboard-left', 'sponsor_billboard_left', 3), hasDressing: false },
-      { ...ext('billboard-right', 'sponsor_billboard_right', 3), hasDressing: false },
-    ],
+    title: 'Advertising',
+    stages: districtStages(['Partner banners', 'Plaza pylons', 'LED ribbon boards', 'Landmark LED towers']),
+    placements: [ext('boards', 'advertising')],
     detailProp: { prop: 'sponsor-banner', label: 'Sponsor banner' },
   },
   {
     category: 'luxury_suites',
-    title: 'Luxury Suites',
-    stages: stages([
-      [1, 'Reserved seating'],
-      [4, 'Private viewing sections'],
-      [7, 'Enclosed private boxes'],
-      [10, 'Premium luxury suites'],
-    ]),
-    placements: [int('upper', INTERIOR_Z.suites, 0.3, 0.95)],
+    title: 'Luxury Hotel',
+    stages: districtStages(['Guest lodge', 'Boutique hotel', 'Arena hotel', 'Luxury hotel tower']),
+    placements: [ext('building', 'hotel')],
     detailProp: { prop: 'suite-glow', label: 'Lit suite window' },
   },
   {
     category: 'parking',
     title: 'Parking',
-    stages: stages([
-      [1, 'Small paved parking area'],
-      [4, 'Expanded parking lot'],
-      [7, 'Large organized parking facility'],
-      [10, 'Multistory parking garage'],
-    ]),
+    stages: districtStages(['Surface lot', 'Expanded lot', 'Structured deck', 'Parking garage']),
     placements: [ext('lot', 'parking')],
     detailProp: { prop: 'parked-car', label: 'Parked car' },
   },
   {
     category: 'entertainment',
-    title: 'Entertainment',
-    stages: stages([
-      [1, 'Basic arena lighting'],
-      [4, 'Improved lighting systems'],
-      [7, 'Professional spotlights'],
-      [10, 'Advanced arena production equipment'],
-    ]),
-    placements: [int('rig', INTERIOR_Z.entertainment, 0, 0, 2)],
+    title: 'Entertainment Center',
+    stages: districtStages(['Fan patio', 'Experience pavilion', 'Entertainment center', 'Live venue complex']),
+    placements: [ext('building', 'entertainment')],
     detailProp: { prop: 'light-rig', label: 'Extra light rig' },
   },
   {
     category: 'global_expansion',
-    title: 'Global Reach',
-    stages: stages([
-      [1, 'Local branding'],
-      [4, 'Regional branding'],
-      [7, 'International flags'],
-      [10, 'Global media displays'],
-    ]),
-    placements: [
-      ext('plaza', 'global'),
-      { ...ext('flags', 'global_perimeter', 3), hasDressing: false },
-    ],
+    title: 'Team Headquarters',
+    stages: districtStages(['Franchise office', 'HQ annex', 'Team headquarters', 'Global HQ campus']),
+    placements: [ext('building', 'headquarters')],
     detailProp: { prop: 'market-flag', label: 'New market flag' },
   },
 ];

@@ -236,7 +236,7 @@ const UPGRADE_META: Record<
   { blurb: string; accent: string; art: ReactNode }
 > = {
   arena_capacity: {
-    blurb: 'Open more seats for every home night.',
+    blurb: 'Build the practice campus that fuels every roster.',
     accent: '#ff8b4a',
     art: (
       <>
@@ -248,7 +248,7 @@ const UPGRADE_META: Record<
     ),
   },
   ticket_sales: {
-    blurb: 'Fill the building with a stronger gate.',
+    blurb: 'Own the front door and pack every tip-off.',
     accent: '#7dffc0',
     art: (
       <>
@@ -260,7 +260,7 @@ const UPGRADE_META: Record<
     ),
   },
   concessions: {
-    blurb: 'Turn every sold-out night into a richer take.',
+    blurb: 'Feed the district with a street-front food court.',
     accent: '#ffc35a',
     art: (
       <>
@@ -272,7 +272,7 @@ const UPGRADE_META: Record<
     ),
   },
   merchandise: {
-    blurb: 'Make the franchise wearable after the final buzzer.',
+    blurb: 'Grow the team store into flagship retail.',
     accent: '#ffc35a',
     art: (
       <>
@@ -282,7 +282,7 @@ const UPGRADE_META: Record<
     ),
   },
   broadcasting: {
-    blurb: 'Carry the franchise beyond the arena walls.',
+    blurb: 'Broadcast the brand from a dedicated media campus.',
     accent: '#7ad0ff',
     art: (
       <>
@@ -294,7 +294,7 @@ const UPGRADE_META: Record<
     ),
   },
   sponsorships: {
-    blurb: 'Lock in partners who pay to stand with the club.',
+    blurb: 'Light the plaza with partners who pay to stand with the club.',
     accent: '#4da3ff',
     art: (
       <>
@@ -305,7 +305,7 @@ const UPGRADE_META: Record<
     ),
   },
   luxury_suites: {
-    blurb: 'Private boxes for the highest-value nights.',
+    blurb: 'Put VIP guests next door for the highest-value nights.',
     accent: '#4da3ff',
     art: (
       <>
@@ -328,7 +328,7 @@ const UPGRADE_META: Record<
     ),
   },
   entertainment: {
-    blurb: 'Keep the arena alive before and after tip-off.',
+    blurb: 'Keep fans on campus before and after tip-off.',
     accent: '#e55622',
     art: (
       <>
@@ -340,7 +340,7 @@ const UPGRADE_META: Record<
     ),
   },
   global_expansion: {
-    blurb: 'Take the franchise name into new markets.',
+    blurb: 'Run the franchise from a landmark headquarters.',
     accent: '#29e490',
     art: (
       <>
@@ -353,16 +353,16 @@ const UPGRADE_META: Record<
 };
 
 const SHORT_TITLE: Record<string, string> = {
-  arena_capacity: 'Capacity',
-  ticket_sales: 'Tickets',
-  concessions: 'Conces',
-  merchandise: 'Merch',
-  broadcasting: 'Broadcast',
-  sponsorships: 'Sponsors',
-  luxury_suites: 'Suites',
+  arena_capacity: 'Training',
+  ticket_sales: 'Box Office',
+  concessions: 'Food',
+  merchandise: 'Store',
+  broadcasting: 'Media',
+  sponsorships: 'Ads',
+  luxury_suites: 'Hotel',
   parking: 'Parking',
   entertainment: 'Shows',
-  global_expansion: 'Global',
+  global_expansion: 'HQ',
 };
 
 /** Visual prestige tiers — adapted to category max level 10. */

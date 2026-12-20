@@ -57,9 +57,9 @@ export interface CameraView {
 }
 
 function bounds(layer: SceneLayer): ScreenRect {
-  if (layer.kind === 'exterior' || layer.kind === 'prop') return layer.rect;
   const b = CONTENT_BOUNDS[layer.assetId];
-  return b ? { x: b[0], y: b[1], w: b[2], h: b[3] } : layer.rect;
+  if (b) return { x: b[0], y: b[1], w: b[2], h: b[3] };
+  return layer.rect;
 }
 
 function pad(r: ScreenRect, px: number): ScreenRect {

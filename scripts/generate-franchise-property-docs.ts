@@ -17,6 +17,7 @@ import {
   ARENA_RESERVATION,
   COURT_BOX,
   EXTERIOR_ZONES,
+  exteriorZone,
   FACILITIES,
   FRANCHISE_LEVEL_MIN_UPGRADES,
   FRANCHISE_QA_VIEWPORTS,
@@ -240,14 +241,16 @@ function zoneByCategory(category: string, key: string) {
 function level1Svg(): string {
   const a1 = ARENA_ARCHITECTURES[0]!;
   const reserved: Record<string, string> = {
-    parking: 'Reserved · lawn + tree rows',
-    concessions: 'Reserved · picnic lawn',
-    merchandise: 'Reserved · garden + walkway',
-    tickets: 'Reserved · plaza lawn edge',
-    global: 'Reserved · park + flagpole site',
-    global_perimeter: '',
-    sponsor_billboard_left: 'Hedge',
-    sponsor_billboard_right: 'Hedge',
+    training: 'Reserved · training campus pad',
+    media: 'Reserved · media annex pad',
+    headquarters: 'Reserved · HQ pad',
+    parking: 'Reserved · surface lot',
+    tickets: 'Reserved · box office pad',
+    advertising: 'Reserved · plaza pylon line',
+    store: 'Reserved · retail pad',
+    entertainment: 'Reserved · entertainment pad',
+    hotel: 'Reserved · hotel pad',
+    food: 'Reserved · food court pad',
   };
   let svg = header(
     'FRANCHISE_LEVEL_1_LAYOUT — Neighborhood Gym',
@@ -311,23 +314,22 @@ function level50Svg(): string {
       const stage = def.stages[def.stages.length - 1]!;
       svg += planRect(z.box, COLORS[def.category]!, COLORS[def.category]!, {
         opacity: 0.28,
-        label: p.zone === 'global_perimeter' ? '' : def.title,
-        sub: p.zone === 'global_perimeter' ? '' : stage.name,
+        label: def.title,
+        sub: stage.name,
       });
     }
   }
-  const garage = { x0: 8, x1: 60, y0: 60, y1: 100, z0: 0, z1: 18 };
+  const garage = exteriorZone('parking').box;
   svg += planRect(garage, COLORS.parking!, '#1e293b', { opacity: 0.35, sub: '' });
-  svg += `<text x="${PLAN_X + garage.x0 * PLAN_SCALE + 8}" y="${PLAN_Y + garage.y0 * PLAN_SCALE + 24}" class="sub">Garage footprint 52 × 40 m · 18 m</text>`;
+  svg += `<text x="${PLAN_X + garage.x0 * PLAN_SCALE + 8}" y="${PLAN_Y + garage.y0 * PLAN_SCALE + 24}" class="sub">Parking max ${garage.x1 - garage.x0} × ${garage.y1 - garage.y0} m · ${garage.z1} m</text>`;
   svg += accessRoutes();
 
   let ly = PLAN_Y + 58 * PLAN_SCALE;
   const lx = PLAN_X + (ARENA_RESERVATION.x0 + 4) * PLAN_SCALE;
-  svg += `<text x="${lx}" y="${ly}" class="lbl">Interior (shared XL class, rig plane ${cls.rigHeight} m):</text>`;
-  for (const code of ['arena_capacity', 'sponsorships', 'luxury_suites', 'broadcasting', 'entertainment'] as const) {
-    ly += 24;
-    const def = FACILITIES.find((f) => f.category === code)!;
-    svg += `<text x="${lx}" y="${ly}" class="sub" fill="${COLORS[code]}">■ ${esc(def.title)} — ${esc(def.stages[def.stages.length - 1]!.name)}</text>`;
+  svg += `<text x="${lx}" y="${ly}" class="lbl">District facilities (exterior, max stage):</text>`;
+  for (const def of FACILITIES) {
+    ly += 22;
+    svg += `<text x="${lx}" y="${ly}" class="sub" fill="${COLORS[def.category]}">■ ${esc(def.title)} — ${esc(def.stages[def.stages.length - 1]!.name)}</text>`;
   }
 
   svg += viewCanvasFrame('Level 50');
@@ -335,16 +337,11 @@ function level50Svg(): string {
   for (const def of FACILITIES) {
     for (const p of def.placements) {
       if (p.kind !== 'exterior') continue;
-      svg += viewBox3d(placementBox(p, 'xl'), COLORS[def.category]!, { label: p.zone === 'global_perimeter' ? '' : def.title });
+      svg += viewBox3d(placementBox(p, 'xl'), COLORS[def.category]!, { label: def.title });
     }
   }
   svg += viewBox3d(a.footprint, COLORS.arena, { fillOpacity: 0.12, label: `${a.name} (roof frame ${a.roofHeight} m)` });
   svg += viewBox3d({ ...a.footprint, y0: a.footprint.y1 - 4, z1: a.frontWallHeight }, COLORS.arena, { fillOpacity: 0.3 });
-  for (const code of ['arena_capacity', 'luxury_suites', 'broadcasting'] as const) {
-    svg += viewBox3d(placementBox(zoneByCategory(code, code === 'arena_capacity' ? 'bowl' : code === 'luxury_suites' ? 'upper' : 'rig'), 'xl'), COLORS[code]!, { dash: true, fillOpacity: 0.05 });
-  }
-  const jumbo = { x0: 114, x1: 126, y0: 43, y1: 51, z0: cls.rigHeight - 6, z1: cls.rigHeight };
-  svg += viewBox3d(jumbo, COLORS.broadcasting!, { fillOpacity: 0.5, label: 'Jumbotron @ rig plane' });
   svg += viewBox3d(COURT_BOX, '#f59e0b', { fillOpacity: 0.6 });
   svg += `<text x="${VIEW_X + 12}" y="${VIEW_Y + 30}" class="sub">${scene.layers.length} layers in the fully developed scene</text>`;
   svg += '</svg>';

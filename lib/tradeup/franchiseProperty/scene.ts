@@ -18,6 +18,7 @@ import {
   type FacilityDef,
 } from './facilities';
 import { franchiseLevelProgress, type FranchiseLevelProgress } from './franchiseLevel';
+import { CONTENT_BOUNDS } from './contentBounds';
 import { project, rectUnion, type ScreenRect, type WorldBox, type WorldPoint } from './projection';
 import {
   ARCH_LAYER_KINDS,
@@ -212,7 +213,10 @@ export function categoryLayers(scene: PropertyScene, category: TycoonCategoryCod
 
 /** Master-px rect that a localized animation for this category may touch. */
 export function categoryFocusRect(scene: PropertyScene, category: TycoonCategoryCode): ScreenRect | null {
-  const rects = categoryLayers(scene, category).map((l) => l.rect);
+  const rects = categoryLayers(scene, category).map((l) => {
+    const b = CONTENT_BOUNDS[l.assetId];
+    return b ? { x: b[0], y: b[1], w: b[2], h: b[3] } : l.rect;
+  });
   return rects.length ? rectUnion(rects) : null;
 }
 
@@ -224,12 +228,18 @@ export function architectureFocusRect(scene: PropertyScene): ScreenRect {
 export function propertyFocusRect(): ScreenRect {
   const ids = [
     'arch.a10.shell_back',
-    'arch.a10.apron',
     'ext.parking.lot.s4',
-    'ext.concessions.food.s5',
+    'ext.concessions.food.s4',
     'ext.merchandise.retail.s4',
     'ext.ticket_sales.gate.s4',
-    'ext.global_expansion.plaza.s4',
+    'ext.arena_capacity.building.s4',
+    'ext.broadcasting.building.s4',
+    'ext.global_expansion.building.s4',
+    'ext.luxury_suites.building.s4',
+    'ext.entertainment.building.s4',
+    'ext.sponsorships.boards.s4',
   ];
-  return rectUnion(ids.map((id) => propertyAsset(id)!.rect));
+  const rects = ids.map((id) => propertyAsset(id)?.rect).filter(Boolean) as import('./projection').ScreenRect[];
+  if (!rects.length) return propertyAsset('arch.a10.shell_back')!.rect;
+  return rectUnion(rects);
 }

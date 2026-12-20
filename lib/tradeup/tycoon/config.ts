@@ -69,16 +69,16 @@ export const TYCOON_UPGRADE_STEPS: readonly TycoonUpgradeStep[] = [
 ] as const;
 
 export const TYCOON_CATEGORIES: readonly TycoonCategoryDef[] = [
-  { code: 'arena_capacity', title: 'Arena Capacity', blurb: 'Open more seats for every home night.' },
-  { code: 'ticket_sales', title: 'Ticket Sales', blurb: 'Fill the building with a stronger gate.' },
-  { code: 'concessions', title: 'Concessions', blurb: 'Turn every sold-out night into a richer take.' },
-  { code: 'merchandise', title: 'Merchandise', blurb: 'Make the franchise wearable after the final buzzer.' },
-  { code: 'broadcasting', title: 'Broadcasting', blurb: 'Carry the franchise beyond the arena walls.' },
-  { code: 'sponsorships', title: 'Sponsorships', blurb: 'Lock in partners who pay to stand with the club.' },
-  { code: 'luxury_suites', title: 'Luxury Suites', blurb: 'Private boxes for the highest-value nights.' },
+  { code: 'arena_capacity', title: 'Training Facility', blurb: 'Build the practice campus that fuels every roster.' },
+  { code: 'ticket_sales', title: 'Box Office', blurb: 'Own the front door and pack every tip-off.' },
+  { code: 'concessions', title: 'Food Court', blurb: 'Turn every sold-out night into a richer take.' },
+  { code: 'merchandise', title: 'Team Store', blurb: 'Make the franchise wearable after the final buzzer.' },
+  { code: 'broadcasting', title: 'Media Center', blurb: 'Broadcast the brand from a dedicated media campus.' },
+  { code: 'sponsorships', title: 'Advertising', blurb: 'Light the plaza with partners who pay to stand with the club.' },
+  { code: 'luxury_suites', title: 'Luxury Hotel', blurb: 'Put VIP guests next door for the highest-value nights.' },
   { code: 'parking', title: 'Parking', blurb: 'Capture the arrival and departure of every crowd.' },
-  { code: 'entertainment', title: 'Entertainment', blurb: 'Keep the arena alive before and after tip-off.' },
-  { code: 'global_expansion', title: 'Global Expansion', blurb: 'Take the franchise name into new markets.' },
+  { code: 'entertainment', title: 'Entertainment Center', blurb: 'Keep fans on campus before and after tip-off.' },
+  { code: 'global_expansion', title: 'Team Headquarters', blurb: 'Run the franchise from a landmark headquarters.' },
 ] as const;
 
 /**
