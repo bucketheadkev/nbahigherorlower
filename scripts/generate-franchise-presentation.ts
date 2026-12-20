@@ -5,7 +5,8 @@
  * - env.base → light-gray concrete entertainment-district plaza (subtle seams, no mirrored
  *   lawn, no dense forest). Street frontage kept; sparse perimeter planting only.
  * - Exterior stage tiles → structure-only cut-outs with translucent plot shadows.
- * - Arena apron → feathered into the plaza.
+ * - Arena apron / apron_front → fully transparent (plaza + paved entrance walkway live in env.base).
+ * - Cohesive arch.a0N.building plates → registered in-place (never overwritten).
  *
  * Run after installing or replacing artwork: npm run franchise:presentation
  */
@@ -13,6 +14,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { PROPERTY_ASSETS, registrySignature, type PropertyAsset } from '../lib/tradeup/franchiseProperty/index';
+import {
+  COHESIVE_ARENA_RECTS,
+  cohesiveArenaAssetId,
+} from '../lib/tradeup/franchiseProperty/presentation';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT_DIR = path.join(ROOT, 'public/images/franchise-property/hd');
@@ -24,7 +29,6 @@ const WEBP = { quality: 84, alphaQuality: 92, effort: 5, smartSubsample: true };
 
 /** Lot geometry measured from env/base.png (master px). */
 const LOT = { x0: 155, y0: 540, sidewalkY: 1533 };
-const APRON_FEATHER = 56;
 /** Zones whose stub path runs to the street sidewalk. */
 const PATH_TO_STREET = new Set(['parking', 'concessions']);
 
@@ -63,7 +67,7 @@ function hash2(x: number, y: number): number {
 }
 
 /** Light-gray concrete entertainment district with subtle seams — no mirrored lawn. */
-async function buildPlaza(base: Raw, apron: Raw, apronRect: { x: number; y: number }): Promise<Raw> {
+async function buildPlaza(base: Raw, apronRect: { x: number; y: number; w: number; h: number }): Promise<Raw> {
   const { w } = base;
   const H = base.h + EXTEND.top + EXTEND.bottom;
   const out = Buffer.alloc(w * H * 4);
@@ -110,20 +114,30 @@ async function buildPlaza(base: Raw, apron: Raw, apronRect: { x: number; y: numb
       out[di + 3] = 255;
     }
   }
-  // Arena walkway continues from the apron down to the street sidewalk.
-  const path = { x0: 553, x1: 643 };
-  const apronBottom = apronRect.y + apron.h;
-  for (let y = apronBottom - APRON_FEATHER - 2; y < LOT.sidewalkY + 4; y++) {
-    const sy = y < apronBottom ? y - apronRect.y : apron.h - 34 + ((y - apronBottom) % 34);
-    for (let x = path.x0 - 2; x < path.x1 + 2; x++) {
-      const si = (sy * apron.w + x) * 4;
-      const di = ((y + EXTEND.top) * w + (apronRect.x + x)) * 4;
-      out[di] = apron.data[si]!;
-      out[di + 1] = apron.data[si + 1]!;
-      out[di + 2] = apron.data[si + 2]!;
+  // Paved entrance walkway from the arena doors down to the street sidewalk (no grass apron).
+  // Centered under the reservation; slightly warmer / smoother than plaza seams.
+  const walkCx = apronRect.x + Math.round(apronRect.w / 2);
+  const walkHalf = 48;
+  const walkTop = apronRect.y + Math.round(apronRect.h * 0.62);
+  for (let y = walkTop; y < LOT.sidewalkY + 4; y++) {
+    for (let x = walkCx - walkHalf; x <= walkCx + walkHalf; x++) {
+      if (x < 0 || x >= w) continue;
+      const edge = Math.abs(x - walkCx) / walkHalf;
+      const n = hash2(x >> 1, y >> 1) * 0.4 + hash2(x, y) * 0.6;
+      let v = 186 + Math.floor(n * 14) - Math.round(edge * 10);
+      const di = ((y + EXTEND.top) * w + x) * 4;
+      out[di] = Math.max(0, Math.min(255, v + 6));
+      out[di + 1] = Math.max(0, Math.min(255, v + 2));
+      out[di + 2] = Math.max(0, Math.min(255, v - 4));
+      out[di + 3] = 255;
     }
   }
   return { data: out, w, h: H };
+}
+
+/** Fully transparent plate — keeps apron registry keys without drawing green landscaping. */
+function transparentPlate(w: number, h: number): Raw {
+  return { data: Buffer.alloc(w * h * 4), w, h };
 }
 
 /* ── illustrated tree line ── */
@@ -245,20 +259,6 @@ function featherFloor(img: Raw): Raw {
       const d = Math.min(x, y, img.w - 1 - x, img.h - 1 - y);
       if (d >= FEATHER) continue;
       const t = d / FEATHER;
-      const i = (y * img.w + x) * 4 + 3;
-      out[i] = Math.round(out[i]! * t * t * (3 - 2 * t));
-    }
-  }
-  return { data: out, w: img.w, h: img.h };
-}
-
-function featherApron(img: Raw): Raw {
-  const out = Buffer.from(img.data);
-  for (let y = 0; y < img.h; y++) {
-    for (let x = 0; x < img.w; x++) {
-      const d = Math.min(x, y, img.w - 1 - x, img.h - 1 - y);
-      if (d >= APRON_FEATHER) continue;
-      const t = d / APRON_FEATHER;
       const i = (y * img.w + x) * 4 + 3;
       out[i] = Math.round(out[i]! * t * t * (3 - 2 * t));
     }
@@ -414,11 +414,10 @@ const rows: string[] = [];
 const masterOf = (a: PropertyAsset) => path.join(ROOT, a.master);
 
 const apronAsset = byId.get('arch.a01.apron')!;
-const apronRaw = await raw(masterOf(apronAsset));
 const baseAsset = byId.get('env.base')!;
 const fgAsset = byId.get('env.foreground')!;
 const plaza = await stampPerimeterPlanting(
-  await buildPlaza(await raw(masterOf(baseAsset)), apronRaw, apronAsset.rect),
+  await buildPlaza(await raw(masterOf(baseAsset)), apronAsset.rect),
   await treeSprites(await raw(masterOf(fgAsset))),
 );
 rows.push(
@@ -427,14 +426,16 @@ rows.push(
 
 let cuts = 0;
 let copies = 0;
+let buildings = 0;
 for (const a of PROPERTY_ASSETS) {
   if (a.group === 'fx' || a.group === 'icon' || a.id === 'env.base') continue;
   const file = masterOf(a);
   if (!fs.existsSync(file)) throw new Error(`missing master for ${a.id}`);
   if (a.group === 'exterior' && /\.s0$/.test(a.id)) continue;
   const img = await raw(file);
-  if (a.group === 'arch' && a.archLayer === 'apron') {
-    rows.push(`  '${a.id}': { file: '${await writeRaw(featherApron(img), relOf(a))}' },`);
+  // Green landscaped apron / apron_front are retired — plaza + walkway live in env.base.
+  if (a.group === 'arch' && (a.archLayer === 'apron' || a.archLayer === 'apron_front')) {
+    rows.push(`  '${a.id}': { file: '${await writeRaw(transparentPlate(img.w, img.h), relOf(a))}' },`);
     continue;
   }
   const dressing = a.group === 'exterior' ? byId.get(a.id.replace(/\.s\d+$/, '.s0')) : undefined;
@@ -457,11 +458,42 @@ for (const a of PROPERTY_ASSETS) {
   copies++;
 }
 
+// Register cohesive arena buildings already installed under hd/arch/a0N-*/building.webp.
+// Never overwrite those files — only append registry entries so regen survives.
+const ARCH_DIRS: Readonly<Record<number, string>> = {
+  1: 'a01-neighborhood-gym',
+  2: 'a02-community-center',
+  3: 'a03-high-school-arena',
+  4: 'a04-college-fieldhouse',
+  5: 'a05-division-one-arena',
+  6: 'a06-minor-league-arena',
+  7: 'a07-professional-arena',
+  8: 'a08-luxury-arena',
+  9: 'a09-championship-arena',
+  10: 'a10-billionaires-arena',
+};
+for (const [archStr, slug] of Object.entries(ARCH_DIRS)) {
+  const arch = Number(archStr);
+  const rel = `arch/${slug}/building.webp`;
+  const file = path.join(OUT_DIR, rel);
+  if (!fs.existsSync(file)) continue;
+  const id = cohesiveArenaAssetId(arch);
+  const rect = COHESIVE_ARENA_RECTS[arch];
+  if (!rect) throw new Error(`missing COHESIVE_ARENA_RECTS for arch ${arch}`);
+  const [x, y, rw, rh] = rect;
+  rows.push(`  '${id}': { file: '/images/franchise-property/hd/${rel}', rect: [${x}, ${y}, ${rw}, ${rh}] },`);
+  buildings++;
+}
+if (buildings !== 10) {
+  throw new Error(`expected 10 cohesive arena buildings, found ${buildings}`);
+}
+
 fs.writeFileSync(
   OUT_TS,
   `/**
- * Full-resolution presentation art for the owner property (cut-out exteriors, continuous lawn,
- * feathered apron). Generated by \`npm run franchise:presentation\`. Do not hand-edit.
+ * Full-resolution presentation art for the owner property (cut-out exteriors, concrete plaza,
+ * transparent apron plates, cohesive arena buildings). Generated by \`npm run franchise:presentation\`.
+ * Do not hand-edit.
  */
 export const PRESENTATION_SIGNATURE = '${registrySignature()}';
 
@@ -476,4 +508,6 @@ ${rows.join('\n')}
 };
 `,
 );
-console.log(`presentation · ${cuts} cut-outs · ${copies} copies · registry ${registrySignature()}`);
+console.log(
+  `presentation · ${cuts} cut-outs · ${copies} copies · ${buildings} buildings · registry ${registrySignature()}`,
+);

@@ -7,17 +7,19 @@ Projection: fixed 3200×2000 master canvas. Do not change anchors to force art.
 
 | Stage | Arch slug | Cohesive asset id | Suppress when present |
 |------:|-----------|-------------------|------------------------|
-| 1–3 | open cutaway gym → early arenas | optional `arch.a0N.building` | none (layered fallback) |
-| 4–10 | enclosed arenas | **required** `arch.a0N.building` | `floor`, `roof_frame`, `shell_back`, `shell_front`, all `court.*`, all `interior.*` |
+| 1–10 | all arenas | **required** `arch.a0N.building` | `apron`, `apron_front`, `floor`, `roof_frame`, `shell_back`, `shell_front`, all `court.*`, all `interior.*` |
 
 - File path (presentation): `/images/franchise-property/hd/arch/a0N-<slug>/building.webp`
 - Registry / presentation key: `arch.a0N.building`
 - Format: WebP, **straight alpha**, stylized 2D (no photo textures)
 - One cohesive transparent building plate per stage
-- Apron layers (`apron`, `apron_front`) stay; external facilities stay
+- Stages 1–3 include their courts in the building plate — do not also draw `court.*`
+- Stage 4 is the first enclosed roof (L3 → L4 reveal)
+- Green landscaped `apron` / `apron_front` are retired; concrete plaza + paved entrance walkway live in `env.base`
+- External facilities stay
 - Until the file exists, the live layered shell/floor/court stack remains the fallback
 
-`presentScene` already implements this via `ENCLOSED_ARENA_FROM_ARCH = 4` and `cohesiveArenaAssetId()`.
+`presentScene` implements this via `ENCLOSED_ARENA_FROM_ARCH = 1`, `cohesiveArenaAssetId()`, and `COHESIVE_ARENA_RECTS`.
 
 ## Exact footprints (content bounds / visible artwork)
 
@@ -45,12 +47,13 @@ Use these as the **rect** for `arch.a0N.building` (master px). Prefer matching t
 },
 ```
 
-Then re-run or hand-append into `presentationAssets.ts` / generator.
+Then re-run `npm run franchise:presentation` — the generator registers existing `building.webp` files and does not overwrite them.
 
 ## Consistency rules
 
 1. Same isometric / fixed-camera projection as existing masters.
-2. Ground contact must sit on the plaza / apron — no floating.
+2. Ground contact must sit on the plaza — no floating.
 3. Transparent outside the building silhouette.
 4. Do not include parking, concessions, or street props in the building plate.
-5. Stages 1–3 may still ship as layered art; stages 4–10 should prefer the single plate.
+5. No grass rings, hedges, or rectangular green patches under the arena.
+6. Preserve a clean paved entrance walkway from centered front doors to the pedestrian network.

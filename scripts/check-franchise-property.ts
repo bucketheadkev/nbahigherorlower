@@ -61,6 +61,10 @@ import {
   sceneInputFromSnapshot,
   stageForLevel,
   uniqueAssetFiles,
+  PRESENTATION_ASSETS,
+  COHESIVE_ARENA_RECTS,
+  cohesiveArenaAssetId,
+  presentScene,
   type PropertyScene,
 } from '../lib/tradeup/franchiseProperty/index';
 
@@ -511,6 +515,31 @@ check('compact s1→s2 replay: no lane overlap, no clip, props absorbed', () => 
     assert.equal(r.footprintsOverlapEachOther, false);
     assert.equal(r.clippedAt375, false);
     assert.ok(r.propsAbsorbed >= 1, `${cat} should absorb detail props`);
+  }
+});
+
+console.log('Cohesive arena presentation');
+check('all ten cohesive buildings registered with exact footprints', () => {
+  for (let arch = 1; arch <= 10; arch += 1) {
+    const id = cohesiveArenaAssetId(arch);
+    const asset = PRESENTATION_ASSETS[id];
+    assert.ok(asset, `missing ${id}`);
+    assert.ok(asset.file.includes(`a${String(arch).padStart(2, '0')}-`), asset.file);
+    assert.deepEqual([...asset.rect!], [...COHESIVE_ARENA_RECTS[arch]!]);
+    const root = path.resolve(import.meta.dirname, '..');
+    assert.ok(fs.existsSync(path.join(root, 'public', asset.file.replace(/^\//, ''))), asset.file);
+  }
+});
+check('presentScene suppresses layered arena + apron when building exists', () => {
+  for (const arch of [1, 3, 4, 10]) {
+    const u = ARENA_ARCHITECTURES[arch - 1]!.upgradesRequired;
+    const raw = scene(spread(u));
+    assert.equal(raw.architecture.arch, arch);
+    const shown = presentScene(raw);
+    const ids = shown.layers.map((l) => l.assetId);
+    assert.ok(ids.includes(`arch.a${String(arch).padStart(2, '0')}.building`), ids.join(','));
+    assert.equal(ids.some((id) => /\.(apron|apron_front|floor|roof_frame|shell_back|shell_front)$/.test(id)), false, ids.join(','));
+    assert.equal(ids.some((id) => id.startsWith('court.') || id.startsWith('int.')), false, ids.join(','));
   }
 });
 

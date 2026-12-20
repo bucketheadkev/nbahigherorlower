@@ -230,7 +230,12 @@ async function openFranchise(page) {
   await page.waitForFunction(
     () => {
       const imgs = [...document.querySelectorAll('[data-franchise-property] img')];
-      return imgs.length > 3 && imgs.every((i) => i.complete && i.naturalWidth > 0);
+      // Cohesive arena plates collapse the old shell/court stack — empty L1 can be plaza + building only.
+      return (
+        imgs.length >= 2 &&
+        imgs.every((i) => i.complete && i.naturalWidth > 0) &&
+        imgs.some((i) => (i.getAttribute('data-layer-id') || '').includes('building') || (i.getAttribute('src') || '').includes('base-plaza'))
+      );
     },
     null,
     { timeout: 45_000 },
@@ -415,8 +420,8 @@ try {
   const empty = await propertyState(page);
   check(
     'owner_property_renders_l1_gym',
-    empty.arch === 1 && empty.trayCount === 10 && empty.layers.some((l) => /arch\.a01|court/.test(l)),
-    `arch=${empty.arch} layers=${empty.layers.length} tray=${empty.trayCount}`,
+    empty.arch === 1 && empty.trayCount === 10 && empty.layers.includes('arch.a01.building'),
+    `arch=${empty.arch} layers=${empty.layers.join(',')} tray=${empty.trayCount}`,
   );
   check('empty_lot_no_facility_structures', !empty.layers.some((l) => /^ext\./.test(l) && !/\.s0$/.test(l)), empty.layers.filter((l) => /^ext\./.test(l)).join(','));
   const lay0 = await layoutMetrics(page);
@@ -534,7 +539,8 @@ try {
     'prior_facilities_persist_through_arena_change',
     after5.layers.includes('ext.parking.lot.s2') &&
       after5.layers.includes('ext.concessions.food.s1') &&
-      after5.layers.includes('arch.a02.shell_back'),
+      after5.layers.includes('arch.a02.building') &&
+      !after5.layers.some((l) => /arch\.a02\.(shell_|floor|apron)/.test(l)),
     after5.layers.filter((l) => /^(ext|arch)\./.test(l)).join(','),
   );
   await ctx.close();
