@@ -653,9 +653,11 @@
 .rh9-vault__prize--wall {
   position: relative;
   left: auto;
+  /* No present-SVG top pad — sit just under the $1B chip (tight gap, not touching). */
+  top: 0.32rem;
   /* Match $1B goal chip width (set via --rh9-goal-w from HomeVault). Overrides .rh9-vault__prize width. */
   width: var(--rh9-goal-w, 3.55rem);
-  height: 2.2rem;
+  height: 1.65rem;
   transform: none;
   color: #ffd56a;
   filter: drop-shadow(0 0 8px rgba(255, 200, 80, 0.45));
@@ -669,8 +671,8 @@
 }
 
 .rh9-vault__wall {
-  width: 2.05rem;
-  height: 2.05rem;
+  width: 1.4rem;
+  height: 1.4rem;
   overflow: visible;
 }
 
@@ -887,6 +889,28 @@
 .rh9.is-launching .rh9-actions,
 .rh9.is-launching .rh9-vault {
   pointer-events: none;
+}
+
+/* Clean PLAY bridge — full-viewport navy veil (portaled), no camera shake. */
+.rh9-play-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 55% at 50% 42%, rgba(12, 44, 196, 0.35) 0%, transparent 62%),
+    linear-gradient(180deg, #06153a 0%, #020a24 48%, #010618 100%);
+}
+
+.rh9-play-veil.is-on {
+  pointer-events: auto;
+}
+
+html:not([data-full-motion]) .rh9-play-veil.is-on {
+  opacity: 1;
+  visibility: visible;
 }
 
 @media (max-height: 740px) {

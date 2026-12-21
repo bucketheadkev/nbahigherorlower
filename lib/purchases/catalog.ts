@@ -76,14 +76,15 @@ export const REMOVE_ADS_PRODUCT: ShopCatalogProduct = {
 };
 
 /**
- * Premium: permanent. Entitlement flags premium (multiplayer access may already exist
- * elsewhere — this only records the purchase flag). Includes 1,000 coins on verified buy.
+ * Premium / Starter Bundle: permanent. Entitlement flags premium (multiplayer access may
+ * already exist elsewhere — this only records the purchase flag). Includes 2,500 coins on
+ * verified buy (plus Double Draft / Player Swap charges granted by the Shop UI).
  */
 export const PREMIUM_PRODUCT: ShopCatalogProduct = {
   productId: 'com.1brun.premium',
   kind: 'premium',
   displayPrice: '$9.99',
-  coins: 1000,
+  coins: 2500,
   title: 'Premium',
   billing: 'non_consumable',
 };

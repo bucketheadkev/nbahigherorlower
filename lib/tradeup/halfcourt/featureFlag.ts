@@ -1,9 +1,9 @@
 /**
- * Daily Half-Court Shot — disabled by default.
- * Enable with NEXT_PUBLIC_HALFCOURT_SHOT=1 (dev / staging builds).
+ * Daily Shot (half-court) — on by default for 1B Run.
+ * Kill-switch: NEXT_PUBLIC_HALFCOURT_SHOT=0
  */
 export function isHalfCourtShotEnabled(): boolean {
-  return process.env.NEXT_PUBLIC_HALFCOURT_SHOT === '1';
+  return process.env.NEXT_PUBLIC_HALFCOURT_SHOT !== '0';
 }
 
 const STAGING_SUPABASE_REF = 'wxifsgypdyrruxybcrcw';
@@ -15,7 +15,7 @@ const PRODUCTION_SUPABASE_REF = 'rqogjyjfatnyuoorvyix';
  * Cannot activate against production even if the PRACTICE flag is present.
  */
 export function isHalfCourtPracticeEnabled(): boolean {
-  if (process.env.NEXT_PUBLIC_HALFCOURT_SHOT !== '1') return false;
+  if (!isHalfCourtShotEnabled()) return false;
   if (process.env.NEXT_PUBLIC_HALFCOURT_PRACTICE !== '1') return false;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
   if (!url.includes(STAGING_SUPABASE_REF)) return false;

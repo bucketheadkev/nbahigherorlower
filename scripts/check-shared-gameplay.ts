@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { getEligiblePositions } from '../lib/tradeup/alternatePositions';
+import { getEligiblePositions, swapFitsSeat } from '../lib/tradeup/alternatePositions';
 import {
   BILLION_GOAL,
   getDollarValueForSlot,
@@ -117,7 +117,7 @@ const lamelo = card({
 });
 const lameloValue = resolveAuthoritativePlayerValue(lamelo);
 assert.equal(getDollarValueForSlot(lamelo, 'PG'), lameloValue);
-assert.ok(lameloValue <= 189_000_000);
+assert.ok(lameloValue <= 193_000_000); // $189M → $188M cut → $193M (+$5M pub raise)
 
 const phrases = [400_000_000, 800_000_000, 950_000_000, BILLION_GOAL, 1_200_000_000].map(resultPhrase);
 assert.deepEqual(phrases, ['MARKET MISS', 'KEEP BUILDING', 'SO CLOSE', 'BILLION', 'BILLION RUN']);
@@ -151,7 +151,7 @@ const boshTor = card({
   stats: { ppg: 20.2, rpg: 9.4, apg: 2.2, spg: 1, bpg: 1 },
 });
 const boshTorValue = resolveAuthoritativePlayerValue(boshTor);
-assert.ok(boshTorValue <= 184_000_000); // $185M override after −$1M market cut
+assert.ok(boshTorValue <= 189_000_000); // $185M → $184M cut → $189M (+$5M pub raise)
 assert.notEqual(boshTorValue, correctionValues[0]); // not the same as 2010s MIA Bosh
 
 const redick2010 = card({
@@ -253,6 +253,14 @@ assert.deepEqual(getEligiblePositions(gervin70), getEligiblePositions({ ...gervi
 assert.ok(!getEligiblePositions(gervin70).includes('PG'));
 assert.deepEqual(getEligiblePositions(cummings), ['PF', 'SF', 'C']);
 assert.equal(getEligiblePositions(gervin80).join('/'), getEligiblePositions({ ...gervin80 }).join('/'));
+// Player Swap: primary + alternate seats (not primary-only).
+assert.equal(swapFitsSeat(cummings, 'PF'), true);
+assert.equal(swapFitsSeat(cummings, 'SF'), true);
+assert.equal(swapFitsSeat(cummings, 'C'), true);
+assert.equal(swapFitsSeat(cummings, 'PG'), false);
+assert.equal(swapFitsSeat(gervin80, 'SG'), true);
+assert.equal(swapFitsSeat(gervin80, 'PG'), true);
+assert.equal(swapFitsSeat(gervin80, 'PF'), false);
 
 const records = {
   cummings: findVersions('Terry Cummings'),

@@ -64,15 +64,15 @@ assert.equal(incomplete.ok, false);
 if (!incomplete.ok) assert.equal(incomplete.error, 'incomplete');
 
 daily.guestNoteClassicComplete();
+daily.guestNoteTriviaProgress({ clears: 1, correct: 5 });
 const ready = daily.guestDailyState();
-const classic = ready.challenges.find((c) => c.kind === 'classic');
-assert.ok(classic && classic.progress >= classic.goal);
+assert.ok(ready.challenges.every((c) => c.progress >= c.goal), 'all three plays cleared');
 
 const claimed = daily.guestClaimChallenge('classic');
 assert.equal(claimed.ok, true);
 if (claimed.ok) {
-  assert.equal(claimed.coins, 75);
-  assert.equal(claimed.state.challenges.find((c) => c.kind === 'classic')?.claimed, true);
+  assert.equal(claimed.coins, 200, 'full three-play bundle');
+  assert.ok(claimed.state.challenges.every((c) => c.claimed), 'all plays marked claimed');
 }
 
 const dup = daily.guestClaimChallenge('classic');

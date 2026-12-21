@@ -18,7 +18,7 @@ const BUBBLES = Array.from({ length: 22 }, (_, i) => {
 });
 
 /**
- * Tiny bubbles rising over the arena — Home, Classic evaluation, Franchise.
+ * Tiny bubbles rising over the arena — Home, Classic draft / evaluation, Franchise.
  * Transform/opacity only; compositor work, no paint thrash.
  */
 export function HomeRisingBubbles({

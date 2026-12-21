@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
@@ -27,16 +28,20 @@ import {
   playNavTickSound,
   playUiConfirmSound,
   playUiTapSound,
+  unlockGameAudio,
 } from '@/lib/tradeup/gameAudio';
+import { hapticTap } from '@/lib/tradeup/haptics';
+import { isHalfCourtShotEnabled } from '@/lib/tradeup/halfcourt';
+import { COINS_WELCOME, ensureWelcomeCoins } from '@/lib/tradeup/xp';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
 import { AccountProgressPrompt } from './AccountProgressPrompt';
 import { HomeModesSheet } from './HomeModesSheet';
 import { CoachClipboardSheet, DailyClipboardButton } from './daily/CoachClipboard';
+import { HalfCourtShotScreen } from './halfcourt/HalfCourtShotScreen';
 import { HomeRisingBubbles } from './home/HomeRisingBubbles';
 import { HomeVault } from './home/HomeVault';
 import { WallOfFameScreen } from './WallOfFameScreen';
 import { useBankBalance } from '@/hooks/useBankBalance';
-import { COINS_WELCOME, ensureWelcomeCoins } from '@/lib/tradeup/xp';
 
 gsap.registerPlugin(useGSAP);
 
@@ -88,9 +93,11 @@ export const TradeUpHome = memo(function TradeUpHome({
   const [sheetView, setSheetView] = useState<AccountSheetView>('menu');
   const [modesOpen, setModesOpen] = useState(false);
   const [dailyOpen, setDailyOpen] = useState(false);
+  const [dailyShotOpen, setDailyShotOpen] = useState(false);
   const [wallOpen, setWallOpen] = useState(false);
-  const [playShake, setPlayShake] = useState(false);
-  const shakeTimerRef = useRef<number | null>(null);
+  const dailyShotOn = isHalfCourtShotEnabled();
+  const [launching, setLaunching] = useState(false);
+  const launchTimerRef = useRef<number | null>(null);
   const bankBalance = useBankBalance(accountState.status) ?? 0;
   const isPermanent = accountState.status === 'permanent';
   const wallUsername = isPermanent ? accountState.profile.username : null;
@@ -201,7 +208,7 @@ export const TradeUpHome = memo(function TradeUpHome({
 
   useEffect(() => {
     return () => {
-      if (shakeTimerRef.current != null) window.clearTimeout(shakeTimerRef.current);
+      if (launchTimerRef.current != null) window.clearTimeout(launchTimerRef.current);
     };
   }, []);
 
@@ -436,42 +443,27 @@ export const TradeUpHome = memo(function TradeUpHome({
     });
   });
 
+  /** Soft press + full-screen navy veil — no camera shake. */
   const playLaunchFx = contextSafe(() => {
-    if (reduceMotion || !rootRef.current) return;
-    const q = gsap.utils.selector(rootRef);
-    gsap
-      .timeline()
-      .to(q('.rh9-cta--play'), { scale: 1.05, duration: 0.12, ease: 'back.out(3)' }, 0)
-      .to(q('.rh9-cta--play'), { scale: 1, duration: 0.18, ease: 'power2.out' }, 0.12)
-      .fromTo(
-        q('.rh9-flash'),
-        { autoAlpha: 0 },
-        {
-          autoAlpha: 1,
-          duration: 0.09,
-          yoyo: true,
-          repeat: 1,
-          ease: 'power1.out',
-        },
-        0,
-      )
-      .to(
-        q('.rh9-stage'),
-        {
-          keyframes: {
-            x: [0, -7, 6, -5, 4, -2, 0],
-            y: [0, 2, -2, 1, -1, 1, 0],
-          },
-          duration: 0.3,
-          ease: 'none',
-        },
-        0,
+    if (reduceMotion) return;
+    const cta = rootRef.current?.querySelector('.rh9-cta--play');
+    const veil = document.querySelector('.rh9-play-veil');
+    const tl = gsap.timeline({ defaults: { overwrite: 'auto' } });
+    if (cta) {
+      tl.to(cta, { scale: 0.97, duration: 0.08, ease: 'power2.out' }, 0).to(
+        cta,
+        { scale: 1, duration: 0.18, ease: 'power2.out' },
+        0.08,
       );
+    }
+    if (veil) {
+      tl.fromTo(veil, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.32, ease: 'power2.inOut' }, 0.04);
+    }
   });
 
   const go = (fn: () => void, sound: () => void) => (e: ReactMouseEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
-    if (navLockRef.current || playShake) return;
+    if (navLockRef.current || launching) return;
     navLockRef.current = true;
     try {
       resume();
@@ -484,21 +476,21 @@ export const TradeUpHome = memo(function TradeUpHome({
     }
   };
 
-  /** 0.3s launch hit, then enter Classic. */
+  /** Clean fade bridge into Classic — no shake, no splash loader flash. */
   const launchClassic = () => {
-    if (playShake || navLockRef.current) return;
+    if (launching || navLockRef.current) return;
     navLockRef.current = true;
     resume();
     playUiConfirmSound();
-    setPlayShake(true);
+    setLaunching(true);
     playLaunchFx();
-    if (shakeTimerRef.current != null) window.clearTimeout(shakeTimerRef.current);
-    shakeTimerRef.current = window.setTimeout(() => {
-      shakeTimerRef.current = null;
-      setPlayShake(false);
+    const delay = reduceMotion ? 40 : 340;
+    if (launchTimerRef.current != null) window.clearTimeout(launchTimerRef.current);
+    launchTimerRef.current = window.setTimeout(() => {
+      launchTimerRef.current = null;
       navLockRef.current = false;
       onPlay();
-    }, 300);
+    }, delay);
   };
 
   const openSheet = (view: AccountSheetView) => {
@@ -521,7 +513,7 @@ export const TradeUpHome = memo(function TradeUpHome({
     <div
       ref={rootRef}
       className={`tradeup-shell tradeup-shell--home tradeup-shell--hub run-home rh7 rh9${
-        playShake ? ' is-launching' : ''
+        launching ? ' is-launching' : ''
       }`}
     >
       <div className="rh9-stage">
@@ -562,7 +554,7 @@ export const TradeUpHome = memo(function TradeUpHome({
             revealed={revealed}
             onOpenBoard={onOpenBoard ? go(onOpenBoard, playNavTickSound) : undefined}
             onOpenWall={go(onOpenWall ?? (() => setWallOpen(true)), playUiTapSound)}
-            locked={playShake}
+            locked={launching}
             onTipOff={launchClassic}
             onDribble={ballTap}
             onPressIn={pressIn}
@@ -605,6 +597,12 @@ export const TradeUpHome = memo(function TradeUpHome({
 
       <div className="rh9-flash" aria-hidden />
       <div className="rh9-impact" aria-hidden />
+      {typeof document !== 'undefined'
+        ? createPortal(
+            <div className={`rh9-play-veil${launching ? ' is-on' : ''}`} aria-hidden />,
+            document.body,
+          )
+        : null}
 
       {active && revealed ? (
         <DailyClipboardButton
@@ -631,7 +629,24 @@ export const TradeUpHome = memo(function TradeUpHome({
         onHeadToHead={onHeadToHead}
         onTrivia={onTrivia}
         onVoting={onVoting}
+        onDailyShot={
+          dailyShotOn
+            ? () => {
+                if (!isPermanent) {
+                  openSheet('signup');
+                  return;
+                }
+                unlockGameAudio();
+                hapticTap();
+                setDailyShotOpen(true);
+              }
+            : undefined
+        }
       />
+
+      {dailyShotOn ? (
+        <HalfCourtShotScreen open={dailyShotOpen} onClose={() => setDailyShotOpen(false)} />
+      ) : null}
 
       <AccountProgressPrompt
         open={promptOpen && !sheetOpen}

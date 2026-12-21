@@ -1,5 +1,6 @@
 /**
- * Apply client market cut ($203–210M −$3M; $180–202M −$1M) to classic_player_seat_values.
+ * Apply client market adjust to classic_player_seat_values
+ * (cut then raise: pub $203–210M +$1M; pub $180–196M +$5M).
  * Classic submit + H2H v2 both read this table. Community Vote uses the client resolver.
  * Re-run after regenerating data/classic-player-seat-values.json (npm run generate:leaderboard-values).
  *

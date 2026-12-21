@@ -77,6 +77,7 @@ import { getPerkStock } from '@/lib/tradeup/perkInventory';
 import { ClassicPerksBar } from './perks/ClassicPerksBar';
 import { ConfirmSpendSheet } from './ConfirmSpendSheet';
 import { HalfCourtShotScreen } from './halfcourt/HalfCourtShotScreen';
+import { HomeRisingBubbles } from './home/HomeRisingBubbles';
 import {
   decideTriviaGate,
   lockSettledTriviaTotal,
@@ -89,6 +90,7 @@ import { contrastOnPrimary, getTeamColors, teamGlowColor, teamRingColor } from '
 import { hapticMedium, hapticSelection, hapticSlam, hapticSlotConfirm, hapticTap } from '@/lib/tradeup/haptics';
 import { measureDraftSlam } from '@/lib/tradeup/draftSlamRects';
 import {
+  playEvalCameraFlashSound,
   playJerseyTapSound,
   playPlayerSelectSound,
   playRerollSound,
@@ -1007,14 +1009,17 @@ export function BillionTradeEngine({
     [offers, rosteredIds, rosteredNames],
   );
 
-  // Drop selection if the chosen player can no longer fill any open slot.
+  // Drop selection if the chosen player can no longer open-place or (in swap) replace a seat.
   useEffect(() => {
     if (!selectedOfferId) return;
     const selected = offers.find((p) => p.id === selectedOfferId);
     if (!selected) return;
-    const stillFits = openPositions.some((pos) => playerFitsSlot(selected, pos));
-    if (!stillFits) setSelectedOfferId(null);
-  }, [offers, openPositions, selectedOfferId]);
+    const canOpen = openPositions.some((pos) => playerFitsSlot(selected, pos));
+    const canSwap =
+      swapMode &&
+      LINEUP_POSITIONS.some((pos) => Boolean(slots[pos]) && swapFitsSeat(selected, pos));
+    if (!canOpen && !canSwap) setSelectedOfferId(null);
+  }, [offers, openPositions, selectedOfferId, slots, swapMode]);
 
   const resetTableForNextPick = useCallback(() => {
     unlockInteractions();
@@ -1162,9 +1167,10 @@ export function BillionTradeEngine({
                 (reduceMotion ? 0 : arenaLayout ? 760 + CAMERA_PAN_MS : 480) + 2200;
               primeGameAudioForDelayedSfx(audioHoldMs);
               // Fifth jersey lands → house lights out + Final Five slate → evaluation.
-              // No camera flash / white frame (see .cr-pan).
+              // Visual white flash stays off; keep the transition swoosh (eval_start).
               resetTimerRef.current = window.setTimeout(() => {
                 setArenaBlackout(true);
+                if (arenaLayout && !reduceMotion) playEvalCameraFlashSound();
                 resetTimerRef.current = window.setTimeout(
                   () => setPhase('reveal'),
                   reduceMotion ? 0 : arenaLayout ? CAMERA_PAN_MS : 300,
@@ -1289,7 +1295,9 @@ export function BillionTradeEngine({
         swapModeRef.current = true;
         setSwapMode(true);
         setMovingFrom(null);
-        setStatus('Player Swap — pick a rolled player, then tap their same-position jersey.');
+        setStatus(
+          'Player Swap — pick a rolled player, then tap a drafted jersey they can play (or an open seat to place instead).',
+        );
         return;
       }
       if (!purchasePerkActivation(id, isClassicRun ? runPayoutRef() : null)) {
@@ -1822,10 +1830,10 @@ export function BillionTradeEngine({
       setStatus(
         selecting
           ? swapModeRef.current
-            ? `Selected ${player.name} — tap the drafted ${player.primaryPosition} jersey to swap.`
+            ? `Selected ${player.name} (${alts}) — tap a drafted jersey they can play to swap, or an open seat to place.`
             : `Selected ${player.name} (${alts}) — tap an open matching jersey.`
           : swapModeRef.current
-            ? 'Player Swap — pick a rolled player, then tap their same-position jersey.'
+            ? 'Player Swap — pick a rolled player, then swap a drafted jersey or place into an open seat.'
             : 'Pick a player, then tap an open jersey.',
       );
       if (selecting && useClassicDraftChrome && !arenaLayout) {
@@ -1943,78 +1951,88 @@ export function BillionTradeEngine({
         return;
       }
 
-      // Player Swap: replace a drafted same-position seat with the selected rolled player.
+      // Player Swap: replace any drafted seat the rolled player can play (primary/alt).
+      // Empty eligible seats still place normally and cancel swap without charging.
       if (swapMode) {
         if (!selectedOffer) {
           playReject();
           setStatus('Player Swap — pick a rolled player first, then tap a drafted jersey.');
           return;
         }
-        if (!occupant) {
-          playReject();
-          setStatus('Player Swap replaces a drafted player — tap a filled jersey.');
-          return;
-        }
-        if (!swapFitsSeat(selectedOffer, slot)) {
-          playReject();
-          setStatus(
-            `${selectedOffer.name} swaps at ${selectedOffer.primaryPosition} — tap that jersey.`,
+        if (occupant) {
+          if (!swapFitsSeat(selectedOffer, slot)) {
+            playReject();
+            setStatus(
+              `${selectedOffer.name} can play ${formatEligiblePositions(selectedOffer)} — not ${slot}.`,
+            );
+            return;
+          }
+          if (usedPerksRef.current.player_swap) {
+            playReject();
+            setStatus('Player Swap was already used this run.');
+            return;
+          }
+          if (!purchasePerkActivation('player_swap', isClassicRun ? runPayoutRef() : null)) {
+            playReject();
+            setStatus('Need 100 coins for that perk.');
+            return;
+          }
+          const previous = occupant;
+          const valued: ValuedPlayer & { era?: DecadeEra } = {
+            ...selectedOffer,
+            dollarValue: getDollarValueForSlot(selectedOffer, slot),
+            ...(spunEra ? { era: spunEra } : {}),
+          };
+          lockInteractions();
+          playJerseyTapSound();
+          hapticSlam();
+          swapModeRef.current = false;
+          setSwapMode(false);
+          const nextUsed = { ...usedPerksRef.current, player_swap: true };
+          usedPerksRef.current = nextUsed;
+          setUsedPerks(nextUsed);
+          setSlots((prev) => ({ ...prev, [slot]: valued }));
+          setSelectedOfferId(null);
+          setMovingFrom(null);
+          setOffers((prev) => prev.filter((p) => p.id !== selectedOffer.id));
+
+          const syncReplace = onPickReplace ?? (isSynced ? onPickLock : undefined);
+          if (syncReplace) {
+            pendingLockSlotsRef.current.add(slot);
+            syncedSlotSetRef.current.add(slot);
+            const era = (spunEra ?? '2020s') as DecadeEra;
+            const { selection, rawValue } = playerToH2HPick(valued, slot, era, spunTeam);
+            void syncReplace(slot as H2HPosition, selection, rawValue).catch(() => {
+              pendingLockSlotsRef.current.delete(slot);
+              setSlots((prev) => ({ ...prev, [slot]: previous }));
+              setStatus('Swap failed to sync — try again.');
+              unlockInteractions();
+            });
+          } else {
+            void commitClassicSwap(slot, selectedOffer.id);
+          }
+
+          setStatus(`${selectedOffer.name} swapped into ${POSITION_LABELS[slot]} for ${previous.name}.`);
+          if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+          if (useClassicDraftChrome) setSheetDismissed(true);
+          resetTimerRef.current = window.setTimeout(
+            () => resetTableForNextPick(),
+            useClassicDraftChrome ? (reduceMotion ? 0 : 90) : reduceMotion ? 40 : 160,
           );
           return;
         }
-        if (usedPerksRef.current.player_swap) {
+        if (!playerFitsSlot(selectedOffer, slot)) {
           playReject();
-          setStatus('Player Swap was already used this run.');
+          setStatus(
+            `${selectedOffer.name} can play ${formatEligiblePositions(selectedOffer)} — not ${slot}.`,
+          );
           return;
         }
-        if (!purchasePerkActivation('player_swap', isClassicRun ? runPayoutRef() : null)) {
-          playReject();
-          setStatus('Need 100 coins for that perk.');
-          return;
-        }
-        const previous = occupant;
-        const valued: ValuedPlayer & { era?: DecadeEra } = {
-          ...selectedOffer,
-          dollarValue: getDollarValueForSlot(selectedOffer, slot),
-          ...(spunEra ? { era: spunEra } : {}),
-        };
-        lockInteractions();
-        playJerseyTapSound();
-        hapticSlam();
+        // Open seat chosen while swap is armed — place without spending the perk.
         swapModeRef.current = false;
         setSwapMode(false);
-        const nextUsed = { ...usedPerksRef.current, player_swap: true };
-        usedPerksRef.current = nextUsed;
-        setUsedPerks(nextUsed);
-        setSlots((prev) => ({ ...prev, [slot]: valued }));
-        setSelectedOfferId(null);
-        setMovingFrom(null);
-        setOffers((prev) => prev.filter((p) => p.id !== selectedOffer.id));
-
-        const syncReplace = onPickReplace ?? (isSynced ? onPickLock : undefined);
-        if (syncReplace) {
-          pendingLockSlotsRef.current.add(slot);
-          syncedSlotSetRef.current.add(slot);
-          const era = (spunEra ?? '2020s') as DecadeEra;
-          const { selection, rawValue } = playerToH2HPick(valued, slot, era, spunTeam);
-          void syncReplace(slot as H2HPosition, selection, rawValue).catch(() => {
-            pendingLockSlotsRef.current.delete(slot);
-            setSlots((prev) => ({ ...prev, [slot]: previous }));
-            setStatus('Swap failed to sync — try again.');
-            unlockInteractions();
-          });
-        } else {
-          void commitClassicSwap(slot, selectedOffer.id);
-        }
-
-        setStatus(`${selectedOffer.name} swapped into ${POSITION_LABELS[slot]} for ${previous.name}.`);
-        if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
-        if (useClassicDraftChrome) setSheetDismissed(true);
-        resetTimerRef.current = window.setTimeout(
-          () => resetTableForNextPick(),
-          useClassicDraftChrome ? (reduceMotion ? 0 : 90) : reduceMotion ? 40 : 160,
-        );
-        return;
+        setStatus(`Placing ${selectedOffer.name} — Player Swap cancelled.`);
+        // Fall through to normal empty-seat placement below.
       }
 
       // Tap a placed player to move them (also works while an offer is selected,
@@ -2280,20 +2298,39 @@ export function BillionTradeEngine({
               ];
             }
             if (swapMode && selectedOffer) {
-              return [slot, Boolean(occupant) && swapFitsSeat(selectedOffer, slot)];
+              return [
+                slot,
+                occupant
+                  ? swapFitsSeat(selectedOffer, slot)
+                  : playerFitsSlot(selectedOffer, slot),
+              ];
             }
             return [slot, !occupant && playerFitsSlot(selectedOffer!, slot)];
           }),
         ) as Partial<Record<Position, boolean>>)
       : undefined;
+  const swapFilledPositions = useMemo(
+    () => (swapMode ? LINEUP_POSITIONS.filter((pos) => Boolean(slots[pos])) : []),
+    [slots, swapMode],
+  );
   const pickHint = (() => {
     if (swapMode) {
       if (selectedOffer) {
-        const pos = selectedOffer.primaryPosition;
-        if (slots[pos]) return `Tap the ${pos} jersey to swap out.`;
-        return `No drafted ${pos} yet — pick a rolled ${pos} after you fill that seat.`;
+        const alts = formatEligiblePositions(selectedOffer);
+        const swapSeats = LINEUP_POSITIONS.filter(
+          (pos) => Boolean(slots[pos]) && swapFitsSeat(selectedOffer, pos),
+        );
+        const openEligible = getEligiblePositions(selectedOffer).filter((pos) => !slots[pos]);
+        if (swapSeats.length && openEligible.length) {
+          return `${selectedOffer.name} (${alts}) — swap ${swapSeats.join('/')} or place ${openEligible.join('/')}.`;
+        }
+        if (swapSeats.length) return `Tap ${swapSeats.join('/')} to swap out.`;
+        if (openEligible.length) {
+          return `No swap seat — tap open ${openEligible.join('/')} to place (cancels swap).`;
+        }
+        return `${selectedOffer.name} (${alts}) has no eligible jersey right now.`;
       }
-      return 'Player Swap — pick a rolled player, then tap their same-position jersey.';
+      return 'Player Swap — pick a rolled player, then swap a drafted jersey or place into an open seat.';
     }
     if (selectedOffer) {
       const openEligible = getEligiblePositions(selectedOffer).filter(
@@ -2326,6 +2363,7 @@ export function BillionTradeEngine({
     >
       <GameBackground />
       {arenaDraft ? <div className="cj-arena" aria-hidden /> : null}
+      {arenaDraft && !reduceMotion ? <HomeRisingBubbles tone="white" /> : null}
 
       <header className={`billion-top billion-top--spin${isH2H || isOnline ? ' billion-top--h2h' : ''}`}>
         <button
@@ -2583,6 +2621,7 @@ export function BillionTradeEngine({
                   era={spunEra}
                   offers={availableOffers}
                   openPositions={openPositions}
+                  swapFilledPositions={swapFilledPositions}
                   selectedId={selectedOfferId}
                   canRerollTeam={canRerollTeam && !evalStartedRef.current}
                   canRerollEra={canRerollEra && !evalStartedRef.current}
@@ -2693,7 +2732,6 @@ export function BillionTradeEngine({
                     !slamPayload &&
                     swapFitsSeat(selectedOffer!, slot);
                   const offerCanDrop =
-                    !swapMode &&
                     Boolean(selectedOffer) &&
                     !player &&
                     !evalStartedRef.current &&
@@ -2709,7 +2747,10 @@ export function BillionTradeEngine({
                   const isPrimary =
                     canDrop && slot === (selectedOffer ?? movingPlayer)?.primaryPosition;
                   const choosing = Boolean(selectedOffer || (movingPlayer && movingFrom));
-                  const isUnavailable = choosing && !canDrop && (swapMode ? Boolean(player) : !player);
+                  const isUnavailable =
+                    choosing &&
+                    !canDrop &&
+                    (swapMode ? Boolean(player) || Boolean(selectedOffer) : !player);
                   const isMovingSource = movingFrom === slot;
                   const isSlamTarget = slamSlot === slot && !player;
                   const isJustFilled = justFilledSlot === slot && Boolean(player);
@@ -2867,6 +2908,7 @@ export function BillionTradeEngine({
                     boardKey={`${spunTeam.id}:${spunEra}`}
                     offers={availableOffers}
                     openPositions={openPositions}
+                    swapFilledPositions={swapFilledPositions}
                     selectedId={selectedOfferId}
                     canRerollTeam={canRerollTeam && !evalStartedRef.current}
                     canRerollEra={canRerollEra && !evalStartedRef.current}
@@ -2902,6 +2944,7 @@ export function BillionTradeEngine({
                     era={spunEra}
                     offers={availableOffers}
                     openPositions={openPositions}
+                    swapFilledPositions={swapFilledPositions}
                     selectedId={selectedOfferId}
                     canRerollTeam={canRerollTeam && !evalStartedRef.current}
                     canRerollEra={canRerollEra && !evalStartedRef.current}

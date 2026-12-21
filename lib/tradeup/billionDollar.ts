@@ -149,13 +149,17 @@ export const MAX_PLAYER_DOLLARS = 225_000_000;
 export const MARKET_VALUE_SCALE = 1;
 
 /**
- * Dec 2026 market cut (Classic / 1v1 / Community Vote share this resolver):
- * $203–210M → −$3M; $180–202M → −$1M. Applied once at publish time.
+ * Dec 2026 market adjust (Classic / 1v1 / Community Vote share this resolver).
+ * 1) Prior cut on list price: $203–210M → −$3M; $180–202M → −$1M.
+ * 2) Raise on published value: $203–210M → +$1M; $180–196M → +$5M.
  */
 export function applyMarketValueCut(dollars: number): number {
-  const clean = toCleanMillions(dollars);
-  if (clean >= 203_000_000 && clean <= 210_000_000) return clean - 3_000_000;
-  if (clean >= 180_000_000 && clean <= 202_000_000) return clean - 1_000_000;
+  let clean = toCleanMillions(dollars);
+  if (clean >= 203_000_000 && clean <= 210_000_000) clean -= 3_000_000;
+  else if (clean >= 180_000_000 && clean <= 202_000_000) clean -= 1_000_000;
+
+  if (clean >= 203_000_000 && clean <= 210_000_000) clean += 1_000_000;
+  else if (clean >= 180_000_000 && clean <= 196_000_000) clean += 5_000_000;
   return clean;
 }
 

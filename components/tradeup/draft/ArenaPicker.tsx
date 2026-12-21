@@ -22,6 +22,11 @@ interface Props {
   boardKey: string;
   offers: EraOfferPlayer[];
   openPositions: Position[];
+  /**
+   * Player Swap armed: also light rows that can replace a filled seat
+   * (primary or alternate), even when no open jersey fits.
+   */
+  swapFilledPositions?: Position[];
   selectedId: string | null;
   canRerollTeam: boolean;
   canRerollEra: boolean;
@@ -57,6 +62,7 @@ export const ArenaPicker = memo(function ArenaPicker({
   team,
   offers,
   openPositions,
+  swapFilledPositions,
   selectedId,
   canRerollTeam,
   canRerollEra,
@@ -133,7 +139,9 @@ export const ArenaPicker = memo(function ArenaPicker({
         {offers.length === 0 ? <li className="ap__empty">No players on this board.</li> : null}
         {offers.map((player) => {
           const selected = selectedId === player.id;
-          const ineligible = !openPositions.some((pos) => playerFitsSlot(player, pos));
+          const canOpen = openPositions.some((pos) => playerFitsSlot(player, pos));
+          const canSwap = (swapFilledPositions ?? []).some((pos) => playerFitsSlot(player, pos));
+          const ineligible = !(canOpen || canSwap);
           return (
             <li key={player.id}>
               <button

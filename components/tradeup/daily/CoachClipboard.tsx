@@ -13,7 +13,13 @@ import {
   type DailyEngagementState,
   type DailyTriviaQuestion,
 } from '@/lib/tradeup/triviaRun/api';
-import { DAILY_CHALLENGE_COPY, DAILY_LOGIN_COINS, DAILY_LOGIN_XP } from '@/lib/tradeup/triviaRun/config';
+import {
+  DAILY_CHALLENGE_COPY,
+  DAILY_LOGIN_COINS,
+  DAILY_LOGIN_XP,
+  DAILY_PLAYS_BUNDLE_COINS,
+  DAILY_PLAYS_BUNDLE_XP,
+} from '@/lib/tradeup/triviaRun/config';
 import {
   playTriviaClaimSound,
   playTriviaCorrectSound,
@@ -206,10 +212,35 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
               <div className="cc-paper__home" aria-hidden={qotdFocus}>
                 <StreakRow state={state} busy={busy === 'login'} onClaim={() => void claimLogin()} />
 
-                {isHalfCourtShotEnabled() && signedIn ? <HalfCourtDailyPrepRow /> : null}
+                {isHalfCourtShotEnabled() ? (
+                  signedIn ? (
+                    <HalfCourtDailyPrepRow />
+                  ) : (
+                    <section className="cc-sec" aria-label="Daily Shot">
+                      <div className="cc-sec__row">
+                        <h3 className="cc-sec__title">Daily Shot</h3>
+                        <span className="cc-sec__meta">Sign in to play</span>
+                      </div>
+                      <p className="cc-shot__blurb">
+                        One free half-court try each day for Bank money. Miss? Pay 100 coins to retry — up to
+                        2 times today.
+                      </p>
+                      {onSignIn ? (
+                        <button type="button" className="cc-btn cc-btn--orange ui-tap" onClick={onSignIn}>
+                          Sign in for Daily Shot
+                        </button>
+                      ) : null}
+                    </section>
+                  )
+                ) : null}
 
                 <section className="cc-sec" aria-label="Daily challenges">
-                  <h3 className="cc-sec__title">Today’s plays</h3>
+                  <div className="cc-sec__row">
+                    <h3 className="cc-sec__title">Today’s plays</h3>
+                    <span className="cc-sec__meta">
+                      +{DAILY_PLAYS_BUNDLE_COINS} coins · +{DAILY_PLAYS_BUNDLE_XP} XP
+                    </span>
+                  </div>
                   {(() => {
                     const plays = state.challenges;
                     const allClear = plays.length > 0 && plays.every((c) => c.progress >= c.goal);
@@ -217,8 +248,13 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
                     const canClaim = allClear && anyUnclaimed;
                     const bundleCoins = plays.filter((c) => !c.claimed).reduce((sum, c) => sum + c.coins, 0);
                     const bundleXp = plays.filter((c) => !c.claimed).reduce((sum, c) => sum + c.xp, 0);
+                    const rewardCoins = bundleCoins > 0 ? bundleCoins : DAILY_PLAYS_BUNDLE_COINS;
+                    const rewardXp = bundleXp > 0 ? bundleXp : DAILY_PLAYS_BUNDLE_XP;
                     return (
                       <>
+                        <p className="cc-plays__reward">
+                          Clear all 3 today → <strong>+{rewardCoins} coins</strong> · <strong>+{rewardXp} XP</strong>
+                        </p>
                         <ul className="cc-plays">
                           {plays.map((c) => {
                             const done = c.progress >= c.goal;
@@ -255,7 +291,7 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
                                 ) : (
                                   <button
                                     type="button"
-                                    className="cc-btn cc-btn--cobalt cc-btn--sm ui-tap"
+                                    className="cc-btn cc-btn--orange cc-btn--sm ui-tap"
                                     onClick={() => playFor(c.kind)}
                                   >
                                     Play
@@ -275,7 +311,7 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
                             Claim all · +{bundleCoins} coins · +{bundleXp} XP
                           </button>
                         ) : anyUnclaimed ? (
-                          <p className="cc-plays__hint">Finish all 3 plays to claim rewards.</p>
+                          <p className="cc-plays__hint">Finish all 3 plays to claim that reward.</p>
                         ) : null}
                       </>
                     );

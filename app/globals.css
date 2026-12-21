@@ -9092,6 +9092,66 @@ body:has(.tradeup-shell--home-white) {
   border-top-color: rgba(125, 211, 252, 0.85);
 }
 
+/* PLAY / mode chunk bridge — quiet navy field, no splash chrome. */
+.tradeup-shell--play-bridge {
+  display: grid;
+  place-items: stretch;
+  background: #020a24;
+}
+
+.play-bridge {
+  position: relative;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: linear-gradient(180deg, #06153a 0%, #020a24 52%, #010618 100%);
+  animation: play-bridge-in 0.28s ease-out both;
+}
+
+.play-bridge__field {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(80% 55% at 50% 38%, rgba(12, 44, 196, 0.28) 0%, transparent 68%),
+    radial-gradient(60% 40% at 50% 100%, rgba(1, 27, 150, 0.35) 0%, transparent 70%);
+}
+
+.play-bridge__glow {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: min(72vw, 18rem);
+  height: min(72vw, 18rem);
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(170, 198, 255, 0.14) 0%, transparent 68%);
+  animation: play-bridge-breathe 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes play-bridge-in {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes play-bridge-breathe {
+  from {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+html:not([data-full-motion]) .play-bridge,
+html:not([data-full-motion]) .play-bridge__glow {
+  animation: none;
+}
+
 .game-screen-brand {
   margin-inline: auto;
 }

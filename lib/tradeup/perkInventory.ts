@@ -13,6 +13,8 @@ const LEGACY_KEY = KEY_BASE;
 
 export const PERK_PACK_QTY = 5;
 export const PERK_BUNDLE_QTY = 10;
+/** Starter Bundle (Premium IAP): Double Draft + Player Swap charges granted on verified buy. */
+export const STARTER_BUNDLE_PERK_QTY = 10;
 
 /** Coin prices for Shop perk packs (display + spend). */
 export const PERK_PACK_PRICE: Record<PerkId, number> = {

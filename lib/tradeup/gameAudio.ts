@@ -12,6 +12,7 @@ import { getAudioSettings, setSfxMuted, setSfxVolume } from './audioSettings';
 import { loadBundledSoundBytes } from './bundledSoundBytes';
 import { unlockH2HReactionAudio } from './h2hEmojiSound';
 import {
+  GLOBAL_SFX_GAIN,
   PALETTE_FILE_OFFSET_DB,
   PALETTE_TRIM_DB,
   SOUND_CUES,
@@ -374,7 +375,7 @@ function getCtx(): AudioContext | null {
 function masterScale(): number {
   const { sfxVolume, sfxMuted } = getAudioSettings();
   if (sfxMuted) return 0;
-  return Math.min(1, Math.max(0, sfxVolume));
+  return Math.min(1, Math.max(0, sfxVolume)) * GLOBAL_SFX_GAIN;
 }
 
 function wheelSpinGainValue(): number {

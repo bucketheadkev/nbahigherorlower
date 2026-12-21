@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSound } from '@/hooks/useSound';
 import { usePerkInventory } from '@/hooks/usePerkInventory';
 import { useXpProfile } from '@/hooks/useXpProfile';
@@ -15,9 +15,6 @@ import { PerkIcon } from './PerkIcon';
 
 /** All run perks — one use each per player per run, separate from Team/Era rerolls. */
 const DRAFT_PERK_IDS: readonly PerkId[] = ['double_draft', 'xray', 'player_swap'];
-
-/** Long enough to see the card turn green before the tray folds away. */
-const CLOSE_AFTER_ACTIVATE_MS = 1050;
 
 interface ClassicPerksBarProps {
   /** Perks already spent this run (persists after the effect ends). */
@@ -40,7 +37,7 @@ function PerksMark() {
 
 /**
  * Classic perks: one PERKS button pinned under the player list. Tapping it raises a tray of
- * perk cards over the list; choosing one lights it green and folds the tray back down.
+ * perk cards over the list; choosing one activates the perk and folds the tray away immediately.
  */
 export function ClassicPerksBar({
   used,
@@ -53,20 +50,9 @@ export function ClassicPerksBar({
   const inv = usePerkInventory();
   const { coins } = useXpProfile();
   const [open, setOpen] = useState(false);
-  const [justOn, setJustOn] = useState<PerkId | null>(null);
-  const closeTimer = useRef<number | null>(null);
   const perks = PERK_DEFS.filter((p) => DRAFT_PERK_IDS.includes(p.id));
   const onPerks = perks.filter((p) => active[p.id]);
   const remaining = perks.filter((p) => !used[p.id]).length;
-
-  const clearCloseTimer = () => {
-    if (closeTimer.current != null) {
-      window.clearTimeout(closeTimer.current);
-      closeTimer.current = null;
-    }
-  };
-
-  useEffect(() => clearCloseTimer, []);
 
   useEffect(() => {
     if (disabled) setOpen(false);
@@ -76,13 +62,11 @@ export function ClassicPerksBar({
     if (disabled) return;
     void resume();
     hapticTap();
-    clearCloseTimer();
     playPerksTraySound(!open);
     setOpen((v) => !v);
   }, [disabled, open, resume]);
 
   const close = useCallback(() => {
-    clearCloseTimer();
     if (open) playPerksTraySound(false);
     setOpen(false);
   }, [open]);
@@ -118,8 +102,8 @@ export function ClassicPerksBar({
                 key={perk.id}
                 type="button"
                 className={`pkd__card pkd__card--${perk.id}${isOn ? ' is-on' : ''}${
-                  justOn === perk.id ? ' is-fresh' : ''
-                }${locked && !isOn ? ' is-locked' : ''}`}
+                  locked && !isOn ? ' is-locked' : ''
+                }`}
                 style={{ ['--i' as string]: i }}
                 disabled={locked}
                 onClick={() => {
@@ -128,12 +112,9 @@ export function ClassicPerksBar({
                   hapticMedium();
                   window.setTimeout(hapticSuccess, 220);
                   onActivate(perk.id);
-                  setJustOn(perk.id);
-                  clearCloseTimer();
-                  closeTimer.current = window.setTimeout(() => {
-                    setOpen(false);
-                    setJustOn(null);
-                  }, CLOSE_AFTER_ACTIVATE_MS);
+                  // Fold the tray away on the same tap — no linger / green hold.
+                  if (open) playPerksTraySound(false);
+                  setOpen(false);
                 }}
               >
                 <span className="pkd__card-art" aria-hidden>

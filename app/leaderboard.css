@@ -23,6 +23,21 @@
   font-family: var(--wb-font);
 }
 
+/* Leaderboard only: same court/angle, no center circle or half-court line. */
+.oneb-hub.wb-screen.wb-screen--board {
+  background:
+    linear-gradient(180deg, rgba(0, 8, 60, 0.82) 0%, rgba(0, 8, 60, 0.32) 16%, rgba(0, 8, 60, 0) 30%),
+    linear-gradient(0deg, rgba(0, 6, 48, 0.94) 0%, rgba(0, 8, 60, 0.5) 26%, rgba(0, 8, 60, 0) 54%),
+    linear-gradient(rgba(0, 14, 90, 0.4), rgba(0, 14, 90, 0.4)),
+    image-set(
+      url('/images/home-v10/rh10-court-nolines@2x.webp?v=3') type('image/webp') 2x,
+      url('/images/home-v10/rh10-court-nolines.webp?v=3') type('image/webp') 1x,
+      url('/images/home-v10/rh10-court-nolines@2x.jpg?v=3') 2x,
+      url('/images/home-v10/rh10-court-nolines.jpg?v=3') 1x
+    ) 50% 40% / cover no-repeat,
+    #011b96 !important;
+}
+
 .wb-backdrop {
   position: absolute;
   inset: 0;

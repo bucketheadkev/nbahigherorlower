@@ -532,7 +532,7 @@ export function useHalfCourtShot(opts?: UseHalfCourtShotOptions): HalfCourtUiMod
     displayStreak: state?.displayStreak ?? 0,
     todaysPrize: openSession?.prizeAmount ?? state?.nextPrize ?? 0,
     freeAttemptsRemaining: state?.freeAttemptRemaining ? 1 : 0,
-    secondChanceRemaining: state?.secondChanceRemaining ? 1 : 0,
+    secondChanceRemaining: Math.max(0, state?.secondChanceRemaining ?? 0),
     secondChanceCoins: state?.secondChanceCoins ?? 100,
     adSecondChanceAvailable: Boolean(state?.adSecondChanceAvailable) && isHalfCourtRewardedAdAvailable(),
     madeToday: Boolean(state?.madeToday),

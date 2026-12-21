@@ -10,6 +10,9 @@ export const HALFCOURT_PRIZE_LADDER_USD = [
 
 export const HALFCOURT_SECOND_CHANCE_COINS_DEFAULT = 100;
 
+/** Paid Daily Shot retries after a miss (100 coins each), capped per Pacific day. */
+export const HALFCOURT_PAID_RETRIES_MAX = 2;
+
 /** Classic $1B+ bonus miss retry — same price as Daily Shot second chance. */
 export const CLASSIC_BONUS_RETRY_COINS_DEFAULT = 100;
 

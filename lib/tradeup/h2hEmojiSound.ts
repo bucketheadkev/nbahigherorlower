@@ -10,6 +10,7 @@
  */
 
 import { getAudioSettings } from './audioSettings';
+import { GLOBAL_SFX_GAIN } from './soundPalette';
 
 const STALE_MS = 400;
 const VOICE_CAP = 6;
@@ -92,7 +93,8 @@ function emojiLabel(emoji: string): string {
 function sfxScale(): number {
   const { sfxMuted, sfxVolume } = getAudioSettings();
   if (sfxMuted || sfxVolume <= 0) return 0;
-  return Math.min(1, Math.max(0.12, sfxVolume * 0.85));
+  // Same global boost as palette / wheel — keep reaction mix in lockstep.
+  return Math.min(1, Math.max(0.12, sfxVolume * 0.85)) * GLOBAL_SFX_GAIN;
 }
 
 function getReactionCtx(): AudioContext | null {

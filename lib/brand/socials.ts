@@ -33,7 +33,7 @@ export const ONEB_SOCIALS: OnebSocial[] = [
   {
     id: 'discord',
     label: 'Discord',
-    href: 'https://discord.gg/ZphPQXks',
+    href: 'https://discord.gg/7rA8YUHRRF',
   },
 ];
 

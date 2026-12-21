@@ -52,7 +52,8 @@ export const TRIVIA_RUN_TIMER_SECONDS: Record<TriviaRunDifficulty, number> = {
 export const TRIVIA_RUN_CONTINUE_COST = 100;
 export const TRIVIA_RUN_CONTINUES_MAX = 2;
 
-export const DAILY_LOGIN_COINS = [25, 35, 50, 65, 80, 100, 200] as const;
+/** Day 1–7 login streak coins (server game_feature_config.daily.login_coins is authoritative). */
+export const DAILY_LOGIN_COINS = [25, 50, 75, 100, 150, 300, 500] as const;
 export const DAILY_LOGIN_XP = [10, 12, 15, 18, 22, 28, 50] as const;
 
 export const DAILY_CHALLENGE_COPY: Record<'classic' | 'trivia_clear' | 'trivia_correct', { title: string; detail: string }> = {
@@ -60,6 +61,23 @@ export const DAILY_CHALLENGE_COPY: Record<'classic' | 'trivia_clear' | 'trivia_c
   trivia_clear: { title: 'Clear 1 Trivia Run', detail: 'Finish a full 10-rung Trivia Run on any difficulty' },
   trivia_correct: { title: 'Get 5 Trivia Answers Right', detail: 'Answer 5 Trivia Run questions correctly today' },
 };
+
+/** Guest / display fallback for the three daily plays bundle (matches server defaults). */
+export const DAILY_CHALLENGE_REWARDS = {
+  classic: { goal: 1, coins: 75, xp: 25 },
+  trivia_clear: { goal: 1, coins: 75, xp: 25 },
+  trivia_correct: { goal: 5, coins: 50, xp: 20 },
+} as const;
+
+export const DAILY_PLAYS_BUNDLE_COINS =
+  DAILY_CHALLENGE_REWARDS.classic.coins +
+  DAILY_CHALLENGE_REWARDS.trivia_clear.coins +
+  DAILY_CHALLENGE_REWARDS.trivia_correct.coins;
+
+export const DAILY_PLAYS_BUNDLE_XP =
+  DAILY_CHALLENGE_REWARDS.classic.xp +
+  DAILY_CHALLENGE_REWARDS.trivia_clear.xp +
+  DAILY_CHALLENGE_REWARDS.trivia_correct.xp;
 
 export function formatLadder(amount: number): string {
   if (amount >= 1_000_000_000) return '$1B';

@@ -35,6 +35,8 @@ interface FranchisePickScreenProps {
   era: DecadeEra;
   offers: EraOfferPlayer[];
   openPositions: Position[];
+  /** Player Swap: also allow selecting players who only fit filled seats. */
+  swapFilledPositions?: Position[];
   selectedId: string | null;
   selectedName?: string | null;
   canRerollTeam: boolean;
@@ -105,6 +107,7 @@ export const FranchisePickScreen = memo(function FranchisePickScreen({
   era,
   offers,
   openPositions,
+  swapFilledPositions,
   selectedId,
   canRerollTeam,
   canRerollEra,
@@ -345,7 +348,9 @@ export const FranchisePickScreen = memo(function FranchisePickScreen({
       <ul className="franchise-pick__list" aria-label="Available players">
         {offers.map((player) => {
           const selected = selectedId === player.id;
-          const ineligible = !openPositions.some((pos) => playerFitsSlot(player, pos));
+          const canOpen = openPositions.some((pos) => playerFitsSlot(player, pos));
+          const canSwap = (swapFilledPositions ?? []).some((pos) => playerFitsSlot(player, pos));
+          const ineligible = !(canOpen || canSwap);
           return (
             <li key={player.id}>
               <button

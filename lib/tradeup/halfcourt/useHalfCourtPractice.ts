@@ -51,7 +51,7 @@ function practiceState(session: HalfCourtSession | null): HalfCourtState {
     nextPrize: halfCourtPrizeForStreak(1),
     prizeLadder: [25e6, 35e6, 45e6, 55e6, 65e6],
     freeAttemptRemaining: true,
-    secondChanceRemaining: false,
+    secondChanceRemaining: 0,
     secondChanceCoins: 100,
     adSecondChanceAvailable: false,
     madeToday: false,

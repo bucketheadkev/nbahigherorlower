@@ -69,7 +69,7 @@ function stubState(session: HalfCourtSession | null): HalfCourtState {
     nextPrize: session?.prizeAmount ?? classicBonusPrize('easy'),
     prizeLadder: [],
     freeAttemptRemaining: true,
-    secondChanceRemaining: false,
+    secondChanceRemaining: 0,
     secondChanceCoins: 0,
     adSecondChanceAvailable: false,
     madeToday: false,

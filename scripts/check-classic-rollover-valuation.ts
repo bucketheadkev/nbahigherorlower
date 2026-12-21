@@ -77,13 +77,13 @@ for (const { id, slot } of mismatchLineup) {
   catalogTotal += catalog;
 }
 
-// After Dec 2026 rebalance ($180–202M −$1M): Dirk $201M → $200M, lineup $1.003B.
-assert.equal(clientTotal, 1_003_000_000);
-assert.equal(catalogTotal, 1_003_000_000);
-assert.equal(rolloverFor(clientTotal), rolloverFor(1_003_000_000));
-assert.equal(rolloverFor(catalogTotal), rolloverFor(1_003_000_000));
+// After Dec 2026 pub raise (+$1M on $203–210M / +$5M on $180–196M): lineup $1.004B.
+assert.equal(clientTotal, 1_004_000_000);
+assert.equal(catalogTotal, 1_004_000_000);
+assert.equal(rolloverFor(clientTotal), rolloverFor(1_004_000_000));
+assert.equal(rolloverFor(catalogTotal), rolloverFor(1_004_000_000));
 
-// Dirk specifically: PF primary, C alternate, override $201M → $200M after −$1M cut.
+// Dirk specifically: PF primary, C alternate, override $201M → $200M (not in raise bands).
 const dirk = findPlayer('hist_2010s_DAL_dirk_nowitzki');
 assert.equal(dirk.primaryPosition, 'PF');
 assert.equal(playerFitsSlot(dirk, 'C'), true);

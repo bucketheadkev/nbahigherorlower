@@ -690,12 +690,19 @@ html[data-platform="native"] .billion-shell.billion-shell--arena .billion-top {
   height: calc(var(--u) * 522) !important;
 }
 
+/* Home-style white bubbles over the Classic court (behind jumbotron / SPIN). */
+.billion-shell--arena > .rh5-bubbles {
+  z-index: 2;
+  pointer-events: none;
+}
+
 /* ---------- SPIN: Home's orange PLAY enamel, low in the thumb zone ---------- */
 
 .billion-shell--arena .cj--v7 .cj__spin,
 .billion-shell--arena .cj--v7 .cj__spin.is-off {
   left: calc(var(--u) * 98) !important;
-  top: calc(var(--u) * 872) !important;
+  /* ~0.9" higher in the thumb zone (stage 576×1024 → --u). */
+  top: calc(var(--u) * 782) !important;
   width: calc(var(--u) * 380) !important;
   height: calc(var(--u) * 80) !important;
 }

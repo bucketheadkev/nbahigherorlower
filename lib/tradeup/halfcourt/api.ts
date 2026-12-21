@@ -33,7 +33,8 @@ export type HalfCourtState = {
   nextPrize: number;
   prizeLadder: number[];
   freeAttemptRemaining: boolean;
-  secondChanceRemaining: boolean;
+  /** Paid retries still available today (0–HALFCOURT_PAID_RETRIES_MAX). */
+  secondChanceRemaining: number;
   secondChanceCoins: number;
   adSecondChanceAvailable: boolean;
   madeToday: boolean;
@@ -118,7 +119,7 @@ export function parseHalfCourtState(raw: unknown): HalfCourtState | null {
       nextPrize: HALFCOURT_PRIZE_LADDER_USD[0],
       prizeLadder: [...HALFCOURT_PRIZE_LADDER_USD],
       freeAttemptRemaining: false,
-      secondChanceRemaining: false,
+      secondChanceRemaining: 0,
       secondChanceCoins: HALFCOURT_SECOND_CHANCE_COINS_DEFAULT,
       adSecondChanceAvailable: false,
       madeToday: false,
@@ -150,7 +151,11 @@ export function parseHalfCourtState(raw: unknown): HalfCourtState | null {
     nextPrize: asNum(o.next_prize, HALFCOURT_PRIZE_LADDER_USD[0]),
     prizeLadder: ladder.length ? ladder : [...HALFCOURT_PRIZE_LADDER_USD],
     freeAttemptRemaining: Boolean(o.free_attempt_remaining),
-    secondChanceRemaining: Boolean(o.second_chance_remaining),
+    secondChanceRemaining: (() => {
+      const raw = o.second_chance_remaining;
+      if (typeof raw === 'number' && Number.isFinite(raw)) return Math.max(0, Math.floor(raw));
+      return raw ? 1 : 0;
+    })(),
     secondChanceCoins: asNum(o.second_chance_coins, HALFCOURT_SECOND_CHANCE_COINS_DEFAULT),
     adSecondChanceAvailable: Boolean(o.ad_second_chance_available),
     madeToday: Boolean(o.made_today),

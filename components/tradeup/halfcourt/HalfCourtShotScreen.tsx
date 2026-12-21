@@ -762,7 +762,7 @@ function HalfCourtShotScene({
       className={`hc-shot${reduced ? ' is-reduced' : ''}${flying ? ' is-flying' : ''}${practice ? ' is-practice' : ''}${bonus ? ' is-bonus' : ''}`}
       role="dialog"
       aria-modal="true"
-      aria-label={bonus ? 'Half-Court bonus shot' : practice ? 'Half-Court Shot practice' : 'Daily Half-Court Shot'}
+      aria-label={bonus ? 'Half-Court bonus shot' : practice ? 'Half-Court Shot practice' : 'Daily Shot'}
       data-view={view}
       data-practice={practice ? '1' : undefined}
       data-bonus={bonus ? '1' : undefined}
@@ -891,7 +891,7 @@ function HalfCourtShotScene({
                 </svg>
               </button>
               <h1 className="hc-title">
-                <span>{practice ? 'Practice' : 'Daily'}</span> Half-Court Shot
+                <span>{practice ? 'Practice' : 'Daily'}</span> Shot
               </h1>
               {practice ? (
                 <div className="hc-streak is-on hc-streak--practice" aria-label="Practice mode">
@@ -1076,6 +1076,7 @@ function HalfCourtShotScene({
                 <span className="hc-shoot__cost">
                   <RunCoinIcon size={22} glint={false} />
                   {hc.secondChanceCoins}
+                  <em className="hc-shoot__left">{hc.secondChanceRemaining} left</em>
                 </span>
               </button>
             ) : null}

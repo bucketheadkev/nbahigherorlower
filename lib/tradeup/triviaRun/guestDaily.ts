@@ -4,15 +4,15 @@
  */
 
 import { applyXpAward, getActiveXpOwner, grantXpCoins, XP_CHANGED_EVENT } from '@/lib/tradeup/xp/storage';
-import { DAILY_LOGIN_COINS, DAILY_LOGIN_XP } from './config';
+import { DAILY_CHALLENGE_REWARDS, DAILY_LOGIN_COINS, DAILY_LOGIN_XP } from './config';
 import type { DailyChallengeKind, DailyEngagementState } from './api';
 
 const KEY_BASE = 'oneb:daily_engagement:v1';
 
 const CHALLENGE_REWARDS: Record<DailyChallengeKind, { goal: number; coins: number; xp: number }> = {
-  classic: { goal: 1, coins: 75, xp: 25 },
-  trivia_clear: { goal: 1, coins: 75, xp: 25 },
-  trivia_correct: { goal: 5, coins: 50, xp: 20 },
+  classic: { ...DAILY_CHALLENGE_REWARDS.classic },
+  trivia_clear: { ...DAILY_CHALLENGE_REWARDS.trivia_clear },
+  trivia_correct: { ...DAILY_CHALLENGE_REWARDS.trivia_correct },
 };
 
 interface GuestDailyRow {

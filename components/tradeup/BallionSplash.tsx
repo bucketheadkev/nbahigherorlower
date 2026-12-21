@@ -148,7 +148,7 @@ function armModuleFailsafe(finish: () => void, ms: number) {
 export function clearBootVeil(): void {
   try {
     document.documentElement.classList.remove('oneb-booting');
-  } catch {
+  } catch (_err) {
     /* ignore */
   }
 }

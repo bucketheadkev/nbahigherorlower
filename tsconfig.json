@@ -32,9 +32,10 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
+    ".next-soundload/types/**/*.ts",
+    ".next-staging/types/**/*.ts",
     ".next/types/**/*.ts",
-    "next-env.d.ts",
-    ".next-staging/types/**/*.ts"
+    "next-env.d.ts"
   ],
   "exclude": [
     "node_modules",

@@ -6,9 +6,9 @@
 
 .shop-screen {
   --v12-green-face:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.06) 48%, rgba(255, 255, 255, 0) 52%),
-    linear-gradient(180deg, #5ef25c 0%, #2fd445 40%, #1db93a 72%, #139a2f 100%);
-  --v12-green-lip: #0b6a22;
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, #2fcf48 0%, #1aad36 40%, #0f8c2a 72%, #0a6f22 100%);
+  --v12-green-lip: #064d18;
   --v12-card:
     radial-gradient(130% 62% at 50% -4%, rgba(132, 178, 255, 0.62) 0%, rgba(80, 130, 255, 0.22) 38%, rgba(60, 110, 255, 0) 64%),
     linear-gradient(180deg, #1a48ec 0%, #0f30c9 30%, #0820a0 58%, #041577 82%, #020d55 100%);
@@ -185,7 +185,7 @@
 .shop-screen .shop-starter__tag--right {
   color: #ffffff;
   text-shadow: 0 1px 0 rgba(6, 70, 20, 0.6);
-  background: linear-gradient(180deg, #6ff36a 0%, #2fd445 50%, #179e33 100%);
+  background: linear-gradient(180deg, #2fcf48 0%, #1aad36 50%, #0f8c2a 100%);
 }
 
 /* ---------- Starter Bundle — cinematic hero ---------- */

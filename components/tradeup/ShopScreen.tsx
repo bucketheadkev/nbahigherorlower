@@ -32,6 +32,7 @@ import {
   PERK_BUNDLE_QTY,
   PERK_PACK_PRICE,
   PERK_PACK_QTY,
+  STARTER_BUNDLE_PERK_QTY,
   addPerkCharges,
   buyPerkPack,
   buyUltimatePerkBundle,
@@ -85,17 +86,17 @@ const ShopCoinsPanel = memo(function ShopCoinsPanel({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/images/shop/tier-2600.webp" alt="" draggable={false} />
             </span>
-            <em>{(PREMIUM_PRODUCT.coins ?? 1000).toLocaleString('en-US')}</em>
+            <em>{(PREMIUM_PRODUCT.coins ?? 2500).toLocaleString('en-US')}</em>
             <small>Coins</small>
           </div>
           <div className="shop-starter__item">
             <ShopPerkIcon id="double_draft" size="sm" />
-            <em>x{PERK_PACK_QTY}</em>
+            <em>x{STARTER_BUNDLE_PERK_QTY}</em>
             <small>Double</small>
           </div>
           <div className="shop-starter__item">
             <ShopPerkIcon id="player_swap" size="sm" />
-            <em>x{PERK_PACK_QTY}</em>
+            <em>x{STARTER_BUNDLE_PERK_QTY}</em>
             <small>Swap</small>
           </div>
         </div>
@@ -351,8 +352,8 @@ export const ShopScreen = memo(function ShopScreen({ active = true }: { active?:
         if (result.ok) {
           if (product.productId === PREMIUM_PRODUCT.productId) {
             // addPerkCharges dispatches oneb:perk-inventory → usePerkInventory refreshes.
-            addPerkCharges('double_draft', PERK_PACK_QTY);
-            addPerkCharges('player_swap', PERK_PACK_QTY);
+            addPerkCharges('double_draft', STARTER_BUNDLE_PERK_QTY);
+            addPerkCharges('player_swap', STARTER_BUNDLE_PERK_QTY);
           }
           hapticSuccess();
           setMessage('Purchase verified.');

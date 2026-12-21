@@ -18,7 +18,7 @@ import { hapticLight } from '@/lib/tradeup/haptics';
 import { isFranchiseTycoonUiEnabled } from '@/lib/tradeup/tycoon/featureFlag';
 import { WallOfFameGlyph } from './WallOfFameGlyph';
 
-/** Official hub nav: Franchise|My Runs · Leaderboard · Home · Wall of Fame · Shop. */
+/** Official hub nav: My Runs · Leaderboard · Home · Wall of Fame · Shop (Franchise held for Jan). */
 export type HubTab = 'home' | 'board' | 'shop' | 'rank' | 'runs' | 'franchise' | 'wall' | 'challenges';
 
 interface MobileBottomNavProps {

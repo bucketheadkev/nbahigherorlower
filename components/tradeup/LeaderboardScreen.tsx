@@ -481,7 +481,7 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
   const isBank = boardMetric === 'bank';
 
   return (
-    <div className="tradeup-shell tradeup-shell--home tradeup-shell--hub oneb-hub wb-screen">
+    <div className="tradeup-shell tradeup-shell--home tradeup-shell--hub oneb-hub wb-screen wb-screen--board">
       <LeaderboardBackdrop />
 
       <header className="wb-filters">
