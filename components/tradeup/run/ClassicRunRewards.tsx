@@ -7,6 +7,7 @@ import { hapticTap } from '@/lib/tradeup/haptics';
 import { holdInterruptions } from '@/lib/tradeup/interruptions';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { useProgression } from '@/hooks/useProgression';
+import { isFranchiseTycoonUiEnabled } from '@/lib/tradeup/tycoon/featureFlag';
 import { requestProgressionPresent } from '@/lib/tradeup/progression/state';
 import { RewardGlyph } from '../progression/RewardGlyph';
 import { rewardSummary } from '../progression/rewardCopy';
@@ -70,7 +71,9 @@ export function ClassicRunRewards({
   }, [ready, skipped]);
 
   const leveled = model.toLevel > model.fromLevel;
-  const franchiseBonus = Math.max(0, Math.round(model.franchiseBonus || 0));
+  const franchiseBonus = isFranchiseTycoonUiEnabled()
+    ? Math.max(0, Math.round(model.franchiseBonus || 0))
+    : 0;
   const bankMoney =
     Math.max(0, model.bankRollover) + franchiseBonus + Math.max(0, model.triviaBonus);
 

@@ -846,45 +846,30 @@ html body .h2h-lobby.h2h-lobby--v2 {
   100% { transform: scale(1); }
 }
 
-/* Meter: cobalt fill while short, green once the goal is cleared. */
+/* Meter: money green the whole way, with the percent riding the fill. */
 .cr.cr--v7 .cr__meter-fill {
-  background: linear-gradient(90deg, #2a5bff 0%, #6f93ff 70%, #dfe7ff 100%);
+  background: linear-gradient(90deg, #0c9a5c 0%, var(--pp-green) 72%, #d8ffe9 100%);
+  box-shadow: 0 0 calc(var(--u) * 12) rgba(var(--pp-green-rgb), 0.58);
 }
 
 .cr.cr--v7.is-crossed .cr__meter-fill {
-  background: linear-gradient(90deg, #12b56c 0%, var(--pp-green) 70%, #c9ffe4 100%);
-  box-shadow: 0 0 calc(var(--u) * 12) rgba(var(--pp-green-rgb), 0.6);
+  background: linear-gradient(90deg, #12b56c 0%, var(--pp-green) 70%, #f2fff8 100%);
+  box-shadow: 0 0 calc(var(--u) * 14) rgba(var(--pp-green-rgb), 0.72);
 }
 
 .cr.cr--v7 .cr__meter-goal {
   font-style: normal;
 }
 
-/* A miss: the total and the note under it turn red. */
+/* A miss keeps the same cash numerals; the note under the meter stays silver. */
 .cr.cr--v7 .cr__verdict {
   font-style: normal;
   font-size: calc(var(--u) * 15);
   font-weight: 800;
   letter-spacing: 0.08em;
   padding-left: 0.08em;
-  color: #ff5b5b;
-  text-shadow:
-    0 calc(var(--u) * 1.5) calc(var(--u) * 4) rgba(0, 6, 55, 0.6),
-    0 0 calc(var(--u) * 10) rgba(255, 60, 60, 0.28);
-}
-
-.cr.cr--v7.is-final:not(.is-billion) .cr__total-num {
-  filter: drop-shadow(0 0 calc(var(--u) * 12) rgba(255, 56, 56, 0.34));
-}
-
-.cr.cr--v7.is-final:not(.is-billion) .cr__total-num::before {
-  -webkit-text-fill-color: #7a0c14;
-  -webkit-text-stroke: calc(var(--u) * 6) rgba(64, 0, 8, 0.88) !important;
-}
-
-.cr.cr--v7.is-final:not(.is-billion) .cr__total-num::after {
-  background-image: linear-gradient(180deg, #fff0f0 0%, #ffa0a0 24%, #ff4848 56%, #d61e2a 100%) !important;
-  -webkit-text-stroke: calc(var(--u) * 3) #ff6a6a !important;
+  color: rgba(226, 236, 255, 0.92);
+  text-shadow: 0 calc(var(--u) * 1.5) calc(var(--u) * 4) rgba(0, 6, 55, 0.6);
 }
 
 .cr.cr--v7.is-billion .cr__verdict {
@@ -933,9 +918,11 @@ html body .h2h-lobby.h2h-lobby--v2 {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
+  align-items: center;
   gap: 6px;
   margin: 0;
   padding: 0;
+  min-height: 28px;
   list-style: none;
 }
 
@@ -1004,18 +991,26 @@ html body .h2h-lobby.h2h-lobby--v2 {
   margin-top: 3px;
 }
 
-.cr-earn__item--coins i {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff4c2, #ffcf4a 45%, #c98a12 100%);
-  box-shadow: 0 0 0 1px rgba(120, 70, 0, 0.5);
+.cr-earn__item--coins .gcoin {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+
+.cr-earn__cash {
+  width: 18px;
+  height: 14px;
+  object-fit: contain;
+  flex: 0 0 18px;
+  filter: drop-shadow(0 1px 1px rgba(0, 20, 8, 0.45));
 }
 
 .cr-earn__item--bank {
-  background: rgba(var(--pp-green-rgb), 0.14);
-  box-shadow: inset 0 0 0 1px rgba(var(--pp-green-rgb), 0.55);
-  color: #dfffee;
+  background: rgba(var(--pp-green-rgb), 0.16);
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--pp-green-rgb), 0.55),
+    0 0 12px rgba(var(--pp-green-rgb), 0.12);
+  color: #e8fff4;
 }
 
 .cr-earn__item--franchise {
@@ -1711,4 +1706,17 @@ html body .h2h-lobby.h2h-lobby--v2 {
   .pp-inspect__scrim {
     animation: none !important;
   }
+}
+
+/* Shared hub dock — dark navy, matching the Shop page top. Background only. */
+.oneb-tabbar-host .oneb-tabbar.oneb-tabbar--pill,
+.oneb-tabbar-host .oneb-tabbar.oneb-tabbar--ios {
+  border-top: 1px solid rgba(118, 164, 230, 0.34) !important;
+  background:
+    radial-gradient(120% 88% at 50% 38%, rgba(78, 128, 214, 0.2) 0%, rgba(46, 86, 168, 0.06) 46%, transparent 72%),
+    linear-gradient(180deg, #091d60 0%, #06132e 100%) !important;
+}
+
+html[data-platform="native"][data-hub-dock="visible"] body::after {
+  background: linear-gradient(180deg, #07183f 0%, #06132e 100%) !important;
 }

@@ -35,6 +35,7 @@ import type { Position } from '@/lib/tradeup/types';
 import { calculateClassicRunRewards } from '@/lib/tradeup/xp/config';
 import { HomeRisingBubbles } from '../home/HomeRisingBubbles';
 import { XpGainMeter, type XpGain } from '../xp/XpGainMeter';
+import { RunCoinIcon } from '../xp/RunCoinIcon';
 import { WinCelebration } from './WinCelebration';
 
 type SeatedPlayer = ValuedPlayer & { seatedSlot?: Position };
@@ -54,7 +55,6 @@ const T_ROWS_SUSPENSE = [540, 970, 1400, 1830, 2850];
 const STEP_COUNT_MS = 400;
 const LAST_COUNT_MS = 1050;
 const T_ACTIONS_AFTER_FINAL = 320;
-const COINS_VISIBLE_MS = 3000;
 /** Light streaks thrown off the total when the team clears $1B. */
 const WIN_SPARK_ANGLES = [0, 26, 52, 78, 104, 130, 156, 180, 206, 232, 258, 284, 310, 336];
 /** Only this four-player total unlocks the fifth-row hesitation. */
@@ -82,8 +82,6 @@ interface Props {
   coins?: number | null;
   /** Value over $1B that rolls into the Bank. */
   bankRollover?: number;
-  /** Franchise Classic completion bonus when the server credited it. */
-  franchiseBonus?: number;
 }
 
 interface Row {
@@ -169,7 +167,6 @@ export function ClassicRunResults({
   xpKey = null,
   coins = null,
   bankRollover = 0,
-  franchiseBonus = 0,
 }: Props) {
   const rows = useMemo<Row[]>(
     () =>
@@ -215,7 +212,6 @@ export function ClassicRunResults({
     ];
   }, [teamValue, xpGain]);
   const bankAdd = Math.max(0, Math.round(bankRollover));
-  const franchiseAdd = Math.max(0, Math.round(franchiseBonus));
   const coinAdd = coins != null && coins > 0 ? Math.round(coins) : 0;
 
   const [shown, setShown] = useState(0);
@@ -231,9 +227,6 @@ export function ClassicRunResults({
   const [shaking, setShaking] = useState(false);
   /** Buttons take taps a beat after they appear, so the tap that skips can't also press one. */
   const [live, setLive] = useState(false);
-  /** The coin chip shows for a few seconds after the reveal, then fades and leaves the row. */
-  const [coinsFading, setCoinsFading] = useState(false);
-  const [coinsGone, setCoinsGone] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [shareError, setShareError] = useState<string | null>(null);
 
@@ -351,16 +344,9 @@ export function ClassicRunResults({
     return () => window.clearTimeout(id);
   }, [done]);
 
-  useEffect(() => {
-    if (!done || coinAdd <= 0) return;
-    const fade = window.setTimeout(() => setCoinsFading(true), COINS_VISIBLE_MS);
-    const gone = window.setTimeout(() => setCoinsGone(true), COINS_VISIBLE_MS + 420);
-    return () => {
-      window.clearTimeout(fade);
-      window.clearTimeout(gone);
-    };
-  }, [coinAdd, done]);
-  const showCoins = coinAdd > 0 && !coinsGone;
+  const showCoins = coinAdd > 0;
+  const goalPct = Math.min(100, (display / BILLION_GOAL) * 100);
+  const goalPctLabel = display >= BILLION_GOAL ? '100%' : `${(Math.floor(goalPct * 10) / 10).toFixed(1)}%`;
 
   /** Tap anywhere during the reveal: straight to the finished screen. */
   const skip = useCallback(() => {
@@ -384,7 +370,7 @@ export function ClassicRunResults({
     setShareError(null);
     hapticTap();
     try {
-      const result = await shareClassicLineup(roster, teamValue);
+      const result = await shareClassicLineup(roster, teamValue, rootRef.current);
       if (result.ok === false && !result.cancelled) setShareError(result.message);
     } finally {
       setSharing(false);
@@ -455,15 +441,21 @@ export function ClassicRunResults({
           <div
             className={`cr__meter${totalIn ? ' is-in' : ''}`}
             style={{ '--fill': Math.min(1, display / BILLION_GOAL) } as CSSProperties}
-            aria-hidden
+            role="meter"
+            aria-label="Progress to one billion"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(goalPct)}
+            aria-valuetext={`${goalPctLabel} of the $1B goal`}
           >
             <span className="cr__meter-track">
               <span className="cr__meter-fill" />
+              <span className="cr__meter-pct">{goalPctLabel}</span>
             </span>
             <span className="cr__meter-goal">$1B</span>
           </div>
           <p className={`cr__verdict${final ? ' is-in' : ''}`}>
-            {isBillion ? 'Billion dollar team' : `${millions(BILLION_GOAL - teamValue)} short of $1B`}
+            {isBillion ? 'Billion dollar team' : `${millions(BILLION_GOAL - teamValue)} to go`}
           </p>
           <ol className="cr__rows">
             {rows.map((row, index) => (
@@ -494,6 +486,24 @@ export function ClassicRunResults({
           </ol>
           <div className="cr__actions">
             <div className="cr-rewards">
+              <ul className="cr-earn" aria-label="Run earnings">
+                {showCoins ? (
+                  <li className="cr-earn__item cr-earn__item--coins">
+                    <RunCoinIcon size={16} glint={false} />
+                    +{coinAdd.toLocaleString('en-US')}
+                  </li>
+                ) : null}
+                {bankAdd > 0 ? (
+                  <li className="cr-earn__item cr-earn__item--bank">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img className="cr-earn__cash" src="/images/home-v2/money.png" alt="" width={18} height={14} draggable={false} />
+                    +{bankAdd >= 1_000_000 ? millions(bankAdd) : formatDollarsExact(bankAdd)}
+                  </li>
+                ) : null}
+                {showBonusTrivia ? (
+                  <li className="cr-earn__item cr-earn__item--trivia">Bonus shot · up to +$50M</li>
+                ) : null}
+              </ul>
               {xpGain && xpKey && xpGain.gained > 0 ? (
                 <XpGainMeter
                   gain={xpGain}
@@ -503,29 +513,6 @@ export function ClassicRunResults({
                   breakdown={xpParts}
                   className="cr-xp"
                 />
-              ) : null}
-              {showCoins || bankAdd > 0 || franchiseAdd > 0 || showBonusTrivia ? (
-                <ul className="cr-earn" aria-label="Run earnings">
-                  {showCoins ? (
-                    <li className={`cr-earn__item cr-earn__item--coins${coinsFading ? ' is-leaving' : ''}`}>
-                      <i aria-hidden />+{coinAdd.toLocaleString('en-US')} coins
-                    </li>
-                  ) : null}
-                  {bankAdd > 0 ? (
-                    <li className="cr-earn__item cr-earn__item--bank">
-                      Rollover +{bankAdd >= 1_000_000 ? millions(bankAdd) : formatDollarsExact(bankAdd)}
-                    </li>
-                  ) : null}
-                  {franchiseAdd > 0 ? (
-                    <li className="cr-earn__item cr-earn__item--franchise">
-                      Franchise +
-                      {franchiseAdd >= 1_000_000 ? millions(franchiseAdd) : formatDollarsExact(franchiseAdd)}
-                    </li>
-                  ) : null}
-                  {showBonusTrivia ? (
-                    <li className="cr-earn__item cr-earn__item--trivia">Bonus shot · up to +$50M</li>
-                  ) : null}
-                </ul>
               ) : null}
 
               <button

@@ -2448,6 +2448,9 @@
 }
 
 .franchise-pick__reroll em {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
   font-style: normal !important;
   letter-spacing: 0.1em !important;
   text-transform: uppercase !important;

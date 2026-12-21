@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   eraShortLabel,
   listValidSpinPairs,
@@ -44,9 +44,9 @@ interface FranchisePickScreenProps {
   /** Format has no rerolls (The Circuit · No Reroll). */
   rerollsOff?: boolean;
   /** Remaining / cost label under Reroll Team. */
-  teamRerollLabel?: string;
+  teamRerollLabel?: ReactNode;
   /** Remaining / cost label under Reroll Era. */
-  eraRerollLabel?: string;
+  eraRerollLabel?: ReactNode;
   /** X-Ray Vision — show dollar values on each offer. */
   showValues?: boolean;
   /** Blocks select/reroll during slam, placement, or handoff. */

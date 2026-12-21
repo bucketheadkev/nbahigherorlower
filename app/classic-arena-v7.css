@@ -701,8 +701,8 @@ html[data-platform="native"] .billion-shell.billion-shell--arena .billion-top {
 .billion-shell--arena .cj--v7 .cj__spin,
 .billion-shell--arena .cj--v7 .cj__spin.is-off {
   left: calc(var(--u) * 98) !important;
-  /* ~0.9" higher in the thumb zone (stage 576×1024 → --u). */
-  top: calc(var(--u) * 782) !important;
+  /* ~0.4" higher than the original 900 seat; 0.5" down from the prior 782 lift. */
+  top: calc(var(--u) * 848) !important;
   width: calc(var(--u) * 380) !important;
   height: calc(var(--u) * 80) !important;
 }
@@ -1103,9 +1103,7 @@ html[data-platform="native"] .billion-shell.billion-shell--arena .billion-top {
   border-radius: 24px 24px 0 0;
   /* Perks tray is absolute and grows upward out of the footer — allow it. */
   overflow: visible;
-  background:
-    radial-gradient(90% 90px at 50% 0, rgba(61, 107, 255, 0.28), rgba(61, 107, 255, 0) 100%),
-    linear-gradient(180deg, #0a1a5c 0%, #061244 120px, #040c33 60%, #030926 100%) !important;
+  background: var(--ap-back, #040c33) !important;
   box-shadow:
     inset 0 1px 0 rgba(170, 196, 255, 0.7),
     inset 0 0 0 1px rgba(120, 150, 230, 0.18),
@@ -1138,6 +1136,11 @@ html[data-platform="native"] .billion-shell.billion-shell--arena .billion-top {
 
 .billion-shell--arena .draft-sheet.is-docked .ap {
   gap: 10px;
+  /* Profile screen reuses .ap and paints a navy full-screen shell. Keep the picker clear so the team alternate sheet shows behind the cards. */
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  background: transparent;
 }
 
 /* Rerolls: two orange buttons across the top of the sheet. */
@@ -1217,6 +1220,9 @@ html[data-platform="native"] .billion-shell.billion-shell--arena .billion-top {
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-reroll__copy em {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-family: var(--cj-font);
   font-size: 12px;
   font-style: normal;
@@ -1256,8 +1262,8 @@ html[data-platform="native"] .billion-shell.billion-shell--arena .billion-top {
   flex: 0 0 auto;
   margin: 0 -14px;
   padding: 10px 14px;
-  border-top: 1px solid rgba(150, 182, 255, 0.14);
-  background: rgba(1, 5, 26, 0.6);
+  border-top: 0;
+  background: transparent;
   /* Tray is absolute and grows upward — never clip Player Swap (3rd perk). */
   overflow: visible;
 }
@@ -1684,12 +1690,9 @@ html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .pkd__
   color: #ffd27a;
 }
 
-.billion-shell--arena .draft-sheet.is-docked .pkd__card-price i {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff3c4 0%, #ffd24a 45%, #c98a0c 100%);
-  box-shadow: inset 0 0 0 1px rgba(120, 70, 0, 0.45);
+.billion-shell--arena .draft-sheet.is-docked .pkd__card-price .gcoin {
+  width: 14px;
+  height: 14px;
 }
 
 .billion-shell--arena .draft-sheet.is-docked .pkd__card.is-locked {
@@ -2011,7 +2014,7 @@ html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .pkd__
   white-space: nowrap;
 }
 
-/* Player cards: the team's primary lit from above, its secondary as a seam down the left edge.
+/* Player cards: solid team primary. The sheet behind them is the team alternate.
    The list scrolls under a soft fade so the next card always peeks. */
 .billion-shell--arena .draft-sheet.is-docked .ap__list {
   gap: 8px;
@@ -2022,47 +2025,37 @@ html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .pkd__
   mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 22px), transparent 100%);
 }
 
-.billion-shell--arena .draft-sheet.is-docked .ap__list > li {
+.billion-shell--arena .draft-sheet.is-docked .ap__empty {
+  color: color-mix(in srgb, var(--ap-back-ink, #ffffff) 72%, transparent);
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap__seat {
   scroll-snap-align: start;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-row {
   position: relative;
   overflow: hidden;
+  width: 100%;
   grid-template-columns: 40px minmax(0, 1fr) 24px;
   gap: 12px;
   min-height: 58px;
   padding: 8px 14px 8px 16px;
   border: 0;
-  border-radius: 14px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.18),
-    0 3px 0 rgba(0, 3, 22, 0.6),
-    0 8px 16px rgba(0, 3, 22, 0.32);
-  transition: transform 0.12s var(--v7-ease), box-shadow 0.16s ease-out;
+  border-radius: 13px;
+  background: var(--ap-primary) !important;
+  background-image: none !important;
+  box-shadow: none;
+  transition: transform 0.12s var(--v7-ease);
 }
 
-.billion-shell--arena .draft-sheet.is-docked .ap-row::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 5px;
-  background: var(--ap-accent, rgba(255, 255, 255, 0.6));
-  box-shadow: 1px 0 0 rgba(0, 0, 0, 0.22);
-  pointer-events: none;
-}
-
-/* Gloss on the upper half. */
+.billion-shell--arena .draft-sheet.is-docked .ap-row::before,
 .billion-shell--arena .draft-sheet.is-docked .ap-row::after {
-  content: "";
-  position: absolute;
-  inset: 0 0 50% 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0));
-  pointer-events: none;
+  content: none;
+  display: none;
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-row:active:not(:disabled) {
@@ -2070,11 +2063,7 @@ html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .pkd__
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-row.is-selected {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    0 0 0 2px #ffffff,
-    0 0 0 4px rgba(var(--v7-green-rgb), 0.9),
-    0 0 20px rgba(var(--v7-green-rgb), 0.45);
+  box-shadow: none;
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-row.is-disabled {
@@ -2087,10 +2076,8 @@ html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .pkd__
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.22);
-  box-shadow:
-    inset 0 0 0 1.5px color-mix(in srgb, var(--ap-accent, #ffffff) 70%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  background: transparent;
+  box-shadow: none;
   font-family: var(--v7-display);
   font-size: 17px;
   font-style: italic;

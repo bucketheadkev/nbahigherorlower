@@ -177,14 +177,27 @@ export function isNearBlackHex(hex: string): boolean {
 }
 
 /**
- * Draft-sheet player card body: always the team's alternate (accent).
- * If that accent is black/charcoal, fall back to primary so rows never read as empty black bars.
+ * Draft-sheet player card body: team primary.
+ * Near-black primaries (e.g. Brooklyn) stay primary — that is the real jersey color.
  */
-export function teamAlternateCardFill(teamId: string): string {
+export function teamPrimaryCardFill(teamId: string): string {
+  return getTeamColors(teamId).primary;
+}
+
+/**
+ * Player-selection sheet behind the cards: team alternate (accent).
+ * If the accent is black/charcoal, lift it so the sheet never reads as the old black tray.
+ */
+export function teamAlternateBackFill(teamId: string): string {
   const { primary, accent } = getTeamColors(teamId);
   if (!isNearBlackHex(accent)) return accent;
-  if (!isNearBlackHex(primary)) return primary;
-  return '#3a4654';
+  if (!isNearBlackHex(primary)) return teamRingColor(teamId);
+  return '#C4CED4';
+}
+
+/** @deprecated Prefer teamAlternateBackFill — kept for any stale imports. */
+export function teamAlternateCardFill(teamId: string): string {
+  return teamAlternateBackFill(teamId);
 }
 
 /** Team-primary fill + readable ink for a player row (My Runs, guides). */

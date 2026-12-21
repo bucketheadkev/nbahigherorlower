@@ -1,4 +1,4 @@
-/* ── My Runs hub — $1B runs only, solid cobalt arena ── */
+/* ── My Runs hub — $1B runs only ── */
 .myruns {
   --myruns-green: #1bc86e;
   --myruns-green-hi: #4ae08c;
@@ -12,12 +12,39 @@
   isolation: isolate;
 }
 
-/* One premium blue for both $1B hub pages — no court plate. */
+/* Same deep navy field and quiet top wash as the Shop page. */
 .tradeup-shell.oneb-hub.wb-screen.myruns,
 .tradeup-shell.oneb-hub.wb-screen.wfp {
   background:
-    radial-gradient(120% 42% at 50% 0%, rgba(40, 90, 255, 0.34) 0%, rgba(40, 90, 255, 0) 70%),
-    linear-gradient(180deg, #0322a8 0%, #021a8c 42%, #011168 100%) !important;
+    radial-gradient(70% 24% at 50% 0%, rgba(40, 90, 180, 0.18) 0%, rgba(20, 50, 120, 0.06) 48%, transparent 100%),
+    radial-gradient(55% 26% at 12% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(55% 26% at 88% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(85% 32% at 50% 0%, rgba(26, 70, 160, 0.22) 0%, rgba(26, 70, 160, 0) 70%),
+    linear-gradient(180deg, #03102c 0%, #020b1c 36%, #010814 72%, #00040c 100%) !important;
+  background-attachment: fixed, fixed, fixed, fixed, fixed !important;
+}
+
+.tradeup-shell.oneb-hub.wb-screen.myruns::before,
+.tradeup-shell.oneb-hub.wb-screen.wfp::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  inset: -10% -20% 35%;
+  background:
+    linear-gradient(108deg, rgba(190, 215, 255, 0) 30%, rgba(200, 222, 255, 0.13) 38%, rgba(190, 215, 255, 0) 46%),
+    linear-gradient(72deg, rgba(190, 215, 255, 0) 54%, rgba(200, 222, 255, 0.11) 62%, rgba(190, 215, 255, 0) 70%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.5) 50%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.5) 50%, transparent 100%);
+  animation: v12-beams 7s ease-in-out infinite alternate;
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-full-motion]) .tradeup-shell.oneb-hub.wb-screen.myruns::before,
+  html:not([data-full-motion]) .tradeup-shell.oneb-hub.wb-screen.wfp::before {
+    animation: none !important;
+  }
 }
 
 .myruns-head {

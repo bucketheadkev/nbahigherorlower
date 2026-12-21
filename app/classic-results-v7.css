@@ -168,7 +168,7 @@
 .cr.cr--v7.is-final:not(.is-billion) .cr__total::before {
   box-shadow:
     inset 0 calc(var(--u) * 1.2) 0 rgba(170, 196, 255, 0.32),
-    inset 0 0 0 calc(var(--u) * 1.2) rgba(255, 70, 70, 0.32),
+    inset 0 0 0 calc(var(--u) * 1.2) rgba(120, 150, 230, 0.34),
     0 calc(var(--u) * 4) 0 rgba(0, 3, 20, 0.7),
     0 calc(var(--u) * 14) calc(var(--u) * 30) rgba(0, 2, 14, 0.65);
 }
@@ -206,7 +206,7 @@
 .cr.cr--v7 .cr__meter-track {
   position: relative;
   flex: 1 1 auto;
-  height: calc(var(--u) * 12);
+  height: calc(var(--u) * 22);
   overflow: hidden;
   border-radius: 99px;
   background: rgba(0, 6, 55, 0.75);
@@ -221,13 +221,33 @@
   border-radius: inherit;
   transform-origin: 0 50%;
   transform: scaleX(var(--fill, 0));
-  background: linear-gradient(90deg, #2a5bff 0%, var(--v7-cb-lit) 70%, #ffffff 100%);
-  box-shadow: 0 0 calc(var(--u) * 10) rgba(120, 160, 255, 0.6);
+  background: linear-gradient(90deg, #0c9a5c 0%, var(--v7-green) 72%, #c9ffe4 100%);
+  box-shadow: 0 0 calc(var(--u) * 12) rgba(var(--v7-green-rgb), 0.62);
 }
 
-.cr.cr--v7.is-billion .cr__meter-fill {
-  background: linear-gradient(90deg, #0fae6a 0%, var(--v7-green) 70%, #c9ffe4 100%);
-  box-shadow: 0 0 calc(var(--u) * 12) rgba(var(--v7-green-rgb), 0.7);
+.cr.cr--v7 .cr__meter-pct {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  font-family: var(--v7-display);
+  font-size: calc(var(--u) * 14);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: #ffffff;
+  -webkit-text-stroke: calc(var(--u) * 0.7) rgba(0, 28, 14, 0.55);
+  text-shadow:
+    0 1px 0 rgba(0, 24, 12, 0.95),
+    0 0 calc(var(--u) * 5) rgba(0, 8, 20, 0.85);
+  pointer-events: none;
+}
+
+.cr.cr--v7.is-billion .cr__meter-fill,
+.cr.cr--v7.is-crossed .cr__meter-fill {
+  background: linear-gradient(90deg, #0fae6a 0%, var(--v7-green) 70%, #e7fff2 100%);
+  box-shadow: 0 0 calc(var(--u) * 14) rgba(var(--v7-green-rgb), 0.78);
 }
 
 .cr.cr--v7 .cr__meter-goal {
@@ -244,7 +264,7 @@
 
 .cr.cr--v7 .cr__verdict {
   position: absolute;
-  top: calc(var(--u) * 230);
+  top: calc(var(--u) * 236);
   left: 0;
   right: 0;
   margin: 0;
@@ -257,8 +277,8 @@
   padding-left: 0.14em;
   line-height: 1;
   text-transform: uppercase;
-  color: var(--v7-orange-hi);
-  text-shadow: 0 calc(var(--u) * 1.5) 0 rgba(80, 20, 0, 0.7);
+  color: rgba(226, 236, 255, 0.92);
+  text-shadow: 0 calc(var(--u) * 1.5) 0 rgba(0, 8, 32, 0.75);
   opacity: 0;
   transform: translate3d(0, calc(var(--u) * 6), 0);
   transition: opacity 0.35s ease-out, transform 0.45s var(--v7-ease);
@@ -630,6 +650,14 @@
   100% {
     filter: brightness(1);
   }
+}
+
+/* Share capture: same frame every time — Home and the buttons drop out, crop does the rest. */
+.cr.cr--v7.is-capturing .cr__home,
+.cr.cr--v7.is-capturing .cr__actions,
+.cr.cr--v7.is-capturing .cr__shutter,
+.cr.cr--v7.is-capturing .cr__share-error {
+  visibility: hidden !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

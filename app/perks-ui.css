@@ -192,8 +192,26 @@
 }
 
 .spend-confirm__btn--go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: #fff;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.22), transparent 40%),
     linear-gradient(180deg, #2cbc4e, #0c5c22);
+}
+
+.coin-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.coin-price--dialog {
+  margin-right: 1px;
+  font-weight: 800;
+  color: #ffe7a3;
 }

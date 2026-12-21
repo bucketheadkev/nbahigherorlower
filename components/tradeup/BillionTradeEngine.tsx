@@ -76,6 +76,7 @@ import {
 import { getPerkStock } from '@/lib/tradeup/perkInventory';
 import { ClassicPerksBar } from './perks/ClassicPerksBar';
 import { ConfirmSpendSheet } from './ConfirmSpendSheet';
+import { RunCoinIcon } from './xp/RunCoinIcon';
 import { HalfCourtShotScreen } from './halfcourt/HalfCourtShotScreen';
 import { HomeRisingBubbles } from './home/HomeRisingBubbles';
 import {
@@ -111,6 +112,7 @@ import { CircuitRunCard } from './circuit/CircuitRunCard';
 import type { CircuitRunConfig } from '@/lib/account/circuitCloud';
 import type { RunEarningsData, RunBonusOutcome } from './run/RunEarnings';
 import { preloadClassicArena } from '@/lib/tradeup/classicArenaAssets';
+import { isFranchiseTycoonUiEnabled } from '@/lib/tradeup/tycoon/featureFlag';
 import { ClassicRunResults } from './run/ClassicRunResults';
 import { ClassicRunRewards, type ClassicRunRewardsModel } from './run/ClassicRunRewards';
 import { DraftPlayerSlamFly, type DraftSlamPayload } from './DraftPlayerSlamFly';
@@ -778,7 +780,15 @@ export function BillionTradeEngine({
     (freeLeft: boolean) => {
       if (freeLeft) return `free · ${paidRerollsRemaining} paid left`;
       if (paidRerollsRemaining > 0) {
-        return `${paidRerollsRemaining} paid left · ${COINS_REROLL_COST}`;
+        return (
+          <>
+            {paidRerollsRemaining} paid left ·{' '}
+            <span className="coin-price">
+              <RunCoinIcon size={13} glint={false} />
+              {COINS_REROLL_COST}
+            </span>
+          </>
+        );
       }
       return '0 left';
     },
@@ -971,7 +981,7 @@ export function BillionTradeEngine({
         kind: 'reroll',
         rerollKind: kind,
         title: kind === 'team' ? 'Reroll team?' : 'Reroll era?',
-        copy: `Spend ${COINS_REROLL_COST} coins or watch one rewarded ad. ${paidRerollsRemaining} paid reroll${paidRerollsRemaining === 1 ? '' : 's'} left this run.`,
+        copy: `${paidRerollsRemaining} paid reroll${paidRerollsRemaining === 1 ? '' : 's'} left this run.`,
       });
     },
     [executeTicketReroll, paidRerollsRemaining],
@@ -1717,11 +1727,12 @@ export function BillionTradeEngine({
                 console.info('[classic] bank optimistic skipped (duplicate run ref)');
               }
             }
-            // Franchise Classic bonus is a separate ledger credit — surface + floor it once known.
+            // Franchise Classic bonus stays off the run UI until the tycoon update is live.
             const serverRunId =
               'runId' in result && typeof result.runId === 'string' ? result.runId : null;
             void fetchClassicRunBankCreditsWithRetry(serverRunId).then((credits) => {
-              const franchise = Math.max(0, Math.round(credits.franchiseBonus || 0));
+              const franchiseUi = isFranchiseTycoonUiEnabled();
+              const franchise = franchiseUi ? Math.max(0, Math.round(credits.franchiseBonus || 0)) : 0;
               const ledgerRollover = Math.max(0, Math.round(credits.rollover || 0));
               if (ledgerRollover > 0 || franchise > 0) {
                 setRunRewards((prev) =>
@@ -2479,7 +2490,6 @@ export function BillionTradeEngine({
           xpKey={runRewards?.xpKey ?? null}
           coins={runRewards?.coins ?? null}
           bankRollover={runRewards?.bankRollover ?? 0}
-          franchiseBonus={runRewards?.franchiseBonus ?? 0}
         />
       ) : null}
 
@@ -2989,8 +2999,31 @@ export function BillionTradeEngine({
       <ConfirmSpendSheet
         open={spendConfirm != null}
         title={spendConfirm?.title ?? ''}
-        copy={spendConfirm?.copy ?? ''}
-        confirmLabel={spendConfirm?.kind === 'perk' ? 'Use' : `Spend ${COINS_REROLL_COST}`}
+        copy={
+          spendConfirm?.kind === 'reroll' ? (
+            <>
+              <span className="coin-price coin-price--dialog">
+                <RunCoinIcon size={16} glint={false} />
+                {COINS_REROLL_COST}
+              </span>
+              {' or watch one rewarded ad. '}
+              {spendConfirm.copy}
+            </>
+          ) : (
+            (spendConfirm?.copy ?? '')
+          )
+        }
+        confirmLabel={
+          spendConfirm?.kind === 'perk' ? (
+            'Use'
+          ) : (
+            <span className="coin-price">
+              <RunCoinIcon size={18} glint={false} />
+              {COINS_REROLL_COST}
+            </span>
+          )
+        }
+        confirmAriaLabel={spendConfirm?.kind === 'perk' ? 'Use' : `${COINS_REROLL_COST} coins`}
         altLabel={spendConfirm?.kind === 'reroll' ? 'Watch ad' : undefined}
         onCancel={() => setSpendConfirm(null)}
         onAlt={

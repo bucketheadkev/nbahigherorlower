@@ -1534,7 +1534,7 @@ export function playEvalCameraFlashSound(): void {
   playCue('eval_start');
 }
 
-/** One player row landing (PG → C climbs the D major chord). */
+/** One player row landing. Each seat is a harder broadcast hit than the last. */
 export function playResultsRowSound(index: number): void {
   const i = Math.min(4, Math.max(0, index));
   playCue(`eval_row_${i}` as SoundCue);

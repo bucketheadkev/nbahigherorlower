@@ -389,41 +389,198 @@ const CUES = {
     tone(b, { t0: 1.38, f: 80, to: 45, sweep: 0.08, a: 0.4, tau: 0.1 });
   } },
   ...Object.fromEntries(
-    ROW_NOTES.map((f, i) => {
+    [0, 1, 2, 3, 4].map((i) => {
       const last = i === 4;
+      // Ascending broadcast line: D – F – A – C – D. Intensity comes from layers, not level alone.
+      const pitch = [N.D3, N.F3, N.A3, 261.63, N.D4][i];
+      const metal = [1680, 1980, 2360, 2740, 3120][i];
       return [
         `eval_row_${i}`,
-        { len: last ? 1.8 : 1.1, target: last ? -32 : -33, fx: { lp: 5000, wet: 0.14 }, build: (b) => {
-          tone(b, { f: 150, to: 70, sweep: 0.05, a: 0.35, tau: 0.04 });
-          mallet(b, { f, a: 0.5, tau: last ? 0.45 : 0.3, bright: 0.7 });
-          mallet(b, { t0: 0.01, f: f * 2, a: 0.1, tau: 0.15, bright: 0.4 });
-          if (last) {
-            mallet(b, { t0: 0.02, f: N.A4, a: 0.22, tau: 0.5, bright: 0.5 });
-            mallet(b, { t0: 0.03, f: N.D4, a: 0.24, tau: 0.55, bright: 0.5 });
-          }
-        } },
+        {
+          len: last ? 1.85 : i >= 3 ? 0.92 : 0.7,
+          target: last ? -32.2 : -33.7 + i * 0.42,
+          fx: { lp: 8600 + i * 420, hp: last ? 34 : 46, wet: last ? 0.1 : 0.045 + i * 0.012 },
+          build: (b) => {
+            // Impact sits on sample 0 so the hit lands with the card. A short reverse inhale
+            // rides the first milliseconds; player 4 opens a longer pre-hit tension sweep.
+            const inhale = i >= 3 ? 0.042 : 0.028;
+            noise(b, {
+              dur: inhale,
+              a: 0.16 + i * 0.035,
+              attack: inhale * 0.92,
+              tau: 0.012,
+              type: 'bp',
+              f: 420 + i * 80,
+              to: 2400 + i * 280,
+              q: 1.15,
+            });
+            if (i >= 3) {
+              // Pre-impact tension that crests on the hit, so the card and the punch stay locked.
+              noise(b, { dur: 0.055, a: 0.22, attack: 0.05, tau: 0.016, type: 'bp', f: 280, to: 1900, q: 0.9 });
+              tone(b, { f: pitch * 0.5, to: pitch, sweep: 0.05, a: 0.14, attack: 0.04, tau: 0.025 });
+            }
+
+            // Controlled sub drop — short enough that the next card stays clear.
+            tone(b, {
+              f: 96 - i * 4,
+              to: last ? 28 : 36,
+              sweep: 0.048 + i * 0.006,
+              a: i === 3 ? 0.74 : last ? 0.88 : 0.62 + i * 0.05,
+              attack: 0.0012,
+              tau: last ? 0.16 : 0.07 + i * 0.008,
+            });
+            // Mid body so the hit still punches on a phone speaker.
+            tone(b, {
+              f: 188 + i * 8,
+              to: 132 + i * 4,
+              sweep: 0.028,
+              a: 0.42 + i * 0.04,
+              attack: 0.001,
+              tau: 0.055 + i * 0.006,
+              partials: [[1, 1, 1], [2, 0.28, 0.45]],
+            });
+            noise(b, {
+              dur: 0.018,
+              a: i === 3 ? 0.52 : last ? 0.62 : 0.38 + i * 0.04,
+              attack: 0.0004,
+              tau: 0.0045,
+              type: 'bp',
+              f: metal,
+              q: 1.35,
+            });
+            // Inharmonic plate, not a bell: the metallic transient.
+            tone(b, {
+              t0: 0.001,
+              f: metal * 0.5,
+              a: 0.2 + i * 0.035,
+              attack: 0.0006,
+              tau: 0.028 + i * 0.01,
+              partials: [[1, 1, 1], [1.41, 0.42, 0.55], [2.37, 0.22, 0.32], [3.16, 0.1, 0.2]],
+            });
+            // Musical accent climbs each seat.
+            tone(b, {
+              t0: 0.006,
+              f: pitch,
+              a: 0.28 + i * 0.045,
+              attack: 0.002,
+              tau: last ? 0.22 : 0.09 + i * 0.012,
+              partials: [[1, 1, 1], [2, 0.22 + i * 0.04, 0.4], [3, 0.06 + i * 0.02, 0.22]],
+            });
+
+            if (i >= 1) {
+              // Harmonic layer: the fifth above the accent.
+              tone(b, {
+                t0: 0.01,
+                f: pitch * 1.4983,
+                a: 0.16 + i * 0.03,
+                attack: 0.002,
+                tau: 0.1 + i * 0.015,
+                partials: [[1, 1, 1], [2, 0.18, 0.4]],
+              });
+            }
+            if (i >= 2) {
+              // Wider resonating metal, ringing a little longer each step.
+              tone(b, {
+                t0: 0.014,
+                f: metal * 0.72,
+                a: 0.14 + i * 0.025,
+                attack: 0.001,
+                tau: 0.12 + i * 0.02,
+                partials: [[1, 1, 1], [1.41, 0.5, 0.7], [2.76, 0.18, 0.35]],
+              });
+              noise(b, {
+                t0: 0.02,
+                dur: 0.16 + i * 0.03,
+                a: 0.08 + i * 0.015,
+                attack: 0.012,
+                tau: 0.07,
+                type: 'bp',
+                f: 900,
+                to: 2600,
+                q: 0.75,
+              });
+            }
+            if (i >= 3) {
+              // Rising tension after the hit, still locked to the reveal.
+              tone(b, {
+                t0: 0.02,
+                f: pitch,
+                to: pitch * 1.5,
+                sweep: 0.11,
+                a: 0.14,
+                attack: 0.02,
+                tau: 0.08,
+              });
+              noise(b, {
+                t0: 0.03,
+                dur: 0.22,
+                a: 0.12,
+                attack: 0.04,
+                tau: 0.09,
+                type: 'hp',
+                f: 2200,
+              });
+            }
+            if (last) {
+              // Climax: deeper bass, second metal strike, resolving open chord, longer air.
+              tone(b, { t0: 0.006, f: 55, to: 32, sweep: 0.09, a: 0.38, attack: 0.003, tau: 0.24 });
+              tone(b, {
+                t0: 0.018,
+                f: metal * 0.84,
+                a: 0.16,
+                attack: 0.0008,
+                tau: 0.1,
+                partials: [[1, 1, 1], [1.41, 0.46, 0.6], [2.15, 0.24, 0.34], [3.4, 0.1, 0.18]],
+              });
+              noise(b, { t0: 0.016, dur: 0.02, a: 0.18, attack: 0.0004, tau: 0.005, type: 'bp', f: 3400, q: 1.2 });
+              [N.D3, N.A3, N.D4, N.A4].forEach((f, n) => {
+                tone(b, {
+                  t0: 0.05 + n * 0.008,
+                  f,
+                  a: [0.14, 0.11, 0.09, 0.06][n],
+                  attack: 0.008,
+                  tau: 0.38 - n * 0.03,
+                  partials: [[1, 1, 1], [2, 0.16, 0.45]],
+                });
+              });
+              noise(b, {
+                t0: 0.04,
+                dur: 0.95,
+                a: 0.1,
+                attack: 0.05,
+                tau: 0.38,
+                type: 'bp',
+                f: 700,
+                to: 2400,
+                q: 0.65,
+              });
+              tone(b, { t0: 0.08, f: N.D2, a: 0.28, attack: 0.02, tau: 0.42 });
+            }
+          },
+        },
       ];
     }),
   ),
-  eval_suspense: { len: 2.8, target: -34, fx: { lp: 4000, wet: 0.1 }, build: (b) => {
+  eval_suspense: { len: 2.8, target: -33.8, fx: { lp: 5600, wet: 0.1 }, build: (b) => {
     const dur = 2.6;
-    const ph = [0, 0, 0];
+    const ph = [0, 0, 0, 0, 0];
     let lfoPh = 0;
     for (let i = 0; i < Math.floor(dur * SR); i += 1) {
       const t = i / SR;
       const k = t / dur;
-      lfoPh += (2 * Math.PI * (3 * Math.pow(3, k))) / SR;
-      const trem = 0.55 + 0.45 * Math.sin(lfoPh);
-      const swell = Math.pow(k, 1.6);
-      const tail = Math.min(1, (dur - t) / 0.03);
+      lfoPh += (2 * Math.PI * (5.2 * Math.pow(5.1, k))) / SR;
+      const trem = 0.38 + 0.62 * Math.sin(lfoPh);
+      const swell = Math.pow(k, 1.15);
+      const tail = Math.min(1, (dur - t) / 0.02);
       let s = 0;
-      [[N.D2, 0.6], [N.D3, 0.5], [N.A3, 0.14 + 0.18 * k]].forEach(([hz, amp], p) => {
-        ph[p] += (2 * Math.PI * hz) / SR;
+      [[N.D2, 0.78], [110, 0.5], [N.D3, 0.32 + 0.28 * k], [N.A3, 0.12 + 0.34 * k], [N.D4, 0.04 + 0.22 * k]].forEach(([hz, amp], p) => {
+        ph[p] += (2 * Math.PI * hz * (1 + 0.012 * k)) / SR;
         s += Math.sin(ph[p]) * amp;
       });
-      b[i] += s * trem * swell * tail * 0.3;
+      b[i] += s * trem * swell * tail * 0.38;
     }
-    noise(b, { dur, a: 0.2, attack: dur - 0.05, tau: 0.04, type: 'bp', f: 500, to: 2400, q: 2.5 });
+    noise(b, { dur, a: 0.34, attack: dur - 0.03, tau: 0.03, type: 'bp', f: 380, to: 3600, q: 1.8 });
+    tone(b, { t0: dur - 0.07, f: 64, to: 30, sweep: 0.05, a: 0.42, tau: 0.045 });
   } },
   result_win: { len: 3.1, target: -30, fx: { lp: 7000, wet: 0.24 }, build: (b) => {
     tone(b, { f: 110, to: 40, sweep: 0.25, a: 0.6, tau: 0.18 });

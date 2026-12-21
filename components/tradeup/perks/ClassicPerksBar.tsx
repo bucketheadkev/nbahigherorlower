@@ -11,6 +11,7 @@ import {
   PERK_DEFS,
   type PerkId,
 } from '@/lib/tradeup/perks';
+import { RunCoinIcon } from '../xp/RunCoinIcon';
 import { PerkIcon } from './PerkIcon';
 
 /** All run perks — one use each per player per run, separate from Team/Era rerolls. */
@@ -135,7 +136,7 @@ export function ClassicPerksBar({
                     `×${stock} owned`
                   ) : (
                     <>
-                      <i aria-hidden />
+                      <RunCoinIcon size={14} glint={false} />
                       {perk.cost}
                     </>
                   )}

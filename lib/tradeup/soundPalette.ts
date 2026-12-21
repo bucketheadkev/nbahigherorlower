@@ -89,11 +89,11 @@ export const SOUND_CUES = {
 
   // Evaluation + results (Classic; 1v1 and trivia share the win/loss)
   eval_start: event('Fifth pick → evaluation camera flash'),
-  eval_row_0: event('Evaluation row PG', 0),
-  eval_row_1: event('Evaluation row SG', 0),
-  eval_row_2: event('Evaluation row SF', 0),
-  eval_row_3: event('Evaluation row PF', 0),
-  eval_row_4: event('Evaluation row C (final)', 0),
+  eval_row_0: event('Evaluation row PG'),
+  eval_row_1: event('Evaluation row SG'),
+  eval_row_2: event('Evaluation row SF'),
+  eval_row_3: event('Evaluation row PF'),
+  eval_row_4: event('Evaluation row C (final)'),
   eval_suspense: event('Held beat before the final row / 1v1 count'),
   result_win: celebration('Result: $1B / 1v1 win / trivia win'),
   result_loss: celebration('Result: short of $1B / 1v1 loss'),

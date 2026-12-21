@@ -1,10 +1,14 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 interface ConfirmSpendSheetProps {
   open: boolean;
   title: string;
-  copy: string;
-  confirmLabel?: string;
+  copy: ReactNode;
+  confirmLabel?: ReactNode;
+  /** Spoken name when the confirm button is an icon + price. */
+  confirmAriaLabel?: string;
   /** Optional secondary payment (e.g. Watch ad for paid rerolls). */
   altLabel?: string;
   onConfirm: () => void;
@@ -18,6 +22,7 @@ export function ConfirmSpendSheet({
   title,
   copy,
   confirmLabel = 'Confirm',
+  confirmAriaLabel,
   altLabel,
   onConfirm,
   onAlt,
@@ -43,7 +48,12 @@ export function ConfirmSpendSheet({
           <button type="button" className="spend-confirm__btn spend-confirm__btn--ghost ui-tap" onClick={onCancel}>
             Cancel
           </button>
-          <button type="button" className="spend-confirm__btn spend-confirm__btn--go ui-tap" onClick={onConfirm}>
+          <button
+            type="button"
+            className="spend-confirm__btn spend-confirm__btn--go ui-tap"
+            aria-label={confirmAriaLabel}
+            onClick={onConfirm}
+          >
             {confirmLabel}
           </button>
         </div>

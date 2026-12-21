@@ -1,26 +1,19 @@
 'use client';
 
-import { memo, useRef, type CSSProperties, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { EraOfferPlayer } from '@/lib/tradeup/billionDollar';
 import { playerFitsSlot } from '@/lib/tradeup/alternatePositions';
 import { hapticMedium, hapticTap } from '@/lib/tradeup/haptics';
 import {
   contrastOnPrimary,
-  getTeamColors,
   isNearBlackHex,
-  teamAlternateCardFill,
-  teamPrimaryShades,
+  teamAlternateBackFill,
+  teamPrimaryCardFill,
 } from '@/lib/tradeup/teamColors';
 import type { Position, TeamInfo } from '@/lib/tradeup/types';
 import type { TicketRerollKind } from '../BallionTicketMachine';
 
 const TAP_SLOP_PX = 18;
-
-/** Horizontal player bar in the board team's alternate color, lit from above. */
-function teamRowFill(fill: string): string {
-  const { hi, lo } = teamPrimaryShades(fill);
-  return `linear-gradient(180deg, ${hi} 0%, ${fill} 46%, ${lo} 100%)`;
-}
 
 interface Props {
   team: TeamInfo;
@@ -37,8 +30,8 @@ interface Props {
   canRerollTeam: boolean;
   canRerollEra: boolean;
   rerollsOff?: boolean;
-  teamRerollLabel?: string;
-  eraRerollLabel?: string;
+  teamRerollLabel?: ReactNode;
+  eraRerollLabel?: ReactNode;
   showValues?: boolean;
   interactionLocked?: boolean;
   hint: string;
@@ -60,9 +53,8 @@ function RerollIcon() {
 }
 
 /**
- * Classic player selection (inside the draft sheet).
- * Jumbotron already shows team + era — sheet starts with rerolls + perks, then a spaced player list.
- * Position chip / row fill uses the board team's alternate color (never black).
+ * Classic / 1v1 player selection (inside the draft sheet).
+ * Card face = team primary only. Sheet behind the cards = team alternate.
  */
 export const ArenaPicker = memo(function ArenaPicker({
   team,
@@ -83,25 +75,43 @@ export const ArenaPicker = memo(function ArenaPicker({
   onSelect,
   onReroll,
 }: Props) {
-  const colors = getTeamColors(team.id);
-  const fill = teamAlternateCardFill(team.id);
-  const stripe = (() => {
-    const other =
-      fill.toLowerCase() === colors.accent.toLowerCase() ? colors.primary : colors.accent;
-    return isNearBlackHex(other) ? '#ffffff' : other;
-  })();
+  const fill = teamPrimaryCardFill(team.id);
+  const back = teamAlternateBackFill(team.id);
+  const stripe = isNearBlackHex(back) ? '#ffffff' : back;
   const ink = contrastOnPrimary(fill);
   const muted = ink === '#ffffff' ? 'rgba(255, 255, 255, 0.78)' : 'rgba(10, 16, 28, 0.68)';
+  const backInk = contrastOnPrimary(back);
+  const sheetStyle = {
+    ['--ap-back' as string]: back,
+    ['--ap-back-ink' as string]: backInk,
+    ['--ap-primary' as string]: fill,
+    ['--ap-accent' as string]: stripe,
+  } as CSSProperties;
   const rowStyle = {
-    background: teamRowFill(fill),
-    borderColor: `color-mix(in srgb, ${fill} 45%, rgba(255, 255, 255, 0.35))`,
+    background: fill,
+    borderColor: fill,
     ['--ap-ink' as string]: ink,
     ['--ap-muted' as string]: muted,
     ['--ap-primary' as string]: fill,
     ['--ap-accent' as string]: stripe,
   } as CSSProperties;
+  const rootRef = useRef<HTMLElement | null>(null);
   const pointer = useRef<{ id: number; x: number; y: number; playerId: string } | null>(null);
   const dragged = useRef(false);
+
+  // The sheet paints behind the picker, so the alternate has to live on that parent.
+  useLayoutEffect(() => {
+    const sheet = rootRef.current?.closest('.draft-sheet');
+    if (!(sheet instanceof HTMLElement)) return;
+    sheet.style.setProperty('--ap-back', back);
+    sheet.style.setProperty('--ap-back-ink', backInk);
+    sheet.style.setProperty('--ap-primary', fill);
+    return () => {
+      sheet.style.removeProperty('--ap-back');
+      sheet.style.removeProperty('--ap-back-ink');
+      sheet.style.removeProperty('--ap-primary');
+    };
+  }, [back, backInk, fill]);
 
   const reroll = (kind: TicketRerollKind, can: boolean) => {
     const open = can && !interactionLocked;
@@ -136,7 +146,7 @@ export const ArenaPicker = memo(function ArenaPicker({
   };
 
   return (
-    <section className="ap" aria-label="Player selection">
+    <section ref={rootRef} className="ap" style={sheetStyle} aria-label="Player selection">
       <div className="ap__rerolls">
         {reroll('team', canRerollTeam)}
         {reroll('era', canRerollEra)}
@@ -155,7 +165,7 @@ export const ArenaPicker = memo(function ArenaPicker({
           const canSwap = (swapFilledPositions ?? []).some((pos) => playerFitsSlot(player, pos));
           const ineligible = !(canOpen || canSwap);
           return (
-            <li key={player.id}>
+            <li key={player.id} className="ap__seat">
               <button
                 type="button"
                 className={`ap-row${selected ? ' is-selected' : ''}${ineligible ? ' is-disabled' : ''}`}

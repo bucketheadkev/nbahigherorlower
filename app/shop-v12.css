@@ -10,12 +10,12 @@
     linear-gradient(180deg, #2fcf48 0%, #1aad36 40%, #0f8c2a 72%, #0a6f22 100%);
   --v12-green-lip: #064d18;
   --v12-card:
-    radial-gradient(130% 62% at 50% -4%, rgba(132, 178, 255, 0.62) 0%, rgba(80, 130, 255, 0.22) 38%, rgba(60, 110, 255, 0) 64%),
-    linear-gradient(180deg, #1a48ec 0%, #0f30c9 30%, #0820a0 58%, #041577 82%, #020d55 100%);
+    linear-gradient(180deg, rgba(18, 52, 140, 0.16) 0%, rgba(4, 16, 64, 0.04) 46%, rgba(1, 8, 36, 0.22) 100%),
+    url("/images/shop/pack-arena.webp") center / cover no-repeat,
+    #03145c;
   --v12-card-edge:
-    inset 0 1px 0 rgba(200, 222, 255, 0.75),
-    inset 0 0 0 1px rgba(130, 170, 255, 0.34),
-    inset 0 -14px 22px rgba(0, 6, 48, 0.35),
+    inset 0 0 0 1.5px rgba(150, 190, 255, 0.62),
+    inset 0 1px 0 rgba(220, 234, 255, 0.55),
     0 0 0 1px rgba(0, 6, 55, 0.6),
     0 12px 24px rgba(0, 6, 55, 0.5);
 }
@@ -41,14 +41,10 @@
   display: none;
 }
 
-.tradeup-shell.shop-screen .shop-bubbles::before,
-.tradeup-shell.shop-screen .shop-bubbles::after {
+.tradeup-shell.shop-screen .shop-bubbles::before {
   content: "";
   position: absolute;
   pointer-events: none;
-}
-
-.tradeup-shell.shop-screen .shop-bubbles::before {
   inset: -10% -20% 35%;
   background:
     linear-gradient(108deg, rgba(190, 215, 255, 0) 30%, rgba(200, 222, 255, 0.13) 38%, rgba(190, 215, 255, 0) 46%),
@@ -57,27 +53,6 @@
   mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.5) 50%, transparent 100%);
   animation: v12-beams 7s ease-in-out infinite alternate;
   will-change: opacity, transform;
-}
-
-.tradeup-shell.shop-screen .shop-bubbles::after {
-  top: 0;
-  bottom: 0;
-  left: -40%;
-  width: 34%;
-  background: linear-gradient(100deg, rgba(200, 222, 255, 0), rgba(210, 228, 255, 0.07), rgba(200, 222, 255, 0));
-  transform: translate3d(0, 0, 0) skewX(-16deg);
-  animation: v12-page-sheen 9s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-  will-change: transform;
-}
-
-@keyframes v12-page-sheen {
-  0%,
-  55% {
-    transform: translate3d(0, 0, 0) skewX(-16deg);
-  }
-  100% {
-    transform: translate3d(480%, 0, 0) skewX(-16deg);
-  }
 }
 
 /* ---------- Coins | Perks text switcher ---------- */
@@ -101,31 +76,6 @@
   isolation: isolate;
 }
 
-.shop-screen .shop-buy::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -30%;
-  width: 22%;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
-  transform: translate3d(0, 0, 0) skewX(-20deg);
-  animation: v12-btn-sheen 5.6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-  animation-delay: var(--sheen-d, 0s);
-}
-
-@keyframes v12-btn-sheen {
-  0%,
-  72% {
-    transform: translate3d(0, 0, 0) skewX(-20deg);
-  }
-  100% {
-    transform: translate3d(720%, 0, 0) skewX(-20deg);
-  }
-}
-
 .shop-screen .shop-buy:active:not(:disabled) {
   transform: translateY(2px);
   box-shadow:
@@ -133,10 +83,6 @@
     inset 0 -2px 0 rgba(4, 70, 18, 0.32),
     0 1px 0 var(--v12-green-lip),
     0 4px 8px rgba(0, 8, 60, 0.45);
-}
-
-.shop-screen .shop-buy:disabled::after {
-  display: none;
 }
 
 .shop-screen .shop-buy--watch {
@@ -435,7 +381,6 @@
   min-height: 2.9rem;
   margin-top: 0.15rem;
   font-size: 1.4rem;
-  --sheen-d: -1.2s;
 }
 
 /* ---------- Coin packs — lit from above, deep navy below ---------- */
@@ -455,26 +400,16 @@
 }
 
 .shop-screen .shop-pack::before {
-  content: "";
-  position: absolute;
-  left: 10%;
-  right: 10%;
-  top: 0;
-  height: 1px;
-  pointer-events: none;
-  background: linear-gradient(90deg, rgba(220, 236, 255, 0), rgba(235, 244, 255, 0.95), rgba(220, 236, 255, 0));
+  content: none;
 }
 
 .shop-screen .shop-pack--best {
-  background:
-    radial-gradient(90% 56% at 50% 40%, rgba(255, 190, 90, 0.26) 0%, rgba(255, 190, 90, 0) 70%),
-    var(--v12-card);
+  background: var(--v12-card);
   box-shadow:
     inset 0 0 0 1.5px #f3b84a,
-    inset 0 1px 0 rgba(255, 236, 190, 0.95),
-    inset 0 -14px 22px rgba(0, 6, 48, 0.35),
+    inset 0 1px 0 rgba(255, 236, 190, 0.85),
     0 0 0 1px rgba(60, 30, 0, 0.5),
-    0 0 16px rgba(255, 180, 70, 0.28),
+    0 0 16px rgba(255, 180, 70, 0.22),
     0 12px 24px rgba(0, 6, 55, 0.5);
 }
 
@@ -787,8 +722,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   html:not([data-full-motion]) .tradeup-shell.shop-screen .shop-bubbles::before,
-  html:not([data-full-motion]) .tradeup-shell.shop-screen .shop-bubbles::after,
-  html:not([data-full-motion]) .shop-buy::after,
   html:not([data-full-motion]) .shop-starter__hero,
   html:not([data-full-motion]) .shop-starter__beams,
   html:not([data-full-motion]) .shop-starter__coin-glint::before,
