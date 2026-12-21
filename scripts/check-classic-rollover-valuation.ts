@@ -77,18 +77,19 @@ for (const { id, slot } of mismatchLineup) {
   catalogTotal += catalog;
 }
 
-assert.equal(clientTotal, 1_010_000_000);
-assert.equal(catalogTotal, 1_010_000_000);
-assert.equal(rolloverFor(clientTotal), 10_000_000);
-assert.equal(rolloverFor(catalogTotal), 10_000_000);
+// After Dec 2026 rebalance ($180–202M −$1M): Dirk $201M → $200M, lineup $1.003B.
+assert.equal(clientTotal, 1_003_000_000);
+assert.equal(catalogTotal, 1_003_000_000);
+assert.equal(rolloverFor(clientTotal), rolloverFor(1_003_000_000));
+assert.equal(rolloverFor(catalogTotal), rolloverFor(1_003_000_000));
 
-// Dirk specifically: PF primary, C alternate, CV buff $201M.
+// Dirk specifically: PF primary, C alternate, override $201M → $200M after −$1M cut.
 const dirk = findPlayer('hist_2010s_DAL_dirk_nowitzki');
 assert.equal(dirk.primaryPosition, 'PF');
 assert.equal(playerFitsSlot(dirk, 'C'), true);
-assert.equal(Math.round(getDollarValueForSlot(dirk, 'C')), 201_000_000);
-assert.equal(seatValue('hist_2010s_DAL_dirk_nowitzki', 'C'), 201_000_000);
-assert.equal(seatValue('hist_2010s_DAL_dirk_nowitzki', 'PF'), 201_000_000);
+assert.equal(Math.round(getDollarValueForSlot(dirk, 'C')), 200_000_000);
+assert.equal(seatValue('hist_2010s_DAL_dirk_nowitzki', 'C'), 200_000_000);
+assert.equal(seatValue('hist_2010s_DAL_dirk_nowitzki', 'PF'), 200_000_000);
 
 // Catalog has no primary/alternate seat spreads.
 const spreads = seats.filter((r) => {

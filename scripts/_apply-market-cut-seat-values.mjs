@@ -1,6 +1,7 @@
 /**
- * Apply client market cut ($180–199M −$2M; $200M+ −$5M) to classic_player_seat_values.
+ * Apply client market cut ($203–210M −$3M; $180–202M −$1M) to classic_player_seat_values.
  * Classic submit + H2H v2 both read this table. Community Vote uses the client resolver.
+ * Re-run after regenerating data/classic-player-seat-values.json (npm run generate:leaderboard-values).
  *
  * Usage:
  *   TARGET=production node scripts/_apply-market-cut-seat-values.mjs
@@ -165,7 +166,7 @@ try {
     );
   }
 
-  // Spot-check: former $200M+ cards should now be $5M lower on primary seat.
+  // Spot-check new bands on primary seats.
   const dirk = await db.query(
     `select value_pf, value_c from public.classic_player_seat_values
      where player_id = 'hist_2010s_DAL_dirk_nowitzki'`,
@@ -178,6 +179,10 @@ try {
     `select value_sg from public.classic_player_seat_values
      where player_id = 'hist_1990s_IND_reggie_miller'`,
   );
+  const wiltGsw = await db.query(
+    `select value_c from public.classic_player_seat_values
+     where player_id = 'hist_1960s_GSW_wilt_chamberlain'`,
+  );
 
   await db.query('commit');
   console.log(
@@ -189,6 +194,7 @@ try {
           dirk: dirk.rows[0],
           mj90: mj.rows[0],
           reggie: reggie.rows[0],
+          wiltGsw: wiltGsw.rows[0],
         },
       },
       null,

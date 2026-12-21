@@ -20,8 +20,8 @@ export const VOTING_TIER_ORDER: VotingTier[] = ['GOAT', 'S', 'A'];
 export const VOTING_TIER_RANGES: Record<VotingTier, { min: number; max: number }> = {
   A: { min: 112_000_000, max: 160_000_000 },
   S: { min: 161_000_000, max: 199_000_000 },
-  /** After market cut, published GOAT ceiling is $220M (was $225M). */
-  GOAT: { min: 200_000_000, max: 220_000_000 },
+  /** Published GOAT ceiling stays $225M (values above $210M are not cut). */
+  GOAT: { min: 200_000_000, max: 225_000_000 },
 }
 
 export const VOTING_MIN_VALUE = VOTING_TIER_RANGES.A.min;

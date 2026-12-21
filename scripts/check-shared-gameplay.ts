@@ -141,7 +141,7 @@ const bird80s = card({
 });
 const bird80Value = resolveAuthoritativePlayerValue(bird80s);
 assert.notEqual(resolveAuthoritativePlayerValue(bird90s), bird80Value);
-assert.ok(bird80Value <= 199_000_000); // $204M override after −$5M market cut
+assert.ok(bird80Value <= 201_000_000); // $204M override after −$3M market cut
 
 const boshTor = card({
   id: 'hist_2000s_TOR_chris_bosh',
@@ -151,7 +151,7 @@ const boshTor = card({
   stats: { ppg: 20.2, rpg: 9.4, apg: 2.2, spg: 1, bpg: 1 },
 });
 const boshTorValue = resolveAuthoritativePlayerValue(boshTor);
-assert.ok(boshTorValue <= 185_000_000);
+assert.ok(boshTorValue <= 184_000_000); // $185M override after −$1M market cut
 assert.notEqual(boshTorValue, correctionValues[0]); // not the same as 2010s MIA Bosh
 
 const redick2010 = card({
