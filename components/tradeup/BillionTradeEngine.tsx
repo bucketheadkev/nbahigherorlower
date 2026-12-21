@@ -506,6 +506,31 @@ export function BillionTradeEngine({
 
   useEffect(() => {
     if (!isSynced) return;
+
+    // Rematch / wiped board: server picks are gone — clear local jerseys.
+    // (Previously we bailed on empty sync, so a stale hydrate left the last lineup up.)
+    // Keep optimistic first-pick seats while their lock is still in flight.
+    if (syncedPicks.length === 0) {
+      if (pendingLockSlotsRef.current.size > 0) return;
+      pendingMoveRef.current = null;
+      pendingDoubleDraftRef.current = null;
+      const hadSyncedSeats = syncedSlotSetRef.current.size > 0;
+      syncedSlotSetRef.current = new Set();
+      setSlots((prev) => {
+        if (LINEUP_POSITIONS.every((pos) => !prev[pos])) return prev;
+        return { ...EMPTY_ROSTER };
+      });
+      if (hadSyncedSeats) {
+        setMovingFrom(null);
+        setSelectedOfferId(null);
+        setOffers([]);
+        setSpunTeam(null);
+        setSpunEra(null);
+        setSpinSyncing(false);
+      }
+      return;
+    }
+
     if (slamPayload || movingFrom) return;
 
     const pendingMove = pendingMoveRef.current;
@@ -514,7 +539,7 @@ export function BillionTradeEngine({
       const atSource = syncedPicks.some((pick) => pick.position === pendingMove.from);
       if (atDest && !atSource) {
         pendingMoveRef.current = null;
-      } else if (syncedPicks.length > 0 || pendingMove) {
+      } else if (pendingMove) {
         // Hold optimistic seats until move is confirmed — avoids 1–2s snap-back lag.
         return;
       }
@@ -531,8 +556,6 @@ export function BillionTradeEngine({
         return;
       }
     }
-
-    if (syncedPicks.length === 0) return;
 
     const fromServer = syncedPicksToSlots(syncedPicks);
     setSlots(() => {
@@ -769,7 +792,7 @@ export function BillionTradeEngine({
     if (spinSyncing) return;
     if (!rerollsAllowed) return;
     if (turnMode && !turnRef.current?.myTurn) {
-      setStatus('Wait for your turn to reroll.');
+      setStatus('Finish this round before rerolling.');
       return;
     }
     if (!spunTeam || !spunEra) {
@@ -1068,8 +1091,7 @@ export function BillionTradeEngine({
         setJustFilledSlot((current) => (current === targetSlot ? null : current));
       }, 600);
 
-      // Double Draft first of two: seat locally and keep this roll; sync both on the second pick.
-      const deferDoubleDraftSync = doubleDraftLeft > 1;
+      // Simultaneous 1V1 + Classic: lock every seat immediately (Double Draft included).
       if (isSynced && onPickLock) {
         pendingLockSlotsRef.current.add(targetSlot);
         syncedSlotSetRef.current.add(targetSlot);
@@ -1080,53 +1102,14 @@ export function BillionTradeEngine({
           era,
           spunTeam,
         );
-        if (deferDoubleDraftSync) {
-          pendingDoubleDraftRef.current = { slot: targetSlot, player };
-          void onPickLock(targetSlot as H2HPosition, selection, rawValue, {
-            endTurn: false,
-          }).catch(() => {
-            pendingLockSlotsRef.current.delete(targetSlot);
-            syncedSlotSetRef.current.delete(targetSlot);
-            pendingDoubleDraftRef.current = null;
-            setSlots((prev) => ({ ...prev, [targetSlot]: null }));
-            setStatus('Pick failed to sync — tap the circle again.');
-            unlockInteractions();
-          });
-        } else {
-          const pendingFirst = pendingDoubleDraftRef.current;
-          pendingDoubleDraftRef.current = null;
-          // Fire-and-forget so Classic seat-in is never blocked on the network.
-          void (async () => {
-            try {
-              if (pendingFirst && pendingFirst.slot !== targetSlot) {
-                const firstEra = (pendingFirst.player.era ?? spunEra ?? '2020s') as DecadeEra;
-                const first = playerToH2HPick(
-                  pendingFirst.player,
-                  pendingFirst.slot,
-                  firstEra,
-                  spunTeam,
-                );
-                // Race both locks so the turn-advance after insert cannot block the second (1v1).
-                await Promise.all([
-                  onPickLock(
-                    pendingFirst.slot as H2HPosition,
-                    first.selection,
-                    first.rawValue,
-                  ),
-                  onPickLock(targetSlot as H2HPosition, selection, rawValue),
-                ]);
-              } else {
-                await onPickLock(targetSlot as H2HPosition, selection, rawValue);
-              }
-            } catch {
-              pendingLockSlotsRef.current.delete(targetSlot);
-              syncedSlotSetRef.current.delete(targetSlot);
-              setSlots((prev) => ({ ...prev, [targetSlot]: null }));
-              setStatus('Pick failed to sync — tap the circle again.');
-              unlockInteractions();
-            }
-          })();
-        }
+        pendingDoubleDraftRef.current = null;
+        void onPickLock(targetSlot as H2HPosition, selection, rawValue).catch(() => {
+          pendingLockSlotsRef.current.delete(targetSlot);
+          syncedSlotSetRef.current.delete(targetSlot);
+          setSlots((prev) => ({ ...prev, [targetSlot]: null }));
+          setStatus('Pick failed to sync — tap the circle again.');
+          unlockInteractions();
+        });
       }
 
       if (full) {
@@ -1285,6 +1268,11 @@ export function BillionTradeEngine({
           setStatus('Player Swap needs a landed roll and at least one drafted player.');
           return;
         }
+        if (turnMode && !turnRef.current?.myTurn) {
+          playReject();
+          setStatus('Finish this round before swapping.');
+          return;
+        }
         // Charge only when the swap lands — spin/reroll can cancel free.
         if (!canAffordPerk(id) && getPerkStock(id) <= 0) {
           playReject();
@@ -1299,6 +1287,19 @@ export function BillionTradeEngine({
           'Player Swap — pick a rolled player, then tap a drafted jersey they can play (or an open seat to place instead).',
         );
         return;
+      }
+      if (id === 'double_draft') {
+        const open = LINEUP_POSITIONS.filter((pos) => !slots[pos]).length;
+        if (open < 2) {
+          playReject();
+          setStatus('Double Draft needs two open lineup seats.');
+          return;
+        }
+        if (turnMode && !turnRef.current?.myTurn) {
+          playReject();
+          setStatus('Finish this round before Double Draft.');
+          return;
+        }
       }
       if (!purchasePerkActivation(id, isClassicRun ? runPayoutRef() : null)) {
         playReject();
@@ -1315,6 +1316,12 @@ export function BillionTradeEngine({
       } else {
         setDoubleDraftLeft(2);
         setStatus('Double Draft — pick two players from the same team/era.');
+        // Online simultaneous: tell the server this round's quota is 2 (idempotent).
+        if (turnMode && turnRef.current?.onActivateDoubleDraft) {
+          void Promise.resolve(turnRef.current.onActivateDoubleDraft()).catch(() => {
+            setStatus('Double Draft is on — if the second pick fails, place again.');
+          });
+        }
       }
     },
     [
@@ -1330,6 +1337,7 @@ export function BillionTradeEngine({
       spunEra,
       spunTeam,
       ticketPrinting,
+      turnMode,
       xrayActive,
     ],
   );
@@ -1849,11 +1857,11 @@ export function BillionTradeEngine({
     (slot: Position) => {
       if (phase !== 'draft' || evalStartedRef.current || slamPayload) return;
       if (interactionLockRef.current || pendingAssignRef.current) return;
-      // Timed 1V1: never reseat while the opponent holds the clock.
+      // Timed 1V1: no reseats while waiting on the opponent / round complete.
       if (turnMode && !turnRef.current?.myTurn) {
         if (movingFrom) setMovingFrom(null);
         playReject();
-        setStatus('Wait for your turn to move players.');
+        setStatus('Finish this round before moving players.');
         return;
       }
       resume();

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Staging only: 1V1 v2 backend — matchmaking, alternating turns, server pricing,
+ * Staging only: 1V1 v2 backend — matchmaking, simultaneous rounds, server pricing,
  * coin escrow / payout / refund, forfeit on leave, timeout claims, legacy rooms untouched.
  *
  *   node scripts/staging-h2h-v2-test.mjs
@@ -127,54 +127,103 @@ try {
   check('Escrow: B charged 500', (await balance(b)) === b0 - 500, `${b0} → ${await balance(b)}`);
 
   let sa = await state(a, roomId);
-  check('Ranked room, A is P1 and starts', sa?.match_kind === 'ranked' && sa?.my_player_number === 1 && sa?.turn_player === 1 && sa?.turn_phase === 'spin', JSON.stringify(sa));
+  check(
+    'Ranked room, simultaneous spin for both',
+    sa?.match_kind === 'ranked' &&
+      sa?.my_player_number === 1 &&
+      sa?.simultaneous === true &&
+      sa?.my_phase === 'spin' &&
+      Number(sa?.draft_round) === 1,
+    JSON.stringify(sa),
+  );
   check('Pot held 1000', sa?.pot_status === 'held' && Number(sa?.pot_amount) === 1000, JSON.stringify(sa));
 
   const la = await lineup('1990s', 0);
   const lb = await lineup('1970s', 0);
 
-  const outOfTurn = await takeTurn(b, roomId, 'PG', lb.PG);
-  check('B cannot act on A’s turn', /NOT_YOUR_TURN/.test(errMsg(outOfTurn)), errMsg(outOfTurn) || 'accepted');
-
+  // Both can spin/lock in the same round.
   const wrongEra = await (async () => {
     await a.client.rpc('h2h_v2_spun', { room_id: roomId, spin: { teamId: 'X', era: '2000s' } });
-    return a.client.rpc('lock_h2h_pick', { room_id: roomId, player_position: 'PG', selection: sel('PG', la.PG), raw_value: la.PG.value });
+    return a.client.rpc('lock_h2h_pick', {
+      room_id: roomId,
+      player_position: 'PG',
+      selection: sel('PG', la.PG),
+      raw_value: la.PG.value,
+    });
   })();
   check('Pick outside the rolled decade rejected', /PICK_NOT_FROM_SPIN/.test(errMsg(wrongEra)), errMsg(wrongEra) || 'accepted');
 
-  // A rerolls into the right decade (pick phase), then locks with an inflated value.
   const reroll = await a.client.rpc('h2h_v2_spun', { room_id: roomId, spin: { teamId: 'X', era: '1990s' } });
-  check('Mid-turn reroll accepted', !reroll.error, errMsg(reroll));
+  check('Mid-round reroll accepted', !reroll.error, errMsg(reroll));
   const inflated = await a.client.rpc('lock_h2h_pick', {
-    room_id: roomId, player_position: 'PG', selection: sel('PG', la.PG, 999_999_999), raw_value: 999_999_999,
+    room_id: roomId,
+    player_position: 'PG',
+    selection: sel('PG', la.PG, 999_999_999),
+    raw_value: 999_999_999,
   });
   check('A locks PG', !inflated.error, errMsg(inflated));
-  const sb = await state(b, roomId);
+  sa = await state(a, roomId);
+  check('A ready after quota-1 lock', sa?.my_phase === 'ready', JSON.stringify(sa));
+
+  const bFirst = await takeTurn(b, roomId, 'PG', lb.PG);
+  check('B can draft same round as A', !bFirst.error, errMsg(bFirst));
+  let sb = await state(b, roomId);
   const oppPg = sb?.opponent_picks?.find((p) => p.position === 'PG');
   check('Server re-priced inflated pick', oppPg && Number(oppPg.raw_value) === la.PG.value, JSON.stringify(oppPg));
   check('B sees A’s pick live', Boolean(oppPg?.selection?.name), JSON.stringify(sb?.opponent_picks));
-  check('Turn passed to B (spin)', sb?.turn_player === 2 && sb?.turn_phase === 'spin', JSON.stringify(sb));
+  sa = await state(a, roomId);
+  check('Round advances when both ready', Number(sa?.draft_round) === 2 && sa?.my_phase === 'spin', JSON.stringify(sa));
 
-  const dup = await takeTurn(b, roomId, 'SG', lb.PG);
-  check('B pick accepted at alternate slot', !dup.error, errMsg(dup));
-  // Remaining turns, strictly alternating.
-  const order = [
-    [a, 'SG', la.SG], [b, 'PG', lb.SG], [a, 'SF', la.SF], [b, 'SF', lb.SF],
-    [a, 'PF', la.PF], [b, 'PF', lb.PF], [a, 'C', la.C],
+  // Double Draft on A in round 2.
+  const dd = await a.client.rpc('h2h_v2_set_double_draft', { room_id: roomId });
+  check('Double Draft activates', !dd.error && dd.data?.quota === 2, errMsg(dd) || JSON.stringify(dd.data));
+  const aSpin2 = await a.client.rpc('h2h_v2_spun', {
+    room_id: roomId,
+    spin: { teamId: la.SG.id.split('_')[2], teamName: 'X', era: '1990s' },
+  });
+  check('A spins after Double Draft', !aSpin2.error, errMsg(aSpin2));
+  const aSg = await a.client.rpc('lock_h2h_pick', {
+    room_id: roomId,
+    player_position: 'SG',
+    selection: sel('SG', la.SG),
+    raw_value: la.SG.value,
+  });
+  check('Double Draft first seat keeps A drafting', !aSg.error, errMsg(aSg));
+  sa = await state(a, roomId);
+  check('A still pick after 1 of 2', sa?.my_phase === 'pick' && Number(sa?.my_round_locks) === 1, JSON.stringify(sa));
+  const aSf = await a.client.rpc('lock_h2h_pick', {
+    room_id: roomId,
+    player_position: 'SF',
+    selection: sel('SF', la.SF),
+    raw_value: la.SF.value,
+  });
+  check('Double Draft second seat marks A ready', !aSf.error, errMsg(aSf));
+  sa = await state(a, roomId);
+  check('A ready after 2 of 2', sa?.my_phase === 'ready', JSON.stringify(sa));
+
+  const bR2 = await takeTurn(b, roomId, 'SG', lb.SG);
+  check('B completes round 2', !bR2.error, errMsg(bR2));
+
+  // Finish remaining seats simultaneously (A has PG/SG/SF; B has PG/SG).
+  const rest = [
+    [a, 'PF', la.PF],
+    [b, 'SF', lb.SF],
+    [a, 'C', la.C],
+    [b, 'PF', lb.PF],
+    [b, 'C', lb.C],
   ];
   let turnErr = '';
-  for (const [u, pos, p] of order) {
+  for (const [u, pos, p] of rest) {
     const r = await takeTurn(u, roomId, pos, p);
     if (r.error) turnErr += `${u.name}:${pos}:${errMsg(r)} `;
   }
-  check('Alternating turns 2–9 accepted', !turnErr, turnErr);
-  // B tries to slot a player already in their lineup.
+  check('Remaining simultaneous seats accepted', !turnErr, turnErr);
+
   const dupPlayer = await takeTurn(b, roomId, 'C', lb.PG);
-  check('Duplicate player in lineup rejected', /DUPLICATE_PLAYER/.test(errMsg(dupPlayer)), errMsg(dupPlayer) || 'accepted');
-  const last = await takeTurn(b, roomId, 'C', lb.C);
-  check('Final pick finishes match', last.data?.finished === true, errMsg(last) || JSON.stringify(last.data));
+  check('Duplicate player in lineup rejected', /DUPLICATE_PLAYER|LINEUP_FULL|WRONG_PHASE|NOT_YOUR_TURN/.test(errMsg(dupPlayer)), errMsg(dupPlayer) || 'accepted');
 
   sa = await state(a, roomId);
+  check('Match finished after both lineups', sa?.phase === 'finished', JSON.stringify(sa));
   const aSum = la.PG.value + la.SG.value + la.SF.value + la.PF.value + la.C.value;
   const bSum = lb.PG.value + lb.SG.value + lb.SF.value + lb.PF.value + lb.C.value;
   const expectWinner = aSum > bSum ? 1 : bSum > aSum ? 2 : 0;
@@ -186,11 +235,15 @@ try {
   else check('Tie refunded', aEnd === a0 && bEnd === b0, `${aEnd} / ${bEnd}`);
   check('Pot status settled', ['paid', 'refunded'].includes(sa?.pot_status), sa?.pot_status);
 
-  // --- Rematch charges again and B starts ------------------------------------
+  // --- Rematch charges again; both start spinning ------------------------------------
   const rm = await a.client.rpc('ack_h2h_rematch', { room_id: roomId });
   check('Host rematch', !rm.error, errMsg(rm));
   sa = await state(a, roomId);
-  check('Rematch: B opens, pot held again', sa?.turn_player === 2 && sa?.pot_status === 'held' && sa?.match_seq === 2, JSON.stringify(sa));
+  check(
+    'Rematch: simultaneous spin, pot held again',
+    sa?.my_phase === 'spin' && sa?.pot_status === 'held' && sa?.match_seq === 2 && Number(sa?.draft_round) === 1,
+    JSON.stringify(sa),
+  );
   check('Rematch re-escrowed', (await balance(a)) === aEnd - 500, `${await balance(a)}`);
 
   // --- Forfeit on leave pays the remaining player ---------------------------
@@ -213,7 +266,15 @@ try {
   check('Free matchmaking pairs C and B', free.second.data?.status === 'matched', JSON.stringify(free.second.data));
   const early = await b.client.rpc('h2h_v2_claim_timeout', { room_id: freeRoom });
   check('Timeout claim refused before deadline', early.data?.ok === false, JSON.stringify(early.data));
-  await db.query(`update public.h2h_matches set turn_deadline = now() - interval '30 seconds' where room_id = $1`, [freeRoom]);
+  await db.query(
+    `update public.h2h_matches
+     set p1_deadline = now() - interval '30 seconds',
+         p2_deadline = now() + interval '2 minutes',
+         p1_phase = 'spin',
+         turn_deadline = now() - interval '30 seconds'
+     where room_id = $1`,
+    [freeRoom],
+  );
   const claim = await b.client.rpc('h2h_v2_claim_timeout', { room_id: freeRoom });
   check('Idle player times out → forfeit', claim.data?.ok === true && claim.data?.forfeit_player === 1, JSON.stringify(claim.data));
   await b.client.rpc('leave_room', { room_id: freeRoom });

@@ -58,7 +58,7 @@ export function H2HVersusIntro({
   }, [iStart, reduceMotion]);
 
   if (typeof document === 'undefined') return null;
-  const coins = H2H_COIN_WAGERS_ENABLED && entryFee > 0;
+  const coins = entryFee > 0 && (H2H_COIN_WAGERS_ENABLED || opponentIsAI);
   return createPortal(
     <div
       className={`h2h-vs${reduceMotion ? ' is-still' : ''}`}
@@ -73,7 +73,13 @@ export function H2HVersusIntro({
 
       <header className="h2h-vs__crest">
         <span className="h2h-vs__badge">1V1</span>
-        <em>{opponentIsAI ? 'PRACTICE MATCH' : 'PRIVATE MATCH'}</em>
+        <em>
+          {opponentIsAI
+            ? entryFee > 0
+              ? 'QUICK MATCH'
+              : 'PRACTICE MATCH'
+            : 'PRIVATE MATCH'}
+        </em>
       </header>
 
       <div className="h2h-vs__side h2h-vs__side--me">

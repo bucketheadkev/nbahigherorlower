@@ -221,13 +221,9 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
                         <h3 className="cc-sec__title">Daily Shot</h3>
                         <span className="cc-sec__meta">Sign in to play</span>
                       </div>
-                      <p className="cc-shot__blurb">
-                        One free half-court try each day for Bank money. Miss? Pay 100 coins to retry — up to
-                        2 times today.
-                      </p>
                       {onSignIn ? (
                         <button type="button" className="cc-btn cc-btn--orange ui-tap" onClick={onSignIn}>
-                          Sign in for Daily Shot
+                          Sign in to shoot
                         </button>
                       ) : null}
                     </section>
@@ -368,7 +364,7 @@ function StreakRow({ state, busy, onClaim }: { state: DailyEngagementState; busy
               }${day === 7 ? ' is-big' : ''}`}
             >
               <span className="cc-day__n">{day === 7 ? 'Day 7' : `D${day}`}</span>
-              <RunCoinIcon size={day === 7 ? 22 : 16} glint={day === 7} />
+              <RunCoinIcon size={day === 7 ? 16 : 12} glint={day === 7} />
               <strong>{amt}</strong>
             </li>
           );
@@ -415,7 +411,7 @@ function DailyQuestion({
           </span>
         </div>
         <div className="cc-qotd__intro">
-          <p>Sign in to play today’s shared question and keep your answer across devices.</p>
+          <p>Sign in for today’s shared question.</p>
           {onSignIn ? (
             <button type="button" className="cc-btn cc-btn--orange ui-tap" onClick={onSignIn}>
               Sign in
@@ -643,9 +639,9 @@ function DailyQuestionLive({
 
       {!q && status === 'unissued' ? (
         <div className="cc-qotd__intro">
-          <p>Every player gets the same question. {state.daily_trivia.seconds} seconds, one shot.</p>
+          <p>{state.daily_trivia.seconds}s · one shot</p>
           <button type="button" className="cc-btn cc-btn--orange ui-tap" disabled={busy} onClick={() => void start()}>
-            Start the clock
+            Start
           </button>
         </div>
       ) : q ? (

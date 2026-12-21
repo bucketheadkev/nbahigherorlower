@@ -168,6 +168,25 @@ export function contrastOnPrimary(hex: string): string {
   return lum > 0.62 ? '#0c0a09' : '#ffffff';
 }
 
+/** True when a hex reads as black / charcoal on dark navy UI. */
+export function isNearBlackHex(hex: string): boolean {
+  const hsl = hexToHsl(hex);
+  if (!hsl) return true;
+  const [, s, l] = hsl;
+  return l < 0.14 || (l < 0.22 && s < 0.14);
+}
+
+/**
+ * Draft-sheet player card body: always the team's alternate (accent).
+ * If that accent is black/charcoal, fall back to primary so rows never read as empty black bars.
+ */
+export function teamAlternateCardFill(teamId: string): string {
+  const { primary, accent } = getTeamColors(teamId);
+  if (!isNearBlackHex(accent)) return accent;
+  if (!isNearBlackHex(primary)) return primary;
+  return '#3a4654';
+}
+
 /** Team-primary fill + readable ink for a player row (My Runs, guides). */
 export function teamRowStyle(teamId: string | undefined): Record<string, string> {
   const primary = teamId ? getTeamColors(teamId).primary : '#333333';

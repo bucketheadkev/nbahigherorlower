@@ -8,7 +8,7 @@ interface ShopCoinPileProps {
   featured?: boolean;
 }
 
-/** Map catalog amounts to visual abundance tiers. */
+/** Map catalog amounts to visual abundance tiers (top art covers 17k+ / 30k packs). */
 export function coinPileTier(coins: number): CoinPileTier {
   if (coins >= 17000) return 17000;
   if (coins >= 6000) return 6000;

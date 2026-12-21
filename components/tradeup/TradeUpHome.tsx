@@ -28,16 +28,12 @@ import {
   playNavTickSound,
   playUiConfirmSound,
   playUiTapSound,
-  unlockGameAudio,
 } from '@/lib/tradeup/gameAudio';
-import { hapticTap } from '@/lib/tradeup/haptics';
-import { isHalfCourtShotEnabled } from '@/lib/tradeup/halfcourt';
 import { COINS_WELCOME, ensureWelcomeCoins } from '@/lib/tradeup/xp';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
 import { AccountProgressPrompt } from './AccountProgressPrompt';
 import { HomeModesSheet } from './HomeModesSheet';
 import { CoachClipboardSheet, DailyClipboardButton } from './daily/CoachClipboard';
-import { HalfCourtShotScreen } from './halfcourt/HalfCourtShotScreen';
 import { HomeRisingBubbles } from './home/HomeRisingBubbles';
 import { HomeVault } from './home/HomeVault';
 import { WallOfFameScreen } from './WallOfFameScreen';
@@ -93,9 +89,7 @@ export const TradeUpHome = memo(function TradeUpHome({
   const [sheetView, setSheetView] = useState<AccountSheetView>('menu');
   const [modesOpen, setModesOpen] = useState(false);
   const [dailyOpen, setDailyOpen] = useState(false);
-  const [dailyShotOpen, setDailyShotOpen] = useState(false);
   const [wallOpen, setWallOpen] = useState(false);
-  const dailyShotOn = isHalfCourtShotEnabled();
   const [launching, setLaunching] = useState(false);
   const launchTimerRef = useRef<number | null>(null);
   const bankBalance = useBankBalance(accountState.status) ?? 0;
@@ -121,6 +115,8 @@ export const TradeUpHome = memo(function TradeUpHome({
       preloadClassicArena();
       new Image().src = '/images/home-v2/classic.jpg';
       new Image().src = '/images/home-v2/1v1.jpg';
+      new Image().src = '/images/trivia/mode-card.jpg';
+      new Image().src = '/images/vote/mode.jpg';
     }, 1500);
     return () => window.clearTimeout(id);
   }, []);
@@ -256,7 +252,6 @@ export const TradeUpHome = memo(function TradeUpHome({
       const plate = q('.rh9-plate');
       const spot = q('.rh9-plate__spot');
       const cone = q('.rh9-cone');
-      const sweep = q('.rh9-plate__sweep');
       const lift = q('.rh9-bg__lift');
       const impact = q('.rh9-impact');
       const word = q('.rh9-logo__word');
@@ -272,7 +267,6 @@ export const TradeUpHome = memo(function TradeUpHome({
         plate,
         spot,
         cone,
-        sweep,
         lift,
         impact,
         word,
@@ -306,16 +300,91 @@ export const TradeUpHome = memo(function TradeUpHome({
         return;
       }
 
+      const buildIdle = () => {
+        const idle = gsap.timeline({ paused: true });
+        idle
+          .to(plate, { scale: 1.03, duration: 16, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0)
+          .to(spot, { autoAlpha: 0.78, duration: 3.6, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0)
+          .to(cone, { autoAlpha: 0.7, duration: 4.4, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0.6)
+          .to(orb, { y: -7, duration: 2.4, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0)
+          .to(shadow, { scale: 0.9, autoAlpha: 0.75, duration: 2.4, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0)
+          .fromTo(
+            q('.rh9-cta__sheen'),
+            { xPercent: 0 },
+            { xPercent: 520, duration: 1.15, ease: 'power2.inOut', repeat: -1, repeatDelay: 3.6 },
+            1.2,
+          )
+          /* PLAY breath — soft scale + aura so the eye lands here without a flashy pulse. */
+          .to(
+            q('.rh9-cta--play .rh9-cta__live'),
+            {
+              scale: 1.028,
+              duration: 2.65,
+              ease: 'sine.inOut',
+              yoyo: true,
+              repeat: -1,
+              force3D: true,
+            },
+            0.2,
+          )
+          .fromTo(
+            q('.rh9-cta--play .rh9-cta__aura'),
+            { autoAlpha: 0.28, scale: 0.94 },
+            {
+              autoAlpha: 0.72,
+              scale: 1.06,
+              duration: 2.65,
+              ease: 'sine.inOut',
+              yoyo: true,
+              repeat: -1,
+              force3D: true,
+            },
+            0.2,
+          )
+          /* MODES — quieter, phase-offset breath so both feel alive. */
+          .to(
+            q('.rh9-cta--modes .rh9-cta__live'),
+            {
+              scale: 1.014,
+              duration: 3.2,
+              ease: 'sine.inOut',
+              yoyo: true,
+              repeat: -1,
+              force3D: true,
+            },
+            1.1,
+          )
+          .fromTo(
+            q('.rh9-cta--modes .rh9-cta__aura'),
+            { autoAlpha: 0.12, scale: 0.96 },
+            {
+              autoAlpha: 0.36,
+              scale: 1.03,
+              duration: 3.2,
+              ease: 'sine.inOut',
+              yoyo: true,
+              repeat: -1,
+              force3D: true,
+            },
+            1.1,
+          );
+        return idle;
+      };
+
       /*
        * If a prior intro was marked started but never finished (Strict Mode remount /
        * splash flicker killing the timeline), force CTAs visible — otherwise PLAY/MODES
-       * stay at autoAlpha:0 and never receive clicks.
+       * stay at autoAlpha:0 and never receive clicks. Always rebuild ambient idle.
        */
       if (introPlayed.current) {
         if (!introDone.current) {
           gsap.set(ctas, { y: 0, autoAlpha: 1 });
           introDone.current = true;
         }
+        idleRef.current?.kill();
+        const idle = buildIdle();
+        idleRef.current = idle;
+        if (activeRef.current) idle.play(0);
         return;
       }
 
@@ -339,25 +408,7 @@ export const TradeUpHome = memo(function TradeUpHome({
         if (!revealedRef.current || introPlayed.current) return;
         introPlayed.current = true;
 
-        const idle = gsap.timeline({ paused: true });
-        idle
-          .to(plate, { scale: 1.03, duration: 16, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0)
-          .to(spot, { autoAlpha: 0.78, duration: 3.6, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0)
-          .to(cone, { autoAlpha: 0.7, duration: 4.4, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0.6)
-          .to(orb, { y: -7, duration: 2.4, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0)
-          .to(shadow, { scale: 0.9, autoAlpha: 0.75, duration: 2.4, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0)
-          .fromTo(
-            sweep,
-            { xPercent: -120 },
-            { xPercent: 220, duration: 4.2, ease: 'sine.inOut', repeat: -1, repeatDelay: 6 },
-            2,
-          )
-          .fromTo(
-            q('.rh9-cta__sheen'),
-            { xPercent: 0 },
-            { xPercent: 520, duration: 1.1, ease: 'power2.inOut', repeat: -1, repeatDelay: 4.2 },
-            1.4,
-          );
+        const idle = buildIdle();
         idleRef.current = idle;
 
         gsap
@@ -365,7 +416,7 @@ export const TradeUpHome = memo(function TradeUpHome({
             defaults: { ease: 'expo.out' },
             onComplete: () => {
               introDone.current = true;
-              if (activeRef.current) idle.play();
+              if (activeRef.current) idle.play(0);
             },
           })
           .to(lift, { autoAlpha: 0, duration: 1.1, ease: 'power2.inOut' }, 0)
@@ -419,27 +470,39 @@ export const TradeUpHome = memo(function TradeUpHome({
       root.dataset.ctaFailsafe = '1';
       introPlayed.current = true;
       introDone.current = true;
+      if (!idleRef.current && !reduceMotion && activeRef.current) {
+        /* Failsafe path — kick ambient breath if intro never completed. */
+        idleRef.current?.play(0);
+      }
     }, 4500);
     return () => window.clearTimeout(id);
   }, [revealed, reduceMotion]);
 
   const pressIn = contextSafe((e: ReactPointerEvent<HTMLButtonElement>) => {
     if (reduceMotion || e.button !== 0) return;
-    gsap.to(e.currentTarget, {
-      scale: 0.955,
-      duration: 0.12,
-      ease: 'power2.out',
+    const btn = e.currentTarget;
+    gsap.killTweensOf(btn);
+    gsap.to(btn, {
+      scale: 0.935,
+      y: 2,
+      duration: 0.14,
+      ease: 'power3.out',
       overwrite: 'auto',
+      force3D: true,
     });
   });
 
   const pressOut = contextSafe((e: ReactPointerEvent<HTMLButtonElement>) => {
     if (reduceMotion) return;
-    gsap.to(e.currentTarget, {
+    const btn = e.currentTarget;
+    gsap.killTweensOf(btn);
+    gsap.to(btn, {
       scale: 1,
-      duration: 0.55,
-      ease: 'elastic.out(1, 0.45)',
+      y: 0,
+      duration: 0.72,
+      ease: 'elastic.out(1.08, 0.36)',
       overwrite: 'auto',
+      force3D: true,
     });
   });
 
@@ -450,10 +513,10 @@ export const TradeUpHome = memo(function TradeUpHome({
     const veil = document.querySelector('.rh9-play-veil');
     const tl = gsap.timeline({ defaults: { overwrite: 'auto' } });
     if (cta) {
-      tl.to(cta, { scale: 0.97, duration: 0.08, ease: 'power2.out' }, 0).to(
+      tl.to(cta, { scale: 0.94, y: 2, duration: 0.1, ease: 'power3.out', force3D: true }, 0).to(
         cta,
-        { scale: 1, duration: 0.18, ease: 'power2.out' },
-        0.08,
+        { scale: 1, y: 0, duration: 0.55, ease: 'elastic.out(1.05, 0.4)', force3D: true },
+        0.1,
       );
     }
     if (veil) {
@@ -521,7 +584,6 @@ export const TradeUpHome = memo(function TradeUpHome({
           <div className="rh9-plate">
             <div className="rh9-plate__floor" />
             <div className="rh9-plate__spot" />
-            <div className="rh9-plate__sweep" />
           </div>
           <div className="rh9-cone" />
           <div className="rh9-bg__shade" />
@@ -574,10 +636,13 @@ export const TradeUpHome = memo(function TradeUpHome({
                 launchClassic();
               }}
             >
-              <span className="rh9-cta__body" aria-hidden>
-                <span className="rh9-cta__sheen" />
+              <span className="rh9-cta__live">
+                <span className="rh9-cta__aura" aria-hidden />
+                <span className="rh9-cta__body" aria-hidden>
+                  <span className="rh9-cta__sheen" />
+                </span>
+                <span className="rh9-cta__label">{t('home.playButton')}</span>
               </span>
-              <span className="rh9-cta__label">{t('home.playButton')}</span>
             </button>
             <button
               type="button"
@@ -588,8 +653,11 @@ export const TradeUpHome = memo(function TradeUpHome({
               onPointerCancel={pressOut}
               onClick={go(() => setModesOpen(true), playUiConfirmSound)}
             >
-              <span className="rh9-cta__body" aria-hidden />
-              <span className="rh9-cta__label">{t('home.modesButton')}</span>
+              <span className="rh9-cta__live">
+                <span className="rh9-cta__aura" aria-hidden />
+                <span className="rh9-cta__body" aria-hidden />
+                <span className="rh9-cta__label">{t('home.modesButton')}</span>
+              </span>
             </button>
           </div>
         </main>
@@ -629,24 +697,7 @@ export const TradeUpHome = memo(function TradeUpHome({
         onHeadToHead={onHeadToHead}
         onTrivia={onTrivia}
         onVoting={onVoting}
-        onDailyShot={
-          dailyShotOn
-            ? () => {
-                if (!isPermanent) {
-                  openSheet('signup');
-                  return;
-                }
-                unlockGameAudio();
-                hapticTap();
-                setDailyShotOpen(true);
-              }
-            : undefined
-        }
       />
-
-      {dailyShotOn ? (
-        <HalfCourtShotScreen open={dailyShotOpen} onClose={() => setDailyShotOpen(false)} />
-      ) : null}
 
       <AccountProgressPrompt
         open={promptOpen && !sheetOpen}

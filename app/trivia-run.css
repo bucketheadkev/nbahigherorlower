@@ -1590,6 +1590,11 @@
   background: linear-gradient(180deg, var(--rh10-green-hi), var(--rh10-green-lo));
 }
 
+.rh10-modes .rh3-mode--trivia .rh3-mode__art {
+  object-fit: cover;
+  object-position: 58% 46%;
+}
+
 .rh10-modes .rh3-mode:nth-child(3) {
   animation-delay: 0.14s;
 }
@@ -1675,48 +1680,50 @@
   inset: 0;
   z-index: 120;
   display: grid;
-  align-items: end;
-  justify-items: center;
+  place-items: center;
+  padding:
+    max(2.4rem, calc(env(safe-area-inset-top, 0px) + 1.2rem))
+    max(1.35rem, env(safe-area-inset-right, 0px))
+    max(2.4rem, calc(env(safe-area-inset-bottom, 0px) + 1.2rem))
+    max(1.35rem, env(safe-area-inset-left, 0px));
 }
 
 .cc-sheet__scrim {
   position: absolute;
   inset: 0;
-  background: rgba(0, 6, 48, 0.74);
+  background: rgba(0, 6, 48, 0.7);
   animation: tq-fade 0.25s ease both;
 }
 
 .cc-board {
   position: relative;
-  width: min(100%, 30rem);
-  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 1.5rem);
+  width: min(100%, 19.5rem);
+  max-height: min(70dvh, 32rem);
   display: flex;
   flex-direction: column;
-  padding:
-    1.6rem
-    calc(0.7rem + env(safe-area-inset-right, 0px))
-    calc(0.8rem + env(safe-area-inset-bottom, 0px))
-    calc(0.7rem + env(safe-area-inset-left, 0px));
-  border-radius: 1.6rem 1.6rem 0 0;
+  padding: 1rem 0.48rem 0.48rem;
+  border-radius: 0.95rem;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 12%),
     linear-gradient(180deg, #a63a10 0%, #7c2304 40%, #5a1802 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 200, 170, 0.5),
     inset 0 0 0 1px rgba(255, 160, 120, 0.18),
-    0 -18px 44px rgba(0, 6, 55, 0.6);
+    0 18px 40px rgba(0, 6, 55, 0.55),
+    0 4px 12px rgba(0, 0, 0, 0.35);
   animation: tq-sheet-up 0.42s var(--tq-ease, ease) both;
+  transform-origin: 50% 50%;
 }
 
 .cc-board__clip {
   position: absolute;
-  top: -0.7rem;
+  top: -0.55rem;
   left: 50%;
   translate: -50% 0;
   z-index: 2;
-  width: 7.5rem;
-  height: 2.1rem;
-  border-radius: 0.6rem 0.6rem 0.9rem 0.9rem;
+  width: 5.8rem;
+  height: 1.65rem;
+  border-radius: 0.45rem 0.45rem 0.7rem 0.7rem;
   background: linear-gradient(180deg, #f2f5fb 0%, #c7cfdd 45%, #9aa4b8 100%);
   box-shadow:
     inset 0 1px 0 #ffffff,
@@ -1726,11 +1733,11 @@
 
 .cc-board__clip-hole {
   position: absolute;
-  top: 0.45rem;
+  top: 0.35rem;
   left: 50%;
   translate: -50% 0;
-  width: 2.2rem;
-  height: 0.55rem;
+  width: 1.7rem;
+  height: 0.42rem;
   border-radius: 999px;
   background: #5a1802;
   box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.5);
@@ -1738,13 +1745,13 @@
 
 .cc-board__close {
   position: absolute;
-  top: 0.55rem;
-  right: calc(0.7rem + env(safe-area-inset-right, 0px));
+  top: 0.35rem;
+  right: 0.4rem;
   z-index: 3;
   display: grid;
   place-items: center;
-  width: 2.2rem;
-  height: 2.2rem;
+  width: 1.85rem;
+  height: 1.85rem;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -1763,26 +1770,20 @@
 
 .cc-paper {
   min-height: 0;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+  overflow: hidden;
   display: grid;
-  gap: 0.85rem;
-  padding: 1.35rem 0.95rem 1rem;
-  border-radius: 0.9rem;
+  gap: 0.45rem;
+  padding: 0.7rem 0.65rem 0.55rem;
+  border-radius: 0.7rem;
   color: #e8f1ff;
   background:
-    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 100% 1.6rem,
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 100% 1.25rem,
     linear-gradient(180deg, #0c2cc4 0%, #0820a0 48%, #051776 100%);
   box-shadow:
     inset 0 1px 0 rgba(190, 210, 255, 0.4),
     inset 0 0 0 1px rgba(10, 26, 92, 0.35),
     0 3px 0 rgba(0, 0, 0, 0.18),
     0 10px 20px rgba(0, 0, 0, 0.25);
-  scrollbar-width: none;
-}
-
-.cc-paper::-webkit-scrollbar {
-  display: none;
 }
 
 /* Full-interior Question of the Day — blue fills the clipboard paper. */
@@ -1804,7 +1805,8 @@
 
 .cc-paper__home {
   display: grid;
-  gap: 0.85rem;
+  gap: 0.45rem;
+  min-height: 0;
 }
 
 .cc-paper.is-qotd-focus .cc-paper__home {
@@ -1909,7 +1911,7 @@
 .cc-head__title {
   margin: 0;
   font-family: var(--rh10-display);
-  font-size: 1.7rem;
+  font-size: 1.15rem;
   font-weight: 900;
   font-style: italic;
   line-height: 1;
@@ -1920,8 +1922,8 @@
 }
 
 .cc-head__sub {
-  margin: 0.25rem 0 0;
-  font-size: 0.74rem;
+  margin: 0.15rem 0 0;
+  font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1945,7 +1947,7 @@
 
 .cc-sec {
   display: grid;
-  gap: 0.55rem;
+  gap: 0.32rem;
 }
 
 .cc-sec__row {
@@ -1953,13 +1955,13 @@
   align-items: baseline;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.1rem 0.5rem;
+  gap: 0.1rem 0.4rem;
 }
 
 .cc-sec__title {
   margin: 0;
   font-family: var(--rh10-display);
-  font-size: 1.05rem;
+  font-size: 0.82rem;
   font-weight: 900;
   font-style: italic;
   letter-spacing: 0.06em;
@@ -1969,26 +1971,22 @@
 }
 
 .cc-sec__meta {
-  font-size: 0.7rem;
+  font-size: 0.58rem;
   font-weight: 800;
   color: #4ff0a4;
   white-space: nowrap;
 }
 
 .cc-shot__blurb {
-  margin: 0;
-  font-size: 0.78rem;
-  font-weight: 700;
-  line-height: 1.35;
-  color: rgba(232, 241, 255, 0.82);
+  display: none;
 }
 
 .cc-plays__reward {
   margin: 0;
-  padding: 0.45rem 0.65rem;
-  border-radius: 0.7rem;
+  padding: 0.28rem 0.5rem;
+  border-radius: 0.5rem;
   text-align: center;
-  font-size: 0.78rem;
+  font-size: 0.64rem;
   font-weight: 800;
   color: #e8f1ff;
   background: rgba(0, 10, 48, 0.28);
@@ -2001,8 +1999,8 @@
 
 .cc-days {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.5fr);
-  gap: 0.3rem;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.35fr);
+  gap: 0.2rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2012,16 +2010,16 @@
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 0.18rem;
-  padding: 0.4rem 0 0.35rem;
-  border-radius: 0.6rem;
+  gap: 0.08rem;
+  padding: 0.28rem 0 0.22rem;
+  border-radius: 0.45rem;
   background: rgba(0, 10, 48, 0.28);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 
 .cc-day__n {
   font-family: var(--rh10-display);
-  font-size: 0.6rem;
+  font-size: 0.5rem;
   font-weight: 900;
   letter-spacing: 0.06em;
   color: rgba(232, 241, 255, 0.7);
@@ -2029,7 +2027,7 @@
 
 .cc-day strong {
   font-family: var(--rh10-display);
-  font-size: 0.82rem;
+  font-size: 0.68rem;
   font-weight: 900;
   color: #ffffff;
 }
@@ -2040,7 +2038,7 @@
 }
 
 .cc-day.is-big strong {
-  font-size: 1rem;
+  font-size: 0.78rem;
   color: #7a4a00;
 }
 
@@ -2091,13 +2089,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.9rem;
-  margin-bottom: 3px;
-  padding: 0.45rem 0.9rem;
+  min-height: 2.05rem;
+  margin-bottom: 2px;
+  padding: 0.28rem 0.7rem;
   border: 0;
-  border-radius: 0.8rem;
+  border-radius: 0.55rem;
   font-family: var(--rh10-display);
-  font-size: 1rem;
+  font-size: 0.78rem;
   font-weight: 900;
   font-style: italic;
   letter-spacing: 0.04em;
@@ -2145,18 +2143,19 @@
   color: rgba(232, 241, 255, 0.72);
   background: rgba(0, 10, 48, 0.35);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-  font-size: 0.88rem;
+  font-size: 0.7rem;
 }
 
 .cc-btn--sm {
-  min-height: 2.4rem;
-  padding: 0.3rem 0.85rem;
-  font-size: 0.9rem;
+  min-height: 1.7rem;
+  padding: 0.18rem 0.5rem;
+  font-size: 0.68rem;
+  border-radius: 0.45rem;
 }
 
 .cc-plays {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.28rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2166,9 +2165,9 @@
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 0.65rem;
-  padding: 0.55rem 0.6rem;
-  border-radius: 0.8rem;
+  gap: 0.4rem;
+  padding: 0.32rem 0.4rem;
+  border-radius: 0.55rem;
   background: rgba(0, 10, 48, 0.28);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
@@ -2181,11 +2180,11 @@
 .cc-play__box {
   display: grid;
   place-items: center;
-  width: 1.45rem;
-  height: 1.45rem;
-  border-radius: 0.35rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 0.28rem;
   background: rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 0 0 2px rgba(255, 176, 112, 0.85);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 176, 112, 0.85);
 }
 
 .cc-play.is-claimed .cc-play__box {
@@ -2205,12 +2204,12 @@
 
 .cc-play__copy {
   display: grid;
-  gap: 0.22rem;
+  gap: 0.12rem;
   min-width: 0;
 }
 
 .cc-play__copy strong {
-  font-size: 0.88rem;
+  font-size: 0.72rem;
   font-weight: 800;
   color: #ffffff;
 }
@@ -2223,14 +2222,14 @@
 }
 
 .cc-play__copy em {
-  font-size: 0.68rem;
+  font-size: 0.58rem;
   font-style: normal;
   font-weight: 700;
   color: rgba(232, 241, 255, 0.62);
 }
 
 .cc-play__bar {
-  height: 0.32rem;
+  height: 0.24rem;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
   overflow: hidden;
@@ -2246,7 +2245,7 @@
 
 .cc-play__done {
   font-family: var(--rh10-display);
-  font-size: 0.8rem;
+  font-size: 0.62rem;
   font-weight: 900;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -2254,30 +2253,54 @@
 }
 
 .cc-plays__hint {
-  margin: 0.55rem 0 0;
+  margin: 0.25rem 0 0;
   text-align: center;
-  font-size: 0.78rem;
+  font-size: 0.62rem;
   font-weight: 700;
   color: rgba(232, 241, 255, 0.72);
 }
 
 .cc-plays__claim {
   width: 100%;
-  margin-top: 0.65rem;
-  min-height: 2.6rem;
+  margin-top: 0.3rem;
+  min-height: 2rem;
+}
+
+/* Collapsed QOTD — compact strip so the clipboard never needs scroll */
+.cc-qotd:not(.is-focus) {
+  gap: 0.25rem;
+  padding-top: 0.15rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.cc-qotd:not(.is-focus) .cc-sec__title {
+  font-size: 0.72rem;
+}
+
+.cc-qotd:not(.is-focus) .cc-sec__meta {
+  font-size: 0.52rem;
 }
 
 .cc-qotd__intro {
   display: grid;
-  gap: 0.6rem;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.45rem;
   margin: 0;
-  font-size: 0.84rem;
+  font-size: 0.62rem;
   font-weight: 700;
-  color: rgba(232, 241, 255, 0.88);
+  line-height: 1.25;
+  color: rgba(232, 241, 255, 0.82);
 }
 
 .cc-qotd__intro p {
   margin: 0;
+}
+
+.cc-qotd:not(.is-focus) .cc-qotd__intro .cc-btn {
+  min-height: 1.65rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.64rem;
 }
 
 .cc-qotd__card {

@@ -48,19 +48,12 @@
 /* ---------- Modes sheet entry ---------- */
 
 .rh10-modes .rh3-mode--vote::before {
-  background: linear-gradient(180deg, #ffe08a, #c98f12);
+  background: linear-gradient(180deg, #2fdc7f, #0f9a52);
 }
 
 .rh10-modes .rh3-mode--vote .rh3-mode__art {
-  top: 0.5rem;
-  right: 2.7rem;
-  width: 5.4rem;
-  height: calc(100% - 1rem);
-  object-fit: contain;
-  object-position: 100% 50%;
-  -webkit-mask-image: none;
-  mask-image: none;
-  opacity: 0.42;
+  object-fit: cover;
+  object-position: 62% 48%;
 }
 
 /* ---------- Top bar ---------- */

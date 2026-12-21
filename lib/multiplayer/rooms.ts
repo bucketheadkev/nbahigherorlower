@@ -459,10 +459,12 @@ export async function replaceH2HPick(
   });
   if (clearError) throw mapRoomRpcError(clearError);
 
+  // Flag so simultaneous-round AI does not consume this round's seat quota on a swap.
+  const swapSelection = { ...selection, h2h_swap: true };
   const { data, error: lockError } = await supabase.rpc('lock_h2h_pick', {
     room_id: roomId,
     player_position: position,
-    selection,
+    selection: swapSelection,
     raw_value: Math.round(rawValue),
   });
   if (lockError) throw mapRoomRpcError(lockError);

@@ -3,30 +3,29 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { BALLION_SPLASH_LOGO_SRC } from './TradeUpLogo';
 
 gsap.registerPlugin(useGSAP);
 
 /** Decoded during the intro so Home's art is ready when the splash lifts. */
 const HOME_ART = ['/images/home-v10/rh10-court@2x.webp', '/images/home-v9/rh9-ball.webp'];
-/** Premium cartoon cash — simple US notes, slightly deeper Bank Money green. */
+/** Paper-note cash sprites — transparent PNGs, worn game currency. */
 const MONEY_ART = [
-  '/images/splash/bank3-a.webp',
-  '/images/splash/bank3-b.webp',
-  '/images/splash/bank3-d.webp',
-  '/images/splash/bank3-c.webp',
-  '/images/splash/bank3-stack.webp',
+  '/images/splash/paper-a.png',
+  '/images/splash/paper-b.png',
+  '/images/splash/paper-c.png',
+  '/images/splash/paper-d.png',
+  '/images/splash/paper-stack.png',
 ] as const;
 /** Exit transition before handing off to Home. */
 const EXIT_MS = 460;
 /**
- * Bill count kept lean for solid 60fps on iPhone (transform-only rain).
+ * One thrown handful — lean count for 60fps on iPhone (transform-only).
  * Spread across columns so they never spawn as one clump.
  */
-const MONEY_COUNT = 28;
+const MONEY_COUNT = 26;
 const MONEY_COLS = 7;
-/** Base fall duration; each bill gets a tiny natural variance. */
-const MONEY_FALL_SEC = 2.55;
+/** Continuous throw duration (top → off bottom). Slight per-bill variance. */
+const MONEY_FALL_SEC = 2.35;
 
 type MoneyBill = {
   id: number;
@@ -35,13 +34,15 @@ type MoneyBill = {
   size: number;
   depth: number;
   spin: number;
-  driftMid: number;
+  driftA: number;
+  driftB: number;
   driftEnd: number;
-  /** Stagger when this bill enters from the top. */
+  /** Stagger when this bill leaves the throw origin. */
   delay: number;
   /** Fall duration — near-shared, slight variance so motion breathes. */
   fallSec: number;
   startYBias: number;
+  tilt: number;
 };
 
 function buildMoneyBills(): MoneyBill[] {
@@ -55,21 +56,24 @@ function buildMoneyBills(): MoneyBill[] {
     const kind = id % 8 === 0 ? 4 : id % 4;
     const col = id % MONEY_COLS;
     const wave = Math.floor(id / MONEY_COLS);
-    const depth = 0.45 + rnd() * 0.55;
+    const depth = 0.42 + rnd() * 0.58;
     const colCenter = ((col + 0.5) / MONEY_COLS) * 100;
+    const driftEnd = (rnd() - 0.5) * 110;
     return {
       id,
       src: MONEY_ART[kind],
-      left: Math.min(96, Math.max(4, colCenter + (rnd() - 0.5) * 10)),
-      size: kind === 4 ? 20 + rnd() * 10 : 22 + rnd() * 14,
+      left: Math.min(96, Math.max(4, colCenter + (rnd() - 0.5) * 14)),
+      size: kind === 4 ? 52 + rnd() * 18 : 58 + rnd() * 28,
       depth,
-      spin: (rnd() - 0.5) * 340,
-      driftMid: (rnd() - 0.5) * 48,
-      driftEnd: (rnd() - 0.5) * 56,
-      /* Waves enter over ~1.4s so the rain feels continuous, not a dump. */
-      delay: 0.35 + wave * 0.22 + col * 0.04 + rnd() * 0.05,
-      fallSec: MONEY_FALL_SEC * (0.94 + rnd() * 0.12),
-      startYBias: rnd() * 40,
+      spin: (rnd() - 0.5) * 520,
+      driftA: driftEnd * (0.25 + rnd() * 0.2) + (rnd() - 0.5) * 18,
+      driftB: driftEnd * (0.6 + rnd() * 0.2) + (rnd() - 0.5) * 22,
+      driftEnd,
+      /* Tight throw burst — reads as one handful, not a staged rain. */
+      delay: 0.18 + wave * 0.055 + col * 0.014 + rnd() * 0.04,
+      fallSec: MONEY_FALL_SEC * (0.9 + rnd() * 0.2),
+      startYBias: rnd() * 36,
+      tilt: (rnd() - 0.5) * 28,
     };
   });
 }
@@ -176,9 +180,7 @@ async function preloadIntroAssets(): Promise<void> {
       img.src = src;
       if (img.complete) done();
     });
-  const imageTask = Promise.all([BALLION_SPLASH_LOGO_SRC, ...HOME_ART, ...MONEY_ART].map(loadImage)).then(
-    () => undefined,
-  );
+  const imageTask = Promise.all([...HOME_ART, ...MONEY_ART].map(loadImage)).then(() => undefined);
 
   const fontTask =
     typeof document !== 'undefined' && document.fonts?.ready
@@ -287,8 +289,16 @@ export function BallionSplash({
       return clearTimers;
     }
 
+    let freezeSplash = false;
+    try {
+      freezeSplash = new URLSearchParams(window.location.search).get('splashFreeze') === '1';
+    } catch {
+      freezeSplash = false;
+    }
     const duration = reduceMotion ? 720 : INTRO_TOTAL_MS;
-    armModuleFailsafe(finish, duration + INTRO_HOLD_MAX_MS + 1000);
+    if (!freezeSplash) {
+      armModuleFailsafe(finish, duration + INTRO_HOLD_MAX_MS + 1000);
+    }
 
     setRun(true);
     let assetsReady = false;
@@ -339,7 +349,7 @@ export function BallionSplash({
           )
           .to(railRef.current.querySelector('.cs__flare'), { autoAlpha: 0, duration: 0.5, ease: 'power1.in' });
       }
-      if (elapsed >= duration) {
+      if (!freezeSplash && elapsed >= duration) {
         finish();
         return;
       }
@@ -347,7 +357,9 @@ export function BallionSplash({
     };
     raf = window.requestAnimationFrame(tick);
 
-    schedule(finish, duration + INTRO_HOLD_MAX_MS + 800);
+    if (!freezeSplash) {
+      schedule(finish, duration + INTRO_HOLD_MAX_MS + 800);
+    }
 
     return () => {
       audioAlive = false;
@@ -366,22 +378,23 @@ export function BallionSplash({
       gsap.set(q('.cs__field'), { scaleY: 0.004, autoAlpha: 0 });
       gsap.set(q('.cs__streak'), { scaleX: 0, autoAlpha: 1 });
       gsap.set(q('.cs__beam'), { autoAlpha: 0 });
-      gsap.set(q('.cs__mark'), { scale: 0.55, rotationX: 38, y: 26, autoAlpha: 0, transformPerspective: 700 });
       gsap.set(q('.cs__char'), { yPercent: 150 });
       gsap.set(q('.cs__tag'), { autoAlpha: 0, y: 8 });
       gsap.set(q('.cs__load'), { autoAlpha: 0, y: 10 });
-      gsap.set(q('.cs__glare'), { xPercent: -160 });
+      gsap.set(q('.cs__word'), { autoAlpha: 0, scale: 0.92 });
       /* Prefer a steady 60fps ticker while the intro is on screen. */
       gsap.ticker.fps(60);
       gsap.set(q('.cs__money'), { autoAlpha: 1, force3D: true });
       billEls.forEach((el, i) => {
         const bill = bills[i];
         if (!bill) return;
+        /* Start just above the fold so the throw is on-screen quickly. */
+        const startY = -(bill.size + 12 + bill.startYBias);
         gsap.set(el, {
-          x: bill.driftMid * 0.08,
-          y: -(vh * 0.14 + bill.size + bill.startYBias),
-          rotation: bill.spin * 0.08,
-          scale: 0.94 + bill.depth * 0.08,
+          x: bill.driftA * 0.04,
+          y: startY,
+          rotation: bill.tilt,
+          scale: 0.88 + bill.depth * 0.16,
           autoAlpha: 1,
           force3D: true,
         });
@@ -393,55 +406,85 @@ export function BallionSplash({
         .to(q('.cs__field'), { scaleY: 1, duration: 0.75, ease: 'expo.inOut' }, 0.36)
         .to(q('.cs__streak'), { autoAlpha: 0, scaleY: 6, duration: 0.5, ease: 'power2.out' }, 0.62)
         .to(q('.cs__beam'), { autoAlpha: 1, duration: 1.2, ease: 'power1.inOut', stagger: 0.15 }, 0.7)
-        .to(q('.cs__mark'), { scale: 1, rotationX: 0, y: 0, autoAlpha: 1, duration: 1.05, ease: 'back.out(1.5)' }, 0.72)
-        .fromTo(q('.cs__glare'), { xPercent: -160 }, { xPercent: 160, duration: 1.1, ease: 'power2.inOut' }, 1.15)
-        .to(q('.cs__char'), { yPercent: 0, duration: 0.8, stagger: 0.05 }, 1.0)
-        .to(q('.cs__tag'), { autoAlpha: 1, y: 0, duration: 0.7 }, 1.32)
-        .to(q('.cs__load'), { autoAlpha: 1, y: 0, duration: 0.6 }, 0.86);
+        .to(q('.cs__word'), { autoAlpha: 1, scale: 1, duration: 0.7, ease: 'power3.out' }, 0.78)
+        .to(q('.cs__char'), { yPercent: 0, duration: 0.75, stagger: 0.045, ease: 'power3.out' }, 0.82)
+        .to(q('.cs__tag'), { autoAlpha: 1, y: 0, duration: 0.65 }, 1.18)
+        .to(q('.cs__load'), { autoAlpha: 1, y: 0, duration: 0.55 }, 0.92);
 
       /*
-       * Natural money rain: column-spread starts, gravity ease, mid-air sway,
-       * then off the bottom — transform/opacity only for 60fps.
+       * Money on its own timeline so brand tweens can't stall it.
+       * Single continuous Y tween (no mid-screen chain — that caused the hitch).
+       * Flutter/spin ride alongside on x/rotation only.
        */
+      const moneyTl = gsap.timeline();
+      let freezeArmed = false;
+      try {
+        freezeArmed = new URLSearchParams(window.location.search).get('splashFreeze') === '1';
+      } catch {
+        freezeArmed = false;
+      }
       billEls.forEach((el, i) => {
         const bill = bills[i];
         if (!bill) return;
         const start = bill.delay;
-        const startY = -(vh * 0.14 + bill.size + bill.startYBias);
-        const midY = vh * (0.38 + bill.depth * 0.12);
-        const endY = vh + bill.size + 36;
-        const d1 = bill.fallSec * 0.46;
-        const d2 = bill.fallSec * 0.54;
-        gsap.set(el, { y: startY, x: bill.driftMid * 0.08, rotation: bill.spin * 0.08, autoAlpha: 1 });
-        tl.to(
+        const startY = -(bill.size + 12 + bill.startYBias);
+        const endY = vh + bill.size + 48;
+        gsap.set(el, {
+          y: startY,
+          x: bill.driftA * 0.04,
+          rotation: bill.tilt,
+          autoAlpha: 1,
+          force3D: true,
+        });
+        moneyTl.fromTo(
+          el,
+          { y: startY },
+          {
+            y: endY,
+            duration: bill.fallSec,
+            ease: 'power1.in',
+            force3D: true,
+            overwrite: 'auto',
+          },
+          start,
+        );
+        moneyTl.to(
           el,
           {
-            y: midY,
-            x: bill.driftMid,
-            rotation: bill.spin * 0.55,
-            duration: d1,
-            ease: 'power1.in',
+            keyframes: [
+              {
+                x: bill.driftA,
+                rotation: bill.tilt + bill.spin * 0.35,
+                duration: bill.fallSec * 0.38,
+                ease: 'sine.out',
+              },
+              {
+                x: bill.driftB,
+                rotation: bill.tilt + bill.spin * 0.72,
+                duration: bill.fallSec * 0.32,
+                ease: 'sine.inOut',
+              },
+              {
+                x: bill.driftEnd,
+                rotation: bill.tilt + bill.spin,
+                duration: bill.fallSec * 0.3,
+                ease: 'sine.in',
+              },
+            ],
             force3D: true,
           },
           start,
         );
-        tl.to(
-          el,
-          {
-            y: endY,
-            x: bill.driftEnd,
-            rotation: bill.spin,
-            duration: d2,
-            ease: 'power1.in',
-            force3D: true,
-          },
-          start + d1,
-        );
       });
+      if (freezeArmed) {
+        window.setTimeout(() => {
+          moneyTl.pause();
+          tl.pause();
+        }, 1650);
+      }
 
       gsap.to(q('.cs__beam--a'), { rotation: 9, duration: 5, ease: 'sine.inOut', yoyo: true, repeat: -1 });
       gsap.to(q('.cs__beam--b'), { rotation: -8, duration: 6, ease: 'sine.inOut', yoyo: true, repeat: -1 });
-      gsap.to(q('.cs__mark'), { y: -5, duration: 2.2, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 1.8 });
     },
     { scope: rootRef, dependencies: [done, reduceMotion, bills] },
   );
@@ -479,8 +522,8 @@ export function BallionSplash({
               className="cs__bill"
               src={bill.src}
               alt=""
-              width={Math.round(bill.size * 1.8)}
-              height={Math.round(bill.size)}
+              width={Math.round(bill.size)}
+              height={Math.round(bill.size * 0.56)}
               decoding="async"
               draggable={false}
               style={{
@@ -494,23 +537,6 @@ export function BallionSplash({
       ) : null}
 
       <div className="cs__center">
-        <div className="cs__mark">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            className="cs__logo"
-            src={BALLION_SPLASH_LOGO_SRC}
-            alt=""
-            width={1024}
-            height={1024}
-            decoding="sync"
-            fetchPriority="high"
-            draggable={false}
-            onContextMenu={(event) => event.preventDefault()}
-          />
-          <span className="cs__glare" aria-hidden />
-          <span className="cs__edge" aria-hidden />
-        </div>
-
         <p className="cs__word" aria-label="1B RUN">
           {['1', 'B', ' ', 'R', 'U', 'N'].map((ch, i) =>
             ch === ' ' ? (

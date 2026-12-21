@@ -60,8 +60,8 @@ export const COIN_PACKS: readonly ShopCatalogProduct[] = [
     productId: 'com.1brun.coins.17000',
     kind: 'coins',
     displayPrice: '$49.99',
-    coins: 17000,
-    title: '17,000 Coins',
+    coins: 30000,
+    title: '30,000 Coins',
     billing: 'consumable',
   },
 ] as const;

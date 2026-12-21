@@ -56,6 +56,8 @@ interface H2HV2ResultsProps {
   /** Server-confirmed private 1v1 Bank reward line (e.g. +$5M BANK · 1/3). */
   bankRewardLine?: string | null;
   bankRewardAwarded?: boolean;
+  /** Quick Match / custom coin line — bypasses H2H_COIN_WAGERS gate. */
+  rewardOverride?: string | null;
   actions: ReactNode;
   footnote?: ReactNode;
 }
@@ -106,6 +108,7 @@ export function H2HV2Results({
   xpKey = null,
   bankRewardLine = null,
   bankRewardAwarded = false,
+  rewardOverride = null,
   actions,
   footnote,
 }: H2HV2ResultsProps) {
@@ -217,13 +220,14 @@ export function H2HV2Results({
           ? 'Identical lineup values'
           : null;
   const coinLine =
-    H2H_COIN_WAGERS_ENABLED && entryFee > 0
+    rewardOverride ??
+    (H2H_COIN_WAGERS_ENABLED && entryFee > 0
       ? outcome === 'win'
         ? `+${entryFeeLabel(entryFee * 2)} coins`
         : outcome === 'tie'
           ? `${entryFeeLabel(entryFee)} coins refunded`
           : `−${entryFeeLabel(entryFee)} coins`
-      : null;
+      : null);
   const myWinner = verdict && outcome === 'win';
   const oppWinner = verdict && outcome === 'loss';
   const showMeter = Boolean(xpGain && xpKey && xpGain.gained > 0);

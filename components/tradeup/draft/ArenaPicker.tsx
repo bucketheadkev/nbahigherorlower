@@ -4,16 +4,22 @@ import { memo, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { EraOfferPlayer } from '@/lib/tradeup/billionDollar';
 import { playerFitsSlot } from '@/lib/tradeup/alternatePositions';
 import { hapticMedium, hapticTap } from '@/lib/tradeup/haptics';
-import { contrastOnPrimary, getTeamColors, teamPrimaryShades } from '@/lib/tradeup/teamColors';
+import {
+  contrastOnPrimary,
+  getTeamColors,
+  isNearBlackHex,
+  teamAlternateCardFill,
+  teamPrimaryShades,
+} from '@/lib/tradeup/teamColors';
 import type { Position, TeamInfo } from '@/lib/tradeup/types';
 import type { TicketRerollKind } from '../BallionTicketMachine';
 
 const TAP_SLOP_PX = 18;
 
-/** Horizontal player bar in the board team's primary, lit from above. */
-function teamRowFill(primary: string): string {
-  const { hi, lo } = teamPrimaryShades(primary);
-  return `linear-gradient(180deg, ${hi} 0%, ${primary} 46%, ${lo} 100%)`;
+/** Horizontal player bar in the board team's alternate color, lit from above. */
+function teamRowFill(fill: string): string {
+  const { hi, lo } = teamPrimaryShades(fill);
+  return `linear-gradient(180deg, ${hi} 0%, ${fill} 46%, ${lo} 100%)`;
 }
 
 interface Props {
@@ -56,7 +62,7 @@ function RerollIcon() {
 /**
  * Classic player selection (inside the draft sheet).
  * Jumbotron already shows team + era — sheet starts with rerolls + perks, then a spaced player list.
- * Position chip uses the board team's primary color. No top position filters.
+ * Position chip / row fill uses the board team's alternate color (never black).
  */
 export const ArenaPicker = memo(function ArenaPicker({
   team,
@@ -78,15 +84,21 @@ export const ArenaPicker = memo(function ArenaPicker({
   onReroll,
 }: Props) {
   const colors = getTeamColors(team.id);
-  const ink = contrastOnPrimary(colors.primary);
+  const fill = teamAlternateCardFill(team.id);
+  const stripe = (() => {
+    const other =
+      fill.toLowerCase() === colors.accent.toLowerCase() ? colors.primary : colors.accent;
+    return isNearBlackHex(other) ? '#ffffff' : other;
+  })();
+  const ink = contrastOnPrimary(fill);
   const muted = ink === '#ffffff' ? 'rgba(255, 255, 255, 0.78)' : 'rgba(10, 16, 28, 0.68)';
   const rowStyle = {
-    background: teamRowFill(colors.primary),
-    borderColor: `color-mix(in srgb, ${colors.primary} 45%, rgba(255, 255, 255, 0.35))`,
+    background: teamRowFill(fill),
+    borderColor: `color-mix(in srgb, ${fill} 45%, rgba(255, 255, 255, 0.35))`,
     ['--ap-ink' as string]: ink,
     ['--ap-muted' as string]: muted,
-    ['--ap-primary' as string]: colors.primary,
-    ['--ap-accent' as string]: colors.accent,
+    ['--ap-primary' as string]: fill,
+    ['--ap-accent' as string]: stripe,
   } as CSSProperties;
   const pointer = useRef<{ id: number; x: number; y: number; playerId: string } | null>(null);
   const dragged = useRef(false);

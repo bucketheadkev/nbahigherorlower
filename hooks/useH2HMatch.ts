@@ -263,14 +263,10 @@ export function useH2HMatch({ roomId, userId }: UseH2HMatchOptions) {
       position: H2HPosition,
       selection: H2HPickSelection,
       rawValue: number,
-      opts?: { endTurn?: boolean },
+      _opts?: { endTurn?: boolean },
     ) => {
       setError(null);
-      // Double Draft first of two: seat locally only — RPC would end the turn.
-      if (opts?.endTurn === false) {
-        applyOptimisticPick(position, selection, rawValue);
-        return;
-      }
+      // Simultaneous rounds: every seat locks on the server (Double Draft included).
       setLockBusy(true);
       try {
         // Optimistic local pick so our own board never waits on the network.

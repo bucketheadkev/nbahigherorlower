@@ -22,19 +22,25 @@ export interface H2HTurnState {
   phase: 'spin' | 'pick' | null;
   /** Local-clock ms. */
   deadline: number | null;
-  /** Unique per turn + phase. */
+  /** Unique per round + phase. */
   key: string;
   totalMs: number;
-  /** Server says the opponent holds the turn (false during my local pick hand-off). */
+  /** Opponent is still spinning/picking this round. */
   opponentOnClock: boolean;
-  /** The opponent's own landed spin for their current turn; never mine. */
+  /** The opponent's landed spin for their current pick; never mine. */
   opponentSpin: { teamId: string; teamName: string; era: string } | null;
   /** Bumps when a spin report is rejected so the draft can clear and re-spin. */
   spinRejectToken?: number;
   /** My authoritative spin while I am in the pick phase (reconnect hydrate). */
   mySpin?: { teamId: string; teamName: string; era: string } | null;
-  /** Mid-turn rerolls already accepted this turn (server cap 4). */
+  /** Mid-round rerolls already accepted this round (server cap 4). */
   turnRerollsUsed?: number;
+  roundQuota?: number;
+  roundLocks?: number;
+  draftRound?: number;
+  waitingForOpponent?: boolean;
+  opponentReady?: boolean;
+  opponentDrafting?: boolean;
   done: boolean;
 }
 
@@ -63,11 +69,14 @@ interface H2HTurnMatchViewProps {
   ) => Promise<void>;
   onMove: (from: H2HPosition, to: H2HPosition, selection: H2HPickSelection, rawValue: number) => Promise<void>;
   onSpun: (pair: SpinPair) => void;
+  onActivateDoubleDraft?: () => void | Promise<void>;
   onOpponentOverdue?: () => void;
   onExit: () => void;
+  /** When true, skip the built-in VS splash (caller already ran a custom intro). */
+  skipVersusIntro?: boolean;
 }
 
-/** Timed alternating-turn draft on the Classic arena, shared by online and AI matches. */
+/** Timed simultaneous-round draft on the Classic arena, shared by online and AI matches. */
 export function H2HTurnMatchView({
   matchKey,
   myName,
@@ -84,31 +93,35 @@ export function H2HTurnMatchView({
   onReplace,
   onMove,
   onSpun,
+  onActivateDoubleDraft,
   onOpponentOverdue,
   onExit,
+  skipVersusIntro = false,
 }: H2HTurnMatchViewProps) {
   const reduceMotion = getPrefersReducedMotion();
-  const [introDone, setIntroDone] = useState(() => myPicks.length + opponentPicks.length > 0);
+  const [introDone, setIntroDone] = useState(
+    () => skipVersusIntro || myPicks.length + opponentPicks.length > 0,
+  );
   const [autoSpinToken, setAutoSpinToken] = useState(0);
   const [autoPickToken, setAutoPickToken] = useState(0);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [localBusy, setLocalBusy] = useState(false);
-  const turnAnnounced = useRef('');
+  const roundAnnounced = useRef('');
 
   useEffect(() => {
-    setIntroDone(myPicks.length + opponentPicks.length > 0);
+    setIntroDone(skipVersusIntro || myPicks.length + opponentPicks.length > 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matchKey]);
+  }, [matchKey, skipVersusIntro]);
 
-  // Turn-change cue once the intro has cleared.
-  const turnOwnerKey = `${turn.myTurn ? 'me' : 'opp'}:${myPicks.length + opponentPicks.length}`;
+  // Soft cue when a new shared round opens and we can act again.
+  const roundKey = `${turn.draftRound ?? 1}:${turn.myTurn ? 'act' : 'wait'}`;
   useEffect(() => {
-    if (!introDone || turn.done || !turn.phase) return;
-    if (turnAnnounced.current === turnOwnerKey) return;
-    turnAnnounced.current = turnOwnerKey;
-    playH2HTurnSound(turn.myTurn);
-    if (turn.myTurn) hapticMedium();
-  }, [introDone, turn.done, turn.myTurn, turn.phase, turnOwnerKey]);
+    if (!introDone || turn.done || !turn.myTurn) return;
+    if (roundAnnounced.current === roundKey) return;
+    roundAnnounced.current = roundKey;
+    playH2HTurnSound(true);
+    hapticMedium();
+  }, [introDone, roundKey, turn.done, turn.myTurn]);
 
   const handleExpire = useCallback((phase: 'spin' | 'pick') => {
     if (phase === 'spin') setAutoSpinToken((n) => n + 1);
@@ -129,6 +142,12 @@ export function H2HTurnMatchView({
         opponentIsAI={opponentIsAI}
         done={turn.done}
         paused={localBusy}
+        draftRound={turn.draftRound ?? 1}
+        roundQuota={turn.roundQuota ?? 1}
+        roundLocks={turn.roundLocks ?? 0}
+        waitingForOpponent={Boolean(turn.waitingForOpponent)}
+        opponentReady={Boolean(turn.opponentReady)}
+        opponentDrafting={Boolean(turn.opponentDrafting)}
         onExpire={handleExpire}
         onOpponentOverdue={onOpponentOverdue}
       />
@@ -160,15 +179,29 @@ export function H2HTurnMatchView({
       turnKey: turn.key,
       restoreSpin: myTurnLive && turn.phase === 'pick' ? (turn.mySpin ?? null) : null,
       turnRerollsUsed: turn.turnRerollsUsed ?? 0,
+      roundQuota: turn.roundQuota ?? 1,
+      roundLocks: turn.roundLocks ?? 0,
       fullCourt,
       courtOverlay,
       hud,
       onLocalBusy: setLocalBusy,
       spinRejectToken: turn.spinRejectToken ?? 0,
+      onActivateDoubleDraft,
     }),
     // hud / overlay are fresh elements each render; that is intended.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [autoPickToken, autoSpinToken, fullCourt, myTurnLive, onSpun, opponentPicks, turn, introDone, localBusy],
+    [
+      autoPickToken,
+      autoSpinToken,
+      fullCourt,
+      myTurnLive,
+      onActivateDoubleDraft,
+      onSpun,
+      opponentPicks,
+      turn,
+      introDone,
+      localBusy,
+    ],
   );
 
   const requestExit = useCallback(() => {
@@ -206,8 +239,7 @@ export function H2HTurnMatchView({
           iStart={iStart}
           reduceMotion={reduceMotion}
           onDone={() => {
-            // The intro already called who spins first.
-            turnAnnounced.current = turnOwnerKey;
+            roundAnnounced.current = roundKey;
             setIntroDone(true);
           }}
         />
@@ -219,30 +251,30 @@ export function H2HTurnMatchView({
             <h2 id="h2h-confirm-title" className="h2h-confirm__title">
               Forfeit this game?
             </h2>
-            <p className="h2h-confirm__body">
+            <p className="h2h-confirm__copy">
               {H2H_COIN_WAGERS_ENABLED && entryFee > 0
-                ? `Leaving now counts as a loss and your ${entryFeeLabel(entryFee)}-coin entry goes to ${opponentName}.`
-                : opponentIsAI
-                  ? 'Your draft against the AI will end.'
-                  : `Leaving now counts as a loss for you and a win for ${opponentName}.`}
+                ? `Leaving now ends the match. Entry was ${entryFeeLabel(entryFee)} coins.`
+                : 'Leaving now ends the match.'}
             </p>
-            <button
-              type="button"
-              className="h2h-cta h2h-cta--primary ui-tap"
-              onClick={() => setConfirmLeave(false)}
-            >
-              Keep playing
-            </button>
-            <button
-              type="button"
-              className="h2h-cta h2h-cta--ghost ui-tap"
-              onClick={() => {
-                setConfirmLeave(false);
-                onExit();
-              }}
-            >
-              Forfeit &amp; leave
-            </button>
+            <div className="h2h-confirm__actions">
+              <button
+                type="button"
+                className="h2h-cta h2h-cta--ghost ui-tap"
+                onClick={() => setConfirmLeave(false)}
+              >
+                Keep playing
+              </button>
+              <button
+                type="button"
+                className="h2h-cta h2h-cta--primary ui-tap"
+                onClick={() => {
+                  setConfirmLeave(false);
+                  onExit();
+                }}
+              >
+                Forfeit
+              </button>
+            </div>
           </div>
         </div>
       ) : null}

@@ -2,21 +2,24 @@ import type { ReactNode } from 'react';
 import type { SpinPair } from '@/lib/tradeup/billionDollar';
 
 /**
- * Timed alternating-turn 1V1 (online v2 rooms and AI matches). Passed into the shared
+ * Simultaneous-round 1V1 (online v2 rooms and AI mirrors). Passed into the shared
  * draft engine; Classic Run never sets it.
  */
 export interface H2HTurnControl {
-  /** The local player may spin / pick right now. */
+  /**
+   * Local player may spin / pick / use perks right now
+   * (still owes seats this round — not waiting on opponent).
+   */
   myTurn: boolean;
-  /** Unique per turn + phase so restore / reject state can reset cleanly. */
+  /** Unique per round + phase so restore / reject state can reset cleanly. */
   turnKey?: string;
-  /** Increments when the spin clock expires on the local player's turn. */
+  /** Increments when the spin clock expires while drafting. */
   autoSpinToken: number;
-  /** Increments when the pick clock expires on the local player's turn. */
+  /** Increments when the pick clock expires while drafting. */
   autoPickToken: number;
   /**
-   * Reels landed (first roll or a mid-turn reroll). Must resolve only after the server
-   * acknowledges the spin so picks cannot race ahead of turn_spin.
+   * Reels landed (first roll or a mid-round reroll). Must resolve only after the server
+   * acknowledges the spin so picks cannot race ahead of my_spin.
    */
   onSpun: (pair: SpinPair) => void | Promise<void>;
   /**
@@ -24,19 +27,28 @@ export interface H2HTurnControl {
    * Hydrate the booth from this; do not re-report it.
    */
   restoreSpin?: { teamId: string; teamName: string; era: string } | null;
-  /** Mid-turn server rerolls already used this turn (cap is 4). */
+  /** Mid-round server rerolls already used this round (cap is 4). */
   turnRerollsUsed?: number;
+  /** Server quota this round (1 normal, 2 Double Draft). */
+  roundQuota?: number;
+  /** Seats already locked toward this round's quota. */
+  roundLocks?: number;
   /** Full court with the opponent's five on the far half (matchmade games). */
   fullCourt: boolean;
   /** Opponent jerseys rendered inside the court stage. */
   courtOverlay?: ReactNode;
-  /** Turn banner + countdown, drawn above the court. */
+  /** Round banner + countdown + opponent status, drawn above the court. */
   hud?: ReactNode;
-  /** Local reels, rerolls or a seat slam are animating; the turn clock holds while true. */
+  /** Local reels, rerolls or a seat slam are animating; the round clock holds while true. */
   onLocalBusy?: (busy: boolean) => void;
   /**
    * Increments when a reported spin was rejected by the server. The draft must clear
    * its local Team/Era so the player can spin again instead of soft-locking.
    */
   spinRejectToken?: number;
+  /**
+   * Activate server Double Draft quota for this round (after the local perk charge succeeds).
+   * No-op / undefined outside online simultaneous rooms.
+   */
+  onActivateDoubleDraft?: () => void | Promise<void>;
 }

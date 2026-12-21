@@ -81,10 +81,6 @@ export function HalfCourtDailyPrepRow() {
         <h3 className="cc-sec__title">Daily Shot</h3>
         <span className="cc-sec__meta">Hold · release in the green</span>
       </div>
-      <p className="cc-shot__blurb">
-        One free half-court try each day. Make it to bank the prize. Miss? Pay {retryCost} coins to try
-        again — up to {HALFCOURT_PAID_RETRIES_MAX} times today.
-      </p>
       <button
         type="button"
         className="hc-entry ui-tap"

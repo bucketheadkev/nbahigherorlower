@@ -3,7 +3,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { playH2HTickSound } from '@/lib/tradeup/gameAudio';
 
-/** Seconds past an opponent's deadline before their turn can be claimed as a forfeit. */
+/** Seconds past an opponent's deadline before their round can be claimed as a forfeit. */
 export const H2H_OVERDUE_CLAIM_MS = 15_500;
 const MAX_HOLD_MS = 7000;
 
@@ -12,7 +12,7 @@ interface H2HTurnHudProps {
   phase: 'spin' | 'pick' | null;
   /** Local-clock deadline (ms). */
   deadline: number | null;
-  /** Changes every new turn / phase so expiry fires once per clock. */
+  /** Changes every new round / phase so expiry fires once per clock. */
   turnKey: string;
   totalMs: number;
   opponentName: string;
@@ -20,13 +20,19 @@ interface H2HTurnHudProps {
   done: boolean;
   /** My reels / reroll / seat slam are animating: the clock holds and cannot expire. */
   paused?: boolean;
+  draftRound?: number;
+  roundQuota?: number;
+  roundLocks?: number;
+  waitingForOpponent?: boolean;
+  opponentReady?: boolean;
+  opponentDrafting?: boolean;
   onExpire: (phase: 'spin' | 'pick') => void;
   onOpponentOverdue?: () => void;
 }
 
 /**
- * Turn clock pill in the top bar. Owns its own 200 ms clock so the draft never re-renders.
- * The opponent's live state lives in the opponent panel, not here.
+ * Round status + clock. Owns its own 200 ms clock so the draft never re-renders.
+ * Opponent live state stays in the opponent panel.
  */
 export function H2HTurnHud({
   myTurn,
@@ -38,6 +44,12 @@ export function H2HTurnHud({
   opponentIsAI,
   done,
   paused = false,
+  draftRound = 1,
+  roundQuota = 1,
+  roundLocks = 0,
+  waitingForOpponent = false,
+  opponentReady = false,
+  opponentDrafting = false,
   onExpire,
   onOpponentOverdue,
 }: H2HTurnHudProps) {
@@ -61,17 +73,15 @@ export function H2HTurnHud({
   const wantsHold = paused && myTurn;
   if (wantsHold && heldSince.current == null) heldSince.current = now;
   if (!wantsHold) heldSince.current = null;
-  // Never hold longer than any animation runs, so a stuck flag cannot freeze a turn.
   const holding = wantsHold && now - (heldSince.current ?? now) < MAX_HOLD_MS;
   if (holding && heldRemaining.current == null) heldRemaining.current = live;
   if (!holding) heldRemaining.current = null;
   const remaining = holding ? heldRemaining.current : live;
-  // A reroll top-up moves the deadline; the new clock must be able to expire again.
   const expiryKey = `${turnKey}:${deadline ?? '-'}`;
 
   useEffect(() => {
-    if (done || live == null || !phase || holding) return;
-    if (myTurn) {
+    if (done || live == null || holding) return;
+    if (myTurn && phase) {
       const secs = Math.ceil(live / 1000);
       if (secs >= 1 && secs <= 5 && secs !== lastTick.current) {
         lastTick.current = secs;
@@ -83,47 +93,72 @@ export function H2HTurnHud({
         expiredKey.current = expiryKey;
         onExpireRef.current(phase);
       }
-    } else if (live <= -H2H_OVERDUE_CLAIM_MS && Date.now() - overdueAt.current > 3000) {
+    } else if (
+      !myTurn &&
+      opponentDrafting &&
+      live <= -H2H_OVERDUE_CLAIM_MS &&
+      Date.now() - overdueAt.current > 3000
+    ) {
       overdueAt.current = Date.now();
       onOverdueRef.current?.();
     }
-  }, [done, expiryKey, holding, live, myTurn, phase]);
+  }, [done, expiryKey, holding, live, myTurn, opponentDrafting, phase]);
 
-  if (done || !phase) return null;
+  if (done) return null;
 
   const secs = remaining == null ? 0 : Math.max(0, Math.ceil(remaining / 1000));
   const frac = remaining == null ? 0 : Math.max(0, Math.min(1, remaining / Math.max(1, totalMs)));
-  const urgent = secs <= 5 && !holding;
-  const label = myTurn
-    ? holding
-      ? 'Locked in'
-      : phase === 'spin'
-        ? 'Your spin'
-        : 'Your pick'
-    : phase === 'spin'
-      ? 'Spinning'
-      : 'Picking';
+  const urgent = myTurn && secs <= 5 && !holding && phase != null;
+  const roundLabel = `Round ${Math.max(1, Math.min(5, draftRound))} of 5`;
+
+  let status: string;
+  if (waitingForOpponent) {
+    status = 'Waiting for opponent';
+  } else if (myTurn && holding) {
+    status = 'Locked in';
+  } else if (myTurn && phase === 'spin') {
+    status = 'Your spin';
+  } else if (myTurn && phase === 'pick') {
+    status =
+      roundQuota > 1
+        ? `${Math.min(roundLocks, roundQuota)} of ${roundQuota} players drafted`
+        : 'Your pick';
+  } else if (opponentReady) {
+    status = 'Opponent Ready ✓';
+  } else if (opponentDrafting) {
+    status = 'Opponent Drafting…';
+  } else {
+    status = opponentIsAI ? 'AI drafting…' : `${opponentName} drafting…`;
+  }
+
+  const showTimer = myTurn && phase != null && !waitingForOpponent;
 
   return (
     <div
-      className={`h2h-turn-pill${myTurn ? ' is-mine' : ' is-theirs'}${urgent ? ' is-urgent' : ''}${
-        holding ? ' is-held' : ''
-      }`}
-      style={{ '--turn-frac': frac } as CSSProperties}
-      role="timer"
-      aria-live="off"
-      aria-label={`${myTurn ? 'Your turn' : `${opponentName}'s turn`}, ${secs} seconds`}
+      className={`h2h-turn-pill${myTurn && !waitingForOpponent ? ' is-mine' : ' is-theirs'}${
+        urgent ? ' is-urgent' : ''
+      }${holding ? ' is-held' : ''}${waitingForOpponent ? ' is-waiting' : ''}`}
+      style={{ '--turn-frac': showTimer ? frac : 1 } as CSSProperties}
+      role="status"
+      aria-live="polite"
+      aria-label={`${roundLabel}. ${status}${showTimer ? `, ${secs} seconds` : ''}`}
     >
-      <span className="h2h-turn-pill__ring" aria-hidden>
-        <svg viewBox="0 0 36 36">
-          <circle className="h2h-turn-pill__track" cx="18" cy="18" r="15.5" />
-          <circle className="h2h-turn-pill__arc" cx="18" cy="18" r="15.5" pathLength="100" />
-        </svg>
-        <b>{secs}</b>
-      </span>
+      {showTimer ? (
+        <span className="h2h-turn-pill__ring" aria-hidden>
+          <svg viewBox="0 0 36 36">
+            <circle className="h2h-turn-pill__track" cx="18" cy="18" r="15.5" />
+            <circle className="h2h-turn-pill__arc" cx="18" cy="18" r="15.5" pathLength="100" />
+          </svg>
+          <b>{secs}</b>
+        </span>
+      ) : (
+        <span className="h2h-turn-pill__badge" aria-hidden>
+          {waitingForOpponent ? '…' : opponentReady ? '✓' : draftRound}
+        </span>
+      )}
       <span className="h2h-turn-pill__copy">
-        <em>{myTurn ? 'YOUR TURN' : opponentIsAI ? 'AI TURN' : 'THEIR TURN'}</em>
-        <strong>{label}</strong>
+        <em>{roundLabel}</em>
+        <strong className={waitingForOpponent ? 'h2h-turn-pill__wait' : undefined}>{status}</strong>
       </span>
     </div>
   );

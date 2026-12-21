@@ -20,11 +20,14 @@ import {
   H2H_AI_OPPONENTS_ENABLED,
   H2H_COIN_WAGERS_ENABLED,
   H2H_PUBLIC_MATCHMAKING_ENABLED,
+  H2H_QUICK_MATCH_ENABLED,
 } from '@/lib/multiplayer/h2hRelease';
+import { consumeQuickPrematchResume, markQuickPrematchResume } from '@/lib/multiplayer/h2hQuickResume';
 import { isNativeApp } from '@/lib/platform/isNativeApp';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useXpProfile } from '@/hooks/useXpProfile';
 import { syncCloudCoinsIntoLocal } from '@/lib/tradeup/xp/cloudCoins';
+import { requestOpenShop } from '@/lib/tradeup/openShop';
 import { H2HCreateLobby } from './h2h/H2HCreateLobby';
 import { H2HJoinLobby } from './h2h/H2HJoinLobby';
 import { H2HLoadingScreen, H2HLobbyShell } from './h2h/H2HLobbyChrome';
@@ -34,8 +37,22 @@ import { H2HAIMatch } from './h2h/v2/H2HAIMatch';
 import { H2HHub } from './h2h/v2/H2HHub';
 import { H2HMatchmaking } from './h2h/v2/H2HMatchmaking';
 import { H2HMatchRouter } from './h2h/v2/H2HMatchRouter';
+import { H2HModeGate } from './h2h/v2/H2HModeGate';
+import { H2HQuickPrematch } from './h2h/v2/H2HQuickPrematch';
+import { H2HQuickMatch } from './h2h/v2/H2HQuickMatch';
 
-type LobbyScreen = 'hub' | 'modes' | 'create' | 'join' | 'waiting' | 'match' | 'matchmaking' | 'ai';
+type LobbyScreen =
+  | 'gate'
+  | 'hub'
+  | 'modes'
+  | 'create'
+  | 'join'
+  | 'waiting'
+  | 'match'
+  | 'matchmaking'
+  | 'ai'
+  | 'quick_prematch'
+  | 'quick';
 
 const FEE_KEY = 'h2h:entry-fee';
 
@@ -49,7 +66,9 @@ function readSavedFee(): H2HEntryFee {
 }
 
 function initialLobbyScreen(hasInvite: boolean): LobbyScreen {
-  return hasInvite ? 'join' : 'hub';
+  if (hasInvite) return 'join';
+  if (typeof window !== 'undefined' && consumeQuickPrematchResume()) return 'quick_prematch';
+  return H2H_QUICK_MATCH_ENABLED ? 'gate' : 'hub';
 }
 
 interface HeadToHeadFlowProps {
@@ -107,6 +126,8 @@ export function HeadToHeadFlow({
   const [playerName, setPlayerName] = useState(() => ensureInviteDisplayName());
   const [hubNotice, setHubNotice] = useState<string | null>(null);
   const [aiRound, setAiRound] = useState(0);
+  const [quickRound, setQuickRound] = useState(0);
+  const [quickPrematchError, setQuickPrematchError] = useState<string | null>(null);
   const effectiveFee: H2HEntryFee = H2H_COIN_WAGERS_ENABLED
     ? fee > 0 && (!canUseCoins || coins < fee)
       ? 0
@@ -333,7 +354,19 @@ export function HeadToHeadFlow({
   );
 
   const goHomeOrModes = useCallback(() => {
-    setScreen('hub');
+    setScreen(H2H_QUICK_MATCH_ENABLED ? 'gate' : 'hub');
+  }, []);
+
+  const openShopFromQuick = useCallback(() => {
+    markQuickPrematchResume();
+    requestOpenShop();
+    onExit();
+  }, [onExit]);
+
+  const startQuickMatch = useCallback(() => {
+    setQuickPrematchError(null);
+    setQuickRound((n) => n + 1);
+    setScreen('quick');
   }, []);
 
   const handleLeftLobby = useCallback(() => {
@@ -385,7 +418,7 @@ export function HeadToHeadFlow({
         setScreen('join');
       }}
       onMoreModes={nativeApp ? () => setScreen('modes') : undefined}
-      onBack={exitToHome}
+      onBack={H2H_QUICK_MATCH_ENABLED ? () => setScreen('gate') : exitToHome}
     />
   );
 
@@ -426,6 +459,45 @@ export function HeadToHeadFlow({
     );
   }
 
+  if (screen === 'gate' && H2H_QUICK_MATCH_ENABLED) {
+    return (
+      <H2HModeGate
+        onQuickMatch={() => {
+          setQuickPrematchError(null);
+          setScreen('quick_prematch');
+        }}
+        onPlayFriend={() => setScreen('hub')}
+        onBack={exitToHome}
+      />
+    );
+  }
+
+  if (screen === 'quick_prematch' && H2H_QUICK_MATCH_ENABLED) {
+    return (
+      <H2HQuickPrematch
+        error={quickPrematchError}
+        onFindMatch={startQuickMatch}
+        onGetPerks={openShopFromQuick}
+        onGetCoins={openShopFromQuick}
+        onBack={() => setScreen('gate')}
+      />
+    );
+  }
+
+  if (screen === 'quick' && H2H_QUICK_MATCH_ENABLED) {
+    return (
+      <H2HQuickMatch
+        key={quickRound}
+        myName={playerName}
+        onExit={exitToHome}
+        onPlayAgain={() => {
+          setQuickPrematchError(null);
+          setScreen('quick_prematch');
+        }}
+      />
+    );
+  }
+
   if (screen === 'create') {
     return (
       <H2HCreateLobby
@@ -449,7 +521,7 @@ export function HeadToHeadFlow({
         onJoined={handleJoined}
         onBack={() => {
           resetInviteState();
-          setScreen('hub');
+          setScreen(H2H_QUICK_MATCH_ENABLED ? 'gate' : 'hub');
         }}
       />
     );

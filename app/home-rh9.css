@@ -68,21 +68,9 @@
   will-change: opacity;
 }
 
-/* Light travelling across the lacquered floor. */
+/* Retired floor sweep — was reading as a huge L→R wash across the lower arena. */
 .rh9-plate__sweep {
-  left: 0;
-  top: 52%;
-  width: 52%;
-  height: 40%;
-  background: linear-gradient(
-    100deg,
-    transparent 15%,
-    rgba(210, 228, 255, 0.06) 38%,
-    rgba(235, 244, 255, 0.17) 50%,
-    rgba(210, 228, 255, 0.06) 62%,
-    transparent 85%
-  );
-  will-change: transform;
+  display: none !important;
 }
 
 /* Rig light falling from the catwalk onto the dial. */
@@ -386,6 +374,9 @@
 }
 
 .rh9-vault__value {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
   margin-top: 0.3rem;
   font-family: var(--rh7-display);
   font-size: clamp(2.45rem, 11.6vw, 3.05rem);
@@ -406,9 +397,54 @@
     0 0 0.55em rgba(32, 210, 120, 0.26);
 }
 
+/* Bare money halo — sits under the cash amount only, barely breathes. */
+.rh9-vault__value::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  z-index: -1;
+  width: 108%;
+  height: 1.05em;
+  transform: translate3d(-50%, -50%, 0);
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgba(41, 228, 144, 0.28) 0%,
+    rgba(20, 180, 100, 0.1) 48%,
+    transparent 72%
+  );
+  opacity: 0.4;
+  pointer-events: none;
+  animation: rh9-money-glow 5.8s ease-in-out infinite;
+}
+
+@keyframes rh9-money-glow {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: translate3d(-50%, -50%, 0) scale(0.96);
+  }
+  50% {
+    opacity: 0.55;
+    transform: translate3d(-50%, -50%, 0) scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-full-motion]) .rh9-vault__value::before {
+    animation: none;
+    opacity: 0.35;
+  }
+}
+
 .rh9-vault.is-pending .rh9-vault__value {
   color: rgba(222, 233, 255, 0.7);
   text-shadow: none;
+}
+
+.rh9-vault.is-pending .rh9-vault__value::before {
+  display: none;
 }
 
 .rh9-vault {
@@ -755,6 +791,11 @@
   html:not([data-full-motion]) .rh9-vault__rail-head {
     animation: none;
   }
+
+  html:not([data-full-motion]) .rh9-cta__aura,
+  html:not([data-full-motion]) .rh9-cta__sheen {
+    display: none;
+  }
 }
 /* ---------- CTAs — glossy arcade pills ---------- */
 
@@ -779,12 +820,54 @@
   place-items: center;
   height: 4.3rem;
   isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+/* Breath layer — scale lives here so press scale on the button doesn't fight it. */
+.rh9-cta__live {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transform-origin: 50% 55%;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.rh9-cta__aura {
+  position: absolute;
+  inset: -22% -16%;
+  z-index: 0;
+  border-radius: 1.8rem;
+  opacity: 0;
+  transform: skewX(-8deg) scale(0.94);
+  /* Soft halo without animated blur — transform/opacity only for 60fps. */
+  background: radial-gradient(
+    65% 75% at 50% 55%,
+    rgba(255, 170, 90, 0.5) 0%,
+    rgba(229, 86, 34, 0.28) 38%,
+    rgba(229, 86, 34, 0.08) 58%,
+    transparent 74%
+  );
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.rh9-cta--modes .rh9-cta__aura {
+  background: radial-gradient(
+    70% 80% at 50% 55%,
+    rgba(90, 150, 255, 0.4) 0%,
+    rgba(26, 80, 220, 0.16) 42%,
+    transparent 72%
+  );
 }
 
 .rh9-cta__body {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 1;
   border-radius: 1.15rem;
   overflow: hidden;
   transform: skewX(-8deg);
@@ -805,6 +888,7 @@
 
 .rh9-cta__label {
   position: relative;
+  z-index: 2;
   font-family: var(--rh7-display);
   font-weight: 900;
   font-style: normal;
@@ -974,8 +1058,8 @@ html:not([data-full-motion]) .rh9-play-veil.is-on {
 
 /* =========================================================
    Launch splash — "Ignition"
-   Ink → a horizon streak of light → the cobalt field opens →
-   logo tile, wordmark, machined load rail with a live spark.
+   Ink → horizon streak → cobalt field → typography brand,
+   money throw, machined load rail. No app-icon tile.
    ========================================================= */
 
 .oneb-intro.cs {
@@ -1058,57 +1142,21 @@ html:not([data-full-motion]) .rh9-play-veil.is-on {
   will-change: transform, opacity;
 }
 
-.cs__mark {
-  position: relative;
-  width: min(40vw, 22vh, 10rem);
-  aspect-ratio: 1;
-  border-radius: 23%;
-  overflow: hidden;
-  box-shadow:
-    0 0 0 1px rgba(170, 198, 255, 0.4),
-    0 28px 50px rgba(0, 6, 55, 0.6),
-    0 6px 14px rgba(0, 6, 55, 0.4);
-  will-change: transform, opacity;
-}
-
-.cs__logo {
-  display: block;
-  width: 100%;
-  height: 100%;
-  -webkit-user-drag: none;
-}
-
-.cs__glare {
-  position: absolute;
-  inset: -10%;
-  background: linear-gradient(110deg, transparent 36%, rgba(255, 255, 255, 0.42) 50%, transparent 64%);
-  will-change: transform;
-}
-
-.cs--reduced .cs__glare,
 .cs--reduced .cs__streak {
   display: none;
-}
-
-.cs__edge {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.38),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
 .cs__word {
   display: flex;
   align-items: flex-end;
-  margin: 1.35rem 0 0;
+  margin: 0;
   font-family: "Avenir Next Condensed", "AvenirNextCondensed-Heavy", "Avenir Next", "Helvetica Neue", sans-serif;
-  font-size: clamp(2.7rem, 13.5vw, 3.5rem);
+  font-size: clamp(3.1rem, 15vw, 4.1rem);
   font-weight: 900;
   font-style: italic;
   line-height: 0.86;
   white-space: nowrap;
+  will-change: transform, opacity;
 }
 
 .cs__char-mask {
@@ -1139,9 +1187,9 @@ html:not([data-full-motion]) .rh9-play-veil.is-on {
 }
 
 .cs__tag {
-  margin: 0.5rem 0 0;
+  margin: 0.72rem 0 0;
   font-family: "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", sans-serif;
-  font-size: clamp(0.8rem, 3.4vw, 0.95rem);
+  font-size: clamp(0.84rem, 3.5vw, 1rem);
   font-weight: 900;
   font-style: italic;
   letter-spacing: 0.26em;
@@ -1302,7 +1350,7 @@ html:not([data-full-motion]) .rh9-play-veil.is-on {
   pointer-events: none;
   -webkit-user-drag: none;
   user-select: none;
-  /* No filter/shadow — keeps the rain on the GPU composite path at 60fps. */
+  /* Transform-only — keep the throw on the GPU composite path at 60fps. */
   will-change: transform;
   backface-visibility: hidden;
 }

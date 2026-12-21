@@ -13,7 +13,6 @@ interface HomeModesSheetProps {
   onHeadToHead: () => void;
   onTrivia?: () => void;
   onVoting?: () => void;
-  onDailyShot?: () => void;
 }
 
 export function HomeModesSheet({
@@ -23,7 +22,6 @@ export function HomeModesSheet({
   onHeadToHead,
   onTrivia,
   onVoting,
-  onDailyShot,
 }: HomeModesSheetProps) {
   const { t } = useLocale();
   const { resume, playUiBack } = useSound();
@@ -110,7 +108,7 @@ export function HomeModesSheet({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 className="rh3-mode__art"
-                src="/images/trivia/mode.webp"
+                src="/images/trivia/mode-card.jpg"
                 alt=""
                 aria-hidden
                 decoding="async"
@@ -119,24 +117,6 @@ export function HomeModesSheet({
               <span className="rh3-mode__copy">
                 <strong>$1B Trivia</strong>
                 <em>Ten NBA questions. Climb to a billion. Win coins.</em>
-              </span>
-              <Chevron />
-            </button>
-          ) : null}
-          {onDailyShot ? (
-            <button type="button" className="rh3-mode rh3-mode--shot" onClick={pick(onDailyShot)}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                className="rh3-mode__art"
-                src="/images/halfcourt/ball.webp"
-                alt=""
-                aria-hidden
-                decoding="async"
-                draggable={false}
-              />
-              <span className="rh3-mode__copy">
-                <strong>Daily Shot</strong>
-                <em>One free half-court try. Make it for Bank. 100-coin retries ×2.</em>
               </span>
               <Chevron />
             </button>
@@ -162,7 +142,7 @@ export function HomeModesSheet({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 className="rh3-mode__art"
-                src="/images/home-v2/trophy-gold.png"
+                src="/images/vote/mode.jpg"
                 alt=""
                 aria-hidden
                 decoding="async"
@@ -170,7 +150,7 @@ export function HomeModesSheet({
               />
               <span className="rh3-mode__copy">
                 <strong>Community Vote</strong>
-                <em>Vote on player values. Shape the game.</em>
+                <em>Higher or lower each player value. Shape the game.</em>
               </span>
               <Chevron />
             </button>

@@ -75,7 +75,8 @@ const HOME_ART = [
   '/images/home-v2/classic.jpg',
   '/images/home-v2/1v1.jpg',
   '/images/home-v2/money.png',
-  '/images/home-v2/trophy-gold.png',
+  '/images/trivia/mode-card.jpg',
+  '/images/vote/mode.jpg',
 ];
 
 /** Survives Strict Mode remounts — intro plays once per page load. */

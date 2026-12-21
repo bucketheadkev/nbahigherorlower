@@ -18,7 +18,8 @@ export function entryFeeLabel(fee: number): string {
 }
 
 export type H2HMatchKind = 'legacy' | 'friend' | 'ranked';
-export type H2HTurnPhase = 'spin' | 'pick' | 'done';
+export type H2HTurnPhase = 'spin' | 'pick' | 'ready' | 'done';
+export type H2HDraftSpin = { teamId: string; teamName: string; era: string };
 
 export interface H2HV2Pick {
   position: H2HPosition;
@@ -41,10 +42,26 @@ export interface H2HV2State {
   has_match: boolean;
   phase: 'selecting' | 'reveal' | 'finished' | null;
   match_seq: number;
+  /** Shared draft round 1–5 (simultaneous). */
+  draft_round: number;
+  /** True when per-player simultaneous columns are live. */
+  simultaneous: boolean;
+  my_phase: H2HTurnPhase | null;
+  opponent_phase: H2HTurnPhase | null;
+  my_spin: H2HDraftSpin | null;
+  opponent_spin: H2HDraftSpin | null;
+  my_deadline: number | null;
+  my_rerolls: number;
+  my_quota: number;
+  my_round_locks: number;
+  opponent_quota: number;
+  opponent_round_locks: number;
+  /** @deprecated alternating — null under simultaneous. */
   turn_player: 1 | 2 | null;
+  /** Mirrors my_phase for older callers. */
   turn_phase: H2HTurnPhase | null;
   turn_deadline: number | null;
-  turn_spin: { teamId: string; teamName: string; era: string } | null;
+  turn_spin: H2HDraftSpin | null;
   turn_seq: number;
   forfeit_player: 1 | 2 | null;
   winner_player: 0 | 1 | 2 | null;
@@ -93,6 +110,24 @@ function asPlayerNumber(value: unknown): 1 | 2 | null {
   return null;
 }
 
+function asDraftPhase(value: unknown): H2HTurnPhase | null {
+  return value === 'spin' || value === 'pick' || value === 'ready' || value === 'done'
+    ? value
+    : null;
+}
+
+function asSpin(raw: unknown): H2HDraftSpin | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const spin = raw as Record<string, unknown>;
+  const teamId = String(spin.teamId ?? '');
+  if (!teamId) return null;
+  return {
+    teamId,
+    teamName: String(spin.teamName ?? ''),
+    era: String(spin.era ?? ''),
+  };
+}
+
 export function parseH2HV2State(data: unknown, requestStartedAt: number): H2HV2State {
   const row = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
   const serverNow = row.server_now ? Date.parse(String(row.server_now)) : NaN;
@@ -100,10 +135,9 @@ export function parseH2HV2State(data: unknown, requestStartedAt: number): H2HV2S
   const localMid = (requestStartedAt + Date.now()) / 2;
   const players = Array.isArray(row.players) ? row.players : [];
   const opp = Array.isArray(row.opponent_picks) ? row.opponent_picks : [];
-  const spin =
-    row.turn_spin && typeof row.turn_spin === 'object'
-      ? (row.turn_spin as Record<string, unknown>)
-      : null;
+  const myPhase = asDraftPhase(row.my_phase) ?? asDraftPhase(row.turn_phase);
+  const mySpin = asSpin(row.my_spin) ?? asSpin(row.turn_spin);
+  const myDeadlineRaw = row.my_deadline ?? row.turn_deadline;
   const winner = row.winner_player;
   return {
     room_id: String(row.room_id ?? ''),
@@ -135,19 +169,22 @@ export function parseH2HV2State(data: unknown, requestStartedAt: number): H2HV2S
         ? row.phase
         : null,
     match_seq: Number(row.match_seq ?? 0) || 0,
+    draft_round: Math.max(1, Math.min(5, Number(row.draft_round ?? 1) || 1)),
+    simultaneous: Boolean(row.simultaneous),
+    my_phase: myPhase,
+    opponent_phase: asDraftPhase(row.opponent_phase),
+    my_spin: mySpin,
+    opponent_spin: asSpin(row.opponent_spin),
+    my_deadline: myDeadlineRaw ? Date.parse(String(myDeadlineRaw)) : null,
+    my_rerolls: Math.max(0, Number(row.my_rerolls ?? 0) || 0),
+    my_quota: Math.max(1, Math.min(2, Number(row.my_quota ?? 1) || 1)),
+    my_round_locks: Math.max(0, Number(row.my_round_locks ?? 0) || 0),
+    opponent_quota: Math.max(1, Math.min(2, Number(row.opponent_quota ?? 1) || 1)),
+    opponent_round_locks: Math.max(0, Number(row.opponent_round_locks ?? 0) || 0),
     turn_player: asPlayerNumber(row.turn_player),
-    turn_phase:
-      row.turn_phase === 'spin' || row.turn_phase === 'pick' || row.turn_phase === 'done'
-        ? row.turn_phase
-        : null,
-    turn_deadline: row.turn_deadline ? Date.parse(String(row.turn_deadline)) : null,
-    turn_spin: spin
-      ? {
-          teamId: String(spin.teamId ?? ''),
-          teamName: String(spin.teamName ?? ''),
-          era: String(spin.era ?? ''),
-        }
-      : null,
+    turn_phase: myPhase,
+    turn_deadline: myDeadlineRaw ? Date.parse(String(myDeadlineRaw)) : null,
+    turn_spin: mySpin,
     turn_seq: Number(row.turn_seq ?? 0) || 0,
     forfeit_player: asPlayerNumber(row.forfeit_player),
     winner_player: winner === 0 || winner === 1 || winner === 2 ? winner : null,
@@ -254,6 +291,15 @@ export async function reportSpin(roomId: string, pair: SpinPair): Promise<void> 
     room_id: roomId,
     spin: { teamId: pair.team.id, teamName: pair.team.fullName, era: pair.era },
   });
+}
+
+/** Server-side Double Draft quota=2 for this round. Client still spends the perk charge once. */
+export async function activateDoubleDraft(roomId: string): Promise<{ quota: number; already: boolean }> {
+  const data = await rpc<Record<string, unknown>>('h2h_v2_set_double_draft', { room_id: roomId });
+  return {
+    quota: Math.max(1, Number(data?.quota ?? 2) || 2),
+    already: Boolean(data?.already),
+  };
 }
 
 export async function claimTurnTimeout(roomId: string): Promise<boolean> {

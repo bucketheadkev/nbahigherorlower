@@ -170,23 +170,27 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
     );
   }, []);
 
+  const passTimer = useRef<number | null>(null);
   const onLock = useCallback(
     async (
       position: H2HPosition,
       selection: H2HPickSelection,
       rawValue: number,
-      opts?: { endTurn?: boolean },
+      _opts?: { endTurn?: boolean },
     ) => {
       const next = [
         ...myRef.current.filter((p) => p.position !== position),
         { position, selection, raw_value: rawValue },
       ];
       setMyPicks(next);
-      // Double Draft first of two keeps the clock — second pick ends the turn.
-      if (opts?.endTurn === false) return;
-      // Parallel double-lock: only the first call may hand off the turn.
+      // Debounce handoff so Double Draft's second seat can land on the same round.
       if (turnWhoRef.current !== 'me') return;
-      passTurn('me', next.length, aiRef.current.length);
+      if (passTimer.current) window.clearTimeout(passTimer.current);
+      passTimer.current = window.setTimeout(() => {
+        passTimer.current = null;
+        if (turnWhoRef.current !== 'me') return;
+        passTurn('me', next.length, aiRef.current.length);
+      }, 450);
     },
     [passTurn],
   );
@@ -276,6 +280,12 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
         : null,
     mySpin: null,
     turnRerollsUsed: 0,
+    draftRound: Math.min(5, Math.floor((myPicks.length + aiPicks.length) / 2) + 1),
+    roundQuota: 1,
+    roundLocks: 0,
+    waitingForOpponent: false,
+    opponentReady: turn.who === 'me',
+    opponentDrafting: turn.who === 'ai',
     done: false,
   };
 
