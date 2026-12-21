@@ -142,11 +142,22 @@ export function generatePackChoices(): PackDefinition[] {
 /** Soft ceiling so huge DBs stay usable; typical team×era boards are ~20–80. */
 export const MAX_ERA_BOARD_SIZE = 100;
 
-/** Hard ceiling — high GOAT max ($225M). */
+/** Hard ceiling — high GOAT max ($225M) before the market cut below. */
 export const MAX_PLAYER_DOLLARS = 225_000_000;
 
 /** Identity scale — primary prices publish at full band value (no softener). */
 export const MARKET_VALUE_SCALE = 1;
+
+/**
+ * Dec 2026 market cut (Classic / 1v1 / Community Vote share this resolver):
+ * $180–199M → −$2M; $200M+ → −$5M. Applied once at publish time.
+ */
+export function applyMarketValueCut(dollars: number): number {
+  const clean = toCleanMillions(dollars);
+  if (clean >= 200_000_000) return clean - 5_000_000;
+  if (clean >= 180_000_000) return clean - 2_000_000;
+  return clean;
+}
 
 export type DollarBand = {
   minTv: number;
@@ -667,12 +678,15 @@ function unroundedAuthoritativeDollars(player: TradePlayer): number {
  * Authoritative primary price for a player/team/era version.
  * Classic and every 1v1 mode must call this — no mode multiplier and no re-roll.
  * Fixed min=max overrides stay exact. Open bands use a stable id hash, not Math.random.
+ * Community Vote builds from this same resolver, so cuts apply there automatically.
  */
 export function resolveAuthoritativePlayerValue(player: TradePlayer): number {
   const published = toCleanMillions(unroundedAuthoritativeDollars(player));
-  return MARKET_VALUE_SCALE === 1
-    ? published
-    : toCleanMillions(published * MARKET_VALUE_SCALE);
+  const scaled =
+    MARKET_VALUE_SCALE === 1
+      ? published
+      : toCleanMillions(published * MARKET_VALUE_SCALE);
+  return applyMarketValueCut(scaled);
 }
 
 /** @deprecated Name kept for callers — this no longer rolls randomly. */

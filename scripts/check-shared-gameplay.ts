@@ -141,7 +141,7 @@ const bird80s = card({
 });
 const bird80Value = resolveAuthoritativePlayerValue(bird80s);
 assert.notEqual(resolveAuthoritativePlayerValue(bird90s), bird80Value);
-assert.ok(bird80Value <= 204_000_000);
+assert.ok(bird80Value <= 199_000_000); // $204M override after −$5M market cut
 
 const boshTor = card({
   id: 'hist_2000s_TOR_chris_bosh',
