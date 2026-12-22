@@ -92,10 +92,13 @@
 }
 
 /* Confirm sits mid-sheet, just under the perk row — never covering the icons. */
-.spend-confirm {
-  position: fixed;
-  inset: 0;
-  z-index: 120;
+.spend-confirm,
+.tradeup-shell--game > .spend-confirm {
+  /* Beat `.tradeup-shell--game > *:not(.game-bg) { position: relative }`, which
+     otherwise shrinks the fade to the dialog and leaves a visible gray edge. */
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 120 !important;
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -6,8 +6,7 @@ import { playerFitsSlot } from '@/lib/tradeup/alternatePositions';
 import { hapticMedium, hapticTap } from '@/lib/tradeup/haptics';
 import {
   contrastOnPrimary,
-  isNearBlackHex,
-  teamAlternateBackFill,
+  getTeamColors,
   teamPrimaryCardFill,
 } from '@/lib/tradeup/teamColors';
 import type { Position, TeamInfo } from '@/lib/tradeup/types';
@@ -54,7 +53,8 @@ function RerollIcon() {
 
 /**
  * Classic / 1v1 player selection (inside the draft sheet).
- * Card face = team primary only. Sheet behind the cards = team alternate.
+ * Card face = team primary. Small outline = team alternate, brighter when selected.
+ * The sheet behind the cards uses the hub nav background for every team.
  */
 export const ArenaPicker = memo(function ArenaPicker({
   team,
@@ -76,42 +76,37 @@ export const ArenaPicker = memo(function ArenaPicker({
   onReroll,
 }: Props) {
   const fill = teamPrimaryCardFill(team.id);
-  const back = teamAlternateBackFill(team.id);
-  const stripe = isNearBlackHex(back) ? '#ffffff' : back;
+  const outline = getTeamColors(team.id).accent;
   const ink = contrastOnPrimary(fill);
   const muted = ink === '#ffffff' ? 'rgba(255, 255, 255, 0.78)' : 'rgba(10, 16, 28, 0.68)';
-  const backInk = contrastOnPrimary(back);
   const sheetStyle = {
-    ['--ap-back' as string]: back,
-    ['--ap-back-ink' as string]: backInk,
     ['--ap-primary' as string]: fill,
-    ['--ap-accent' as string]: stripe,
+    ['--ap-accent' as string]: outline,
   } as CSSProperties;
   const rowStyle = {
     background: fill,
-    borderColor: fill,
     ['--ap-ink' as string]: ink,
     ['--ap-muted' as string]: muted,
     ['--ap-primary' as string]: fill,
-    ['--ap-accent' as string]: stripe,
+    ['--ap-accent' as string]: outline,
   } as CSSProperties;
   const rootRef = useRef<HTMLElement | null>(null);
   const pointer = useRef<{ id: number; x: number; y: number; playerId: string } | null>(null);
   const dragged = useRef(false);
 
-  // The sheet paints behind the picker, so the alternate has to live on that parent.
+  // Keep team colors on the sheet so the card outline can use the alternate.
   useLayoutEffect(() => {
     const sheet = rootRef.current?.closest('.draft-sheet');
     if (!(sheet instanceof HTMLElement)) return;
-    sheet.style.setProperty('--ap-back', back);
-    sheet.style.setProperty('--ap-back-ink', backInk);
     sheet.style.setProperty('--ap-primary', fill);
+    sheet.style.setProperty('--ap-accent', outline);
+    sheet.style.removeProperty('--ap-back');
+    sheet.style.removeProperty('--ap-back-ink');
     return () => {
-      sheet.style.removeProperty('--ap-back');
-      sheet.style.removeProperty('--ap-back-ink');
       sheet.style.removeProperty('--ap-primary');
+      sheet.style.removeProperty('--ap-accent');
     };
-  }, [back, backInk, fill]);
+  }, [fill, outline]);
 
   const reroll = (kind: TicketRerollKind, can: boolean) => {
     const open = can && !interactionLocked;

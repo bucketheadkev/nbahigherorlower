@@ -537,7 +537,7 @@
   font-size: calc(var(--u) * 12.5);
 }
 
-/* ---------- 1V1 player cards: solid primary face on the alternate sheet ---------- */
+/* ---------- 1V1 player cards: primary face, alternate outline, nav-bar sheet ---------- */
 
 .billion-shell--turns .draft-sheet.is-docked .ap__seat {
   padding: 0;
@@ -547,11 +547,19 @@
 
 .billion-shell--turns .draft-sheet.is-docked .ap-row {
   width: 100%;
-  border: 0;
+  border: 1.5px solid var(--ap-accent, #ffffff);
   border-radius: 13px;
   background: var(--ap-primary) !important;
   background-image: none !important;
   box-shadow: none;
+}
+
+.billion-shell--turns .draft-sheet.is-docked .ap-row.is-selected {
+  border-width: 2px;
+  border-color: color-mix(in srgb, var(--ap-accent, #ffffff) 22%, #ffffff);
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--ap-accent, #ffffff) 28%, #ffffff),
+    0 0 14px color-mix(in srgb, var(--ap-accent, #ffffff) 55%, #ffffff);
 }
 
 .billion-shell--turns .draft-sheet.is-docked .ap-row__pos {

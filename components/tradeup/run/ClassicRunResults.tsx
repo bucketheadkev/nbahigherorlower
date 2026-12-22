@@ -21,7 +21,7 @@ import {
   playResultsDefeatSound,
   playResultsRowSound,
   playResultsSuspenseSound,
-  playResultsVictorySound,
+  stopEvaluationRevealSounds,
   stopFinalTotalSettleSound,
   warmResultsRevealSounds,
 } from '@/lib/tradeup/gameAudio';
@@ -264,7 +264,6 @@ export function ClassicRunResults({
     setDisplay(teamValue);
     setFinal(true);
     if (isBillion) {
-      playResultsVictorySound();
       hapticHeavy();
       later(() => hapticSuccess(), 380);
       setParty(true);
@@ -331,6 +330,7 @@ export function ClassicRunResults({
       pending.forEach((id) => window.clearTimeout(id));
       cancelFrame(raf.current);
       stopRiser.current?.();
+      stopEvaluationRevealSounds();
       stopFinalTotalSettleSound();
       releaseAudio();
     };

@@ -231,26 +231,31 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
                 ) : null}
 
                 <section className="cc-sec" aria-label="Daily challenges">
-                  <div className="cc-sec__row">
-                    <h3 className="cc-sec__title">Today’s plays</h3>
-                    <span className="cc-sec__meta">
-                      +{DAILY_PLAYS_BUNDLE_COINS} coins · +{DAILY_PLAYS_BUNDLE_XP} XP
-                    </span>
-                  </div>
                   {(() => {
                     const plays = state.challenges;
                     const allClear = plays.length > 0 && plays.every((c) => c.progress >= c.goal);
                     const anyUnclaimed = plays.some((c) => !c.claimed);
                     const canClaim = allClear && anyUnclaimed;
                     const bundleCoins = plays.filter((c) => !c.claimed).reduce((sum, c) => sum + c.coins, 0);
-                    const bundleXp = plays.filter((c) => !c.claimed).reduce((sum, c) => sum + c.xp, 0);
-                    const rewardCoins = bundleCoins > 0 ? bundleCoins : DAILY_PLAYS_BUNDLE_COINS;
-                    const rewardXp = bundleXp > 0 ? bundleXp : DAILY_PLAYS_BUNDLE_XP;
                     return (
                       <>
-                        <p className="cc-plays__reward">
-                          Clear all 3 today → <strong>+{rewardCoins} coins</strong> · <strong>+{rewardXp} XP</strong>
-                        </p>
+                        <div className="cc-sec__row">
+                          <h3 className="cc-sec__title">Today’s plays</h3>
+                          {canClaim ? (
+                            <button
+                              type="button"
+                              className="cc-btn cc-btn--money cc-btn--sm cc-plays__claim ui-tap"
+                              disabled={busy != null}
+                              onClick={() => void claimChallenges()}
+                            >
+                              Claim +{bundleCoins}
+                            </button>
+                          ) : (
+                            <span className="cc-sec__meta">
+                              +{DAILY_PLAYS_BUNDLE_COINS} coins · +{DAILY_PLAYS_BUNDLE_XP} XP
+                            </span>
+                          )}
+                        </div>
                         <ul className="cc-plays">
                           {plays.map((c) => {
                             const done = c.progress >= c.goal;
@@ -297,16 +302,7 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
                             );
                           })}
                         </ul>
-                        {canClaim ? (
-                          <button
-                            type="button"
-                            className="cc-btn cc-btn--money cc-plays__claim ui-tap"
-                            disabled={busy != null}
-                            onClick={() => void claimChallenges()}
-                          >
-                            Claim all · +{bundleCoins} coins · +{bundleXp} XP
-                          </button>
-                        ) : anyUnclaimed ? (
+                        {anyUnclaimed && !canClaim ? (
                           <p className="cc-plays__hint">Finish all 3 plays to claim that reward.</p>
                         ) : null}
                       </>
@@ -644,6 +640,26 @@ function DailyQuestionLive({
             Start
           </button>
         </div>
+      ) : q && !focus ? (
+        result ? (
+          <div className="cc-qotd__done">
+            {q.category ? <span className="cc-qotd__cat">{q.category}</span> : null}
+            <p className="cc-qotd__done-prompt">{q.prompt}</p>
+            <p className={`cc-qotd__verdict${result.correct ? ' is-good' : ''}`}>
+              {result.correct
+                ? `Nailed it${result.coins != null ? ` · +${result.coins} coins · +${result.xp ?? 0} XP` : ''}. `
+                : result.timeout
+                  ? 'Out of time. '
+                  : 'Not this time. '}
+              {result.correctIndex != null && !result.correct
+                ? `Answer: ${'ABCD'[result.correctIndex]}. `
+                : null}
+              New question at the daily reset.
+            </p>
+          </div>
+        ) : (
+          <p className="cc-qotd__intro">Loading…</p>
+        )
       ) : q ? (
         <div className={`cc-qotd__card${focus ? ' is-focus' : ''}`}>
           {q.status === 'open' && !result ? (

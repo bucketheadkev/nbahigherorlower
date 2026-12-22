@@ -1698,7 +1698,7 @@
 .cc-board {
   position: relative;
   width: min(100%, 19.5rem);
-  max-height: min(70dvh, 32rem);
+  max-height: min(calc(100dvh - 5.4rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 38rem);
   display: flex;
   flex-direction: column;
   padding: 1rem 0.48rem 0.48rem;
@@ -1768,12 +1768,20 @@
   stroke-linecap: round;
 }
 
+.cc-board:has(.cc-paper.is-qotd-focus) {
+  height: auto;
+  min-height: min(72dvh, 34rem);
+}
+
 .cc-paper {
+  flex: 1 1 auto;
   min-height: 0;
-  overflow: hidden;
-  display: grid;
-  gap: 0.45rem;
-  padding: 0.7rem 0.65rem 0.55rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+  padding: 0.62rem 0.58rem 0.52rem;
   border-radius: 0.7rem;
   color: #e8f1ff;
   background:
@@ -1789,7 +1797,8 @@
 /* Full-interior Question of the Day — blue fills the clipboard paper. */
 .cc-paper.is-qotd-focus {
   gap: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: 0.7rem 0.65rem 0.75rem;
   background: linear-gradient(180deg, #0c2cc4 0%, #051776 55%, #03105a 100%);
   box-shadow:
@@ -1804,9 +1813,11 @@
 }
 
 .cc-paper__home {
-  display: grid;
-  gap: 0.45rem;
-  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+  flex: 0 0 auto;
+  min-height: auto;
 }
 
 .cc-paper.is-qotd-focus .cc-paper__home {
@@ -1816,8 +1827,9 @@
 
 .cc-paper.is-qotd-focus .cc-qotd {
   margin: 0;
-  min-height: 100%;
-  height: 100%;
+  flex: 1 1 auto;
+  min-height: min-content;
+  height: auto;
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
@@ -1947,7 +1959,9 @@
 
 .cc-sec {
   display: grid;
-  gap: 0.32rem;
+  gap: 0.22rem;
+  flex: 0 0 auto;
+  min-width: 0;
 }
 
 .cc-sec__row {
@@ -1979,22 +1993,6 @@
 
 .cc-shot__blurb {
   display: none;
-}
-
-.cc-plays__reward {
-  margin: 0;
-  padding: 0.28rem 0.5rem;
-  border-radius: 0.5rem;
-  text-align: center;
-  font-size: 0.64rem;
-  font-weight: 800;
-  color: #e8f1ff;
-  background: rgba(0, 10, 48, 0.28);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-}
-
-.cc-plays__reward strong {
-  color: #4ff0a4;
 }
 
 .cc-days {
@@ -2070,8 +2068,8 @@
 .cc-day.is-today::after {
   content: "";
   position: absolute;
-  inset: -3px;
-  border-radius: 0.75rem;
+  inset: -1px;
+  border-radius: 0.5rem;
   border: 2px solid #12a463;
 }
 
@@ -2155,7 +2153,7 @@
 
 .cc-plays {
   display: grid;
-  gap: 0.28rem;
+  gap: 0.18rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2163,11 +2161,12 @@
 
 .cc-play {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.32rem 0.4rem;
-  border-radius: 0.55rem;
+  gap: 0.32rem;
+  min-height: 2.15rem;
+  padding: 0.2rem 0.34rem;
+  border-radius: 0.48rem;
   background: rgba(0, 10, 48, 0.28);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
@@ -2204,13 +2203,17 @@
 
 .cc-play__copy {
   display: grid;
-  gap: 0.12rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.08rem 0.3rem;
   min-width: 0;
 }
 
 .cc-play__copy strong {
-  font-size: 0.72rem;
+  grid-column: 1;
+  font-size: 0.68rem;
   font-weight: 800;
+  line-height: 1.15;
   color: #ffffff;
 }
 
@@ -2222,14 +2225,16 @@
 }
 
 .cc-play__copy em {
-  font-size: 0.58rem;
+  grid-column: 2;
+  font-size: 0.56rem;
   font-style: normal;
   font-weight: 700;
   color: rgba(232, 241, 255, 0.62);
 }
 
 .cc-play__bar {
-  height: 0.24rem;
+  grid-column: 1 / -1;
+  height: 0.18rem;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
   overflow: hidden;
@@ -2253,23 +2258,27 @@
 }
 
 .cc-plays__hint {
-  margin: 0.25rem 0 0;
+  margin: 0.08rem 0 0;
   text-align: center;
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   font-weight: 700;
+  line-height: 1.2;
   color: rgba(232, 241, 255, 0.72);
 }
 
 .cc-plays__claim {
-  width: 100%;
-  margin-top: 0.3rem;
-  min-height: 2rem;
+  min-height: 1.7rem;
+  margin: 0 0 0 auto;
+  padding: 0.12rem 0.5rem;
+  font-size: 0.62rem;
 }
 
-/* Collapsed QOTD — compact strip so the clipboard never needs scroll */
+/* Collapsed QOTD — own strip under Today’s Plays, never painted over */
 .cc-qotd:not(.is-focus) {
-  gap: 0.25rem;
-  padding-top: 0.15rem;
+  flex: 0 0 auto;
+  gap: 0.2rem;
+  margin-top: 0.04rem;
+  padding-top: 0.28rem;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
@@ -2419,6 +2428,57 @@
 
 .cc-ans:disabled:not(.is-picked):not(.is-correct):not(.is-wrong) {
   opacity: 0.72;
+}
+
+.cc-qotd__done {
+  display: grid;
+  gap: 0.16rem;
+  padding: 0.36rem 0.46rem 0.38rem;
+  border-radius: 0.5rem;
+  background: rgba(0, 10, 48, 0.32);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.cc-qotd__done-prompt {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #ffffff;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cc-qotd:not(.is-focus) .cc-qotd__verdict {
+  margin: 0;
+  font-size: 0.62rem;
+  line-height: 1.28;
+}
+
+@media (max-height: 740px) {
+  .cc-paper,
+  .cc-paper__home {
+    gap: 0.28rem;
+  }
+
+  .cc-day {
+    padding: 0.16rem 0 0.12rem;
+  }
+
+  .cc-sec .cc-btn:not(.cc-btn--sm) {
+    min-height: 1.85rem;
+  }
+
+  .cc-qotd__done {
+    gap: 0.1rem;
+    padding: 0.28rem 0.42rem 0.3rem;
+  }
+
+  .cc-paper .hc-entry--practice {
+    margin-top: 4px;
+  }
 }
 
 .cc-qotd__verdict {

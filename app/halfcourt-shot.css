@@ -1080,8 +1080,17 @@
 }
 
 /* Staging practice entry — same chrome, quieter copy */
+.cc-paper .hc-entry {
+  padding: 4px 6px 4px 4px;
+}
+
+.cc-paper .hc-entry__ball {
+  width: 28px;
+  height: 28px;
+}
+
 .hc-entry--practice {
-  margin-top: 8px;
+  margin-top: 6px;
   background:
     radial-gradient(120% 140% at 0% 50%, rgba(41, 228, 144, 0.16), transparent 60%),
     linear-gradient(135deg, #0a1f4a, #03102c);

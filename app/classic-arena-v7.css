@@ -1103,7 +1103,10 @@ html[data-platform="native"] .billion-shell.billion-shell--arena .billion-top {
   border-radius: 24px 24px 0 0;
   /* Perks tray is absolute and grows upward out of the footer — allow it. */
   overflow: visible;
-  background: var(--ap-back, #040c33) !important;
+  /* Same surface as the hub navigation bar, for every team. */
+  background:
+    radial-gradient(120% 88% at 50% 38%, rgba(78, 128, 214, 0.2) 0%, rgba(46, 86, 168, 0.06) 46%, transparent 72%),
+    linear-gradient(180deg, #091d60 0%, #06132e 100%) !important;
   box-shadow:
     inset 0 1px 0 rgba(170, 196, 255, 0.7),
     inset 0 0 0 1px rgba(120, 150, 230, 0.18),
@@ -1136,7 +1139,7 @@ html[data-platform="native"] .billion-shell.billion-shell--arena .billion-top {
 
 .billion-shell--arena .draft-sheet.is-docked .ap {
   gap: 10px;
-  /* Profile screen reuses .ap and paints a navy full-screen shell. Keep the picker clear so the team alternate sheet shows behind the cards. */
+  /* Profile screen reuses .ap and paints a navy full-screen shell. Keep the picker clear so the nav-bar sheet shows behind the cards. */
   position: relative;
   inset: auto;
   z-index: auto;
@@ -2014,8 +2017,8 @@ html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .pkd__
   white-space: nowrap;
 }
 
-/* Player cards: solid team primary. The sheet behind them is the team alternate.
-   The list scrolls under a soft fade so the next card always peeks. */
+/* Player cards: team primary, with a small alternate outline that brightens when selected.
+   The sheet behind them matches the hub nav bar. The list scrolls under a soft fade so the next card always peeks. */
 .billion-shell--arena .draft-sheet.is-docked .ap__list {
   gap: 8px;
   padding: 2px 0 14px;
@@ -2026,7 +2029,7 @@ html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .pkd__
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap__empty {
-  color: color-mix(in srgb, var(--ap-back-ink, #ffffff) 72%, transparent);
+  color: rgba(226, 236, 255, 0.72);
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap__seat {
@@ -2044,12 +2047,12 @@ html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .pkd__
   gap: 12px;
   min-height: 58px;
   padding: 8px 14px 8px 16px;
-  border: 0;
+  border: 1.5px solid var(--ap-accent, #ffffff);
   border-radius: 13px;
   background: var(--ap-primary) !important;
   background-image: none !important;
   box-shadow: none;
-  transition: transform 0.12s var(--v7-ease);
+  transition: transform 0.12s var(--v7-ease), border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-row::before,
@@ -2063,7 +2066,11 @@ html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .pkd__
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-row.is-selected {
-  box-shadow: none;
+  border-width: 2px;
+  border-color: color-mix(in srgb, var(--ap-accent, #ffffff) 22%, #ffffff);
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--ap-accent, #ffffff) 28%, #ffffff),
+    0 0 14px color-mix(in srgb, var(--ap-accent, #ffffff) 55%, #ffffff);
 }
 
 .billion-shell--arena .draft-sheet.is-docked .ap-row.is-disabled {
