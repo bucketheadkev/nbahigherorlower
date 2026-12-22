@@ -151,9 +151,14 @@ export const SOUND_CUES = {
 
   // Launch intro
   splash_signature: {
-    ...celebration('Splash opening signature sting'),
+    ...celebration('Splash score: light banks, wordmark, money sweep'),
     cooldownMs: 5000,
-    maxLateMs: 3200,
+    maxLateMs: 2000,
+  },
+  splash_handoff: {
+    ...celebration('Splash brand lands on Home'),
+    cooldownMs: 5000,
+    maxLateMs: 500,
   },
 } as const satisfies Record<string, SoundCueDef>;
 
@@ -171,7 +176,7 @@ export const SOUND_WARM_FIRST: readonly SoundCue[] = [
   'spin_press', 'reroll', 'jersey_tap', 'player_select', 'ball_bounce',
   'perk_tray_open', 'perk_tray_close', 'trivia_select', 'countdown_tick', 'meter_tick',
   'settings_open', 'settings_tap', 'settings_close', 'settings_confirm',
-  'splash_signature',
+  'splash_signature', 'splash_handoff',
   'net_swish', 'shot_achieve',
 ];
 

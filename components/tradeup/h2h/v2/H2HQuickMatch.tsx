@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getDollarValueForSlot, type SpinPair } from '@/lib/tradeup/billionDollar';
+import { getDollarValueForSlot, listValidSpinPairs, type SpinPair } from '@/lib/tradeup/billionDollar';
 import { playerToH2HPick, type SyncedH2HPick } from '@/lib/tradeup/h2hDraftBridge';
 import type { H2HPosition } from '@/lib/multiplayer/h2hPenalty';
 import type { H2HPickSelection } from '@/lib/multiplayer/h2hState';
@@ -21,8 +21,11 @@ import {
   h2hQuickSettle,
   h2hQuickStart,
   h2hQuickTechRefund,
+  readActiveQuickMatch,
+  readQuickSnapshot,
   writeActiveQuickMatch,
   writeH2HQuickStreak,
+  writeQuickSnapshot,
   type H2HQuickOutcome,
 } from '@/lib/multiplayer/h2hQuickMatch';
 import { awardH2HMatchXp } from '@/lib/tradeup/xp';
@@ -33,7 +36,10 @@ import { useProgression } from '@/hooks/useProgression';
 import { purchasePerkActivation } from '@/lib/tradeup/perks';
 import { H2HTurnMatchView, type H2HTurnState } from './H2HTurnMatchView';
 import { H2HV2Results } from './H2HV2Results';
-import { H2HQuickIntro } from './H2HQuickIntro';
+import { H2HQuickSearch } from './H2HQuickSearch';
+import { H2HQuickRematch } from './H2HQuickRematch';
+import { clearH2HDraftMeta } from '@/lib/multiplayer/h2hDraftMeta';
+import { announceOptimisticBankCreditForRun, BANK_CHANGED_EVENT } from '@/lib/tradeup/bank';
 
 const SPIN_MS = 12_000;
 const PICK_MS = 25_000;
@@ -53,43 +59,93 @@ function normName(name: string): string {
 
 interface H2HQuickMatchProps {
   myName: string;
+  seedOpponent?: H2HQuickOpponent | null;
   onExit: () => void;
-  onPlayAgain: () => void;
+  onReturnLobby: () => void;
+  onPlayAgain: (opponent: H2HQuickOpponent) => void;
+  onGetCoins: () => void;
 }
 
 /**
- * Paid Quick Match vs AI — simultaneous rounds, server-authoritative coins.
+ * Paid public 1v1 — simultaneous rounds, server-authoritative coins.
  */
-export function H2HQuickMatch({ myName, onExit, onPlayAgain }: H2HQuickMatchProps) {
+export function H2HQuickMatch({
+  myName,
+  seedOpponent = null,
+  onExit,
+  onReturnLobby,
+  onPlayAgain,
+  onGetCoins,
+}: H2HQuickMatchProps) {
   const progression = useProgression();
-  const opponent = useMemo(() => createH2HQuickOpponent(), []);
-  const [matchId, setMatchId] = useState<string | null>(null);
+  const restored = useMemo(() => {
+    const snap = readQuickSnapshot();
+    const active = readActiveQuickMatch();
+    if (snap && active && snap.matchId === active) return snap;
+    return null;
+  }, []);
+  const opponent = useMemo<H2HQuickOpponent>(() => {
+    if (restored?.opponent) {
+      return {
+        name: restored.opponent.name,
+        level: restored.opponent.level,
+        personality: restored.opponent.personality as H2HQuickOpponent['personality'],
+        skill: restored.opponent.skill,
+      };
+    }
+    if (seedOpponent) return seedOpponent;
+    return createH2HQuickOpponent();
+  }, [restored, seedOpponent]);
+  const [matchId, setMatchId] = useState<string | null>(restored?.matchId ?? null);
   const [bootError, setBootError] = useState<string | null>(null);
-  const [introDone, setIntroDone] = useState(false);
-  const [booting, setBooting] = useState(true);
+  const [introDone, setIntroDone] = useState(Boolean(restored?.introDone));
+  const [booting, setBooting] = useState(!restored);
 
-  const [myPicks, setMyPicks] = useState<SyncedH2HPick[]>([]);
-  const [aiPicks, setAiPicks] = useState<AIPick[]>([]);
-  const [draftRound, setDraftRound] = useState(1);
-  const [myPhase, setMyPhase] = useState<SidePhase>('spin');
-  const [aiPhase, setAiPhase] = useState<SidePhase>('spin');
-  const [myQuota, setMyQuota] = useState(1);
-  const [aiQuota, setAiQuota] = useState(1);
-  const [myLocks, setMyLocks] = useState(0);
-  const [aiLocks, setAiLocks] = useState(0);
-  const [myDeadline, setMyDeadline] = useState(() => Date.now() + SPIN_MS);
-  const [aiSpin, setAiSpin] = useState<SpinPair | null>(null);
-  const [myRerolls, setMyRerolls] = useState(0);
-  const [aiFreeRerolls, setAiFreeRerolls] = useState(3);
-  const [aiPaidRerolls, setAiPaidRerolls] = useState(0);
-  const [aiDdLeft, setAiDdLeft] = useState(1);
+  const [myPicks, setMyPicks] = useState<SyncedH2HPick[]>(() => (restored?.myPicks as SyncedH2HPick[]) ?? []);
+  const [aiPicks, setAiPicks] = useState<AIPick[]>(() => (restored?.aiPicks as AIPick[]) ?? []);
+  const [draftRound, setDraftRound] = useState(restored?.draftRound ?? 1);
+  const [myPhase, setMyPhase] = useState<SidePhase>(restored?.myPhase ?? 'spin');
+  const [aiPhase, setAiPhase] = useState<SidePhase>(restored?.aiPhase ?? 'spin');
+  const [myQuota, setMyQuota] = useState(restored?.myQuota ?? 1);
+  const [aiQuota, setAiQuota] = useState(restored?.aiQuota ?? 1);
+  const [myLocks, setMyLocks] = useState(restored?.myLocks ?? 0);
+  const [aiLocks, setAiLocks] = useState(restored?.aiLocks ?? 0);
+  const [myDeadline, setMyDeadline] = useState(() => restored?.myDeadline ?? Date.now() + SPIN_MS);
+  const [aiSpin, setAiSpin] = useState<SpinPair | null>(() => {
+    if (!restored?.aiSpin) return null;
+    return (
+      listValidSpinPairs().find(
+        (pair) => pair.team.id === restored.aiSpin?.teamId && pair.era === restored.aiSpin?.era,
+      ) ?? null
+    );
+  });
+  const [mySpin, setMySpin] = useState<{ teamId: string; teamName: string; era: string } | null>(
+    restored?.mySpin ?? null,
+  );
+  const [myRerolls, setMyRerolls] = useState(restored?.myRerolls ?? 0);
+  const [aiFreeRerolls, setAiFreeRerolls] = useState(restored?.aiFreeRerolls ?? 3);
+  const [aiPaidRerolls, setAiPaidRerolls] = useState(restored?.aiPaidRerolls ?? 0);
+  const [aiDdLeft, setAiDdLeft] = useState(restored?.aiDdLeft ?? 1);
+  const lockBusy = useRef(false);
+
+  useEffect(() => {
+    if (!restored) return;
+    if (restored.myPhase === 'pick' && !restored.mySpin) {
+      setMyPhase('spin');
+      setMyDeadline(Date.now() + SPIN_MS);
+    }
+    if (restored.aiPhase === 'pick' && !aiSpin) setAiPhase('spin');
+    // Restore once from the snapshot captured on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [xpAwarded, setXpAwarded] = useState(0);
   const [xpGain, setXpGain] = useState<XpGain | null>(null);
   const [settlePaid, setSettlePaid] = useState<number | null>(null);
-  const [streakLine, setStreakLine] = useState('');
+  const [bankPaid, setBankPaid] = useState<number | null>(null);
+  const [rematchOpen, setRematchOpen] = useState(false);
   const xpKeyRef = useRef('');
   const settledRef = useRef(false);
-  const gameplayStarted = useRef(false);
+  const gameplayStarted = useRef(Boolean(restored?.gameplayStarted));
 
   const myRef = useRef(myPicks);
   myRef.current = myPicks;
@@ -116,11 +172,14 @@ export function H2HQuickMatch({ myName, onExit, onPlayAgain }: H2HQuickMatchProp
   const myReady = myPhase === 'ready' || myPicks.length >= 5;
   const aiReady = aiPhase === 'ready' || aiPicks.length >= 5;
   const waitingForOpponent = myReady && !aiReady && !finished;
-  const bothReadyForAdvance =
-    !finished && myReady && aiReady && myPicks.length < 5 && aiPicks.length < 5;
+  const bothReadyForAdvance = !finished && myReady && aiReady;
 
-  // Boot: charge entry once.
+  // Boot: charge entry once. A restored snapshot already owns its match id.
   useEffect(() => {
+    if (restored) {
+      setBooting(false);
+      return;
+    }
     let cancelled = false;
     void (async () => {
       try {
@@ -129,7 +188,10 @@ export function H2HQuickMatch({ myName, onExit, onPlayAgain }: H2HQuickMatchProp
           aiLevel: opponent.level,
           aiPersonality: opponent.personality,
         });
-        if (cancelled) return;
+        if (cancelled) {
+          void h2hQuickTechRefund(res.match_id).finally(() => clearActiveQuickMatch());
+          return;
+        }
         setMatchId(res.match_id);
         writeActiveQuickMatch(res.match_id);
         await syncCloudCoinsIntoLocal();
@@ -144,12 +206,63 @@ export function H2HQuickMatch({ myName, onExit, onPlayAgain }: H2HQuickMatchProp
     return () => {
       cancelled = true;
     };
-  }, [opponent.level, opponent.name, opponent.personality]);
+  }, [opponent.level, opponent.name, opponent.personality, restored]);
+
+  useEffect(() => {
+    if (!matchId || bootError) return;
+    writeQuickSnapshot({
+      matchId,
+      opponent,
+      myPicks,
+      aiPicks,
+      draftRound,
+      myPhase,
+      aiPhase,
+      myQuota,
+      aiQuota,
+      myLocks,
+      aiLocks,
+      myDeadline,
+      myRerolls,
+      mySpin,
+      aiSpin: aiSpin
+        ? { teamId: aiSpin.team.id, teamName: aiSpin.team.fullName, era: aiSpin.era }
+        : null,
+      aiFreeRerolls,
+      aiPaidRerolls,
+      aiDdLeft,
+      introDone,
+      gameplayStarted: gameplayStarted.current,
+    });
+  }, [
+    aiDdLeft,
+    aiFreeRerolls,
+    aiLocks,
+    aiPaidRerolls,
+    aiPhase,
+    aiPicks,
+    aiQuota,
+    bootError,
+    draftRound,
+    introDone,
+    matchId,
+    myDeadline,
+    myLocks,
+    myPhase,
+    myPicks,
+    myQuota,
+    myRerolls,
+    mySpin,
+    aiSpin,
+    opponent,
+  ]);
 
   // Advance simultaneous round when both sides ready.
   useEffect(() => {
     if (!bothReadyForAdvance) return;
     const t = window.setTimeout(() => {
+      const myDone = myRef.current.length >= 5;
+      const aiDone = aiRef.current.length >= 5;
       setDraftRound((r) => r + 1);
       setMyQuota(1);
       setAiQuota(1);
@@ -157,9 +270,11 @@ export function H2HQuickMatch({ myName, onExit, onPlayAgain }: H2HQuickMatchProp
       setAiLocks(0);
       setAiSpin(null);
       setMyRerolls(0);
-      setMyPhase('spin');
-      setAiPhase('spin');
-      setMyDeadline(Date.now() + SPIN_MS);
+      setMySpin(null);
+      // Double Draft can finish one lineup early. The other side keeps drafting.
+      setMyPhase(myDone ? 'ready' : 'spin');
+      setAiPhase(aiDone ? 'ready' : 'spin');
+      if (!myDone) setMyDeadline(Date.now() + SPIN_MS);
     }, 380);
     return () => window.clearTimeout(t);
   }, [bothReadyForAdvance]);
@@ -243,9 +358,8 @@ export function H2HQuickMatch({ myName, onExit, onPlayAgain }: H2HQuickMatchProp
                 setAiPhase('ready');
                 setAiSpin(null);
               } else {
-                // Double Draft: spin again for second seat.
-                setAiSpin(null);
-                setAiPhase('spin');
+                // Double Draft: second seat stays on this same roll.
+                setAiPhase('pick');
               }
             }, h2hQuickAiDelay('place')),
           );
@@ -254,10 +368,12 @@ export function H2HQuickMatch({ myName, onExit, onPlayAgain }: H2HQuickMatchProp
     }
 
     return () => timers.forEach((t) => window.clearTimeout(t));
-    // aiSpin intentionally drives pick phase; quotas/locks via refs.
+    // aiSpin drives the pick phase. aiLocks must be a dependency so a
+    // Double Draft second seat reschedules while phase stays "pick".
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     aiFreeRerolls,
+    aiLocks,
     aiPaidRerolls,
     aiPhase,
     aiSpin,
@@ -273,6 +389,7 @@ export function H2HQuickMatch({ myName, onExit, onPlayAgain }: H2HQuickMatchProp
   useEffect(() => {
     if (!finished || settledRef.current || !matchId) return;
     settledRef.current = true;
+    clearH2HDraftMeta(`quick:${matchId}`);
     const mine = myPicks.reduce((s, p) => s + p.raw_value, 0);
     const theirs = aiPicks.reduce((s, p) => s + p.raw_value, 0);
     const outcome: H2HQuickOutcome = mine > theirs ? 'win' : theirs > mine ? 'loss' : 'tie';
@@ -283,16 +400,22 @@ export function H2HQuickMatch({ myName, onExit, onPlayAgain }: H2HQuickMatchProp
       setXpAwarded(result.xp);
       setXpGain(h2hXpGain(result, outcome));
     }
-    const streak = writeH2HQuickStreak(outcome);
-    setStreakLine(
-      outcome === 'win'
-        ? `Win streak ${streak.current} · Best ${streak.best}`
-        : `Record updated · Best streak ${streak.best}`,
-    );
+    writeH2HQuickStreak(outcome);
     void (async () => {
       try {
         const res = await h2hQuickSettle(matchId, outcome, mine, theirs);
         setSettlePaid(typeof res.paid === 'number' ? res.paid : outcome === 'win' ? 100 : outcome === 'tie' ? 50 : 0);
+        const credited = typeof res.bank_paid === 'number' ? Math.max(0, Math.round(res.bank_paid)) : 0;
+        setBankPaid(credited);
+        if (credited > 0) {
+          announceOptimisticBankCreditForRun(`h2h_quick:${matchId}:rollover`, credited, {
+            source: 'other',
+            verifiedAmount: credited,
+            settledAmount: credited,
+            submitOutcome: 'ok',
+          });
+          window.dispatchEvent(new Event(BANK_CHANGED_EVENT));
+        }
         clearActiveQuickMatch();
         await syncCloudCoinsIntoLocal();
       } catch {
@@ -300,19 +423,25 @@ export function H2HQuickMatch({ myName, onExit, onPlayAgain }: H2HQuickMatchProp
         try {
           await h2hQuickTechRefund(matchId);
           setSettlePaid(50);
+          setBankPaid(0);
           clearActiveQuickMatch();
           await syncCloudCoinsIntoLocal();
         } catch {
           setSettlePaid(0);
+          setBankPaid(0);
         }
       }
     })();
   }, [aiPicks, finished, matchId, myPicks]);
 
-  const onSpun = useCallback((_pair: SpinPair) => {
+  const onSpun = useCallback((pair: SpinPair) => {
     gameplayStarted.current = true;
-    setMyPhase((p) => (p === 'spin' ? 'pick' : p));
-    setMyDeadline(Date.now() + PICK_MS);
+    setMySpin({ teamId: pair.team.id, teamName: pair.team.fullName, era: pair.era });
+    setMyPhase((p) => {
+      if (p === 'pick') setMyRerolls((n) => n + 1);
+      return p === 'spin' ? 'pick' : p;
+    });
+    setMyDeadline((prev) => (myPhaseRef.current === 'pick' ? Math.max(prev, Date.now() + 10_000) : Date.now() + PICK_MS));
   }, []);
 
   const completeMyLock = useCallback((next: SyncedH2HPick[]) => {
@@ -322,10 +451,10 @@ export function H2HQuickMatch({ myName, onExit, onPlayAgain }: H2HQuickMatchProp
     myLocksRef.current = locks;
     if (next.length >= 5 || locks >= myQuotaRef.current) {
       setMyPhase('ready');
+      setMySpin(null);
     } else {
-      setMyPhase('spin');
-      setMyDeadline(Date.now() + SPIN_MS);
-      setMyRerolls(0);
+      // Double Draft: stay on this roll for the second seat, same as private rooms.
+      setMyPhase('pick');
     }
   }, []);
 
@@ -337,14 +466,33 @@ export function H2HQuickMatch({ myName, onExit, onPlayAgain }: H2HQuickMatchProp
       _opts?: { endTurn?: boolean },
     ) => {
       gameplayStarted.current = true;
-      if (myPhaseRef.current === 'ready') return;
+      if (myPhaseRef.current !== 'pick' || lockBusy.current) return;
+      if (myRef.current.some((p) => p.position === position)) return;
+      if (myRef.current.some((p) => normName(p.selection.name) === normName(selection.name))) return;
+      if (myLocksRef.current >= myQuotaRef.current) return;
+      lockBusy.current = true;
       const next = [
         ...myRef.current.filter((p) => p.position !== position),
         { position, selection, raw_value: rawValue },
       ];
+      myRef.current = next;
       completeMyLock(next);
+      window.setTimeout(() => {
+        lockBusy.current = false;
+      }, 320);
     },
     [completeMyLock],
+  );
+
+  const onReplace = useCallback(
+    async (position: H2HPosition, selection: H2HPickSelection, rawValue: number) => {
+      gameplayStarted.current = true;
+      setMyPicks((prev) => [
+        ...prev.filter((p) => p.position !== position),
+        { position, selection, raw_value: rawValue },
+      ]);
+    },
+    [],
   );
 
   const onMove = useCallback(
@@ -374,35 +522,47 @@ export function H2HQuickMatch({ myName, onExit, onPlayAgain }: H2HQuickMatchProp
         void h2hQuickTechRefund(id).finally(() => clearActiveQuickMatch());
       }
     }
-    onExit();
-  }, [onExit]);
+    onReturnLobby();
+  }, [onReturnLobby]);
 
-  if (booting) {
+  if (!introDone) {
     return (
-      <div className="h2h-qboot" aria-busy>
-        <p>Securing entry…</p>
-      </div>
+      <H2HQuickSearch
+        myName={myName}
+        myLevel={progression.level}
+        opponent={opponent}
+        secured={Boolean(matchId) && !booting}
+        error={bootError}
+        onCancel={handleExit}
+        onGetCoins={onGetCoins}
+        onDone={() => setIntroDone(true)}
+      />
     );
   }
 
   if (bootError || !matchId) {
     return (
-      <div className="h2h-qboot">
-        <p role="alert">{bootError ?? 'Match unavailable'}</p>
-        <button type="button" className="h2h-cta h2h-cta--primary ui-tap" onClick={onExit}>
-          Back
-        </button>
-      </div>
-    );
-  }
-
-  if (!introDone) {
-    return (
-      <H2HQuickIntro
+      <H2HQuickSearch
         myName={myName}
         myLevel={progression.level}
         opponent={opponent}
-        onDone={() => setIntroDone(true)}
+        secured={false}
+        error={bootError ?? 'Match unavailable'}
+        onCancel={onReturnLobby}
+        onGetCoins={onGetCoins}
+        onDone={() => undefined}
+      />
+    );
+  }
+
+  if (finished && rematchOpen) {
+    return (
+      <H2HQuickRematch
+        myName={myName}
+        myLevel={progression.level}
+        opponent={opponent}
+        onAccepted={() => onPlayAgain(opponent)}
+        onDeclined={onReturnLobby}
       />
     );
   }
@@ -411,19 +571,12 @@ export function H2HQuickMatch({ myName, onExit, onPlayAgain }: H2HQuickMatchProp
     const mine = myPicks.reduce((s, p) => s + p.raw_value, 0);
     const theirs = aiPicks.reduce((s, p) => s + p.raw_value, 0);
     const outcome: H2HQuickOutcome = mine > theirs ? 'win' : theirs > mine ? 'loss' : 'tie';
-    const rewardLabel =
-      outcome === 'win'
-        ? `+${H2H_QUICK_WIN_PAYOUT} COINS · Net +${H2H_QUICK_ENTRY_FEE}`
-        : outcome === 'tie'
-          ? `${H2H_QUICK_ENTRY_FEE} coins refunded`
-          : `−${H2H_QUICK_ENTRY_FEE} coins entry`;
     return (
       <H2HV2Results
         key={`quick:${matchId}`}
         me={{ name: myName, picks: myPicks.map((p) => ({ ...p, value: p.raw_value })) }}
         opponent={{
           name: opponent.name,
-          isAI: true,
           picks: aiPicks.map((p) => ({ ...p, value: p.raw_value })),
         }}
         outcome={outcome}
@@ -433,13 +586,9 @@ export function H2HQuickMatch({ myName, onExit, onPlayAgain }: H2HQuickMatchProp
         xpAwarded={xpAwarded}
         xpGain={xpGain}
         xpKey={xpKeyRef.current || null}
-        rewardOverride={rewardLabel}
-        footnote={
-          <>
-            Quick Match · AI
-            {streakLine ? ` · ${streakLine}` : ''}
-          </>
-        }
+        payoutPending={settlePaid == null}
+        payoutBank={bankPaid}
+        payoutCoins={settlePaid}
         actions={
           <>
             <button
@@ -447,14 +596,14 @@ export function H2HQuickMatch({ myName, onExit, onPlayAgain }: H2HQuickMatchProp
               className="h2h-cta h2h-cta--primary ui-tap"
               onClick={() => {
                 hapticLight();
-                onPlayAgain();
+                setRematchOpen(true);
               }}
             >
               PLAY AGAIN · {H2H_QUICK_ENTRY_FEE}
               <i className="h2h-coin" aria-hidden />
             </button>
-            <button type="button" className="h2h-cta h2h-cta--quiet ui-tap" onClick={onExit}>
-              RETURN HOME
+            <button type="button" className="h2h-cta h2h-cta--quiet ui-tap" onClick={onReturnLobby}>
+              BACK TO 1V1
             </button>
           </>
         }
@@ -476,7 +625,7 @@ export function H2HQuickMatch({ myName, onExit, onPlayAgain }: H2HQuickMatchProp
       !aiReady && aiPhase === 'pick' && aiSpin
         ? { teamId: aiSpin.team.id, teamName: aiSpin.team.fullName, era: aiSpin.era }
         : null,
-    mySpin: null,
+    mySpin: myReady ? null : myPhase === 'pick' ? mySpin : null,
     turnRerollsUsed: myRerolls,
     draftRound: Math.min(5, draftRound),
     roundQuota: myQuota,
@@ -492,8 +641,8 @@ export function H2HQuickMatch({ myName, onExit, onPlayAgain }: H2HQuickMatchProp
       matchKey={`quick:${matchId}`}
       myName={myName}
       opponentName={opponent.name}
-      opponentIsAI
-      fullCourt
+      opponentIsAI={false}
+      fullCourt={false}
       entryFee={H2H_QUICK_ENTRY_FEE}
       iStart
       turn={turnState}
@@ -501,7 +650,7 @@ export function H2HQuickMatch({ myName, onExit, onPlayAgain }: H2HQuickMatchProp
       opponentPicks={aiPicks}
       error={null}
       onLock={onLock}
-      onReplace={onLock}
+      onReplace={onReplace}
       onMove={onMove}
       onSpun={onSpun}
       onActivateDoubleDraft={onActivateDoubleDraft}

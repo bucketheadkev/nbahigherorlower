@@ -391,164 +391,68 @@ const CUES = {
   ...Object.fromEntries(
     [0, 1, 2, 3, 4].map((i) => {
       const last = i === 4;
-      // Ascending broadcast line: D – F – A – C – D. Intensity comes from layers, not level alone.
-      const pitch = [N.D3, N.F3, N.A3, 261.63, N.D4][i];
-      const metal = [1680, 1980, 2360, 2740, 3120][i];
+      // Restrained broadcast impacts. Later seats add body and air; loudness stays nearly flat.
+      const body = [148, 142, 136, 128, 118][i];
       return [
         `eval_row_${i}`,
         {
-          len: last ? 1.85 : i >= 3 ? 0.92 : 0.7,
-          target: last ? -32.2 : -33.7 + i * 0.42,
-          fx: { lp: 8600 + i * 420, hp: last ? 34 : 46, wet: last ? 0.1 : 0.045 + i * 0.012 },
+          len: last ? 0.92 : 0.38 + i * 0.04,
+          target: last ? -33.4 : -34.6 + i * 0.18,
+          fx: { lp: 4200 + i * 180, hp: last ? 38 : 52, wet: last ? 0.06 : 0.028 + i * 0.004 },
           build: (b) => {
-            // Impact sits on sample 0 so the hit lands with the card. A short reverse inhale
-            // rides the first milliseconds; player 4 opens a longer pre-hit tension sweep.
-            const inhale = i >= 3 ? 0.042 : 0.028;
+            // Soft leather contact, locked to the row. No bright metal, no pitch ladder.
             noise(b, {
-              dur: inhale,
-              a: 0.16 + i * 0.035,
-              attack: inhale * 0.92,
-              tau: 0.012,
+              dur: 0.016,
+              a: 0.22 + i * 0.015,
+              attack: 0.0005,
+              tau: 0.004,
               type: 'bp',
-              f: 420 + i * 80,
-              to: 2400 + i * 280,
-              q: 1.15,
+              f: 780 + i * 40,
+              q: 0.9,
             });
-            if (i >= 3) {
-              // Pre-impact tension that crests on the hit, so the card and the punch stay locked.
-              noise(b, { dur: 0.055, a: 0.22, attack: 0.05, tau: 0.016, type: 'bp', f: 280, to: 1900, q: 0.9 });
-              tone(b, { f: pitch * 0.5, to: pitch, sweep: 0.05, a: 0.14, attack: 0.04, tau: 0.025 });
-            }
-
-            // Controlled sub drop — short enough that the next card stays clear.
+            // Controlled low weight. Short enough that the next seat stays clear.
             tone(b, {
-              f: 96 - i * 4,
-              to: last ? 28 : 36,
-              sweep: 0.048 + i * 0.006,
-              a: i === 3 ? 0.74 : last ? 0.88 : 0.62 + i * 0.05,
-              attack: 0.0012,
-              tau: last ? 0.16 : 0.07 + i * 0.008,
+              f: body,
+              to: last ? 42 : 58,
+              sweep: 0.04 + i * 0.004,
+              a: 0.46 + i * 0.03,
+              attack: 0.0014,
+              tau: last ? 0.14 : 0.055 + i * 0.006,
             });
-            // Mid body so the hit still punches on a phone speaker.
+            // Mid body for phone speakers, kept under the transient.
             tone(b, {
-              f: 188 + i * 8,
-              to: 132 + i * 4,
-              sweep: 0.028,
-              a: 0.42 + i * 0.04,
-              attack: 0.001,
-              tau: 0.055 + i * 0.006,
-              partials: [[1, 1, 1], [2, 0.28, 0.45]],
-            });
-            noise(b, {
-              dur: 0.018,
-              a: i === 3 ? 0.52 : last ? 0.62 : 0.38 + i * 0.04,
-              attack: 0.0004,
-              tau: 0.0045,
-              type: 'bp',
-              f: metal,
-              q: 1.35,
-            });
-            // Inharmonic plate, not a bell: the metallic transient.
-            tone(b, {
-              t0: 0.001,
-              f: metal * 0.5,
-              a: 0.2 + i * 0.035,
-              attack: 0.0006,
-              tau: 0.028 + i * 0.01,
-              partials: [[1, 1, 1], [1.41, 0.42, 0.55], [2.37, 0.22, 0.32], [3.16, 0.1, 0.2]],
-            });
-            // Musical accent climbs each seat.
-            tone(b, {
-              t0: 0.006,
-              f: pitch,
-              a: 0.28 + i * 0.045,
+              t0: 0.004,
+              f: 210 - i * 4,
+              to: 160,
+              sweep: 0.03,
+              a: 0.18 + i * 0.012,
               attack: 0.002,
-              tau: last ? 0.22 : 0.09 + i * 0.012,
-              partials: [[1, 1, 1], [2, 0.22 + i * 0.04, 0.4], [3, 0.06 + i * 0.02, 0.22]],
+              tau: 0.04 + i * 0.004,
+              partials: [[1, 1, 1], [2, 0.12, 0.35]],
             });
-
-            if (i >= 1) {
-              // Harmonic layer: the fifth above the accent.
-              tone(b, {
-                t0: 0.01,
-                f: pitch * 1.4983,
-                a: 0.16 + i * 0.03,
-                attack: 0.002,
-                tau: 0.1 + i * 0.015,
-                partials: [[1, 1, 1], [2, 0.18, 0.4]],
-              });
-            }
             if (i >= 2) {
-              // Wider resonating metal, ringing a little longer each step.
-              tone(b, {
-                t0: 0.014,
-                f: metal * 0.72,
-                a: 0.14 + i * 0.025,
-                attack: 0.001,
-                tau: 0.12 + i * 0.02,
-                partials: [[1, 1, 1], [1.41, 0.5, 0.7], [2.76, 0.18, 0.35]],
-              });
+              // A little more air on the later seats, still filtered and quiet.
               noise(b, {
-                t0: 0.02,
-                dur: 0.16 + i * 0.03,
-                a: 0.08 + i * 0.015,
-                attack: 0.012,
-                tau: 0.07,
+                t0: 0.012,
+                dur: 0.08 + i * 0.02,
+                a: 0.05 + i * 0.008,
+                attack: 0.01,
+                tau: 0.04,
                 type: 'bp',
-                f: 900,
-                to: 2600,
-                q: 0.75,
-              });
-            }
-            if (i >= 3) {
-              // Rising tension after the hit, still locked to the reveal.
-              tone(b, {
-                t0: 0.02,
-                f: pitch,
-                to: pitch * 1.5,
-                sweep: 0.11,
-                a: 0.14,
-                attack: 0.02,
-                tau: 0.08,
-              });
-              noise(b, {
-                t0: 0.03,
-                dur: 0.22,
-                a: 0.12,
-                attack: 0.04,
-                tau: 0.09,
-                type: 'hp',
-                f: 2200,
+                f: 640,
+                to: 1400,
+                q: 0.7,
               });
             }
             if (last) {
-              // Climax: deeper bass, second metal strike, resolving open chord, longer air.
-              tone(b, { t0: 0.006, f: 55, to: 32, sweep: 0.09, a: 0.38, attack: 0.003, tau: 0.24 });
-              tone(b, {
-                t0: 0.018,
-                f: metal * 0.84,
-                a: 0.16,
-                attack: 0.0008,
-                tau: 0.1,
-                partials: [[1, 1, 1], [1.41, 0.46, 0.6], [2.15, 0.24, 0.34], [3.4, 0.1, 0.18]],
-              });
-              noise(b, { t0: 0.016, dur: 0.02, a: 0.18, attack: 0.0004, tau: 0.005, type: 'bp', f: 3400, q: 1.2 });
-              [N.D3, N.A3, N.D4, N.A4].forEach((f, n) => {
-                tone(b, {
-                  t0: 0.05 + n * 0.008,
-                  f,
-                  a: [0.14, 0.11, 0.09, 0.06][n],
-                  attack: 0.008,
-                  tau: 0.38 - n * 0.03,
-                  partials: [[1, 1, 1], [2, 0.16, 0.45]],
-                });
-              });
+              // Fifth seat settles rather than rings: deeper floor, short room, no chord.
+              tone(b, { t0: 0.008, f: 62, to: 36, sweep: 0.08, a: 0.28, attack: 0.003, tau: 0.18 });
               noise(b, {
-                t0: 0.04,
-                dur: 0.95,
-                a: 0.1,
-                attack: 0.05,
-                tau: 0.38,
+                t0: 0.03,
+                dur: 0.42,
+                a: 0.06,
+                attack: 0.04,
+                tau: 0.16,
                 type: 'bp',
                 f: 700,
                 to: 2400,
@@ -838,34 +742,50 @@ const CUES = {
     tone(b, { t0: 0.035, f: N.A5, a: 0.22, attack: 0.002, tau: 0.08, partials: [[1, 1, 1], [2, 0.1, 0.5]] });
   } },
 
-  // Launch intro — game boot signature (power → rise → logo lock → resolve)
-  splash_signature: { len: 3.15, target: -31.8, fx: { lp: 9000, hp: 32, wet: 0.18 }, build: (b) => {
-    // 0.00 — power-on room + sub thump
-    noise(b, { dur: 0.55, a: 0.09, attack: 0.18, tau: 0.22, type: 'lp', f: 900, q: 0.7 });
-    tone(b, { f: 42, to: 34, sweep: 0.4, a: 0.5, attack: 0.03, tau: 0.7 });
-    knock(b, { t0: 0.06, f: 70, a: 0.42, tau: 0.08, click: 0.1, clickF: 620 });
-    // 0.35 — systems rising (filtered sweep, not a whoosh toy)
-    noise(b, { t0: 0.32, dur: 0.7, a: 0.14, attack: 0.28, tau: 0.2, type: 'bp', f: 280, to: 2200, q: 0.85 });
-    tone(b, { t0: 0.4, f: N.D3, to: N.A3, sweep: 0.55, a: 0.18, attack: 0.08, tau: 0.45 });
-    pad(b, { t0: 0.48, f: N.D3, a: 0.14, tau: 0.9 });
-    pad(b, { t0: 0.62, f: N.A3, a: 0.12, tau: 0.85 });
-    // 1.05 — brand chord locks in with the mark
-    pad(b, { t0: 1.0, f: N.D4, a: 0.16, tau: 1.0 });
-    pad(b, { t0: 1.08, f: N.Fs4, a: 0.1, tau: 0.95 });
-    pad(b, { t0: 1.14, f: N.A4, a: 0.11, tau: 0.95 });
-    tone(b, { t0: 1.12, f: N.D5, a: 0.2, attack: 0.012, tau: 0.85, partials: [[1, 1, 1], [2, 0.07, 0.45]] });
-    mallet(b, { t0: 1.2, f: N.A4, a: 0.12, tau: 0.55, bright: 0.25 });
-    // 1.75 — second confirm (ready / load presence)
-    tone(b, { t0: 1.72, f: N.A4, a: 0.14, attack: 0.02, tau: 0.7, partials: [[1, 1, 1], [2, 0.05, 0.4]] });
-    tone(b, { t0: 1.88, f: N.D5, a: 0.12, attack: 0.02, tau: 0.85 });
-    // 2.25 — long resolve so it feels like a boot, not a blip
-    pad(b, { t0: 2.15, f: N.D4, a: 0.1, tau: 0.95 });
-    tone(b, { t0: 2.25, f: N.Fs4, a: 0.08, attack: 0.05, tau: 0.9 });
-    tone(b, { t0: 2.4, f: N.D4, a: 0.1, attack: 0.06, tau: 1.0 });
-    tone(b, { t0: 2.55, f: 55, to: 40, sweep: 0.4, a: 0.18, attack: 0.05, tau: 0.7 });
+  // Launch score, cut to INTRO_MARKS in components/tradeup/BallionSplash.tsx.
+  splash_signature: { len: 3.4, target: -31.8, fx: { lp: 9500, hp: 32, wet: 0.2 }, build: (b) => {
+    // Dark arena: air and a low room tone under everything
+    noise(b, { dur: 2.6, a: 0.05, attack: 0.5, tau: 1.1, type: 'lp', f: 420, q: 0.6 });
+    tone(b, { f: 36.7, a: 0.2, attack: 0.3, tau: 1.2 });
+    // 0.08 left bank: breaker throw, then the ballast hum catches
+    knock(b, { t0: 0.08, f: 74, a: 0.5, tau: 0.1, click: 0.5, clickF: 1500 });
+    knock(b, { t0: 0.2, f: 150, a: 0.12, tau: 0.03, click: 0.7, clickF: 2300 });
+    tone(b, { t0: 0.24, f: 146.83, a: 0.045, attack: 0.05, tau: 0.5, partials: [[1, 1, 1], [2, 0.5, 0.8], [3, 0.22, 0.6]] });
+    // 0.52 right bank: bigger throw, warmer hum a fifth up
+    knock(b, { t0: 0.52, f: 62, a: 0.62, tau: 0.14, click: 0.5, clickF: 1250 });
+    knock(b, { t0: 0.65, f: 140, a: 0.13, tau: 0.03, click: 0.7, clickF: 2100 });
+    tone(b, { t0: 0.68, f: 220, a: 0.04, attack: 0.05, tau: 0.5, partials: [[1, 1, 1], [2, 0.4, 0.8], [3, 0.16, 0.6]] });
+    // 0.84 blade: rising air drawn tight into the lock
+    noise(b, { t0: 0.7, dur: 0.54, a: 0.3, attack: 0.48, tau: 0.03, type: 'bp', f: 700, to: 5200, q: 0.9 });
+    tone(b, { t0: 0.84, f: N.A3, to: N.D4, sweep: 0.36, a: 0.07, attack: 0.3, tau: 0.05 });
+    // 1.22 wordmark locks: sub drop, hardwood body, open D chord
+    tone(b, { t0: 1.22, f: 98, to: 36.7, sweep: 0.13, a: 0.95, attack: 0.002, tau: 0.34 });
+    knock(b, { t0: 1.22, f: 104, a: 0.55, tau: 0.09, click: 0.34, clickF: 900 });
+    noise(b, { t0: 1.22, dur: 0.5, a: 0.12, attack: 0.002, tau: 0.13, type: 'lp', f: 2600, to: 500 });
+    pad(b, { t0: 1.22, f: N.D3, a: 0.24, attack: 0.02, tau: 0.95 });
+    pad(b, { t0: 1.22, f: N.A3, a: 0.2, attack: 0.03, tau: 0.95 });
+    pad(b, { t0: 1.24, f: N.D4, a: 0.16, attack: 0.04, tau: 0.95 });
+    mallet(b, { t0: 1.22, f: N.D4, a: 0.2, tau: 0.5, bright: 0.4 });
+    // 1.40 money sweep: a run of small bright bells riding a silk of air, major third arrives here
+    noise(b, { t0: 1.32, dur: 0.85, a: 0.09, attack: 0.4, tau: 0.16, type: 'bp', f: 3000, to: 6800, q: 0.8 });
+    [N.Fs5, N.A5, N.D6, N.E6].forEach((f, i) => bell(b, { t0: 1.42 + i * 0.105, f, a: 0.085 - i * 0.008, tau: 0.42 }));
+    pad(b, { t0: 1.5, f: N.Fs4, a: 0.13, attack: 0.2, tau: 0.9 });
+    pad(b, { t0: 1.6, f: N.A4, a: 0.08, attack: 0.25, tau: 0.85 });
+    // 2.45 the count reaches $1B
+    mallet(b, { t0: 2.45, f: N.A5, a: 0.11, tau: 0.2, bright: 0.5 });
+    mallet(b, { t0: 2.52, f: N.D6, a: 0.1, tau: 0.3, bright: 0.5 });
+  } },
+  // Brand flight: air swells with the move, then a soft D resolve as it seats (0.80 s).
+  splash_handoff: { len: 2.1, target: -35, fx: { lp: 8000, hp: 36, wet: 0.2 }, build: (b) => {
+    noise(b, { dur: 0.82, a: 0.34, attack: 0.4, tau: 0.14, type: 'bp', f: 380, to: 2400, q: 0.7 });
+    tone(b, { f: 55, to: 73.42, sweep: 0.7, a: 0.2, attack: 0.36, tau: 0.16 });
+    tone(b, { t0: 0.78, f: 92, to: 55, sweep: 0.08, a: 0.34, attack: 0.003, tau: 0.13 });
+    mallet(b, { t0: 0.79, f: N.D4, a: 0.24, tau: 0.4, bright: 0.4 });
+    mallet(b, { t0: 0.8, f: N.A4, a: 0.19, tau: 0.42, bright: 0.4 });
+    mallet(b, { t0: 0.86, f: N.D5, a: 0.15, tau: 0.5, bright: 0.5 });
+    pad(b, { t0: 0.76, f: N.Fs4, a: 0.09, attack: 0.08, tau: 0.42 });
   } },
 };
-
 /* ---------- render ---------- */
 
 mkdirSync(OUT_DIR, { recursive: true });

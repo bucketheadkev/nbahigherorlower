@@ -32,6 +32,7 @@ import {
 import { COINS_WELCOME, ensureWelcomeCoins } from '@/lib/tradeup/xp';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
 import { AccountProgressPrompt } from './AccountProgressPrompt';
+import { INTRO_BALL_HOVER, INTRO_FLIGHT_MS, introBallFrame } from './BallionSplash';
 import { HomeModesSheet } from './HomeModesSheet';
 import { CoachClipboardSheet, DailyClipboardButton } from './daily/CoachClipboard';
 import { HomeRisingBubbles } from './home/HomeRisingBubbles';
@@ -51,8 +52,10 @@ interface TradeUpHomeProps {
   allowAccountPrompt?: boolean;
   /** Home pane is the visible hub tab — idle motion pauses otherwise. */
   active?: boolean;
-  /** Splash is gone — run the entrance timeline. */
+  /** Splash is handing off (or gone) — run the entrance timeline. */
   revealed?: boolean;
+  /** The splash is flying its copy of the brand into place; keep ours laid out but hidden. */
+  brandHeld?: boolean;
 }
 
 const WORDMARK = ['1', 'B', ' ', 'R', 'U', 'N'];
@@ -78,6 +81,7 @@ export const TradeUpHome = memo(function TradeUpHome({
   allowAccountPrompt = true,
   active = true,
   revealed = true,
+  brandHeld = false,
 }: TradeUpHomeProps) {
   const { resume } = useSound();
   const { t } = useLocale();
@@ -105,6 +109,8 @@ export const TradeUpHome = memo(function TradeUpHome({
   const revealedRef = useRef(revealed);
   revealedRef.current = revealed;
   const introFrame = useRef(0);
+  const brandHeldRef = useRef(brandHeld);
+  brandHeldRef.current = brandHeld;
 
   useEffect(() => {
     ensureWelcomeCoins(COINS_WELCOME);
@@ -283,7 +289,7 @@ export const TradeUpHome = memo(function TradeUpHome({
       if (reduceMotion) {
         idleRef.current?.kill();
         idleRef.current = null;
-        gsap.set(all, { clearProps: 'all' });
+        gsap.set(all.flat(), { clearProps: 'all' });
         introPlayed.current = true;
         introDone.current = true;
         return;
@@ -296,6 +302,8 @@ export const TradeUpHome = memo(function TradeUpHome({
         idleRef.current = null;
         introPlayed.current = false;
         introDone.current = false;
+        /* Brand and ball rest at their true positions: the splash measures them for its handoff. */
+        gsap.set([chars, tagline, orb, ball], { clearProps: 'transform,opacity,visibility' });
         gsap.set(ctas, { y: 44, autoAlpha: 0 });
         return;
       }
@@ -388,14 +396,35 @@ export const TradeUpHome = memo(function TradeUpHome({
         return;
       }
 
-      gsap.set(lift, { autoAlpha: 1 });
+      /* Brand arrives with the splash: skip our own cover + type reveal, bring the rest in under it. */
+      const handoff = brandHeldRef.current;
+      const beat = handoff ? 0.52 : 0;
+      const flight = INTRO_FLIGHT_MS / 1000;
+
+      gsap.set(lift, { autoAlpha: handoff ? 0 : 1 });
       gsap.set(plate, { scale: 1.14, transformOrigin: '50% 47%' });
       gsap.set(spot, { autoAlpha: 0 });
       gsap.set(cone, { autoAlpha: 0 });
-      gsap.set(chars, { yPercent: 150 });
-      gsap.set(tagline, { y: 10, autoAlpha: 0 });
-      gsap.set(orb, { y: -260, autoAlpha: 0 });
-      gsap.set(ball, { rotation: -120 });
+      if (!handoff) {
+        gsap.set(chars, { yPercent: 150 });
+        gsap.set(tagline, { y: 10, autoAlpha: 0 });
+      }
+      gsap.set(orb, { clearProps: 'transform' });
+      const orbBox = handoff ? orb[0]?.getBoundingClientRect() : null;
+      if (orbBox?.width) {
+        /* The splash leather is this ball in macro: start oversized, seams lined up, then pull back. */
+        const macro = introBallFrame();
+        gsap.set(orb, {
+          x: macro.x - (orbBox.left + orbBox.width / 2),
+          y: macro.y - (orbBox.top + orbBox.height / 2),
+          scale: (macro.radius * 2) / orbBox.width,
+          autoAlpha: 1,
+        });
+        gsap.set(ball, { rotation: macro.tilt });
+      } else {
+        gsap.set(orb, { y: -260, autoAlpha: 0 });
+        gsap.set(ball, { rotation: -120 });
+      }
       gsap.set(shadow, { scale: 0.3, autoAlpha: 0 });
       gsap.set(readout, { y: 18, autoAlpha: 0 });
       gsap.set(wof, { y: 14, autoAlpha: 0 });
@@ -411,7 +440,7 @@ export const TradeUpHome = memo(function TradeUpHome({
         const idle = buildIdle();
         idleRef.current = idle;
 
-        gsap
+        const tl = gsap
           .timeline({
             defaults: { ease: 'expo.out' },
             onComplete: () => {
@@ -424,17 +453,29 @@ export const TradeUpHome = memo(function TradeUpHome({
           /* Arena light hits the centre circle: two-stage flicker, then settles. */
           .to(spot, { keyframes: { autoAlpha: [0, 0.7, 0.25, 1] }, duration: 0.42, ease: 'none' }, 0.22)
           .to(cone, { keyframes: { autoAlpha: [0, 0.6, 0.2, 1] }, duration: 0.42, ease: 'none' }, 0.24)
-          .to(orb, { autoAlpha: 1, duration: 0.12, ease: 'none' }, 0.5)
-          .to(orb, { y: 0, duration: 0.95, ease: 'bounce.out' }, 0.5)
-          .to(ball, { rotation: 0, duration: 1.3, ease: 'power3.out' }, 0.5)
-          .to(shadow, { scale: 1, autoAlpha: 1, duration: 0.95, ease: 'bounce.out' }, 0.5)
-          .to(chars, { yPercent: 0, duration: 0.75, stagger: 0.05 }, 0.7)
-          .fromTo(impact, { autoAlpha: 0.5 }, { autoAlpha: 0, duration: 0.6, ease: 'power2.out', immediateRender: false }, 0.84)
-          .to(word, { keyframes: { y: [0, 3, -1, 0] }, duration: 0.28, ease: 'none' }, 0.95)
-          .to(tagline, { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.12 }, 1.0)
-          .to(readout, { y: 0, autoAlpha: 1, duration: 0.85 }, 1.15)
-          .to(wof, { y: 0, autoAlpha: 1, duration: 0.85 }, 1.25)
-          .to(ctas, { y: 0, autoAlpha: 1, duration: 0.9, stagger: 0.08, ease: 'back.out(1.4)' }, 1.3);
+          .to(readout, { y: 0, autoAlpha: 1, duration: 0.85 }, 1.15 - beat)
+          .to(wof, { y: 0, autoAlpha: 1, duration: 0.85 }, 1.25 - beat)
+          .to(ctas, { y: 0, autoAlpha: 1, duration: 0.9, stagger: 0.08, ease: 'back.out(1.4)' }, 1.3 - beat);
+
+        if (handoff) {
+          const fall = 0.62;
+          tl.to(orb, { x: 0, y: -INTRO_BALL_HOVER, scale: 1, duration: flight, ease: 'power3.inOut' }, 0)
+            .to(ball, { rotation: 0, duration: flight, ease: 'power3.inOut' }, 0)
+            .to(orb, { y: 0, duration: fall, ease: 'bounce.out' }, flight)
+            .to(shadow, { scale: 1, autoAlpha: 1, duration: 0.42, ease: 'power2.out' }, flight - 0.2)
+            /* First two floor contacts of bounce.out, on the ball itself. */
+            .call(() => playBallBounceSound(0.5), [], flight + fall / 2.75)
+            .call(() => playBallBounceSound(0.24), [], flight + (fall * 2) / 2.75);
+        } else {
+          tl.to(orb, { autoAlpha: 1, duration: 0.12, ease: 'none' }, 0.5)
+            .to(orb, { y: 0, duration: 0.95, ease: 'bounce.out' }, 0.5)
+            .to(ball, { rotation: 0, duration: 1.3, ease: 'power3.out' }, 0.5)
+            .to(shadow, { scale: 1, autoAlpha: 1, duration: 0.95, ease: 'bounce.out' }, 0.5)
+            .to(chars, { yPercent: 0, duration: 0.75, stagger: 0.05 }, 0.7)
+            .fromTo(impact, { autoAlpha: 0.5 }, { autoAlpha: 0, duration: 0.6, ease: 'power2.out', immediateRender: false }, 0.84)
+            .to(word, { keyframes: { y: [0, 3, -1, 0] }, duration: 0.28, ease: 'none' }, 0.95)
+            .to(tagline, { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.12 }, 1.0);
+        }
       };
       introFrame.current = requestAnimationFrame(() => {
         introFrame.current = requestAnimationFrame(start);
@@ -577,7 +618,7 @@ export const TradeUpHome = memo(function TradeUpHome({
       ref={rootRef}
       className={`tradeup-shell tradeup-shell--home tradeup-shell--hub run-home rh7 rh9${
         launching ? ' is-launching' : ''
-      }`}
+      }${brandHeld ? ' is-brand-held' : ''}`}
     >
       <div className="rh9-stage">
         <div className="rh9-bg" aria-hidden>

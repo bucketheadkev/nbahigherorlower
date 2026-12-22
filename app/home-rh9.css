@@ -1,12 +1,23 @@
 /* =========================================================
    Home — "Center Stage"
-   Cobalt arena floor, one spotlight on the centre circle, the
+   Navy arena floor, one spotlight on the centre circle, the
    ball floating in a machined bezel whose green arc is the
    Bank's run at $1B. Orange = action, green = money.
    Builds on .rh7 (root, tokens, hub chrome, nav).
    GSAP owns all motion here — no CSS transforms on GSAP targets.
    Restore previous Home: design/home-backup-rh9 (ringed bezel) / -rh8.
    ========================================================= */
+
+/* Same deep navy field as My Runs and Wall of Fame. !important beats the hub shell lock. */
+.tradeup-shell.tradeup-shell--home.tradeup-shell--hub.run-home.rh7.rh9 {
+  background:
+    radial-gradient(70% 24% at 50% 0%, rgba(40, 90, 180, 0.18) 0%, rgba(20, 50, 120, 0.06) 48%, transparent 100%),
+    radial-gradient(55% 26% at 12% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(55% 26% at 88% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(85% 32% at 50% 0%, rgba(26, 70, 160, 0.22) 0%, rgba(26, 70, 160, 0) 70%),
+    linear-gradient(180deg, #03102c 0%, #020b1c 36%, #010814 72%, #00040c 100%) !important;
+  background-attachment: fixed, fixed, fixed, fixed, fixed !important;
+}
 
 .rh9-stage {
   position: relative;
@@ -24,7 +35,14 @@
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  background: var(--cb-mid);
+  /* Same field as My Runs and Wall of Fame: brighter at the top, then deep navy. */
+  background:
+    radial-gradient(70% 24% at 50% 0%, rgba(40, 90, 180, 0.18) 0%, rgba(20, 50, 120, 0.06) 48%, transparent 100%),
+    radial-gradient(55% 26% at 12% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(55% 26% at 88% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(85% 32% at 50% 0%, rgba(26, 70, 160, 0.22) 0%, rgba(26, 70, 160, 0) 70%),
+    linear-gradient(180deg, #03102c 0%, #020b1c 36%, #010814 72%, #00040c 100%);
+  background-attachment: fixed, fixed, fixed, fixed, fixed;
 }
 
 .rh9-plate {
@@ -34,6 +52,12 @@
   width: 104%;
   height: 112%;
   will-change: transform;
+  background:
+    radial-gradient(70% 24% at 50% 0%, rgba(40, 90, 180, 0.18) 0%, rgba(20, 50, 120, 0.06) 48%, transparent 100%),
+    radial-gradient(55% 26% at 12% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(55% 26% at 88% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(85% 32% at 50% 0%, rgba(26, 70, 160, 0.22) 0%, rgba(26, 70, 160, 0) 70%),
+    linear-gradient(180deg, #03102c 0%, #020b1c 36%, #010814 72%, #00040c 100%);
 }
 
 .rh9-plate > * {
@@ -42,7 +66,20 @@
 
 .rh9-plate__floor {
   inset: 0;
-  background-color: var(--cb-royal);
+  /* Exact My Runs / Wall of Fame field: brighter navy at the top, then deep navy. */
+  background:
+    radial-gradient(70% 24% at 50% 0%, rgba(40, 90, 180, 0.18) 0%, rgba(20, 50, 120, 0.06) 48%, transparent 100%),
+    radial-gradient(55% 26% at 12% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(55% 26% at 88% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(85% 32% at 50% 0%, rgba(26, 70, 160, 0.22) 0%, rgba(26, 70, 160, 0) 70%),
+    linear-gradient(180deg, #03102c 0%, #020b1c 36%, #010814 72%, #00040c 100%);
+}
+
+/* Court lines, seats, circle, and floor light stay, screened onto the navy field. */
+.rh9-plate__floor::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   background-image: url('/images/home-v10/rh10-court@2x.jpg');
   background-image: image-set(
     url('/images/home-v10/rh10-court@2x.webp') type('image/webp') 2x,
@@ -50,6 +87,10 @@
     url('/images/home-v10/rh10-court@2x.jpg') 2x
   );
   background-size: 100% 100%;
+  background-repeat: no-repeat;
+  opacity: 0.34;
+  mix-blend-mode: screen;
+  pointer-events: none;
 }
 
 /* Arena key light on the centre circle. */
@@ -97,9 +138,9 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(0, 10, 74, 0.7) 0%, rgba(0, 10, 74, 0.18) 15%, rgba(0, 10, 74, 0) 26%),
-    linear-gradient(0deg, rgba(0, 8, 60, 0.82) 0%, rgba(0, 12, 80, 0.32) 22%, rgba(0, 12, 80, 0) 40%),
-    radial-gradient(140% 85% at 50% 48%, transparent 58%, rgba(0, 8, 60, 0.42) 100%);
+    linear-gradient(180deg, rgba(3, 16, 44, 0.22) 0%, rgba(3, 16, 44, 0.06) 16%, rgba(3, 16, 44, 0) 28%),
+    linear-gradient(0deg, rgba(0, 4, 12, 0.55) 0%, rgba(1, 8, 20, 0.22) 22%, rgba(1, 8, 20, 0) 40%),
+    radial-gradient(140% 85% at 50% 48%, transparent 58%, rgba(0, 4, 12, 0.28) 100%);
 }
 
 .rh9-bg__lift {
@@ -1054,307 +1095,4 @@ html:not([data-full-motion]) .rh9-play-veil.is-on {
   .rh9-cta--modes .rh9-cta__label {
     font-size: clamp(1.18rem, 5.2vw, 1.38rem);
   }
-}
-
-/* =========================================================
-   Launch splash — "Ignition"
-   Ink → horizon streak → cobalt field → typography brand,
-   money throw, machined load rail. No app-icon tile.
-   ========================================================= */
-
-.oneb-intro.cs {
-  background: #010814;
-}
-
-.cs__field {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  transform-origin: 50% 40%;
-  background:
-    radial-gradient(85% 55% at 50% 40%, #2a5fff 0%, var(--cb-bright) 22%, var(--cb-royal) 48%, var(--cb-mid) 76%, #000f5c 100%);
-  will-change: transform, opacity;
-}
-
-.cs__beam {
-  position: absolute;
-  left: -30%;
-  right: -30%;
-  top: -12%;
-  height: 92%;
-  transform-origin: 50% 0;
-  background: conic-gradient(
-    from 166deg at 50% 0%,
-    transparent 0deg,
-    rgba(200, 222, 255, 0.08) 7deg,
-    rgba(220, 236, 255, 0.18) 14deg,
-    rgba(200, 222, 255, 0.08) 21deg,
-    transparent 28deg
-  );
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
-  will-change: transform, opacity;
-}
-
-.cs__beam--b {
-  left: -50%;
-  right: -10%;
-  opacity: 0.7;
-}
-
-.cs__floor {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 42%;
-  background: linear-gradient(180deg, rgba(0, 10, 70, 0) 0%, rgba(0, 8, 56, 0.6) 100%);
-}
-
-.cs__streak {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 40%;
-  height: 2px;
-  margin-top: -1px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(140, 180, 255, 0.85) 22%,
-    #ffffff 50%,
-    rgba(140, 180, 255, 0.85) 78%,
-    transparent 100%
-  );
-  box-shadow: 0 0 14px 2px rgba(90, 140, 255, 0.7);
-  will-change: transform, opacity;
-}
-
-.cs__center {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: env(safe-area-inset-top, 0px) 1.5rem calc(env(safe-area-inset-bottom, 0px) + 2rem);
-  will-change: transform, opacity;
-}
-
-.cs--reduced .cs__streak {
-  display: none;
-}
-
-.cs__word {
-  display: flex;
-  align-items: flex-end;
-  margin: 0;
-  font-family: "Avenir Next Condensed", "AvenirNextCondensed-Heavy", "Avenir Next", "Helvetica Neue", sans-serif;
-  font-size: clamp(3.1rem, 15vw, 4.1rem);
-  font-weight: 900;
-  font-style: italic;
-  line-height: 0.86;
-  white-space: nowrap;
-  will-change: transform, opacity;
-}
-
-.cs__char-mask {
-  display: inline-block;
-  overflow: hidden;
-  padding: 0.04em 0.06em 0.17em 0.02em;
-  margin: 0 -0.03em 0 -0.01em;
-}
-
-.cs__char {
-  display: inline-block;
-  color: #ffffff;
-  text-shadow:
-    0 0.016em 0 #dfe7ff,
-    0 0.034em 0 #2a52ec,
-    0 0.05em 0 #2247e0,
-    0 0.066em 0 #1a3cd0,
-    0 0.082em 0 #1332bd,
-    0 0.098em 0 #0c28a6,
-    0 0.114em 0 #071f92,
-    0 0.13em 0.06em rgba(0, 6, 55, 0.45);
-  will-change: transform;
-}
-
-.cs__gap {
-  display: inline-block;
-  width: 0.18em;
-}
-
-.cs__tag {
-  margin: 0.72rem 0 0;
-  font-family: "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", sans-serif;
-  font-size: clamp(0.84rem, 3.5vw, 1rem);
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: 0.26em;
-  padding-left: 0.26em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: #ffffff;
-  text-shadow: 0 1px 0 rgba(0, 6, 55, 0.6);
-}
-
-.cs__tag-amt {
-  color: #29e490;
-}
-
-/* Machined load rail */
-.cs__load {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  width: min(64vw, 15rem);
-  margin-top: clamp(2rem, 6vh, 3rem);
-}
-
-.cs__rail {
-  position: relative;
-  display: block;
-  height: 0.5rem;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(0, 6, 55, 0.82) 0%, rgba(0, 12, 84, 0.6) 100%);
-  box-shadow:
-    inset 0 1px 2px rgba(0, 4, 40, 0.9),
-    inset 0 -1px 0 rgba(160, 190, 255, 0.16),
-    0 1px 0 rgba(180, 205, 255, 0.24);
-}
-
-.cs__ticks {
-  position: absolute;
-  inset: 0.12rem 0;
-  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(170, 198, 255, 0.22) calc(10% - 1px) 10%);
-}
-
-.cs__fill {
-  position: absolute;
-  inset: 1px;
-  border-radius: inherit;
-  overflow: hidden;
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  background: linear-gradient(90deg, #b9390c 0%, #e55622 45%, #ff8b4a 85%, #ffc79e 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 230, 210, 0.6);
-}
-
-.cs__fill-sheen {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 30%;
-  background: linear-gradient(90deg, transparent, rgba(255, 245, 235, 0.55), transparent);
-  animation: cs-rail-sheen 1.4s linear infinite;
-}
-
-@keyframes cs-rail-sheen {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(340%);
-  }
-}
-
-.cs__spark {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 1.2rem;
-  height: 1.2rem;
-  margin: -0.6rem 0 0 -0.6rem;
-  border-radius: 50%;
-  opacity: 0;
-  background: radial-gradient(
-    circle,
-    #ffffff 0%,
-    rgba(255, 214, 178, 0.95) 18%,
-    rgba(255, 140, 70, 0.45) 42%,
-    rgba(255, 110, 40, 0) 70%
-  );
-  will-change: transform, opacity;
-}
-
-.cs__flare {
-  position: absolute;
-  inset: -0.5rem -0.8rem;
-  border-radius: 999px;
-  opacity: 0;
-  visibility: hidden;
-  background: radial-gradient(closest-side, rgba(255, 200, 150, 0.55), rgba(255, 130, 60, 0.18) 55%, rgba(255, 110, 40, 0));
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-
-.oneb-intro.cs.is-holding .cs__fill-sheen {
-  animation-play-state: running !important;
-}
-
-.cs__meta {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.cs__meta-label {
-  font-family: "Avenir Next", "Avenir", "Helvetica Neue", sans-serif;
-  font-size: 0.62rem;
-  font-weight: 800;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: rgba(222, 233, 255, 0.82);
-}
-
-.cs__meta-pct {
-  font-family: "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", sans-serif;
-  font-size: 0.86rem;
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums;
-  color: #ffffff;
-}
-
-.cs__flash {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  opacity: 0;
-  visibility: hidden;
-  background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.7) 0%, rgba(120, 160, 255, 0.24) 40%, transparent 75%);
-}
-
-/* Cascading money rain — behind brand, transform/opacity only */
-.cs__money {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  overflow: hidden;
-  pointer-events: none;
-  contain: layout style paint;
-}
-
-.cs__bill {
-  position: absolute;
-  top: 0;
-  height: auto;
-  max-width: none;
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-  transform-origin: 50% 50%;
-  pointer-events: none;
-  -webkit-user-drag: none;
-  user-select: none;
-  /* Transform-only — keep the throw on the GPU composite path at 60fps. */
-  will-change: transform;
-  backface-visibility: hidden;
-}
-
-.cs--reduced .cs__money {
-  display: none !important;
 }

@@ -576,6 +576,8 @@ export function playCue(
     rate?: number;
     offsetSec?: number;
     force?: boolean;
+    /** Picture-locked cue: if audio wakes late, join in progress instead of starting behind. */
+    joinLate?: boolean;
     __diag?: { bypassLate?: boolean; onEvent?: (ev: AudioDiagPlayEvent) => void };
   } = {},
 ): CueHandle {
@@ -706,7 +708,12 @@ export function playCue(
       bypassLate,
       reason: bypassLate && lateMs > def.maxLateMs ? 'late_bypass' : undefined,
     });
-    handle = startCueBuffer(audio, cue, ready, opts);
+    handle = startCueBuffer(
+      audio,
+      cue,
+      ready,
+      opts.joinLate ? { ...opts, offsetSec: (opts.offsetSec ?? 0) + lateMs / 1000 } : opts,
+    );
     if (!handle) {
       emit({ phase: 'skip', reason: 'async_start_failed', lateMs, maxLateMs: def.maxLateMs, resumeMs });
     }
@@ -1279,14 +1286,20 @@ export function playUiBackSound(): void {
   playCue('menu_close');
 }
 
-/** Brief signature sting as the launch splash opens. Safe to call once per load. */
-export function playSplashSignatureSound(): void {
-  playCue('splash_signature', { force: true });
+/** Launch splash score. `offsetSec` is how far the picture has already run, so both stay locked. */
+export function playSplashSignatureSound(offsetSec = 0): void {
+  playCue('splash_signature', { force: true, joinLate: true, offsetSec });
 }
 
-/** Prefetch the splash sting during boot so the open is never late. */
-export function warmSplashSignatureSound(): void {
+/** Brand leaves the splash and lands on Home. */
+export function playSplashHandoffSound(): void {
+  playCue('splash_handoff', { force: true, joinLate: true });
+}
+
+/** Prefetch the splash score during boot so the open is never late. */
+export function warmSplashSounds(): void {
   void ensureCueBuffer('splash_signature');
+  void ensureCueBuffer('splash_handoff');
 }
 
 /** Settings gear opens the Settings sheet. Call from the tap. */
@@ -1404,106 +1417,18 @@ export function stopFinalTotalSettleSound(): void {
   stopCues(['total_settle', 'result_win', 'result_loss']);
 }
 
-/** Supplied evaluation hits. Played at authored pitch and level, not through palette trim. */
-const REVEAL_SOUND_URLS = [
-  '/sounds/reveal-1.wav',
-  '/sounds/reveal-2.wav',
-  '/sounds/reveal-3.wav',
-  '/sounds/reveal-4.wav',
-  '/sounds/reveal-5.wav',
-] as const;
+const EVAL_ROW_CUES = ['eval_row_0', 'eval_row_1', 'eval_row_2', 'eval_row_3', 'eval_row_4'] as const;
 
-const revealBuffers: Array<AudioBuffer | null> = [null, null, null, null, null];
-const revealJobs: Array<Promise<AudioBuffer | null> | null> = [null, null, null, null, null];
-let revealVoices: Array<{ stop: (fadeMs?: number) => void }> = [];
-let revealRequest = 0;
-
-function revealGain(): number {
-  const { sfxVolume, sfxMuted } = getAudioSettings();
-  if (sfxMuted) return 0;
-  return Math.min(1, Math.max(0, sfxVolume));
-}
-
-function ensureRevealBuffer(index: number): Promise<AudioBuffer | null> {
-  const ready = revealBuffers[index];
-  if (ready) return Promise.resolve(ready);
-  const pending = revealJobs[index];
-  if (pending) return pending;
-  const audio = getCtx();
-  if (!audio) return Promise.resolve(null);
-  const url = REVEAL_SOUND_URLS[index];
-  if (!url) return Promise.resolve(null);
-  const job = (async () => {
-    try {
-      const loaded = await loadBundledSoundBytes(resolveSoundUrl(url));
-      if (!loaded.usable || !loaded.bytes) {
-        revealJobs[index] = null;
-        return null;
-      }
-      const decoded = await audio.decodeAudioData(loaded.bytes.slice(0));
-      revealBuffers[index] = decoded;
-      return decoded;
-    } catch {
-      revealJobs[index] = null;
-      return null;
-    }
-  })();
-  revealJobs[index] = job;
-  return job;
-}
-
-function startRevealBuffer(audio: AudioContext, buf: AudioBuffer): void {
-  const gainValue = revealGain();
-  if (gainValue <= 0) return;
-  const gain = audio.createGain();
-  gain.gain.value = gainValue;
-  gain.connect(getSfxBus(audio));
-  const src = audio.createBufferSource();
-  src.buffer = buf;
-  src.playbackRate.value = 1;
-  src.connect(gain);
-  const voice = {
-    stop: (fadeMs = 20) => {
-      const t = audio.currentTime;
-      try {
-        gain.gain.cancelScheduledValues(t);
-        gain.gain.setValueAtTime(gain.gain.value, t);
-        gain.gain.linearRampToValueAtTime(0, t + fadeMs / 1000);
-        src.stop(t + fadeMs / 1000 + 0.01);
-      } catch {
-        /* already stopped */
-      }
-    },
-  };
-  src.onended = () => {
-    revealVoices = revealVoices.filter((v) => v !== voice);
-    try {
-      src.disconnect();
-      gain.disconnect();
-    } catch {
-      /* ignore */
-    }
-  };
-  try {
-    src.start(0);
-    revealVoices.push(voice);
-  } catch {
-    /* ignore */
-  }
-}
-
-/** Decode all five evaluation reveal hits before the first player lands. */
+/** Decode the five evaluation row impacts before the first player lands. */
 export function preloadEvaluationRevealSounds(): Promise<void> {
   if (typeof window === 'undefined') return Promise.resolve();
   unlockGameAudio();
-  return Promise.all(REVEAL_SOUND_URLS.map((_, i) => ensureRevealBuffer(i))).then(() => undefined);
+  return Promise.all(EVAL_ROW_CUES.map((cue) => ensureCueBuffer(cue))).then(() => undefined);
 }
 
-/** Cut any evaluation reveal hit still ringing when the screen leaves. */
+/** Cut any evaluation row impact still ringing when the screen leaves. */
 export function stopEvaluationRevealSounds(): void {
-  revealRequest += 1;
-  revealVoices.forEach((v) => v.stop(16));
-  revealVoices = [];
+  stopCues(EVAL_ROW_CUES, 40);
 }
 
 /** Decode the Classic results cues ahead of the reveal so each lands on its frame. */
@@ -1514,6 +1439,11 @@ export function warmResultsRevealSounds(): void {
   (
     [
       'eval_start',
+      'eval_row_0',
+      'eval_row_1',
+      'eval_row_2',
+      'eval_row_3',
+      'eval_row_4',
       'eval_suspense',
       'result_loss',
       'total_settle',
@@ -1631,26 +1561,10 @@ export function playEvalCameraFlashSound(): void {
   playCue('eval_start');
 }
 
-/** One player row landing. reveal-1 … reveal-5, original pitch, locked to that reveal. */
+/** One player row landing. Palette impact, matched to the rest of the game's loudness. */
 export function playResultsRowSound(index: number): void {
-  if (typeof window === 'undefined') return;
   const i = Math.min(4, Math.max(0, index));
-  if (revealGain() <= 0) return;
-  const token = ++revealRequest;
-  unlockGameAudio();
-  const audio = getCtx();
-  if (!audio) return;
-  const ready = revealBuffers[i];
-  if (ready && audio.state === 'running') {
-    startRevealBuffer(audio, ready);
-    return;
-  }
-  void Promise.all([ensureGameAudioRunning(), ensureRevealBuffer(i)]).then(([running, buf]) => {
-    if (token !== revealRequest || !running || !buf) return;
-    const ctxNow = getCtx();
-    if (!ctxNow || ctxNow.state !== 'running') return;
-    startRevealBuffer(ctxNow, buf);
-  });
+  playCue(EVAL_ROW_CUES[i]!);
 }
 
 /**

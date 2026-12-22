@@ -128,7 +128,7 @@ export function H2HTurnHud({
   } else if (opponentDrafting) {
     status = 'Opponent Drafting…';
   } else {
-    status = opponentIsAI ? 'AI drafting…' : `${opponentName} drafting…`;
+    status = `${opponentName} drafting…`;
   }
 
   const showTimer = myTurn && phase != null && !waitingForOpponent;

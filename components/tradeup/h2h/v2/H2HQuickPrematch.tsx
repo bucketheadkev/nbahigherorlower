@@ -87,7 +87,7 @@ export function H2HQuickPrematch({
           <ShopCoinPile coins={H2H_QUICK_WIN_PAYOUT} featured />
         </div>
         <p className="h2h-qpre__win">WIN {H2H_QUICK_WIN_PAYOUT} COINS</p>
-        <p className="h2h-qpre__ai">AI opponent · same draft rules</p>
+        <p className="h2h-qpre__ai">Same draft rules</p>
       </div>
 
       <ul className="h2h-qpre__facts" aria-label="Entry terms">

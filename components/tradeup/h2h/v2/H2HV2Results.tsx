@@ -2,6 +2,7 @@
 
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { formatDollars, listValidSpinPairs } from '@/lib/tradeup/billionDollar';
+import { formatCash } from '@/lib/tradeup/bank';
 import { uniqueTeams } from '@/lib/tradeup/rerollPair';
 import { contrastOnPrimary, getTeamColors } from '@/lib/tradeup/teamColors';
 import {
@@ -58,6 +59,10 @@ interface H2HV2ResultsProps {
   bankRewardAwarded?: boolean;
   /** Quick Match / custom coin line — bypasses H2H_COIN_WAGERS gate. */
   rewardOverride?: string | null;
+  /** Public 1v1 payout board. Null amounts stay hidden until settle lands. */
+  payoutBank?: number | null;
+  payoutCoins?: number | null;
+  payoutPending?: boolean;
   actions: ReactNode;
   footnote?: ReactNode;
 }
@@ -109,6 +114,9 @@ export function H2HV2Results({
   bankRewardLine = null,
   bankRewardAwarded = false,
   rewardOverride = null,
+  payoutBank = null,
+  payoutCoins = null,
+  payoutPending = false,
   actions,
   footnote,
 }: H2HV2ResultsProps) {
@@ -234,7 +242,9 @@ export function H2HV2Results({
 
   return (
     <div
-      className={`h2h-results h2h-sd is-${outcome} is-${stage}${reduceMotion ? ' is-still' : ''}`}
+      className={`h2h-results h2h-sd is-${outcome} is-${stage}${reduceMotion ? ' is-still' : ''}${
+        payoutBank != null || payoutCoins != null || payoutPending ? ' is-public' : ''
+      }`}
       aria-label="Match results"
       onClick={skip}
     >
@@ -266,7 +276,7 @@ export function H2HV2Results({
           <span className="h2h-sd__tally-label">MATCHUPS</span>
         </div>
         <div className={`h2h-sd__team is-opp${oppWinner ? ' is-winner' : ''}`}>
-          <em>{opponent.isAI ? <i className="h2h-ai-badge">AI</i> : 'OPPONENT'}</em>
+          <em>OPPONENT</em>
           <strong>{opponent.name}</strong>
         </div>
       </header>
@@ -301,7 +311,7 @@ export function H2HV2Results({
           <i>TOTAL</i>
         </span>
         <div className={`h2h-sd__sum is-opp${oppWinner ? ' is-winner' : ''}${myWinner ? ' is-loser' : ''}`}>
-          <span>{opponent.isAI ? 'AI five' : 'Their five'}</span>
+          <span>Their five</span>
           <strong>{formatDollars(oppShown)}</strong>
         </div>
       </section>
@@ -327,7 +337,31 @@ export function H2HV2Results({
               {bankRewardLine}
             </span>
           ) : null}
-          {coinLine ? (
+          {payoutBank != null || payoutCoins != null || payoutPending ? (
+            <div className="h2h-sd__payout" aria-live="polite">
+              {payoutPending && payoutBank == null && payoutCoins == null ? (
+                <p className="h2h-sd__payout-wait">Depositing rewards</p>
+              ) : (
+                <>
+                  {payoutBank != null && payoutBank > 0 ? (
+                    <p className="h2h-sd__payout-row is-bank">
+                      <small>Bank Money</small>
+                      <strong>+{formatCash(payoutBank)}</strong>
+                    </p>
+                  ) : null}
+                  {payoutCoins != null ? (
+                    <p className="h2h-sd__payout-row is-coins">
+                      <small>Coins</small>
+                      <strong>
+                        <i className="h2h-coin" aria-hidden />
+                        {payoutCoins > 0 ? `+${payoutCoins.toLocaleString('en-US')}` : '0'}
+                      </strong>
+                    </p>
+                  ) : null}
+                </>
+              )}
+            </div>
+          ) : coinLine ? (
             <span className="h2h-sd__chip h2h-sd__chip--note">
               <i className="h2h-coin" aria-hidden />
               {coinLine}

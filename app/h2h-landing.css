@@ -1,0 +1,484 @@
+/* =========================================================
+   1V1 landing — Wall of Fame field, one primary action.
+   ========================================================= */
+
+.h2h-land {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + 10px)
+    20px
+    calc(env(safe-area-inset-bottom, 0px) + 16px);
+  background:
+    radial-gradient(70% 24% at 50% 0%, rgba(40, 90, 180, 0.18) 0%, rgba(20, 50, 120, 0.06) 48%, transparent 100%),
+    radial-gradient(55% 26% at 12% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(55% 26% at 88% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(85% 32% at 50% 0%, rgba(26, 70, 160, 0.22) 0%, rgba(26, 70, 160, 0) 70%),
+    linear-gradient(180deg, #03102c 0%, #020b1c 36%, #010814 72%, #00040c 100%);
+  background-attachment: fixed, fixed, fixed, fixed, fixed;
+  color: #fff;
+  font-family: "Avenir Next", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+}
+
+.h2h-land::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  inset: -10% -20% 35%;
+  background:
+    linear-gradient(108deg, rgba(190, 215, 255, 0) 30%, rgba(200, 222, 255, 0.13) 38%, rgba(190, 215, 255, 0) 46%),
+    linear-gradient(72deg, rgba(190, 215, 255, 0) 54%, rgba(200, 222, 255, 0.11) 62%, rgba(190, 215, 255, 0) 70%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.5) 50%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.5) 50%, transparent 100%);
+  animation: v12-beams 7s ease-in-out infinite alternate;
+  will-change: opacity, transform;
+}
+
+.h2h-land > * {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 26rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.h2h-land__top {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  flex: none;
+  min-height: 48px;
+}
+
+.h2h-land__back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 10, 74, 0.36);
+  box-shadow: inset 0 0 0 1px rgba(140, 185, 255, 0.28);
+  color: #fff;
+  cursor: pointer;
+}
+
+.h2h-land__back svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.h2h-land__back:active {
+  transform: scale(0.94);
+}
+
+.h2h-land__title {
+  margin: 0;
+  text-align: center;
+  font-family: "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", sans-serif;
+  font-size: clamp(2.15rem, 9.4vw, 2.55rem);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+  text-shadow:
+    0 0.035em 0 #d5e2ff,
+    0 0.07em 0 #1d4fd6,
+    0 0.11em 0 #0a2a9c,
+    0 0.18em 0.38em rgba(0, 6, 55, 0.62);
+}
+
+.h2h-land__stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: clamp(1.6rem, 6vh, 2.8rem) 0 0.2rem;
+}
+
+.h2h-land__matchup {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  justify-items: center;
+  gap: 0.15rem;
+  min-height: 0;
+}
+
+.h2h-land__light {
+  position: absolute;
+  left: 50%;
+  top: 8%;
+  width: 78%;
+  height: 78%;
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(170, 205, 255, 0.16), rgba(170, 205, 255, 0) 72%);
+  pointer-events: none;
+}
+
+.h2h-land__side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  width: min(100%, 8.4rem);
+}
+
+.h2h-land__side figcaption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12rem;
+  max-width: 8.5rem;
+  font-family: "Avenir Next Condensed", "Avenir Next", sans-serif;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: rgba(214, 228, 255, 0.72);
+  text-align: center;
+}
+
+.h2h-land__side figcaption small {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(190, 208, 250, 0.58);
+}
+
+.h2h-land__side--you {
+  animation: h2h-land-float 4.8s ease-in-out infinite;
+}
+
+.h2h-land__side--opp {
+  animation: h2h-land-float 4.8s ease-in-out infinite;
+  animation-delay: -2.4s;
+}
+
+.h2h-land__jersey {
+  width: min(100%, 8.5rem);
+  height: 11.05rem;
+  filter: drop-shadow(0 14px 18px rgba(0, 4, 18, 0.55));
+}
+
+.h2h-land__side--you .h2h-land__jersey {
+  --jersey-fill: #1450c8;
+  --jersey-trim: #f4f7ff;
+  --jersey-piping: rgba(255, 255, 255, 0.35);
+  --jersey-line: rgba(220, 232, 255, 0.9);
+  transform: rotate(7deg);
+}
+
+.h2h-land__jersey--unknown {
+  --jersey-fill: #151b2c;
+  --jersey-trim: #3a455c;
+  --jersey-piping: rgba(255, 255, 255, 0);
+  --jersey-line: rgba(160, 176, 204, 0.45);
+  transform: rotate(-7deg);
+}
+
+.h2h-land__mark {
+  position: absolute;
+  inset: 34% 18% 28%;
+  display: grid;
+  place-items: center;
+  font-family: "Avenir Next Condensed", "Avenir Next", sans-serif;
+  font-size: 2.15rem;
+  font-weight: 900;
+  line-height: 1;
+  color: rgba(244, 248, 255, 0.94);
+  text-shadow: 0 2px 8px rgba(0, 6, 30, 0.45);
+  pointer-events: none;
+}
+
+.h2h-land__jersey--unknown .h2h-land__mark {
+  color: rgba(186, 198, 220, 0.78);
+}
+
+.h2h-land__vs {
+  align-self: center;
+  margin-bottom: 1.6rem;
+  font-family: "Avenir Next Condensed", "Avenir Next", sans-serif;
+  font-size: 1.15rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(0, 8, 30, 0.55);
+}
+
+.h2h-land__stakes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  width: 100%;
+  margin: 0 0 0.35rem;
+  padding: 0 0.15rem;
+}
+
+.h2h-land__stakes div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.22rem;
+  min-width: 0;
+}
+
+.h2h-land__stakes dt {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(190, 208, 250, 0.62);
+}
+
+.h2h-land__stakes dd {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  margin: 0;
+  font-family: "Avenir Next Condensed", "Avenir Next", sans-serif;
+  font-size: 1.05rem;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  color: #f4f7ff;
+}
+
+.h2h-land__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+  gap: 0.55rem;
+  padding-top: 0.35rem;
+}
+
+.h2h-land__find {
+  width: 100%;
+  min-height: 3.55rem;
+  border: 0;
+  border-radius: 1.05rem;
+  background: linear-gradient(180deg, #ffb066 0%, #ff8a36 24%, #f8681c 52%, #e4520f 78%, #c9400a 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 214, 168, 0.72),
+    inset 0 -4px 0 rgba(150, 40, 0, 0.38),
+    0 10px 22px rgba(201, 64, 10, 0.34);
+  color: #fff;
+  font-family: "Avenir Next Condensed", "Avenir Next", sans-serif;
+  font-size: 1.28rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-shadow: 0 1px 0 rgba(120, 30, 0, 0.4);
+  cursor: pointer;
+}
+
+.h2h-land__find:active {
+  transform: scale(0.985);
+}
+
+.h2h-land__friends {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.35rem;
+  padding: 0 0.85rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(214, 228, 255, 0.78);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.h2h-land__friends svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: currentColor;
+}
+
+.h2h-land__friends:active {
+  color: #fff;
+}
+
+@keyframes h2h-land-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@media (max-height: 700px) {
+  .h2h-land__jersey {
+    height: 8.6rem;
+    width: min(100%, 6.6rem);
+  }
+
+  .h2h-land__mark {
+    font-size: 1.8rem;
+  }
+
+  .h2h-land__find {
+    min-height: 3.2rem;
+  }
+}
+
+.h2h-search .h2h-land__light {
+  animation: h2h-search-light 2.4s ease-in-out infinite alternate;
+}
+
+.h2h-search .h2h-land__side--opp.is-seeking .h2h-land__jersey {
+  animation: h2h-search-seek 1.8s ease-in-out infinite;
+}
+
+.h2h-rematch.is-waiting .h2h-land__side--opp .h2h-land__jersey {
+  animation: h2h-search-seek 1.8s ease-in-out infinite;
+}
+
+.h2h-rematch.is-accepted .h2h-land__vs {
+  color: var(--money-green, #29e490);
+}
+
+.h2h-search.is-ready .h2h-land__side--you .h2h-land__jersey,
+.h2h-search.is-count .h2h-land__side--you .h2h-land__jersey,
+.h2h-search.is-go .h2h-land__side--you .h2h-land__jersey {
+  filter: drop-shadow(0 14px 18px rgba(0, 4, 18, 0.55)) drop-shadow(0 0 16px rgba(26, 125, 255, 0.35));
+}
+
+.h2h-search .h2h-land__side--opp.is-found .h2h-land__jersey {
+  --jersey-fill: #8d2a16;
+  --jersey-trim: #ffd2b8;
+  --jersey-piping: rgba(255, 255, 255, 0.28);
+  --jersey-line: rgba(255, 220, 200, 0.85);
+  animation: h2h-search-reveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.h2h-search .h2h-land__vs.is-live {
+  animation: h2h-search-vs 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.h2h-search .h2h-land__vs.is-count {
+  min-width: 2.4rem;
+  font-size: 2.15rem;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-shadow: 0 0 18px rgba(255, 176, 102, 0.45), 0 2px 10px rgba(0, 8, 30, 0.55);
+  animation: h2h-search-count 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.h2h-search__foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+  gap: 0.7rem;
+  width: 100%;
+  max-width: 26rem;
+  margin: 0 auto;
+  padding-bottom: 0.2rem;
+}
+
+.h2h-search__status {
+  margin: 0;
+  min-height: 1.4rem;
+  font-family: "Avenir Next Condensed", "Avenir Next", sans-serif;
+  font-size: 1.35rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.h2h-search.is-count .h2h-search__status,
+.h2h-search.is-go .h2h-search__status {
+  font-size: 2.4rem;
+  letter-spacing: 0.04em;
+}
+
+@keyframes h2h-search-seek {
+  0%,
+  100% {
+    filter: drop-shadow(0 14px 18px rgba(0, 4, 18, 0.55)) brightness(0.82);
+    transform: rotate(-7deg) translate3d(0, 0, 0);
+  }
+  50% {
+    filter: drop-shadow(0 14px 18px rgba(0, 4, 18, 0.55)) brightness(1.05);
+    transform: rotate(-7deg) translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes h2h-search-reveal {
+  from {
+    opacity: 0.2;
+    transform: rotate(-7deg) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-7deg) scale(1);
+  }
+}
+
+@keyframes h2h-search-vs {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes h2h-search-count {
+  from {
+    opacity: 0.2;
+    transform: scale(0.72);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes h2h-search-light {
+  from {
+    opacity: 0.45;
+    transform: translate3d(calc(-50% - 8px), 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(calc(-50% + 8px), 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-full-motion]) .h2h-land::before,
+  html:not([data-full-motion]) .h2h-land__side--you,
+  html:not([data-full-motion]) .h2h-land__side--opp,
+  html:not([data-full-motion]) .h2h-search .h2h-land__side--opp.is-seeking .h2h-land__jersey,
+  html:not([data-full-motion]) .h2h-search .h2h-land__side--opp.is-found .h2h-land__jersey,
+  html:not([data-full-motion]) .h2h-search .h2h-land__vs.is-live,
+  html:not([data-full-motion]) .h2h-search .h2h-land__vs.is-count,
+  html:not([data-full-motion]) .h2h-search .h2h-land__light {
+    animation: none !important;
+  }
+}

@@ -32,6 +32,7 @@ import { hapticLight } from '@/lib/tradeup/haptics';
 import { H2HLoadingScreen } from '../H2HLobbyChrome';
 import { H2HTurnMatchView, type H2HTurnState } from './H2HTurnMatchView';
 import { H2HV2Results } from './H2HV2Results';
+import { clearH2HDraftMeta } from '@/lib/multiplayer/h2hDraftMeta';
 
 interface H2HV2MatchProps {
   roomId: string;
@@ -84,6 +85,7 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
 
   useEffect(() => {
     if (!v2 || !finished) return;
+    clearH2HDraftMeta(`${roomId}:${v2.match_seq}`);
     const key = `h2h:${roomId}:m${v2.match_seq}`;
     if (xpAwardedRef.current === key) return;
     xpAwardedRef.current = key;
@@ -262,7 +264,8 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
     return <H2HLoadingScreen status={match.error ?? 'Entering the arena…'} />;
   }
 
-  const fullCourt = v2.match_kind === 'ranked';
+  // Friend half-court is the shared 1V1 presentation for public and private matches.
+  const fullCourt = false;
   const iStart = (v2.match_seq % 2 === 1) === (me === 1);
   // Rematch race: v2 realtime often flips to selecting before get_h2h_state
   // clears my_picks. Never hydrate finished-game jerseys into a fresh draft.
@@ -368,7 +371,7 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
                 <svg viewBox="0 0 24 24" aria-hidden>
                   <path d="M4 11.2L12 4.5l8 6.7M6.4 9.4V19.5h4.1v-5.2h3v5.2h4.1V9.4" />
                 </svg>
-                {leaving ? 'Leaving…' : 'Back to home'}
+                {leaving ? 'Leaving…' : 'Back to 1V1'}
               </span>
             </button>
           </>

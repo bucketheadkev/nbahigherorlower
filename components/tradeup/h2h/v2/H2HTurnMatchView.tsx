@@ -10,12 +10,12 @@ import type { SyncedH2HPick } from '@/lib/tradeup/h2hDraftBridge';
 import { playH2HTurnSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
-import { H2H_COIN_WAGERS_ENABLED } from '@/lib/multiplayer/h2hRelease';
 import { entryFeeLabel } from '@/lib/multiplayer/h2hV2';
 import { H2HTurnHud } from './H2HTurnHud';
 import { H2HOpponentCourt } from './H2HOpponentCourt';
 import { H2HOpponentLive } from './H2HOpponentLive';
 import { H2HVersusIntro } from './H2HVersusIntro';
+import { clearH2HDraftMeta } from '@/lib/multiplayer/h2hDraftMeta';
 
 export interface H2HTurnState {
   myTurn: boolean;
@@ -113,6 +113,10 @@ export function H2HTurnMatchView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matchKey, skipVersusIntro]);
 
+  useEffect(() => {
+    if (turn.done) clearH2HDraftMeta(matchKey);
+  }, [matchKey, turn.done]);
+
   // Soft cue when a new shared round opens and we can act again.
   const roundKey = `${turn.draftRound ?? 1}:${turn.myTurn ? 'act' : 'wait'}`;
   useEffect(() => {
@@ -161,6 +165,7 @@ export function H2HTurnMatchView({
         opponentSpin={turn.opponentSpin}
         deadline={turn.deadline}
         done={turn.done}
+        ready={Boolean(turn.opponentReady)}
         reduceMotion={reduceMotion}
       />
     </>
@@ -218,7 +223,7 @@ export function H2HTurnMatchView({
       <BillionTradeEngine
         key={matchKey}
         challengeMode="online"
-        onlineOpponentName={opponentIsAI ? `AI · ${opponentName}` : opponentName}
+        onlineOpponentName={opponentName}
         onlineOpponentProgress={opponentPicks.length}
         syncedPicks={myPicks}
         deferOnlineReveal
@@ -228,6 +233,7 @@ export function H2HTurnMatchView({
         onPickMove={onMove}
         onExit={requestExit}
         turnControl={turnControl}
+        draftPersistKey={matchKey}
       />
       {!introDone ? (
         <H2HVersusIntro
@@ -252,7 +258,7 @@ export function H2HTurnMatchView({
               Forfeit this game?
             </h2>
             <p className="h2h-confirm__copy">
-              {H2H_COIN_WAGERS_ENABLED && entryFee > 0
+              {entryFee > 0
                 ? `Leaving now ends the match. Entry was ${entryFeeLabel(entryFee)} coins.`
                 : 'Leaving now ends the match.'}
             </p>

@@ -295,7 +295,7 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
       myName={myName}
       opponentName={opponentName}
       opponentIsAI
-      fullCourt
+      fullCourt={false}
       entryFee={0}
       iStart={iStart}
       turn={turnState}
@@ -303,7 +303,12 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
       opponentPicks={aiPicks}
       error={null}
       onLock={onLock}
-      onReplace={onLock}
+      onReplace={async (position, selection, rawValue) => {
+        setMyPicks((prev) => [
+          ...prev.filter((p) => p.position !== position),
+          { position, selection, raw_value: rawValue },
+        ]);
+      }}
       onMove={onMove}
       onSpun={onSpun}
       onExit={onExit}

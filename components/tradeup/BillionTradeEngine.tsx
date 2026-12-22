@@ -74,6 +74,7 @@ import {
   type PerkId,
 } from '@/lib/tradeup/perks';
 import { getPerkStock } from '@/lib/tradeup/perkInventory';
+import { readH2HDraftMeta, writeH2HDraftMeta } from '@/lib/multiplayer/h2hDraftMeta';
 import { ClassicPerksBar } from './perks/ClassicPerksBar';
 import { ConfirmSpendSheet } from './ConfirmSpendSheet';
 import { RunCoinIcon } from './xp/RunCoinIcon';
@@ -190,6 +191,8 @@ interface BillionTradeEngineProps {
   onlineDraftError?: string | null;
   /** Online / AI 1V1 with alternating timed turns. */
   turnControl?: H2HTurnControl | null;
+  /** Persist perk and reroll credits across a 1V1 refresh. */
+  draftPersistKey?: string | null;
   /** The Circuit: this Classic run is the player's official league entry. */
   circuit?: CircuitRunConfig | null;
 }
@@ -302,6 +305,7 @@ export function BillionTradeEngine({
   deferOnlineReveal = false,
   onlineDraftError = null,
   turnControl = null,
+  draftPersistKey = null,
   circuit = null,
   franchise = null,
 }: BillionTradeEngineProps) {
@@ -383,6 +387,7 @@ export function BillionTradeEngine({
   const [doubleDraftLeft, setDoubleDraftLeft] = useState(0);
   const [swapMode, setSwapMode] = useState(false);
   const swapModeRef = useRef(false);
+  const [draftMetaHydrated, setDraftMetaHydrated] = useState(!draftPersistKey);
   const [triviaOpen, setTriviaOpen] = useState(false);
   /** Re-run trivia gate when Classic submit settles (Bank + trivia_issue need the run on server). */
   const [submitTick, setSubmitTick] = useState(0);
@@ -593,6 +598,54 @@ export function BillionTradeEngine({
     if (!isOnline || !onOnlineProgress) return;
     onOnlineProgress(filledCount);
   }, [filledCount, isOnline, onOnlineProgress]);
+
+  // Refresh / reconnect: restore perk and reroll credits the room server does not store.
+  useEffect(() => {
+    if (!isOnline || !draftPersistKey) {
+      setDraftMetaHydrated(true);
+      return;
+    }
+    const meta = readH2HDraftMeta(draftPersistKey);
+    if (meta) {
+      setUsedPerks(meta.usedPerks);
+      usedPerksRef.current = meta.usedPerks;
+      setXrayActive(meta.xrayActive);
+      setDoubleDraftLeft(meta.doubleDraftLeft);
+      setFreeTeamLeft(meta.freeTeamLeft);
+      freeTeamLeftRef.current = meta.freeTeamLeft;
+      setFreeEraLeft(meta.freeEraLeft);
+      freeEraLeftRef.current = meta.freeEraLeft;
+      setPaidRerollsUsed(meta.paidRerollsUsed);
+      paidRerollsUsedRef.current = meta.paidRerollsUsed;
+      setRerollsUsedCount(meta.rerollsUsedCount);
+      rerollsUsedCountRef.current = meta.rerollsUsedCount;
+    }
+    setDraftMetaHydrated(true);
+  }, [draftPersistKey, isOnline]);
+
+  useEffect(() => {
+    if (!isOnline || !draftPersistKey || !draftMetaHydrated) return;
+    writeH2HDraftMeta(draftPersistKey, {
+      usedPerks,
+      xrayActive,
+      doubleDraftLeft,
+      freeTeamLeft,
+      freeEraLeft,
+      paidRerollsUsed,
+      rerollsUsedCount,
+    });
+  }, [
+    doubleDraftLeft,
+    draftPersistKey,
+    freeEraLeft,
+    freeTeamLeft,
+    isOnline,
+    paidRerollsUsed,
+    rerollsUsedCount,
+    usedPerks,
+    xrayActive,
+    draftMetaHydrated,
+  ]);
 
   const readyToDraft =
     Boolean(spunTeam && spunEra) && !ticketPrinting && !boothRerolling && !spinSyncing;
@@ -1991,7 +2044,14 @@ export function BillionTradeEngine({
             setStatus('Player Swap was already used this run.');
             return;
           }
-          if (!purchasePerkActivation('player_swap', isClassicRun ? runPayoutRef() : null)) {
+          const syncReplace = onPickReplace ?? (isSynced ? onPickLock : undefined);
+          // Online swaps charge only after the seat actually changes, so a failed sync spends nothing.
+          if (!syncReplace && !purchasePerkActivation('player_swap', isClassicRun ? runPayoutRef() : null)) {
+            playReject();
+            setStatus('Need 100 coins for that perk.');
+            return;
+          }
+          if (syncReplace && !canAffordPerk('player_swap') && getPerkStock('player_swap') <= 0) {
             playReject();
             setStatus('Need 100 coins for that perk.');
             return;
@@ -2007,27 +2067,44 @@ export function BillionTradeEngine({
           hapticSlam();
           swapModeRef.current = false;
           setSwapMode(false);
-          const nextUsed = { ...usedPerksRef.current, player_swap: true };
-          usedPerksRef.current = nextUsed;
-          setUsedPerks(nextUsed);
           setSlots((prev) => ({ ...prev, [slot]: valued }));
           setSelectedOfferId(null);
           setMovingFrom(null);
-          setOffers((prev) => prev.filter((p) => p.id !== selectedOffer.id));
 
-          const syncReplace = onPickReplace ?? (isSynced ? onPickLock : undefined);
           if (syncReplace) {
             pendingLockSlotsRef.current.add(slot);
             syncedSlotSetRef.current.add(slot);
             const era = (spunEra ?? '2020s') as DecadeEra;
             const { selection, rawValue } = playerToH2HPick(valued, slot, era, spunTeam);
-            void syncReplace(slot as H2HPosition, selection, rawValue).catch(() => {
-              pendingLockSlotsRef.current.delete(slot);
-              setSlots((prev) => ({ ...prev, [slot]: previous }));
-              setStatus('Swap failed to sync — try again.');
-              unlockInteractions();
-            });
+            void syncReplace(slot as H2HPosition, selection, rawValue)
+              .then(() => {
+                if (!purchasePerkActivation('player_swap', null)) {
+                  const eraBack = (spunEra ?? '2020s') as DecadeEra;
+                  const restored = playerToH2HPick(previous, slot, eraBack, null);
+                  return syncReplace(slot as H2HPosition, restored.selection, restored.rawValue).then(() => {
+                    setSlots((prev) => ({ ...prev, [slot]: previous }));
+                    setStatus('Need 100 coins for that perk.');
+                    unlockInteractions();
+                  });
+                }
+                const nextUsed = { ...usedPerksRef.current, player_swap: true };
+                usedPerksRef.current = nextUsed;
+                setUsedPerks(nextUsed);
+                setOffers((prev) => prev.filter((p) => p.id !== selectedOffer.id));
+                pendingLockSlotsRef.current.delete(slot);
+                unlockInteractions();
+              })
+              .catch(() => {
+                pendingLockSlotsRef.current.delete(slot);
+                setSlots((prev) => ({ ...prev, [slot]: previous }));
+                setStatus('Swap failed to sync — try again.');
+                unlockInteractions();
+              });
           } else {
+            const nextUsed = { ...usedPerksRef.current, player_swap: true };
+            usedPerksRef.current = nextUsed;
+            setUsedPerks(nextUsed);
+            setOffers((prev) => prev.filter((p) => p.id !== selectedOffer.id));
             void commitClassicSwap(slot, selectedOffer.id);
           }
 
@@ -2495,9 +2572,16 @@ export function BillionTradeEngine({
 
       {showReveal && isClassicRun && postRunStep === 'rewards' && runRewards && !triviaOpen ? (
         <ClassicRunRewards
-          model={runRewards}
+          model={{
+            ...runRewards,
+            teamValue:
+              classicVerifiedValueRef.current != null && classicVerifiedValueRef.current >= BILLION_GOAL
+                ? classicVerifiedValueRef.current
+                : settledTeamValueRef.current,
+          }}
           reduceMotion={reduceMotion}
           onBuildAnother={skipTriviaAndReplay}
+          onHome={onExit}
         />
       ) : null}
 

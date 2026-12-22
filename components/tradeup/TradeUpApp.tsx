@@ -18,6 +18,7 @@ import {
   clearBootVeil,
   hasIntroFinishedThisLoad,
   INTRO_HOLD_MAX_MS,
+  INTRO_MARGIN_MS,
   INTRO_TOTAL_MS,
   resetIntroFinishedThisLoad,
 } from './BallionSplash';
@@ -69,6 +70,8 @@ const CommunityVotingScreen = dynamic(
 
 /** Home's GSAP reveal (TradeUpHome) runs ~2.4 s; deferred warm-up work waits for it. */
 const HOME_REVEAL_SETTLE_MS = 2600;
+/** Shop / Leaderboard (and the guest prompt) wait for Home's entrance, so they never interrupt it. */
+const PANES_MOUNT_MS = 1500;
 
 const HOME_ART = [
   '/images/home-v2/arena-navy@3x.webp',
@@ -120,6 +123,9 @@ export function TradeUpApp() {
    * left showSplash true with no intro and dead pointer-events).
    */
   const [showSplash, setShowSplash] = useState(false);
+  /** Splash brand is flying into place: Home, chrome and dock come alive underneath it. */
+  const [splashHandoff, setSplashHandoff] = useState(false);
+  const [panesReady, setPanesReady] = useState(false);
   /** Tutorial / How-It-Works overlay retired — splash stays. */
   const showGuide = false;
   const [appReady, setAppReady] = useState(false);
@@ -178,7 +184,7 @@ export function TradeUpApp() {
     void import('@/lib/tradeup/gameAudio').then((mod) => {
       mod.syncAudioSettings();
       mod.unlockGameAudio();
-      mod.warmSplashSignatureSound();
+      mod.warmSplashSounds();
       if (bootCancelled) return;
       removeAudioUnlock = mod.installPhoneAudioUnlock();
     });
@@ -241,10 +247,13 @@ export function TradeUpApp() {
     setScreen('hub');
   }, []);
 
+  const handleSplashHandoff = useCallback(() => setSplashHandoff(true), []);
+
   const handleSplashDone = useCallback(() => {
     markSplashDone();
     clearParentSplashFailsafe();
     setShowSplash(false);
+    setSplashHandoff(false);
     markHowItWorksSeen();
     void import('@/lib/tradeup/gameAudio').then((mod) => {
       mod.syncAudioSettings();
@@ -289,11 +298,12 @@ export function TradeUpApp() {
     }
     // Parent nuclear failsafe — Strict Mode must not clear this timer.
     if (parentSplashFailsafeId != null) return;
-    const ms = (reduceMotion ? 720 : INTRO_TOTAL_MS) + INTRO_HOLD_MAX_MS + 1200;
+    const ms = (reduceMotion ? 720 : INTRO_TOTAL_MS) + INTRO_HOLD_MAX_MS + INTRO_MARGIN_MS + 600;
     parentSplashFailsafeId = window.setTimeout(() => {
       parentSplashFailsafeId = null;
       markSplashDone();
       setShowSplash(false);
+      setSplashHandoff(false);
       markHowItWorksSeen();
     }, ms);
   }, [showSplash, reduceMotion]);
@@ -307,7 +317,14 @@ export function TradeUpApp() {
     return () => window.clearTimeout(id);
   }, [showSplash]);
 
+  useEffect(() => {
+    if (showSplash || panesReady) return;
+    const id = window.setTimeout(() => setPanesReady(true), PANES_MOUNT_MS);
+    return () => window.clearTimeout(id);
+  }, [showSplash, panesReady]);
+
   const handleHubChange = useCallback((tab: HubTab) => {
+    if (tab !== 'home') setPanesReady(true);
     if (tab === 'runs') setVisitedRuns(true);
     if (tab === 'wall') setVisitedWall(true);
     if (tab === 'franchise') setVisitedFranchise(true);
@@ -337,7 +354,8 @@ export function TradeUpApp() {
   // measured --home-tabbar-h, so unmounting during splash/overlays is safe.
   const showTabs = screen === 'hub' && !invalidInvite;
   /** Splash must not paint the dock — tied to screen state, not z-index. */
-  const navHiddenByScreen = showSplash;
+  const homeRevealed = !showSplash || splashHandoff;
+  const navHiddenByScreen = !homeRevealed;
   const [navOccludedByOverlay, setNavOccludedByOverlay] = useState(false);
   const navHidden = navHiddenByScreen || navOccludedByOverlay;
   const dockVisible = showTabs && !navHidden;
@@ -376,6 +394,15 @@ export function TradeUpApp() {
       delete root.dataset.hubDock;
     };
   }, [dockVisible]);
+
+  useLayoutEffect(() => {
+    if (!splashHandoff) return;
+    const root = document.documentElement;
+    root.dataset.splashHandoff = '';
+    return () => {
+      delete root.dataset.splashHandoff;
+    };
+  }, [splashHandoff]);
 
   return (
     <LocaleProvider>
@@ -435,14 +462,15 @@ export function TradeUpApp() {
               onVoting={COMMUNITY_VOTING_ENABLED ? handleVoting : undefined}
               onOpenBoard={handleOpenBoard}
               onOpenWall={handleOpenWall}
-              allowAccountPrompt={!showSplash && !showGuide && hubTab === 'home'}
+              allowAccountPrompt={!showSplash && panesReady && !showGuide && hubTab === 'home'}
               active={hubTab === 'home'}
-              revealed={!showSplash}
+              revealed={homeRevealed}
+              brandHeld={splashHandoff}
             />
           </div>
-          {/* Mount Shop/Board as soon as splash ends so website taps aren't a cold mount.
+          {/* Mount Shop/Board right after Home's entrance so website taps aren't a cold mount.
               Keep panes laid out (visibility only) — never content-visibility:hidden. */}
-          {!showSplash ? (
+          {!showSplash && panesReady ? (
             <>
               <div
                 className={`hub-pane${hubTab === 'board' ? ' is-active' : ''}`}
@@ -488,7 +516,7 @@ export function TradeUpApp() {
 
       {/* Shared top chrome — hidden on Franchise + Wall of Fame to reclaim vertical space. */}
       {screen === 'hub' &&
-      !showSplash &&
+      homeRevealed &&
       (hubTab === 'home' || hubTab === 'board' || hubTab === 'shop' || hubTab === 'runs') ? (
         <HomeHubChromeHost
           onOpenShop={handleOpenShop}
@@ -499,6 +527,7 @@ export function TradeUpApp() {
       {showSplash ? (
         <BallionSplash
           onDone={handleSplashDone}
+          onHandoff={handleSplashHandoff}
           reduceMotion={reduceMotion}
           appReady={appReady}
         />

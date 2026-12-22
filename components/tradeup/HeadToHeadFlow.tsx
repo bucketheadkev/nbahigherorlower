@@ -40,6 +40,7 @@ import { H2HMatchRouter } from './h2h/v2/H2HMatchRouter';
 import { H2HModeGate } from './h2h/v2/H2HModeGate';
 import { H2HQuickPrematch } from './h2h/v2/H2HQuickPrematch';
 import { H2HQuickMatch } from './h2h/v2/H2HQuickMatch';
+import type { H2HQuickOpponent } from '@/lib/multiplayer/h2hQuickAi';
 
 type LobbyScreen =
   | 'gate'
@@ -67,7 +68,7 @@ function readSavedFee(): H2HEntryFee {
 
 function initialLobbyScreen(hasInvite: boolean): LobbyScreen {
   if (hasInvite) return 'join';
-  if (typeof window !== 'undefined' && consumeQuickPrematchResume()) return 'quick_prematch';
+  if (typeof window !== 'undefined' && consumeQuickPrematchResume()) return 'gate';
   return H2H_QUICK_MATCH_ENABLED ? 'gate' : 'hub';
 }
 
@@ -127,6 +128,7 @@ export function HeadToHeadFlow({
   const [hubNotice, setHubNotice] = useState<string | null>(null);
   const [aiRound, setAiRound] = useState(0);
   const [quickRound, setQuickRound] = useState(0);
+  const [quickSeed, setQuickSeed] = useState<H2HQuickOpponent | null>(null);
   const [quickPrematchError, setQuickPrematchError] = useState<string | null>(null);
   const effectiveFee: H2HEntryFee = H2H_COIN_WAGERS_ENABLED
     ? fee > 0 && (!canUseCoins || coins < fee)
@@ -363,8 +365,9 @@ export function HeadToHeadFlow({
     onExit();
   }, [onExit]);
 
-  const startQuickMatch = useCallback(() => {
+  const startQuickMatch = useCallback((seed: H2HQuickOpponent | null = null) => {
     setQuickPrematchError(null);
+    setQuickSeed(seed);
     setQuickRound((n) => n + 1);
     setScreen('quick');
   }, []);
@@ -464,7 +467,7 @@ export function HeadToHeadFlow({
       <H2HModeGate
         onQuickMatch={() => {
           setQuickPrematchError(null);
-          setScreen('quick_prematch');
+          startQuickMatch();
         }}
         onPlayFriend={() => setScreen('hub')}
         onBack={exitToHome}
@@ -476,7 +479,7 @@ export function HeadToHeadFlow({
     return (
       <H2HQuickPrematch
         error={quickPrematchError}
-        onFindMatch={startQuickMatch}
+        onFindMatch={() => startQuickMatch()}
         onGetPerks={openShopFromQuick}
         onGetCoins={openShopFromQuick}
         onBack={() => setScreen('gate')}
@@ -489,10 +492,13 @@ export function HeadToHeadFlow({
       <H2HQuickMatch
         key={quickRound}
         myName={playerName}
+        seedOpponent={quickSeed}
         onExit={exitToHome}
-        onPlayAgain={() => {
+        onReturnLobby={() => setScreen('gate')}
+        onGetCoins={openShopFromQuick}
+        onPlayAgain={(nextOpponent) => {
           setQuickPrematchError(null);
-          setScreen('quick_prematch');
+          startQuickMatch(nextOpponent);
         }}
       />
     );

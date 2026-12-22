@@ -116,6 +116,8 @@ interface H2HOpponentLiveProps {
   /** Local-clock deadline (ms) of the current turn. */
   deadline: number | null;
   done: boolean;
+  /** Opponent has finished their seats for this round. */
+  ready?: boolean;
   reduceMotion: boolean;
 }
 
@@ -139,6 +141,7 @@ export function H2HOpponentLive({
   opponentSpin,
   deadline,
   done,
+  ready = false,
   reduceMotion,
 }: H2HOpponentLiveProps) {
   const seen = useRef<Set<string>>(new Set(picks.map((p) => `${p.position}:${p.selection.playerId}`)));
@@ -184,9 +187,11 @@ export function H2HOpponentLive({
     return () => window.clearTimeout(t);
   }, [reveal, reduceMotion]);
 
-  const theirClock = onClock && !myTurn && !done && phase != null;
+  // Simultaneous rounds: the opponent can be drafting while I am also on the clock.
+  const theirClock = onClock && !done && !ready;
+  const stallEligible = theirClock && !myTurn;
   useEffect(() => {
-    if (!theirClock || deadline == null) {
+    if (!stallEligible || deadline == null) {
       setStalled(false);
       return;
     }
@@ -194,7 +199,7 @@ export function H2HOpponentLive({
     check();
     const id = window.setInterval(check, 1000);
     return () => window.clearInterval(id);
-  }, [deadline, theirClock]);
+  }, [deadline, stallEligible]);
 
   // Clear stale Team / Era the moment they start a new spin — don't leave the last land up.
   useEffect(() => {
@@ -203,7 +208,7 @@ export function H2HOpponentLive({
 
   // Reels show only the opponent's own results: their live spin, then that spin held until
   // the pick reveal lands, then their latest pick. Never the local player's board.
-  const liveSpin = theirClock && phase === 'pick' ? opponentSpin : null;
+  const liveSpin = theirClock && opponentSpin ? opponentSpin : null;
   useEffect(() => {
     if (liveSpin) setHeldSpin(liveSpin);
   }, [liveSpin]);
@@ -248,29 +253,28 @@ export function H2HOpponentLive({
     ? 'FINAL'
     : stalled
       ? 'RECONNECTING'
-      : myTurn
-        ? 'WATCHING'
-        : !onClock
-          ? 'UP NEXT'
-          : phase === 'spin'
-          ? 'ON THE CLOCK'
-          : phase === 'pick'
-            ? 'PICKING'
-            : 'READY';
+      : ready
+        ? 'READY'
+        : theirClock && opponentSpin
+          ? 'PICKING'
+          : theirClock
+            ? 'SPINNING'
+            : myTurn
+              ? 'WATCHING'
+              : 'UP NEXT';
   const revealColors = reveal ? getTeamColors(reveal.selection.teamId) : null;
 
   return (
     <section
-      className={`h2h-live${theirClock ? ' is-live' : ' is-idle'}${stalled ? ' is-stalled' : ''}${
-        reveal ? ' is-revealing' : ''
-      }${reduceMotion ? ' is-still' : ''}`}
+      className={`h2h-live${theirClock ? ' is-live' : ' is-idle'}${ready && !done ? ' is-ready' : ''}${
+        stalled ? ' is-stalled' : ''
+      }${reveal ? ' is-revealing' : ''}${reduceMotion ? ' is-still' : ''}`}
       aria-label={`${opponentName}, opponent`}
     >
       <span className="h2h-live__glow" aria-hidden />
       <div className="h2h-live__left">
         <p className="h2h-live__who">
           <i className="h2h-live__dot" aria-hidden />
-          {opponentIsAI ? <i className="h2h-ai-badge">AI</i> : null}
           <strong>{opponentName}</strong>
           <em role="status">{status}</em>
         </p>

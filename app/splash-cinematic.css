@@ -1,0 +1,325 @@
+/* =========================================================
+   Launch splash — "Under the Lights"
+   A macro navy game ball in the dark; two stadium banks strike
+   and rake across its seams. The Home wordmark is cut in by a
+   blade of light, a money-green sweep brings the tagline and the
+   banknote engraving hidden in the leather, then the brand flies
+   to its real Home position while the arena comes up behind it.
+
+   Wordmark + tagline use Home's own .rh9-logo / .rh9-tagline
+   rules — nothing about the type is restyled here.
+   GSAP owns every transform/opacity below. Art: scripts/render-splash-leather.mjs
+   ========================================================= */
+
+.oneb-intro.cs {
+  --rh7-display: "Avenir Next Condensed", "AvenirNextCondensed-Heavy", "Avenir Next", "Helvetica Neue", sans-serif;
+  --rh7-green: #29e490;
+  /* The scene child is the opaque layer, so Home can show through during the handoff. */
+  background: transparent;
+}
+
+.cs__scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #010814;
+  will-change: transform, opacity;
+}
+
+.cs__scene > * {
+  position: absolute;
+  inset: 0;
+}
+
+.cs__art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.cs__art {
+  position: absolute;
+  inset: 0;
+}
+
+/* Overscan (INTRO_OVERSCAN): the pull-back never shows an edge of the leather. */
+.cs__scene > .cs__push {
+  inset: -8%;
+  will-change: transform;
+}
+
+.cs__art--left,
+.cs__art--right {
+  opacity: 0;
+  will-change: opacity;
+}
+
+/* Everything outside the travelling pool of light. Drawn small and scaled up: one cheap layer. */
+.cs__dark {
+  background: radial-gradient(
+    30% 24% at 50% 50%,
+    rgba(1, 6, 16, 0) 0%,
+    rgba(1, 6, 16, 0.14) 34%,
+    rgba(1, 6, 16, 0.5) 66%,
+    rgba(1, 6, 16, 0.86) 100%
+  );
+  will-change: transform;
+}
+
+/* Bank glare falling in from the rig. */
+.cs__glare {
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+.cs__glare--left {
+  transform-origin: 0 0;
+  background: radial-gradient(90% 46% at -6% -4%, rgba(176, 208, 255, 0.5) 0%, rgba(84, 140, 255, 0.16) 42%, transparent 74%);
+}
+
+.cs__glare--right {
+  transform-origin: 100% 0;
+  background: radial-gradient(82% 40% at 108% 12%, rgba(255, 158, 92, 0.46) 0%, rgba(229, 86, 34, 0.15) 44%, transparent 74%);
+}
+
+/* Money-green sweep: a soft window slides across while its contents counter-slide in place. */
+.cs__note {
+  overflow: hidden;
+  opacity: 0;
+  -webkit-mask-image: linear-gradient(100deg, transparent 0%, #000 34%, #000 58%, transparent 92%);
+  mask-image: linear-gradient(100deg, transparent 0%, #000 34%, #000 58%, transparent 92%);
+  will-change: transform, opacity;
+}
+
+.cs__note-in {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.cs__sweep {
+  opacity: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 24%,
+    rgba(41, 228, 144, 0.1) 40%,
+    rgba(120, 255, 196, 0.24) 50%,
+    rgba(41, 228, 144, 0.1) 60%,
+    transparent 76%
+  );
+  will-change: transform, opacity;
+}
+
+/* Keeps the type clean against the grain and seats the loader. */
+.cs__vignette {
+  background:
+    radial-gradient(74% 20% at 50% 50%, rgba(1, 7, 20, 0.62) 0%, rgba(1, 7, 20, 0.34) 52%, transparent 100%),
+    linear-gradient(0deg, rgba(0, 4, 12, 0.86) 0%, rgba(1, 8, 20, 0.34) 24%, transparent 42%);
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .cs__vignette {
+    background:
+      radial-gradient(34% 30% at 50% 50%, rgba(1, 7, 20, 0.56) 0%, rgba(1, 7, 20, 0.28) 52%, transparent 100%),
+      linear-gradient(0deg, rgba(0, 4, 12, 0.82) 0%, rgba(1, 8, 20, 0.3) 22%, transparent 40%);
+  }
+}
+
+/* ---------- Brand ---------- */
+
+.cs__stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.cs__brand {
+  position: relative;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+/* Type sizes are copied from Home's live brand and laid out larger (BallionSplash), so the flight
+   only ever scales it down and it stays sharp. */
+.cs__brand-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cs__line {
+  position: relative;
+}
+
+.cs__brand .rh9-logo__char,
+.cs__brand .rh9-tagline__word {
+  will-change: auto;
+}
+
+/* Slanted reveal window: outer slides in, inner counter-slides, so the type itself never moves. */
+.cs__win {
+  overflow: hidden;
+  margin-left: -0.7em;
+  margin-right: -0.7em;
+  margin-bottom: -0.7em;
+}
+
+.cs__win-in {
+  display: block;
+  padding: 0 0.7em 0.7em;
+}
+
+.cs__win.rh9-tagline .cs__win-in {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55em;
+}
+
+/* Nothing shows before the lights strike. */
+.cs:not(.is-lit):not(.cs--reduced) .cs__brand {
+  visibility: hidden;
+}
+
+.cs__blade {
+  position: absolute;
+  top: -42%;
+  bottom: -30%;
+  left: 0;
+  width: 3.4rem;
+  margin-left: -1.7rem;
+  opacity: 0;
+  background:
+    linear-gradient(90deg, transparent 47.5%, #ffffff 49%, #ffffff 51%, transparent 52.5%),
+    linear-gradient(90deg, transparent 0%, rgba(150, 192, 255, 0.34) 38%, rgba(226, 238, 255, 0.78) 50%, rgba(150, 192, 255, 0.34) 62%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
+  will-change: transform, opacity;
+}
+
+.cs__blade--mint {
+  top: -90%;
+  bottom: -90%;
+  background: linear-gradient(90deg, transparent 0%, rgba(41, 228, 144, 0.3) 36%, rgba(206, 255, 232, 0.9) 50%, rgba(41, 228, 144, 0.3) 64%, transparent 100%);
+}
+
+/* Light surge as the wordmark locks. */
+.cs__surge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150vmin;
+  height: 74vmin;
+  margin: -37vmin 0 0 -75vmin;
+  opacity: 0;
+  background: radial-gradient(closest-side, rgba(112, 164, 255, 0.5) 0%, rgba(52, 104, 240, 0.18) 48%, transparent 100%);
+  will-change: transform, opacity;
+}
+
+/* ---------- Loader: the chase to $1B ---------- */
+
+.cs__load {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(3.6rem, 12vh, 7rem));
+  width: min(54vw, 14rem);
+  margin-left: calc(min(54vw, 14rem) / -2);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.cs__rail {
+  position: relative;
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(168, 196, 255, 0.2);
+}
+
+.cs__fill,
+.cs__fill-win {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, #b9390c 0%, #e55622 50%, #ff9a5c 100%);
+  will-change: transform;
+}
+
+.cs__fill-win {
+  transform: none;
+  opacity: 0;
+  background: #29e490;
+  box-shadow: 0 0 14px rgba(41, 228, 144, 0.75);
+}
+
+.cs__ember {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: -0.75rem 0 0 -0.75rem;
+  opacity: 0;
+  background: radial-gradient(circle, #fff 0%, rgba(255, 206, 166, 0.95) 9%, rgba(255, 132, 62, 0.4) 28%, rgba(255, 110, 40, 0) 66%);
+  will-change: transform, opacity;
+}
+
+.cs__count {
+  display: block;
+  margin-top: 0.72rem;
+  font-family: var(--rh7-display);
+  font-size: 0.92rem;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: rgba(226, 236, 255, 0.86);
+}
+
+.cs__count.is-win {
+  color: #29e490;
+}
+
+/* ---------- Handoff ---------- */
+
+/* Home holds its own brand while the splash copy is still in the air; the swap is one commit. */
+.rh9.is-brand-held .rh9-brand {
+  visibility: hidden;
+}
+
+html[data-splash-handoff] .oneb-tabbar-host {
+  animation: cs-dock-in 0.5s ease-out 0.18s backwards;
+}
+
+html[data-splash-handoff] .oneb-tabbar-host .oneb-tabbar {
+  pointer-events: none !important;
+}
+
+@keyframes cs-dock-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Reduced motion: one lit still, brand already home ---------- */
+
+.cs--reduced .cs__art--left {
+  opacity: 1;
+}
+
+.cs--reduced .cs__load {
+  opacity: 1;
+}
+
+.cs--reduced .cs__dark {
+  transform: scale(3.4);
+}

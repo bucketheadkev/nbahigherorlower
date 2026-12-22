@@ -30,6 +30,7 @@ import './home-plate.css';
 import './theme-navy.css';
 import './home-rh7.css';
 import './home-rh9.css';
+import './splash-cinematic.css';
 import './rh10-system.css';
 import './settings-guides.css';
 import './settings-menu.css';
@@ -48,6 +49,7 @@ import './trivia-run.css';
 import './community-voting.css';
 import './shop-v12.css';
 import './h2h-v2.css';
+import './h2h-landing.css';
 import './h2h-premium.css';
 import './h2h-trivia.css';
 import './progression.css';
@@ -91,6 +93,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       style={{ background: '#010814' }}
     >
       <head>
+        {/* Launch splash key light: the intro starts as soon as this one image is decoded. */}
+        <link
+          rel="preload"
+          as="image"
+          href="/images/splash/leather-portrait-left.webp"
+          media="(max-aspect-ratio: 9999/10000)"
+          fetchPriority="high"
+        />
+        <link
+          rel="preload"
+          as="image"
+          href="/images/splash/leather-landscape-left.webp"
+          media="(min-aspect-ratio: 1/1)"
+          fetchPriority="high"
+        />
         <link rel="preload" as="image" href="/images/1b-run-app-icon-squircle.png?v=1" />
         <link rel="preload" as="image" href="/images/1b-run-logo-cobalt.webp?v=1" />
         <link rel="preload" as="image" href="/images/arena/draft-court.jpg" media="(max-width: 767px)" />

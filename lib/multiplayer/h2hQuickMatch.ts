@@ -26,6 +26,9 @@ export interface H2HQuickSettleResult {
   outcome?: string;
   paid?: number;
   balance?: number;
+  /** Surplus over $1B credited to Bank. */
+  bank_paid?: number;
+  bank_balance?: number;
 }
 
 export interface H2HQuickRecord {
@@ -152,7 +155,62 @@ export function readActiveQuickMatch(): string | null {
   }
 }
 
+const SNAPSHOT_KEY = 'h2h:quick:snapshot:v1';
+
+export interface H2HQuickSnapshot {
+  matchId: string;
+  opponent: { name: string; level: number; personality: string; skill: number };
+  myPicks: unknown[];
+  aiPicks: unknown[];
+  draftRound: number;
+  myPhase: 'spin' | 'pick' | 'ready';
+  aiPhase: 'spin' | 'pick' | 'ready';
+  myQuota: number;
+  aiQuota: number;
+  myLocks: number;
+  aiLocks: number;
+  myDeadline: number;
+  myRerolls: number;
+  mySpin: { teamId: string; teamName: string; era: string } | null;
+  aiSpin: { teamId: string; teamName: string; era: string } | null;
+  aiFreeRerolls: number;
+  aiPaidRerolls: number;
+  aiDdLeft: number;
+  introDone: boolean;
+  gameplayStarted: boolean;
+}
+
+export function writeQuickSnapshot(snapshot: H2HQuickSnapshot): void {
+  try {
+    localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function readQuickSnapshot(): H2HQuickSnapshot | null {
+  try {
+    const raw = localStorage.getItem(SNAPSHOT_KEY) ?? sessionStorage.getItem(SNAPSHOT_KEY);
+    if (!raw) return null;
+    const row = JSON.parse(raw) as H2HQuickSnapshot;
+    if (!row?.matchId || !row.opponent?.name) return null;
+    return row;
+  } catch {
+    return null;
+  }
+}
+
+export function clearQuickSnapshot(): void {
+  try {
+    localStorage.removeItem(SNAPSHOT_KEY);
+    sessionStorage.removeItem(SNAPSHOT_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 export function clearActiveQuickMatch(): void {
+  clearQuickSnapshot();
   try {
     localStorage.removeItem(ACTIVE_KEY);
   } catch {
