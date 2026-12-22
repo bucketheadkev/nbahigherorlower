@@ -2572,16 +2572,9 @@ export function BillionTradeEngine({
 
       {showReveal && isClassicRun && postRunStep === 'rewards' && runRewards && !triviaOpen ? (
         <ClassicRunRewards
-          model={{
-            ...runRewards,
-            teamValue:
-              classicVerifiedValueRef.current != null && classicVerifiedValueRef.current >= BILLION_GOAL
-                ? classicVerifiedValueRef.current
-                : settledTeamValueRef.current,
-          }}
+          model={runRewards}
           reduceMotion={reduceMotion}
           onBuildAnother={skipTriviaAndReplay}
-          onHome={onExit}
         />
       ) : null}
 
