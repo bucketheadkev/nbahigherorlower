@@ -4,9 +4,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
+import { useBankBalance } from '@/hooks/useBankBalance';
 import { useLocale } from '@/hooks/useLocale';
 import { claimRankRewards, type RankRewardItem } from '@/lib/account/rankRewards';
 import { BANK_CHANGED_EVENT, formatCash } from '@/lib/tradeup/bank';
+import { BankDeposit } from '../progression/stage/BankDeposit';
 import { playFinalTotalSettleSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticSuccess } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
@@ -35,23 +37,30 @@ const SETTLE_MS = 1200;
  */
 export function RankRewardHost({ enabled }: { enabled: boolean }) {
   const { state: account } = useAccountAuth();
+  const bank = useBankBalance(account.status);
+  const bankReady = bank != null;
+  const bankRef = useRef(bank);
+  bankRef.current = bank;
   const [items, setItems] = useState<RankRewardItem[]>([]);
+  const [balanceBefore, setBalanceBefore] = useState<number | null>(null);
   const [mounted, setMounted] = useState(false);
   const busyRef = useRef(false);
 
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
-    if (!enabled || account.status === 'loading') return;
+    if (!enabled || account.status === 'loading' || !bankReady) return;
     const permanent = account.status === 'permanent';
     let cancelled = false;
     let timer = 0;
     const claim = async () => {
-      if (busyRef.current) return;
+      if (busyRef.current || bankRef.current == null) return;
       busyRef.current = true;
+      const before = bankRef.current;
       const result = await claimRankRewards(permanent);
       busyRef.current = false;
       if (!cancelled && result.ok && result.items.length > 0) {
+        setBalanceBefore(before);
         setItems((current) => [...current, ...result.items]);
       }
     };
@@ -66,28 +75,47 @@ export function RankRewardHost({ enabled }: { enabled: boolean }) {
       window.clearTimeout(timer);
       window.removeEventListener(BANK_CHANGED_EVENT, onBank);
     };
-  }, [account.status, enabled]);
+  }, [account.status, bankReady, enabled]);
 
   if (!mounted) return null;
   return createPortal(
     <AnimatePresence>
-      {enabled && items.length > 0 ? <RankUp key="rankup" items={items} onClose={() => setItems([])} /> : null}
+      {enabled && items.length > 0 ? (
+        <RankUp key="rankup" items={items} balanceBefore={balanceBefore} onClose={() => setItems([])} />
+      ) : null}
     </AnimatePresence>,
     document.body,
   );
 }
 
-function RankUp({ items, onClose }: { items: RankRewardItem[]; onClose: () => void }) {
+export function RankUp({
+  items,
+  balanceBefore,
+  onClose,
+}: {
+  items: RankRewardItem[];
+  balanceBefore: number | null;
+  onClose: () => void;
+}) {
   const { locale } = useLocale();
   const reduceMotion = getPrefersReducedMotion();
   const top = RANKS.filter((r) => items.some((i) => i.rankId === r.id)).at(-1) ?? RANKS[0]!;
   const total = items.reduce((sum, i) => sum + i.reward, 0);
   const following = nextRank(top);
+  const amountRef = useRef<Element | null>(null);
+  const collected = useRef(false);
 
   useEffect(() => {
     hapticSuccess();
-    playFinalTotalSettleSound();
-  }, []);
+    if (total <= 0) playFinalTotalSettleSound();
+  }, [total]);
+
+  const collect = () => {
+    if (collected.current) return;
+    collected.current = true;
+    hapticLight();
+    onClose();
+  };
 
   return (
     <motion.div
@@ -99,6 +127,7 @@ function RankUp({ items, onClose }: { items: RankRewardItem[]; onClose: () => vo
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.2 } }}
       style={{ '--rank-color': top.color, '--rank-deep': top.deep } as CSSProperties}
+      onClick={collect}
     >
       <motion.div
         className="rankup__card"
@@ -110,8 +139,26 @@ function RankUp({ items, onClose }: { items: RankRewardItem[]; onClose: () => vo
         <RankEmblem rank={top} size={112} className="rankup__emblem" />
         <p className="rankup__kicker">{pick(COPY.kicker, locale)}</p>
         <h2 className="rankup__name">{rankName(top, locale)}</h2>
-        <p className="rankup__amount">+{formatCash(total)}</p>
-        <p className="rankup__added">{pick(COPY.added, locale)}</p>
+        <p
+          className="rankup__amount"
+          ref={(el) => {
+            amountRef.current = el;
+          }}
+        >
+          +{formatCash(total)}
+        </p>
+        {total > 0 ? (
+          <BankDeposit
+            amount={total}
+            confirmed
+            balanceBefore={balanceBefore}
+            sourceRef={amountRef}
+            play
+            reduceMotion={reduceMotion}
+          />
+        ) : (
+          <p className="rankup__added">{pick(COPY.added, locale)}</p>
+        )}
         {items.length > 1 ? (
           <ul className="rankup__list">
             {RANKS.filter((r) => items.some((i) => i.rankId === r.id)).map((r) => (
@@ -136,14 +183,7 @@ function RankUp({ items, onClose }: { items: RankRewardItem[]; onClose: () => vo
             pick(COPY.top, locale)
           )}
         </p>
-        <button
-          type="button"
-          className="rankup__cta"
-          onClick={() => {
-            hapticLight();
-            onClose();
-          }}
-        >
+        <button type="button" className="rankup__cta" onClick={collect}>
           {pick(COPY.collect, locale)}
         </button>
       </motion.div>

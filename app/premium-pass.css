@@ -872,6 +872,11 @@ html body .h2h-lobby.h2h-lobby--v2 {
   text-shadow: 0 calc(var(--u) * 1.5) calc(var(--u) * 4) rgba(0, 6, 55, 0.6);
 }
 
+.cr.cr--v7.is-final:not(.is-billion) .cr__verdict {
+  color: #ffc4a8;
+  letter-spacing: 0.1em;
+}
+
 .cr.cr--v7.is-billion .cr__verdict {
   font-style: normal;
   font-size: calc(var(--u) * 21);
@@ -1143,14 +1148,15 @@ html body .h2h-lobby.h2h-lobby--v2 {
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    ellipse 95% 52% at 50% 24%,
-    rgba(255, 255, 255, 0.95),
-    rgba(196, 255, 226, 0.5) 42%,
-    rgba(41, 228, 144, 0) 76%
+    ellipse 88% 42% at 50% 22%,
+    rgba(186, 255, 220, 0.38),
+    rgba(41, 228, 144, 0.12) 46%,
+    rgba(41, 228, 144, 0) 74%
   );
   mix-blend-mode: screen;
   opacity: 0;
-  animation: pw-flash 0.8s ease-out both;
+  animation: pw-flash 0.72s ease-out both;
+  pointer-events: none;
 }
 
 /* The number slams, then a sheen crosses its lit face. */
@@ -1205,7 +1211,7 @@ html body .h2h-lobby.h2h-lobby--v2 {
 
 @keyframes pw-flash {
   0% { opacity: 0; }
-  7% { opacity: 0.9; }
+  10% { opacity: 0.55; }
   100% { opacity: 0; }
 }
 
@@ -1365,117 +1371,15 @@ html body .h2h-lobby.h2h-lobby--v2 {
 .pp-bank__top b,
 .pp__claim,
 .pp-all,
-.pp__account,
-.plu__title,
-.prr__title {
+.pp__account {
   font-style: normal;
 }
 
 /* Impact light takes the reward's own color instead of a white flash. */
-.plu__flash {
-  background: radial-gradient(
-    circle at 50% 44%,
-    color-mix(in srgb, var(--plu-accent, #8fb0ff) 55%, rgba(255, 255, 255, 0.5)) 0%,
-    color-mix(in srgb, var(--plu-accent, #8fb0ff) 30%, transparent) 28%,
-    transparent 66%
-  ) !important;
-}
-
-.prr__flash {
-  background: radial-gradient(
-    circle at 50% 44%,
-    color-mix(in srgb, var(--prr-accent, #ffc94a) 55%, rgba(255, 255, 255, 0.45)) 0%,
-    color-mix(in srgb, var(--prr-accent, #ffc94a) 28%, transparent) 30%,
-    transparent 68%
-  ) !important;
-}
 
 /* Level-up summary: the jump and what's waiting. */
-.plu__sub {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.plu__jump {
-  color: rgba(225, 236, 255, 0.85);
-  font: 800 0.82rem/1 var(--pp-display);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.plu__ready {
-  display: inline-flex;
-  align-items: center;
-  min-height: 1.9rem;
-  padding: 0 0.9rem;
-  border-radius: 999px;
-  background: rgba(var(--pp-orange-rgb), 0.18);
-  box-shadow: inset 0 0 0 1.5px rgba(255, 139, 74, 0.7);
-  color: #fff;
-  font: 900 0.82rem/1 var(--pp-display);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
 
 /* Tap to claim: its own moment — an orange pill that breathes until pressed. */
-.prr__tap {
-  transition: opacity 0.25s ease;
-}
-
-.prr.is-ready .prr__tap,
-.prr.is-error .prr__tap {
-  left: 50%;
-  right: auto;
-  width: auto;
-  translate: -50% 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 3.1rem;
-  padding: 0 2rem;
-  border-radius: 999px;
-  background: linear-gradient(180deg, var(--pp-orange-hi) 0%, var(--pp-orange) 55%, #c4410f 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 220, 190, 0.6),
-    inset 0 -3px 0 rgba(120, 30, 0, 0.35),
-    0 10px 26px rgba(var(--pp-orange-rgb), 0.4);
-  color: #fff;
-  font-size: 1rem;
-  letter-spacing: 0.14em;
-  white-space: nowrap;
-  animation: pp-claim-breathe 1.5s ease-in-out infinite;
-}
-
-.prr.is-error .prr__tap {
-  background: rgba(0, 10, 74, 0.6);
-  box-shadow: inset 0 0 0 1.5px rgba(255, 139, 74, 0.7);
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
-  animation: none;
-}
-
-@keyframes pp-claim-breathe {
-  0%, 100% {
-    transform: scale(1);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 220, 190, 0.6),
-      inset 0 -3px 0 rgba(120, 30, 0, 0.35),
-      0 10px 26px rgba(var(--pp-orange-rgb), 0.35);
-  }
-  50% {
-    transform: scale(1.04);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 220, 190, 0.6),
-      inset 0 -3px 0 rgba(120, 30, 0, 0.35),
-      0 12px 34px rgba(var(--pp-orange-rgb), 0.6);
-  }
-}
-
-.prr.is-claiming .prr__tap {
-  opacity: 0.7;
-}
 
 /* Locked collectibles: a dimmed silhouette in its tier rim, with a lock — prestigious, not broken. */
 .pe.is-locked .pe__img {
@@ -1549,161 +1453,9 @@ html body .h2h-lobby.h2h-lobby--v2 {
 }
 
 /* Reward inspection */
-.pp-inspect {
-  position: fixed;
-  inset: 0;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-}
-
-.pp-inspect__scrim {
-  position: absolute;
-  inset: 0;
-  border: 0;
-  padding: 0;
-  background: rgba(0, 6, 40, 0.5);
-  animation: pg-fade 0.18s ease-out both;
-  cursor: default;
-}
-
-.pp-inspect__card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  width: min(100%, 19rem);
-  padding: 1.4rem 1.2rem 1.1rem;
-  border-radius: 1.3rem;
-  background:
-    radial-gradient(90% 55% at 50% 0%, rgba(61, 107, 255, 0.55) 0%, rgba(61, 107, 255, 0) 70%),
-    linear-gradient(180deg, #0a2fcf 0%, var(--pp-cb-mid) 52%, var(--pp-cb-deep) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(200, 216, 255, 0.55),
-    inset 0 0 0 1px var(--pp-hair-strong),
-    0 24px 60px rgba(0, 4, 40, 0.7);
-  color: #fff;
-  text-align: center;
-  animation: pp-inspect-in 0.32s var(--pp-spring) both;
-}
-
-.pp-inspect__card.is-major,
-.pp-inspect__card.is-icon {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 240, 200, 0.5),
-    inset 0 0 0 1.5px color-mix(in srgb, var(--pe-accent, #ffd76a) 60%, transparent),
-    0 24px 60px rgba(0, 4, 40, 0.7);
-}
-
-@keyframes pp-inspect-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.94);
-  }
-}
-
-.pp-inspect__art {
-  display: grid;
-  place-items: center;
-  width: 6.2rem;
-  height: 6.2rem;
-  margin-bottom: 0.3rem;
-}
-
-.pp-inspect__art--emblem .pe {
-  width: 6rem;
-  height: 6rem;
-  box-shadow:
-    0 0 0 2.5px color-mix(in srgb, var(--pe-accent) 85%, #fff 15%),
-    0 0 28px color-mix(in srgb, var(--pe-accent) 45%, transparent);
-}
-
-.pp-inspect__card.is-locked .pp-inspect__art--emblem .pe .pe__img {
-  filter: grayscale(0.3) brightness(0.85) !important;
-}
-
-.pp-inspect__card.is-locked .pp-inspect__art--emblem .pe {
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--pe-accent) 55%, transparent),
-    0 0 22px color-mix(in srgb, var(--pe-accent) 22%, transparent) !important;
-}
-
-.pp-inspect__kicker {
-  color: var(--pp-orange-hi);
-  font: 900 0.68rem/1 var(--pp-display);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
-.pp-inspect__title {
-  font: 900 1.3rem/1.1 var(--pp-display);
-  letter-spacing: 0.02em;
-}
-
-.pp-inspect__parts {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin: 0.1rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pp-inspect__parts li {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  font: 800 0.95rem/1.2 var(--pp-ui);
-}
-
-.pp-inspect__state {
-  margin-top: 0.15rem;
-  color: var(--pp-text-dim);
-  font: 700 0.75rem/1.35 var(--pp-ui);
-}
-
-.pp-inspect__card.is-claimed .pp-inspect__state {
-  color: var(--pp-green);
-}
-
-.pp-inspect__card.is-ready .pp-inspect__state {
-  color: var(--pp-orange-hi);
-}
-
-.pp-inspect__claim,
-.pp-inspect__close {
-  width: 100%;
-  min-height: 2.8rem;
-  margin-top: 0.55rem;
-  border: 0;
-  border-radius: 0.85rem;
-  color: #fff;
-  font: 900 0.9rem/1 var(--pp-display);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.pp-inspect__claim {
-  background: linear-gradient(180deg, var(--pp-orange-hi) 0%, var(--pp-orange) 55%, #c4410f 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 220, 190, 0.6),
-    0 8px 20px rgba(var(--pp-orange-rgb), 0.4);
-}
-
-.pp-inspect__close {
-  background: rgba(0, 6, 55, 0.45);
-  box-shadow: inset 0 0 0 1px var(--pp-hair-strong);
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .prr.is-ready .prr__tap,
-  .pp-row.is-ready .pp-row__state span,
-  .pp-inspect__card,
-  .pp-inspect__scrim {
+  .pp-row.is-ready .pp-row__state span {
     animation: none !important;
   }
 }

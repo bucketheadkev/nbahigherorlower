@@ -1,110 +1,51 @@
 'use client';
 
+import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { getDollarValueForSlot, type ValuedPlayer } from '@/lib/tradeup/billionDollar';
 import { getHistPlayerById } from '@/lib/tradeup/decadeRosters';
 import type { Position, TradePlayer } from '@/lib/tradeup/types';
 import { ClassicRosterReveal } from '../ClassicRosterReveal';
+import { calculateClassicRunRewards } from '@/lib/tradeup/xp/config';
 import { DIRK, EWING, KOBE, LEBRON, MAGIC } from '../onboarding/introData';
 import { RunEarnings } from '../run/RunEarnings';
 import { DynastySignOffer } from '../dynasty/DynastySignOffer';
 import { ChestProgressNote } from '../dynasty/ChestProgressNote';
 import { ClassicRunResults } from '../run/ClassicRunResults';
-import { ClassicRunRewards } from '../run/ClassicRunRewards';
-import { H2HV2Results } from '../h2h/v2/H2HV2Results';
+import { H2HPreview } from './H2HPreview';
+import { NoAdsPreview } from './NoAdsPreview';
 
 /**
  * Dev-only `?runResultsPreview=1`: the real end-of-run screen for a lineup over $1B with its
  * Rollover and a completed sample Run Bonus. `?runResultsPreview=classic` plays the Classic results
- * reveal with the same $1B+ five. `?runResultsPreview=fail` is under $1B (red total). Nothing here
+ * reveal with the same $1B+ five. `?runResultsPreview=exact` lands on $1,000,000,000.
+ * `?runResultsPreview=fail` is under $1B. Nothing here
  * is submitted or credited.
  */
 export function RunResultsPreview() {
-  const [show, setShow] = useState<'1' | 'dynasty' | 'classic' | 'fail' | 'rewards' | 'h2h' | null>(null);
+  const [show, setShow] = useState<'1' | 'dynasty' | 'classic' | 'exact' | 'fail' | 'h2h' | 'noads' | null>(null);
   const [previewKey] = useState(() => `preview:${Date.now()}`);
   useEffect(() => {
     // Local / staging only — never on Vercel production.
     if (process.env.NEXT_PUBLIC_VERCEL_ENV === 'production') return;
     const mode = new URLSearchParams(window.location.search).get('runResultsPreview');
     setShow(
-      mode === '1' || mode === 'dynasty' || mode === 'classic' || mode === 'fail' || mode === 'rewards' || mode === 'h2h'
+      mode === '1' || mode === 'dynasty' || mode === 'classic' || mode === 'exact' || mode === 'fail' || mode === 'h2h' || mode === 'noads'
         ? mode
         : null,
     );
   }, []);
   if (!show) return null;
 
-  // `h2h`: the 1V1 showdown finale with a sample win (×3 XP) that crosses a level.
-  if (show === 'h2h') {
-    const side = (ids: string[], scale: number) =>
-      ids.map((id, i) => {
-        const p = getHistPlayerById(id)!;
-        const position = (['PG', 'SG', 'SF', 'PF', 'C'] as const)[i]!;
-        const value = Math.round(getDollarValueForSlot(p, position) * scale);
-        return {
-          position,
-          value,
-          selection: {
-            name: p.name,
-            position,
-            teamId: p.teamId,
-            teamName: p.teamId,
-            era: id.split('_')[1] ?? '',
-            dollarValue: value,
-            playerId: p.id,
-          },
-        };
-      });
-    const five = [
-      'hist_2010s_GSW_stephen_curry',
-      'hist_1990s_CHI_michael_jordan',
-      'hist_2010s_MIA_lebron_james',
-      'hist_2010s_DAL_dirk_nowitzki',
-      'hist_1990s_HOU_hakeem_olajuwon',
-    ];
-    return createPortal(
-      <div className="tradeup-shell" style={{ position: 'fixed', inset: 0, zIndex: 150 }}>
-        <H2HV2Results
-          me={{ name: 'You', picks: side(five, 1) }}
-          opponent={{ name: 'Rim Runner', isAI: true, picks: side(five, 0.86) }}
-          outcome="win"
-          forfeit={null}
-          entryFee={0}
-          potSettled={false}
-          xpAwarded={150}
-          xpGain={{ fromTotalXp: 160, toTotalXp: 310, gained: 150, multiplier: { label: 'Win', factor: 3 } }}
-          xpKey={previewKey}
-          actions={null}
-        />
-      </div>,
-      document.body,
-    );
-  }
-
-  // `rewards`: the post-run Rewards screen (presentation only; nothing is credited).
-  if (show === 'rewards') {
-    return (
-      <ClassicRunRewards
-        model={{
-          coins: 50,
-          xpGained: 250,
-          fromTotalXp: 120,
-          toTotalXp: 370,
-          fromLevel: 2,
-          toLevel: 3,
-          bankRollover: 42_000_000,
-          franchiseBonus: 20_000_000,
-          triviaBonus: 0,
-        }}
-        onBuildAnother={() => setShow(null)}
-      />
-    );
-  }
+  // `h2h`: every 1v1 screen (see H2HPreview for the `h2h=` options).
+  if (show === 'h2h') return <H2HPreview />;
+  // `noads`: the No Ads purchase screen (see NoAdsPreview for the `result=` options).
+  if (show === 'noads') return <NoAdsPreview />;
 
   // `dynasty`: a $1B+ five with Dynasty Road players (2010s Warriors/Heat/Mavericks, '90s Bulls).
   const seats: Array<[TradePlayer, Position]> =
-    show === 'dynasty' || show === 'classic' || show === 'fail'
+    show === 'dynasty' || show === 'classic' || show === 'exact' || show === 'fail'
       ? ([
           ['hist_2010s_GSW_stephen_curry', 'PG'],
           ['hist_1990s_CHI_michael_jordan', 'SG'],
@@ -128,9 +69,23 @@ export function RunResultsPreview() {
       seatedSlot: slot,
     };
   }) as Array<ValuedPlayer & { seatedSlot: Position }>;
+  if (show === 'exact' && roster.length === 5) {
+    const raw = roster.reduce((s, p) => s + p.dollarValue, 0);
+    const scale = raw > 0 ? 1_000_000_000 / raw : 1;
+    let assigned = 0;
+    roster.forEach((player, index) => {
+      if (index === roster.length - 1) {
+        player.dollarValue = 1_000_000_000 - assigned;
+      } else {
+        player.dollarValue = Math.round((player.dollarValue * scale) / 1_000_000) * 1_000_000;
+        assigned += player.dollarValue;
+      }
+    });
+  }
   const total = roster.reduce((s, p) => s + p.dollarValue, 0);
 
-  if (show === 'classic' || show === 'fail') {
+  if (show === 'classic' || show === 'exact' || show === 'fail') {
+    const xp = calculateClassicRunRewards(total).total;
     // ClassicRunResults portals itself to <body> at z-index 215. An opaque wrapper
     // above that would hide the evaluation screen (black frame in screenshots).
     return createPortal(
@@ -141,14 +96,15 @@ export function RunResultsPreview() {
         />
         <ClassicRunResults
           roster={roster}
-          reduceMotion={show === 'fail'}
+          reduceMotion={getPrefersReducedMotion()}
           onTotalSettled={() => undefined}
           onComplete={() => undefined}
           onContinue={() => setShow(null)}
-          bonusTriviaUnlocked={show === 'classic'}
-          xpGain={{ fromTotalXp: 120, toTotalXp: 520, gained: 400 }}
+          onExit={() => setShow(null)}
+          bonusTriviaUnlocked={show === 'classic' || show === 'exact'}
+          xpGain={{ fromTotalXp: 120, toTotalXp: 120 + xp, gained: xp }}
           xpKey={previewKey}
-          coins={show === 'classic' ? 75 : 25}
+          coins={show === 'fail' ? 25 : 75}
           bankRollover={Math.max(0, total - 1_000_000_000)}
         />
       </>,
@@ -163,7 +119,7 @@ export function RunResultsPreview() {
     >
       <ClassicRosterReveal
         roster={roster}
-        reduceMotion={false}
+        reduceMotion={getPrefersReducedMotion()}
         onComplete={() => undefined}
         onPlayAgain={() => setShow(null)}
         earnings={
@@ -177,7 +133,7 @@ export function RunResultsPreview() {
                 local: false,
                 runBonus: { status: 'completed', bonusId: 'triple_threat', payout: 3_000_000 },
               }}
-              reduceMotion={false}
+              reduceMotion={getPrefersReducedMotion()}
             />
             <DynastySignOffer
               clientRunId={`preview_run_results_${show}`}

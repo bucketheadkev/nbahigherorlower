@@ -22,6 +22,7 @@ import { awardH2HMatchXp } from '@/lib/tradeup/xp';
 import { h2hXpGain, type XpGain } from '@/lib/tradeup/xp/gain';
 import { GameBackground } from '../../game/GameBackground';
 import { H2HLoadingScreen } from '../H2HLobbyChrome';
+import { CoinBalance } from '../../xp/CoinBalance';
 import { H2HTriviaResults } from './H2HTriviaResults';
 
 interface H2HTriviaMatchProps {
@@ -193,6 +194,7 @@ export function H2HTriviaMatch({ roomId, userId, onLeft }: H2HTriviaMatchProps) 
         xpKey={xpKey}
         bankRewardLine={bankLine}
         bankRewardAwarded={Boolean(bankReward?.awarded)}
+        bankRewardAmount={bankReward?.awarded ? bankReward.amount : 0}
         actions={
           <>
             <button
@@ -226,6 +228,7 @@ export function H2HTriviaMatch({ roomId, userId, onLeft }: H2HTriviaMatchProps) 
       <GameBackground />
       <span className="h2h-triv__wash" aria-hidden />
 
+      <CoinBalance className="coin-bal--line" />
       <header className="h2h-triv__hud">
         <div className="h2h-triv__seat h2h-triv__seat--me">
           <div className="h2h-triv__seat-meta">

@@ -23,6 +23,40 @@ export function qualifiesForWall(bankBalance: number): boolean {
   return bankBalance >= WALL_OF_FAME_GOAL;
 }
 
+/** Compact bank label for the Wall progress readout ($642M, $1B). */
+export function formatWallBank(value: number): string {
+  const n = Math.max(0, Math.round(value));
+  if (n >= WALL_OF_FAME_GOAL) {
+    const billions = n / WALL_OF_FAME_GOAL;
+    if (billions === 1) return '$1B';
+    const rounded = Math.round(billions * 10) / 10;
+    return `$${Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(1)}B`;
+  }
+  if (n >= 1_000_000) {
+    const millions = n / 1_000_000;
+    if (millions >= 100) return `$${Math.round(millions)}M`;
+    const rounded = Math.round(millions * 10) / 10;
+    return `$${Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(1)}M`;
+  }
+  if (n >= 1_000) return `$${Math.round(n / 1_000)}K`;
+  return `$${n}`;
+}
+
+/**
+ * Personal Wall progress from confirmed bank money.
+ * Permanent induction stays complete even if the available bank later falls.
+ */
+export function wallBankProgress(bankBalance: number, inducted: boolean): {
+  fill: number;
+  pct: number;
+  inducted: boolean;
+} {
+  if (inducted) return { fill: 1, pct: 100, inducted: true };
+  const fill = Math.min(1, Math.max(0, bankBalance) / WALL_OF_FAME_GOAL);
+  const pct = Math.min(100, Math.round(fill * 1000) / 10);
+  return { fill, pct, inducted: false };
+}
+
 /** Progress markers on the way to the Wall (informational — no extra Cash). */
 export const BANK_MILESTONES = [
   1_000_000, 5_000_000, 10_000_000, 25_000_000, 50_000_000,
@@ -58,6 +92,22 @@ export function recordLocalInduction(bankBalance: number): string | null {
     return null;
   }
   return at;
+}
+
+export type WallProgressPreview = 'zero' | 'partial' | 'full' | 'inducted';
+
+/** Dev `?wallProgress=zero|partial|full|inducted` — bar states only. Fail-closed in production. */
+export function readWallProgressPreview(): WallProgressPreview | null {
+  if (process.env.NODE_ENV === 'production') return null;
+  if (process.env.NEXT_PUBLIC_VERCEL_ENV === 'production') return null;
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = new URLSearchParams(window.location.search).get('wallProgress');
+    if (raw === 'zero' || raw === 'partial' || raw === 'full' || raw === 'inducted') return raw;
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 /** Dev `?wallPreview=<count>` — local inductee fixtures. Fail-closed in production. */

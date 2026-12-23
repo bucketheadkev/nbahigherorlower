@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type CSSProperties,
   type ReactNode,
 } from 'react';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
@@ -34,7 +35,7 @@ import {
 } from '@/lib/tradeup/communityVoting/rotation';
 import { playVoteLowerSound, playVoteRaiseSound } from '@/lib/tradeup/gameAudio';
 import { hapticImpact, hapticSuccess, hapticWarning } from '@/lib/tradeup/haptics';
-import { votingCardTeamStyle } from '@/lib/tradeup/teamColors';
+import { contrastOnPrimary, getTeamColors, votingCardTeamStyle } from '@/lib/tradeup/teamColors';
 import { AccountAuthSheet } from '../AccountAuthSheet';
 
 const PAGE = 60;
@@ -665,20 +666,31 @@ function TeamFilter({
       </button>
       {open ? (
         <ul className="cv-select__menu" role="listbox" aria-label="Team">
-          {items.map(([id, name]) => (
-            <li key={id || 'all'} role="option" aria-selected={value === id}>
-              <button
-                type="button"
-                className={`cv-select__option${value === id ? ' is-selected' : ''}`}
-                onClick={() => {
-                  onChange(id);
-                  setOpen(false);
-                }}
-              >
-                {name}
-              </button>
-            </li>
-          ))}
+          {items.map(([id, name]) => {
+            const primary = id ? getTeamColors(id).primary : null;
+            return (
+              <li key={id || 'all'} role="option" aria-selected={value === id}>
+                <button
+                  type="button"
+                  className={`cv-select__option${id ? ' has-team' : ''}${value === id ? ' is-selected' : ''}`}
+                  style={
+                    primary
+                      ? ({
+                          '--cv-team': primary,
+                          '--cv-ink': contrastOnPrimary(primary),
+                        } as CSSProperties)
+                      : undefined
+                  }
+                  onClick={() => {
+                    onChange(id);
+                    setOpen(false);
+                  }}
+                >
+                  {name}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       ) : null}
     </div>

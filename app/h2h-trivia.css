@@ -56,8 +56,10 @@
 .h2h-triv-results__head,
 .h2h-triv-results__board,
 .h2h-triv-results__meta,
+.h2h-triv-results__bank,
 .h2h-triv-results__xp,
-.h2h-triv-results__actions {
+.h2h-triv-results__actions,
+.h2h-triv-results > .bd {
   position: relative;
   z-index: 1;
 }

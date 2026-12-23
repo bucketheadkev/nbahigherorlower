@@ -1,0 +1,106 @@
+/* =========================================================
+   Coin balance (components/tradeup/xp/CoinBalance.tsx): one small pill, top right, on every
+   Classic and 1v1 screen. In the 1v1 draft the round clock owns that corner, so it sits on the court.
+   ========================================================= */
+
+.coin-bal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 11px 0 6px;
+  border-radius: 999px;
+  background: rgba(0, 10, 74, 0.62);
+  box-shadow: inset 0 0 0 1px rgba(170, 198, 255, 0.34);
+  color: #fff;
+  font: 800 15px/1 "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.coin-bal .gcoin {
+  flex: none;
+}
+
+/* Header grids keep a 44px right column so the title stays centred; the pill grows leftward. */
+.h2h-land__top > .coin-bal,
+.h2x-top > .coin-bal {
+  justify-self: end;
+}
+
+/* Draft: sized with the stage so it lines up with the 1B RUN plate and clears the scoreboard. */
+.billion-shell--arena .billion-top > .coin-bal {
+  gap: calc(var(--u) * 7);
+  height: calc(var(--u) * 32);
+  padding: 0 calc(var(--u) * 13) 0 calc(var(--u) * 6);
+  font-size: calc(var(--u) * 21);
+}
+
+.billion-shell--arena .billion-top > .coin-bal .gcoin {
+  width: calc(var(--u) * 22) !important;
+  height: calc(var(--u) * 22) !important;
+}
+
+/* 1v1 draft: the round clock has the corner, so it sits on the open court under the opponent panel. */
+.billion-shell--turns .billion-top > .coin-bal {
+  position: absolute;
+  top: calc(var(--u) * 300);
+  right: calc(var(--u) * 8 - min(var(--stage-x), 0px));
+}
+
+/* Classic evaluation: level with Home. */
+.cr .coin-bal--results {
+  position: absolute;
+  z-index: 6;
+  top: calc(var(--u) * 18 - var(--v7-drop, 0px));
+  right: calc(var(--u) * 18);
+}
+
+.cr.is-capturing .coin-bal {
+  visibility: hidden;
+}
+
+/* Run Rewards: level with the 1B RUN plate. */
+
+/* Bonus shot: Skip has the corner, so it hangs under the difficulty cards. */
+.hc-bonus {
+  position: relative;
+}
+
+.hc-bonus > .coin-bal {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+}
+
+/* 1v1 lobbies, mode list, versus splash and trivia results. */
+.coin-bal--corner {
+  /* These screens size and position every direct child, so the pill has to opt out. */
+  position: absolute !important;
+  z-index: 3 !important;
+  top: calc(env(safe-area-inset-top, 0px) + 19px);
+  right: max(20px, calc(50% - 230px));
+  width: auto !important;
+  margin: 0 !important;
+}
+
+/* 1v1 results and trivia: their score headers are full width, so the pill has its own line. */
+.coin-bal--line {
+  position: relative;
+  z-index: 2;
+  align-self: flex-end;
+}
+
+.h2h-sd > .coin-bal--line {
+  width: auto;
+  height: 26px;
+  margin: 0 max(0px, calc(50% - 240px)) 0 auto;
+}
+
+.h2h-triv > .coin-bal--line {
+  margin-bottom: 8px;
+}

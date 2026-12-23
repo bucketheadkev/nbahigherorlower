@@ -6,9 +6,12 @@
  * a client-side “fake grant” or catalog lookup alone.
  */
 
+import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { grantXpCoins } from '@/lib/tradeup/xp/storage';
 
 export const SHOP_ENTITLEMENTS_KEY = 'oneb_shop_entitlements_v1';
+/** Fired on this window whenever the stored entitlements change. */
+export const ENTITLEMENTS_CHANGED_EVENT = 'oneb:entitlements-changed';
 
 export interface ShopEntitlements {
   removeAds: boolean;
@@ -60,13 +63,18 @@ function read(): ShopEntitlements {
   }
 }
 
+/** Counts local writes, so a slow server read can't overwrite a purchase that landed meanwhile. */
+let writes = 0;
+
 function write(next: ShopEntitlements): void {
   if (!canUseStorage()) return;
+  writes += 1;
   try {
     window.localStorage.setItem(SHOP_ENTITLEMENTS_KEY, JSON.stringify(next));
   } catch {
     /* ignore quota / privacy */
   }
+  window.dispatchEvent(new Event(ENTITLEMENTS_CHANGED_EVENT));
 }
 
 export function getShopEntitlements(): ShopEntitlements {
@@ -96,6 +104,11 @@ export function hasProActive(nowMs: number = Date.now()): boolean {
   return until != null && until > nowMs;
 }
 
+/** Forced ads are off for this player: Remove Ads, the Starter Bundle, or an active Pro period. */
+export function hasAdFreeAccess(): boolean {
+  return hasRemoveAds() || hasPremium() || hasProActive();
+}
+
 /**
  * Whether forced interstitial / rewarded prompts should be suppressed.
  *
@@ -106,7 +119,7 @@ export function hasProActive(nowMs: number = Date.now()): boolean {
 export function shouldSuppressForcedAds(): boolean {
   // No ad SDK shipped — treat as “nothing to show.”
   if (!hasAdSdk()) return true;
-  return hasRemoveAds() || hasPremium() || hasProActive();
+  return hasAdFreeAccess();
 }
 
 /** Best-effort: true only if a known ad bridge is registered. */
@@ -145,6 +158,30 @@ export function applyVerifiedPurchase(result: VerifiedPurchaseResult): ShopEntit
     .catch(() => {});
 
   return next;
+}
+
+/**
+ * Reads what this account owns from the server and mirrors it here, so a purchase survives a
+ * reinstall or a new phone. The server's answer wins, which also carries refunds and expiry.
+ * False when it could not be read; the local mirror is then left alone.
+ */
+export async function syncEntitlements(): Promise<boolean> {
+  const before = writes;
+  try {
+    const { data, error } = await getSupabaseBrowserClient().rpc('get_my_entitlements');
+    const row = data as { remove_ads?: unknown; premium?: unknown; pro_active_until?: unknown } | null;
+    if (error || typeof row?.remove_ads !== 'boolean') return false;
+    if (writes !== before) return true;
+    const next: ShopEntitlements = {
+      removeAds: row.remove_ads,
+      premium: row.premium === true,
+      proActiveUntil: typeof row.pro_active_until === 'string' ? row.pro_active_until : null,
+    };
+    if (JSON.stringify(next) !== JSON.stringify(read())) write(next);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 interface IapRestorePlugin {

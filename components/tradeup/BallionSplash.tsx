@@ -3,8 +3,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 
-/** Decoded during the intro so Home's art is ready behind the handoff. */
-const HOME_ART = ['/images/home-v10/rh10-court@2x.webp', '/images/home-v9/rh9-ball.webp'];
+/** Decoded during the intro so Home and the first hub screens are ready behind the handoff. */
+const HOME_ART = [
+  '/images/home-v10/rh10-court@2x.webp',
+  '/images/home-v9/rh9-ball.webp',
+  '/images/home-v2/arena-navy@3x.webp',
+  '/images/home-v2/classic.jpg',
+  '/images/home-v2/1v1.jpg',
+  '/images/home-v2/money.png',
+  '/images/trivia/mode-card.jpg',
+  '/images/vote/mode.jpg',
+];
 
 /**
  * One coordinated timeline (ms), measured from the first lit frame.
@@ -15,16 +24,21 @@ export const INTRO_MARKS = {
   bankRight: 520,
   blade: 840,
   logoLock: 1220,
-  mintSweep: 1400,
-  loadFull: 2450,
+  tagline: 1400,
   handoff: 2600,
 } as const;
 
 /** Loader clock: when it runs out (and the app is ready) the brand leaves for Home. */
 export const INTRO_TOTAL_MS = INTRO_MARKS.handoff;
 
-/** Longest the intro waits near the end of the bar for the app to be ready. */
-export const INTRO_HOLD_MAX_MS = 4000;
+/** Longest the intro waits after the cinematic for load and a steady 60 FPS. */
+export const INTRO_HOLD_MAX_MS = 10000;
+
+/** Frames sampled before the handoff. 60 FPS means about 16.7ms each. */
+const FPS_WINDOW = 30;
+const FPS_MIN = 58;
+const FPS_FRAME_MAX_MS = 22;
+const FPS_SLOW_MAX = 2;
 
 /** Longest the first lit frame waits for the ball artwork to decode. */
 const ART_WAIT_MAX_MS = 700;
@@ -41,7 +55,31 @@ const PUSH_END = 1.02;
 export const INTRO_BALL_HOVER = 30;
 
 const REDUCED_TOTAL_MS = 720;
-const HOLD_AT = 0.74;
+
+/** Short rests so the loader climbs in steps instead of racing to full. Times are fractions of the pull-back. */
+const LOAD_STEPS: [number, number][] = [
+  [0, 0],
+  [0.17, 0.23],
+  [0.26, 0.23],
+  [0.45, 0.5],
+  [0.54, 0.5],
+  [0.72, 0.76],
+  [0.81, 0.76],
+  [1, 0.94],
+];
+
+/** How far the bar may be once the leather has pulled back this far. Stays short of full until the zoom settles. */
+function zoomLoadCeiling(progress: number): number {
+  const t = Math.min(1, Math.max(0, progress));
+  for (let i = 1; i < LOAD_STEPS.length; i += 1) {
+    const [t1, v1] = LOAD_STEPS[i]!;
+    const [t0, v0] = LOAD_STEPS[i - 1]!;
+    if (t > t1) continue;
+    if (t1 === t0) return v1;
+    return v0 + (v1 - v0) * ((t - t0) / (t1 - t0));
+  }
+  return 0.94;
+}
 
 export const INTRO_EASING = {
   materialize: 'cubic-bezier(0.22, 1, 0.36, 1)',
@@ -51,14 +89,20 @@ export const INTRO_EASING = {
 
 const WORDMARK = ['1', 'B', ' ', 'R', 'U', 'N'];
 
-function loadProgress(elapsed: number, duration: number): number {
-  const full = duration * (INTRO_MARKS.loadFull / INTRO_TOTAL_MS);
-  const p = Math.min(1, Math.max(0, elapsed / full));
-  return p * p * (3 - 2 * p);
+function homeMounted(): boolean {
+  return Boolean(
+    document.querySelector('.run-home .rh9-brand') && document.querySelector('.run-home .rh9-vault__orb'),
+  );
 }
 
-function chaseLabel(progress: number): string {
-  return progress >= 1 ? '$1B' : `$${Math.round(progress * 1000)}M`;
+function fpsReady(samples: number[]): boolean {
+  if (samples.length < FPS_WINDOW) return false;
+  const windowed = samples.slice(-FPS_WINDOW);
+  const avg = windowed.reduce((sum, ms) => sum + ms, 0) / windowed.length;
+  if (avg <= 0) return false;
+  const fps = 1000 / avg;
+  const slow = windowed.filter((ms) => ms > FPS_FRAME_MAX_MS).length;
+  return fps >= FPS_MIN && slow <= FPS_SLOW_MAX;
 }
 
 interface BallionSplashProps {
@@ -170,7 +214,7 @@ function brandDelta(from: DOMRect, to: DOMRect) {
   };
 }
 
-function Leather({ pass, eager = false }: { pass: 'left' | 'right' | 'mint'; eager?: boolean }) {
+function Leather({ pass, eager = false }: { pass: 'left' | 'right'; eager?: boolean }) {
   return (
     <picture>
       <source media="(min-aspect-ratio: 1/1)" srcSet={`/images/splash/leather-landscape-${pass}.webp`} />
@@ -225,26 +269,9 @@ function buildIntro(root: HTMLElement): gsap.core.Timeline {
     .to(q('.cs__surge'), { opacity: 0.22, scale: 1.22, duration: 0.9, ease: 'power2.out' }, at(M.logoLock + 90))
     .set(q('.cs__win--logo, .cs__win--logo .cs__win-in'), { overflow: 'visible', skewX: 0 }, at(M.logoLock + 60));
 
-  /* Money-green sweep: tagline and the engraving hidden in the leather share one wavefront. */
-  const sweep = { duration: 0.8, ease: 'power1.inOut' };
-  tl.fromTo(q('.cs__note'), { xPercent: -100 }, { xPercent: 100, ...sweep, duration: 1.25 }, at(M.mintSweep - 200))
-    .fromTo(q('.cs__note-in'), { xPercent: 100 }, { xPercent: -100, ...sweep, duration: 1.25 }, at(M.mintSweep - 200))
-    .to(q('.cs__note'), { opacity: 1, duration: 0.2, ease: 'none' }, at(M.mintSweep - 200))
-    .fromTo(q('.cs__sweep'), { xPercent: -100, opacity: 1 }, { xPercent: 100, ...sweep, duration: 1.25, immediateRender: false }, at(M.mintSweep - 200))
-    .to(q('.cs__art--right'), { opacity: 0.5, duration: 0.6, ease: 'sine.inOut' }, at(M.mintSweep - 160))
-    .fromTo(q('.cs__win--tag'), { xPercent: -104, skewX: -14 }, { xPercent: 0, duration: 0.55, ease: 'power1.inOut' }, at(M.mintSweep))
-    .fromTo(q('.cs__win--tag .cs__win-in'), { xPercent: 104, skewX: 14 }, { xPercent: 0, duration: 0.55, ease: 'power1.inOut' }, at(M.mintSweep))
-    .fromTo(
-      q('.cs__blade--mint'),
-      { x: 0, skewX: -14 },
-      { x: () => q('.cs__line--tag')[0]?.offsetWidth ?? w * 0.6, duration: 0.55, ease: 'power1.inOut' },
-      at(M.mintSweep),
-    )
-    .to(q('.cs__blade--mint'), { opacity: 1, duration: 0.1, ease: 'none' }, at(M.mintSweep))
-    .to(q('.cs__blade--mint'), { opacity: 0, duration: 0.22, ease: 'power1.in' }, at(M.mintSweep + 430))
-    .set(q('.cs__win--tag, .cs__win--tag .cs__win-in'), { overflow: 'visible', skewX: 0 }, at(M.mintSweep + 620));
-
-  tl.fromTo(q('.cs__load'), { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' }, 0.36);
+  /* Tagline settles in place. No left-to-right green wipe. */
+  tl.to(q('.cs__art--right'), { opacity: 0.5, duration: 0.6, ease: 'sine.inOut' }, at(M.tagline - 160))
+    .fromTo(q('.cs__win--tag'), { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.42, ease: 'power2.out' }, at(M.tagline));
 
   /* Slow networks: the light keeps breathing so the hold never looks stuck. */
   tl.to(q('.cs__dark'), { x: w * 0.12, y: -h * 0.07, duration: 2.6, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 2.3);
@@ -410,61 +437,113 @@ export function BallionSplash({ onDone, onHandoff, reduceMotion = false, appRead
     };
 
     let homeArtReady = false;
-    void withTimeout(Promise.all(HOME_ART.map(decodeUrl)), 1400).then(() => {
+    let fontsReady = false;
+    let engineReady = false;
+    void Promise.all(HOME_ART.map(decodeUrl)).then(() => {
       homeArtReady = true;
     });
+    void (document.fonts?.ready ?? Promise.resolve()).then(() => {
+      fontsReady = true;
+    });
+    void import('./BillionTradeEngine').then(
+      () => {
+        engineReady = true;
+      },
+      () => {
+        engineReady = true;
+      },
+    );
+
+    let intro: gsap.core.Timeline | null = null;
+    let litAt = 0;
+    let elapsed = 0;
+    let held = 0;
+    let shown = -1;
+    let painted = 0;
+    let finishFrom = 0;
+    let finishAt = 0;
+    let last = performance.now();
+    const frames: number[] = [];
+    const loadShare = (smooth: boolean) => {
+      const checks = [
+        true,
+        homeArtReady,
+        fontsReady,
+        engineReady,
+        appReadyRef.current,
+        homeMounted(),
+        smooth,
+      ];
+      return checks.filter(Boolean).length / checks.length;
+    };
+    const tick = (now: number) => {
+      if (cancelled) return;
+      const dt = Math.min(Math.max(0, now - last), 100);
+      last = now;
+      if (dt > 0) frames.push(dt);
+      const smooth = fpsReady(frames);
+      const share = loadShare(smooth);
+      const ready = share >= 1;
+      if (litAt) {
+        if (elapsed < duration) elapsed += dt;
+        else if (!ready && held < INTRO_HOLD_MAX_MS) held += dt;
+        else elapsed = duration;
+      }
+
+      /* Stay at zero until the leather starts pulling back. Then climb with that zoom, never ahead of real load. */
+      let target = 0;
+      if (litAt) {
+        const ceiling = zoomLoadCeiling(elapsed / duration);
+        const loaded = ready ? 0.94 : Math.min(0.94, share);
+        target = Math.min(ceiling, loaded);
+        if (ready && elapsed >= duration) {
+          if (!finishAt) {
+            finishAt = now;
+            finishFrom = painted;
+          }
+          const u = Math.min(1, (now - finishAt) / (reduceMotion ? 220 : 420));
+          target = finishFrom + (1 - finishFrom) * (1 - (1 - u) ** 2);
+        }
+      }
+      const follow = Math.min(1, dt / (reduceMotion ? 70 : 90));
+      painted += (target - painted) * follow;
+      if (target >= 1 && target - painted < 0.004) painted = 1;
+      if (painted < 0.002) painted = 0;
+      const progress = Math.max(0, Math.min(1, painted));
+      const railWidth = railRef.current?.clientWidth ?? 0;
+      if (fillRef.current) fillRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
+      if (emberRef.current) {
+        emberRef.current.style.transform = `translate3d(${(railWidth * progress).toFixed(1)}px, 0, 0)`;
+        emberRef.current.style.opacity = progress > 0.01 && progress < 1 ? '1' : '0';
+      }
+      const pct = Math.round(progress * 100);
+      if (countRef.current && pct !== shown) {
+        shown = pct;
+        countRef.current.textContent = pct >= 100 ? 'READY' : `LOADING ${pct}%`;
+      }
+      if (freezeMs != null && litAt && elapsed >= freezeMs) {
+        intro?.pause(freezeMs / 1000);
+        return;
+      }
+      if (litAt && elapsed >= duration && ((ready && painted >= 1) || held >= INTRO_HOLD_MAX_MS)) {
+        fly();
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    root.classList.add('is-loading');
+    raf = requestAnimationFrame(tick);
 
     const begin = () => {
       if (cancelled) return;
-      let intro: gsap.core.Timeline | null = null;
       if (!reduceMotion) {
         intro = buildIntro(root);
         tweens.push(intro);
       }
       root.classList.add('is-lit');
       startedAt = performance.now();
+      litAt = startedAt;
       if (freezeMs == null) playSignature();
-
-      let elapsed = 0;
-      let held = 0;
-      let full = false;
-      let shown = '';
-      let last = performance.now();
-      const railWidth = railRef.current?.clientWidth ?? 0;
-      const tick = (now: number) => {
-        const dt = Math.min(Math.max(0, now - last), 100);
-        last = now;
-        const ready = appReadyRef.current && homeArtReady;
-        if (!ready && elapsed >= duration * HOLD_AT && held < INTRO_HOLD_MAX_MS) held += dt;
-        else elapsed += dt;
-
-        const progress = loadProgress(elapsed, duration);
-        if (fillRef.current) fillRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
-        if (emberRef.current) {
-          emberRef.current.style.transform = `translate3d(${(railWidth * progress).toFixed(1)}px, 0, 0)`;
-          emberRef.current.style.opacity = progress > 0.01 && progress < 1 ? '1' : '0';
-        }
-        const label = chaseLabel(progress);
-        if (countRef.current && label !== shown) {
-          shown = label;
-          countRef.current.textContent = label;
-        }
-        if (!full && progress >= 1) {
-          full = true;
-          countRef.current?.classList.add('is-win');
-          tweens.push(gsap.to(q('.cs__fill-win'), { opacity: 1, duration: 0.14, ease: 'power2.out' }));
-        }
-        if (freezeMs != null && elapsed >= freezeMs) {
-          intro?.pause(freezeMs / 1000);
-          return;
-        }
-        if (elapsed >= duration) {
-          fly();
-          return;
-        }
-        raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
     };
 
     /* Nothing is lit until the first pass is decoded, so the leather never pops in. */
@@ -498,18 +577,12 @@ export function BallionSplash({ onDone, onHandoff, reduceMotion = false, appRead
               <div className="cs__art cs__art--right">
                 <Leather pass="right" />
               </div>
-              <div className="cs__art cs__note">
-                <div className="cs__note-in cs__art">
-                  <Leather pass="mint" />
-                </div>
-              </div>
             </>
           ) : null}
         </div>
         <div className="cs__dark" />
         <div className="cs__glare cs__glare--left" />
         <div className="cs__glare cs__glare--right" />
-        <div className="cs__sweep" />
         <div className="cs__vignette" />
       </div>
 
@@ -542,7 +615,6 @@ export function BallionSplash({ onDone, onHandoff, reduceMotion = false, appRead
                   <span className="rh9-tagline__word rh9-tagline__amt">$1 BILLION</span>
                 </span>
               </p>
-              <span className="cs__blade cs__blade--mint" />
             </div>
           </div>
         </div>
@@ -551,11 +623,10 @@ export function BallionSplash({ onDone, onHandoff, reduceMotion = false, appRead
       <div className="cs__load">
         <span ref={railRef} className="cs__rail">
           <span ref={fillRef} className="cs__fill" />
-          <span className="cs__fill-win" />
           <span ref={emberRef} className="cs__ember" />
         </span>
         <span ref={countRef} className="cs__count">
-          $0M
+          LOADING 0%
         </span>
       </div>
     </div>

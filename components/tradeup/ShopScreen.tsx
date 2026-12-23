@@ -185,10 +185,10 @@ const ShopPerksPanel = memo(function ShopPerksPanel({
       </div>
 
       <article className="shop-ultimate">
-        <span className="shop-ultimate__badge">Save ~19%</span>
+        <span className="shop-ultimate__badge">Save ~59%</span>
         <h2 className="shop-ultimate__title">Ultimate Perks Bundle</h2>
         <p className="shop-ultimate__save">
-          10 of each perk · normally 3,700 · now {PERK_BUNDLE_PRICE.toLocaleString('en-US')}
+          {PERK_BUNDLE_QTY} of each perk · normally 7,400 · now {PERK_BUNDLE_PRICE.toLocaleString('en-US')}
         </p>
         <div className="shop-ultimate__loot">
           {PERK_DEFS.map((perk, i) => (

@@ -1,0 +1,717 @@
+/* =========================================================
+   Game Guide: How to Play, Bank Money, Player Values.
+   Type sits straight on a navy arena. One centrepiece per page: the draft court, the lit centre
+   circle, the tier ladder. Orange marks position and links, green is money, gold is prestige.
+   ========================================================= */
+
+.gg {
+  /* Bahnschrift stands in for Avenir Next Condensed on Windows; Apple devices never reach it. */
+  --gg-display: "Avenir Next Condensed", "AvenirNextCondensed-Heavy", "Bahnschrift", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --gg-ui: "Avenir Next", "Avenir", "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --gg-text: rgba(206, 220, 248, 0.84);
+  --gg-quiet: rgba(184, 203, 240, 0.76);
+  --gg-hair: rgba(140, 180, 255, 0.16);
+  --gg-gold: #ffcf5a;
+  --gg-orange: var(--basketball-orange-highlight, #ff6d28);
+  --gg-green: var(--money-green, #29e490);
+  --gg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --gg-pad: 22px;
+  --gg-col: 460px;
+
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  padding-top: max(6px, env(safe-area-inset-top, 0px));
+  background:
+    radial-gradient(90% 34% at 50% 0%, rgba(34, 82, 184, 0.3) 0%, rgba(20, 54, 130, 0.1) 52%, transparent 100%),
+    linear-gradient(180deg, #03102c 0%, #020b1e 40%, #010716 100%);
+  color: #fff;
+  font-family: var(--gg-ui);
+  -webkit-font-smoothing: antialiased;
+  animation: gg-in 0.3s var(--gg-ease) both;
+}
+
+@keyframes gg-in {
+  from { transform: translate3d(100%, 0, 0); }
+}
+
+.gg :is(h1, h2, h3, p, ol, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Header and tabs ---------- */
+
+.gg-head {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: min(100%, var(--gg-col));
+  height: 44px;
+  margin: 0 auto;
+}
+
+.gg-title {
+  font: 700 17px/1 var(--gg-ui);
+  letter-spacing: -0.005em;
+}
+
+.gg-back {
+  position: absolute;
+  left: 8px;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gg-back svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gg-tabs {
+  position: relative;
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  width: min(100%, var(--gg-col));
+  margin: 0 auto;
+  padding: 0 calc(var(--gg-pad) - 8px);
+}
+
+.gg-tab {
+  height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--gg-quiet);
+  font: 700 15.5px/1 var(--gg-ui);
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.2s ease;
+}
+
+.gg-tab[aria-selected="true"] {
+  color: #fff;
+}
+
+.gg-tabs__mark {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--gg-orange);
+  pointer-events: none;
+  transition: transform 0.34s var(--gg-ease), width 0.34s var(--gg-ease);
+}
+
+.gg :is(.gg-back, .gg-tab, .gg-link):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+  border-radius: 10px;
+}
+
+.gg :is(.gg-back, .gg-link):active {
+  opacity: 0.6;
+}
+
+/* ---------- Pages ---------- */
+
+.gg-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.gg-pane {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-width: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.16s ease,
+    transform 0.32s var(--gg-ease),
+    visibility 0s 0.2s;
+}
+
+.gg-pane::-webkit-scrollbar {
+  display: none;
+}
+
+.gg-pane.is-before { transform: translate3d(-22px, 0, 0); }
+.gg-pane.is-after { transform: translate3d(22px, 0, 0); }
+
+.gg-pane.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-duration: 0.26s, 0.32s, 0s;
+  transition-delay: 0s;
+}
+
+.gg-page {
+  position: relative;
+  width: min(100%, var(--gg-col));
+  margin: 0 auto;
+  padding: 0 var(--gg-pad) calc(max(env(safe-area-inset-bottom, 0px), 14px) + 4px);
+  container-type: inline-size;
+}
+
+.gg-text {
+  color: var(--gg-text);
+  font: 500 15px/1.42 var(--gg-ui);
+  text-wrap: pretty;
+}
+
+.gg-lead {
+  color: #fff;
+  font: 600 18px/1.34 var(--gg-ui);
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+}
+
+.gg-money {
+  color: var(--gg-green);
+}
+
+.gg-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gg-orange);
+  font: 700 15px/1 var(--gg-ui);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gg-link svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gg-sec {
+  margin-top: 30px;
+}
+
+.gg-sec__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gg-sec__head h3 {
+  font: 800 22px/1.1 var(--gg-display);
+  font-stretch: 75%;
+  letter-spacing: 0.005em;
+}
+
+.gg-sec__head span {
+  color: var(--gg-quiet);
+  font: 600 13.5px/1 var(--gg-ui);
+}
+
+/* ---------- How to Play ---------- */
+
+/* The Classic draft court (826 x 1024), cropped from the backboard to just past the arc.
+   Seats are placed on the same art, feet on the floor, larger as they come toward you. */
+.gg-court {
+  --w: min(100vw - 44px, 39dvh, 380px);
+  position: relative;
+  width: var(--w);
+  height: calc(var(--w) * 0.685);
+  margin: 0 auto;
+}
+
+.gg-court__floor {
+  position: absolute;
+  left: -7%;
+  top: calc(var(--w) * -0.262);
+  width: 114%;
+  max-width: none;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+  -webkit-mask-image:
+    linear-gradient(180deg, transparent 15%, #000 24%, #000 56%, transparent 74%),
+    linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(180deg, transparent 15%, #000 24%, #000 56%, transparent 74%),
+    linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask-composite: intersect;
+}
+
+.gg-seat {
+  --s: 1;
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  width: calc(var(--w) * 0.158 * var(--s));
+  aspect-ratio: 114 / 142;
+  transform: translate(-50%, -100%);
+}
+
+/* Arena light pooled on the hardwood under each shirt. */
+.gg-seat::before {
+  content: "";
+  position: absolute;
+  left: -32%;
+  right: -32%;
+  bottom: -15%;
+  height: 34%;
+  background: radial-gradient(closest-side, rgba(120, 180, 255, 0.42), transparent);
+}
+
+.gg-seat .aj__text {
+  font-size: 33cqw;
+}
+
+.gg-seat--pf { --x: 31; --y: 57; --s: 0.9; }
+.gg-seat--c { --x: 69; --y: 57; --s: 0.9; }
+.gg-seat--sg { --x: 10; --y: 84; --s: 1.02; }
+.gg-seat--sf { --x: 90; --y: 84; --s: 1.02; }
+.gg-seat--pg { --x: 50; --y: 98; --s: 1.14; }
+
+.gg-hero {
+  margin-top: 12px !important;
+  font: 900 clamp(34px, 10.4cqw, 44px) / 0.98 var(--gg-display);
+  font-stretch: 75%;
+  letter-spacing: -0.005em;
+}
+
+.gg-play__lead {
+  margin-top: 8px !important;
+}
+
+.gg-steps {
+  margin-top: 11px !important;
+}
+
+.gg-steps li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: baseline;
+  padding: 4px 0;
+  font: 600 16px/1.28 var(--gg-ui);
+  text-wrap: balance;
+}
+
+.gg-steps li > span {
+  color: var(--gg-orange);
+  font: 800 17px/1 var(--gg-display);
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+}
+
+.gg-play__tip {
+  margin-top: 3px !important;
+  padding-left: 34px !important;
+  color: var(--gg-quiet);
+  font-size: 14px;
+}
+
+.gg-play__win {
+  margin-top: 12px !important;
+}
+
+.gg-play__win strong {
+  margin-right: 0.45em;
+  color: #fff;
+  font-weight: 700;
+}
+
+.gg-wall {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid var(--gg-hair);
+}
+
+.gg-wall .gg-link {
+  margin: -5px 0 -8px;
+}
+
+.gg-wall__glyph {
+  width: 25px;
+  height: 25px;
+  margin: 0 0 0 -3px;
+  color: var(--gg-gold);
+}
+
+.gg-wall p {
+  font: 700 17px/1.3 var(--gg-ui);
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
+}
+
+/* ---------- Bank Money ---------- */
+
+/* The balance stands on the lit centre circle; the near edge of that painted line is the road to $1B.
+   --u is one unit of the 340-wide ring drawing. The arena art is scaled so both circles coincide. */
+.gg-bank {
+  --u: calc(min(100vw - 44px, 400px) / 340);
+  position: relative;
+  height: calc(var(--u) * 214);
+  text-align: center;
+  isolation: isolate;
+}
+
+/* Later copy paints over the art's fade. */
+:is(.gg-court, .gg-bank) ~ * {
+  position: relative;
+}
+
+.gg-bank__arena {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  bottom: calc(var(--u) * -464);
+  width: calc(var(--u) * 723);
+  max-width: none;
+  height: auto;
+  transform: translateX(-50%);
+  pointer-events: none;
+  user-select: none;
+  -webkit-mask-image:
+    linear-gradient(180deg, transparent 48%, #000 57%, #000 65%, transparent 77%),
+    linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(180deg, transparent 48%, #000 57%, #000 65%, transparent 77%),
+    linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent);
+  mask-composite: intersect;
+}
+
+.gg-bank__label {
+  padding-top: calc(var(--u) * 26) !important;
+  font: 700 17px/1 var(--gg-ui);
+}
+
+.gg-bank__value {
+  margin-top: calc(var(--u) * 8) !important;
+  font: 900 min(68px, calc(100cqw / (var(--n) * 0.5))) / 1 var(--gg-display);
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  text-shadow: 0 2px 0 #06502d, 0 10px 26px rgba(0, 8, 30, 0.8);
+}
+
+.gg-ring {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 23);
+  width: calc(var(--u) * 340);
+  height: calc(var(--u) * 64);
+  margin-left: calc(var(--u) * -170);
+  overflow: visible;
+  fill: none;
+}
+
+.gg-ring__track {
+  stroke: rgba(196, 218, 255, 0.4);
+  stroke-width: 3;
+}
+
+.gg-ring__fill {
+  stroke: var(--gg-green);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1 2;
+  filter: drop-shadow(0 0 5px rgba(41, 228, 144, 0.55));
+  transition: stroke-dashoffset 1.2s var(--gg-ease);
+}
+
+.gg-ring circle {
+  fill: #c9dcff;
+}
+
+.gg-ring circle.is-passed {
+  fill: #eafff4;
+}
+
+.gg-bank__wall {
+  position: absolute;
+  left: calc(50% + var(--u) * 160 - 15px);
+  bottom: calc(var(--u) * 57 - 15px);
+  width: 30px;
+  height: 30px;
+  color: var(--gg-gold);
+  filter: drop-shadow(0 2px 5px rgba(0, 4, 20, 0.9));
+}
+
+.gg-bank__wall rect {
+  fill: #0a1c48;
+}
+
+.gg-bank__ends {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: space-between;
+  font: 700 14px/1 var(--gg-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.gg-bank__ends span:last-child {
+  color: var(--gg-gold);
+}
+
+.gg-bank__lead {
+  margin-top: 20px !important;
+}
+
+.gg-terms {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 20px;
+  margin-top: 18px !important;
+}
+
+.gg-terms dt,
+.gg-ways dt {
+  color: #fff;
+  font: 700 16px/1.25 var(--gg-ui);
+}
+
+.gg-terms > div:last-child dt {
+  color: var(--gg-green);
+}
+
+.gg-terms dd,
+.gg-ways dd {
+  margin-top: 3px;
+  color: var(--gg-text);
+  font: 500 14px/1.38 var(--gg-ui);
+  text-wrap: pretty;
+}
+
+.gg-ledger {
+  margin: 8px 0 0 !important;
+}
+
+.gg-ledger > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.gg-ledger dt {
+  color: var(--gg-text);
+  font: 600 15px/1.2 var(--gg-ui);
+}
+
+.gg-ledger dd {
+  font: 700 22px/1 var(--gg-display);
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+}
+
+.gg-ledger .is-total {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1.5px solid rgba(190, 212, 255, 0.42);
+}
+
+.gg-ledger .is-total dt {
+  color: #fff;
+  font-weight: 700;
+}
+
+.gg-ledger .is-total dd {
+  font-size: 34px;
+  font-weight: 900;
+}
+
+.gg-ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 20px;
+  margin-top: 4px !important;
+}
+
+.gg-ways > div {
+  padding: 11px 0;
+  border-top: 1px solid var(--gg-hair);
+}
+
+.gg-ways > div:first-child {
+  grid-column: 1 / -1;
+  border-top: 0;
+}
+
+.gg-bank__best {
+  margin-top: 14px !important;
+  padding-top: 16px !important;
+  border-top: 1px solid var(--gg-hair);
+  color: var(--gg-quiet);
+  font-size: 14px;
+}
+
+/* ---------- Player Values ---------- */
+
+.gg-values__lead {
+  margin: 12px 0 6px !important;
+}
+
+.gg-tiers {
+  margin-top: 4px !important;
+}
+
+/* Tier identities from Community Vote (gold, violet, blue), then the colour drains as value falls. */
+.gg-tier {
+  --c: #8b98b3;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  height: 43px;
+  border-bottom: 1px solid var(--gg-hair);
+}
+
+.gg-tier--goat { --c: var(--gg-gold); }
+.gg-tier--s { --c: #b69aff; }
+.gg-tier--a { --c: #5fb0ff; }
+.gg-tier--b { --c: #62cfc0; }
+.gg-tier--c { --c: #a9bbdc; }
+.gg-tier--d { --c: #c99873; }
+.gg-tier--f { --c: #a9808a; }
+
+/* Where this tier sits between $0 and $225M. */
+.gg-tier::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--from) * 100%);
+  bottom: -2px;
+  width: calc(var(--span) * 100%);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c);
+}
+
+.gg-tier strong {
+  color: var(--c);
+  font: 900 31px/1 var(--gg-display);
+  font-stretch: 75%;
+}
+
+.gg-tier__range {
+  display: grid;
+  grid-template-columns: auto 20px 56px;
+  text-align: left;
+  font: 700 21px/1 var(--gg-display);
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+}
+
+.gg-tier__range i {
+  color: var(--gg-quiet);
+  font-style: normal;
+  text-align: center;
+}
+
+.gg-tier--goat {
+  height: 72px;
+}
+
+/* Trophy light behind the top tier, bled past the margin so it never reads as a box. */
+.gg-tier--goat::before {
+  content: "";
+  position: absolute;
+  inset: -34px 20% -22px calc(var(--gg-pad) * -2.5);
+  background: radial-gradient(closest-side, rgba(255, 196, 70, 0.24), rgba(255, 180, 50, 0.07) 60%, transparent);
+  pointer-events: none;
+}
+
+.gg-tier--goat strong {
+  position: relative;
+  font-size: 53px;
+  letter-spacing: 0.01em;
+  background: linear-gradient(180deg, #fff6d6 12%, #ffd564 48%, #d8921c 92%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gg-tier--goat .gg-tier__range {
+  grid-template-columns: auto 22px 69px;
+  font-size: 26px;
+  font-weight: 900;
+}
+
+.gg-insight {
+  margin-top: 14px !important;
+  line-height: 1.5;
+}
+
+.gg-insight strong {
+  font: 900 1.5em/0.9 var(--gg-display);
+  font-stretch: 75%;
+}
+
+.gg-vote {
+  margin-top: 18px;
+}
+
+.gg-vote .gg-text {
+  margin-top: 5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gg {
+    animation: none;
+  }
+
+  :is(.gg-pane, .gg-tabs__mark, .gg-ring__fill) {
+    transition: none;
+  }
+
+  .gg-pane:is(.is-before, .is-after) {
+    transform: none;
+  }
+}

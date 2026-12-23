@@ -1,0 +1,588 @@
+/* =========================================================
+   No Ads: Home's emblem and the full-screen permanent upgrade.
+   Art is built by scripts/build-noads-art.mjs. GSAP owns transforms and
+   opacity on the screen's layers; CSS animation stays on the sheen, beams and dust.
+   Gold here means ownership, as on trophies and coins.
+   ========================================================= */
+
+/* ---------- Home emblem ---------- */
+
+.noads-entry {
+  position: absolute;
+  z-index: 5;
+  /* Higher than the ball's shoulder, and never up against CHASE $1 BILLION. */
+  top: max(27.2%, calc(env(safe-area-inset-top, 0px) + 13.75rem));
+  right: calc(env(safe-area-inset-right, 0px) + clamp(16px, 4.6vw, 28px));
+  width: clamp(58px, 16.5vw, 78px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translateY(-50%);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  animation: noads-in 0.5s 0.9s ease-out both;
+}
+
+.noads-entry__float {
+  position: relative;
+  display: block;
+  animation: noads-float 5.4s ease-in-out infinite;
+  transition: scale 0.16s cubic-bezier(0.2, 0, 0.2, 1);
+}
+
+.noads-entry:active .noads-entry__float {
+  scale: 0.9;
+  transition-duration: 0.06s;
+}
+
+.noads-entry:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+  border-radius: 14px;
+}
+
+/* Same mark as the Starter Bundle: rounded navy tile, italic ADS, red prohibition.
+   The ring is smaller than the Shop's so ADS still reads at Home size. */
+.noads-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 24%;
+  background: linear-gradient(180deg, #2c3e78 0%, #1a2754 42%, #121c44 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(186, 210, 255, 0.42),
+    inset 0 -2px 0 rgba(4, 10, 36, 0.45),
+    0 0 0 1px rgba(0, 6, 55, 0.65),
+    0 8px 16px rgba(0, 3, 20, 0.55);
+  container-type: size;
+}
+
+.noads-mark__ads {
+  font-family: "Avenir Next Condensed", "AvenirNextCondensed-Heavy", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  font-size: 34cqmin;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 6, 55, 0.55);
+}
+
+.noads-mark__ban {
+  position: absolute;
+  inset: 14%;
+  border: max(1.31px, 3.36cqmin) solid #ff5a4a;
+  border-radius: 50%;
+  box-shadow: none;
+}
+
+.noads-mark__ban::after {
+  content: "";
+  position: absolute;
+  left: -1%;
+  right: -1%;
+  top: 50%;
+  height: max(1.31px, 3.36cqmin);
+  margin-top: calc(max(1.31px, 3.36cqmin) / -2);
+  background: #ff5a4a;
+  transform: rotate(-42deg);
+}
+
+.noads-entry__float .noads-mark {
+  filter: drop-shadow(0 7px 9px rgba(0, 3, 20, 0.55));
+}
+
+.noads-entry__sheen,
+.noads-emblem__light {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: 24%;
+}
+
+.noads-entry__sheen::before,
+.noads-sheen {
+  content: "";
+  position: absolute;
+  inset: -10% 0;
+  background: linear-gradient(108deg, transparent 38%, rgba(255, 255, 255, 0.5) 50%, transparent 62%);
+  transform: translateX(-110%);
+  animation: noads-sheen 7.5s 2.4s ease-in-out infinite;
+}
+
+@keyframes noads-in {
+  from { opacity: 0; }
+}
+
+@keyframes noads-float {
+  0%, 100% { transform: translateY(2px); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes noads-sheen {
+  0% { transform: translateX(-110%); }
+  15%, 100% { transform: translateX(110%); }
+}
+
+/* ---------- Purchase screen ---------- */
+
+.noads-root {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  display: grid;
+  place-items: center;
+  outline: none;
+}
+
+.noads-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(1, 6, 22, 0.62);
+}
+
+.noads {
+  --display: "Avenir Next Condensed", "AvenirNextCondensed-Heavy", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  --ui: "Avenir Next", "Avenir", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --emblem: min(24dvh, 58vw, 280px);
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(calc(100vw - 20px), 420px);
+  height: 67dvh;
+  max-height: 67dvh;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 28px;
+  background: #010a1e;
+  box-shadow:
+    inset 0 0 0 1px rgba(170, 198, 255, 0.22),
+    0 22px 48px rgba(0, 3, 18, 0.62);
+  color: #fff;
+  font-family: var(--ui);
+  text-align: center;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  container-type: size;
+}
+
+/* The emblem takes whatever height the title and the price leave it. */
+@supports (width: 1cqh) {
+  .noads { --emblem: min(100cqh - 34px, 78cqw, 280px); }
+}
+
+.noads p,
+.noads h1 {
+  margin: 0;
+}
+
+.noads-top {
+  flex: none;
+  width: 100%;
+  height: calc(max(env(safe-area-inset-top, 0px), 10px) + 44px);
+  padding: max(env(safe-area-inset-top, 0px), 10px) 12px 0;
+  text-align: left;
+}
+
+.noads-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(222, 232, 255, 0.86);
+  cursor: pointer;
+}
+
+.noads-close svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.noads-close:active {
+  opacity: 0.6;
+}
+
+.noads-head {
+  flex: none;
+  padding: 0 26px;
+}
+
+.noads-about {
+  color: rgba(208, 222, 255, 0.86);
+  font: 600 14px/1.35 var(--ui);
+  text-wrap: balance;
+}
+
+.noads-title {
+  padding-top: 0.12em;
+  background: linear-gradient(180deg, #fff 30%, #cfdcf6 58%, #93abd8 92%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font: 900 min(7.2dvh, 16vw, 72px) / 0.98 var(--display);
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  filter: drop-shadow(0 5px 12px rgba(0, 4, 24, 0.75));
+}
+
+/* The arena hangs off the bottom of this box, so its lit circle always sits under the emblem. */
+.noads-stage {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+}
+
+.noads-rig {
+  z-index: 1;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  margin-left: -50%;
+  container-type: size;
+}
+
+.noads-stage > *,
+.noads-rig > * {
+  position: absolute;
+  left: 50%;
+  pointer-events: none;
+}
+
+/* Cover the whole card, pulled up so the lamp row sits in the top corners. */
+.noads-arena {
+  position: absolute;
+  left: 0;
+  top: -16%;
+  z-index: -2;
+  width: 100%;
+  height: 124%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 50% 0%;
+  pointer-events: none;
+  transform-origin: 50% 28%;
+}
+
+/* Keeps the purchase area deep. The upper corners stay lit. */
+.noads::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(1, 10, 30, 0.22), transparent 24%, transparent 58%, rgba(1, 8, 24, 0.84) 86%);
+}
+
+.noads-dust {
+  z-index: 1;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  margin-left: -50%;
+}
+
+.noads-dust i {
+  position: absolute;
+  bottom: 6%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #bcd6ff;
+  opacity: 0;
+  animation: noads-dust 9s linear infinite;
+}
+
+.noads-dust i:nth-child(1) { left: 9%; animation-delay: -1s; }
+.noads-dust i:nth-child(2) { left: 19%; animation-delay: -6s; animation-duration: 12s; }
+.noads-dust i:nth-child(3) { left: 30%; animation-delay: -3.4s; background: #ffdf8e; }
+.noads-dust i:nth-child(4) { left: 41%; animation-delay: -8s; animation-duration: 11s; }
+.noads-dust i:nth-child(5) { left: 55%; animation-delay: -4.6s; animation-duration: 13s; }
+.noads-dust i:nth-child(6) { left: 67%; animation-delay: -2.2s; background: #ffdf8e; }
+.noads-dust i:nth-child(7) { left: 78%; animation-delay: -7s; animation-duration: 10s; }
+.noads-dust i:nth-child(8) { left: 88%; animation-delay: -5s; animation-duration: 12s; }
+.noads-dust i:nth-child(9) { left: 94%; animation-delay: -0.4s; }
+
+@keyframes noads-dust {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  18% { opacity: 0.6; }
+  70% { opacity: 0.35; }
+  100% { transform: translate3d(14px, -34dvh, 0); opacity: 0; }
+}
+
+.noads-halo,
+.noads-gold {
+  bottom: calc(var(--emblem) * 0.5 + 22px);
+  width: calc(var(--emblem) * 1.7);
+  height: calc(var(--emblem) * 1.7);
+  margin: 0 0 calc(var(--emblem) * -0.85) calc(var(--emblem) * -0.85);
+}
+
+.noads-halo {
+  background: radial-gradient(circle, rgba(92, 152, 255, 0.5) 0%, rgba(34, 92, 226, 0.24) 34%, transparent 64%);
+}
+
+.noads-gold {
+  background: radial-gradient(circle, rgba(255, 220, 128, 0.72) 0%, rgba(244, 172, 48, 0.28) 36%, transparent 64%);
+  opacity: 0;
+}
+
+.is-unlocked .noads-gold {
+  opacity: 0.62;
+}
+
+.noads-shadow {
+  bottom: 2px;
+  width: calc(var(--emblem) * 0.78);
+  height: calc(var(--emblem) * 0.12);
+  margin-left: calc(var(--emblem) * -0.39);
+  background: radial-gradient(50% 50% at 50% 50%, rgba(0, 3, 16, 0.92), rgba(0, 3, 16, 0.5) 48%, transparent);
+}
+
+.noads-emblem {
+  bottom: 22px;
+  width: var(--emblem);
+  height: var(--emblem);
+  margin-left: calc(var(--emblem) * -0.5);
+  will-change: transform;
+}
+
+.noads-emblem .noads-mark {
+  height: 100%;
+  box-shadow:
+    inset 0 2px 0 rgba(186, 210, 255, 0.48),
+    inset 0 -3px 0 rgba(4, 10, 36, 0.5),
+    0 0 0 1.5px rgba(0, 6, 55, 0.7),
+    0 18px 28px rgba(0, 3, 20, 0.62);
+}
+
+.noads-emblem__float,
+.noads-emblem__turn {
+  position: relative;
+  display: block;
+  height: 100%;
+  will-change: transform;
+}
+
+.noads-strike {
+  position: absolute;
+  inset: -10% -20%;
+  background: linear-gradient(108deg, transparent 30%, rgba(255, 240, 190, 0.95) 50%, transparent 70%);
+  transform: translateX(-130%);
+}
+
+/* ---------- Ownership, price ---------- */
+
+.noads-foot,
+.noads-won {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 440px);
+  padding: 0 22px max(env(safe-area-inset-bottom, 0px), 12px);
+}
+
+.noads .noads-forever {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: clamp(12px, 2.2dvh, 22px) 0 clamp(16px, 2.8dvh, 28px);
+  color: #d5def0;
+  font-family: var(--display);
+  text-transform: uppercase;
+}
+
+.noads-forever span {
+  font: 700 clamp(15px, 2.2dvh, 18px) / 1 var(--display);
+  letter-spacing: 0.16em;
+}
+
+.noads-forever strong {
+  font: 800 clamp(28px, 4.4dvh, 38px) / 1 var(--display);
+  letter-spacing: 0.04em;
+}
+
+.noads-cta {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: clamp(60px, 8.6dvh, 76px);
+  padding: 0 0 5px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #ffeeb0 0%, #ffd866 22%, #f7b832 58%, #e2951a 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 252, 232, 0.95),
+    inset 0 0 0 1.5px rgba(255, 236, 170, 0.7),
+    inset 0 -6px 0 #b56a0c,
+    0 0 0 1.5px #6d3c02,
+    0 14px 26px rgba(0, 4, 24, 0.62);
+  color: #1b1000;
+  font: 900 clamp(33px, 5dvh, 42px) / 1 var(--display);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.2, 1.4, 0.4, 1), filter 0.12s;
+}
+
+.noads-cta span {
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 1px 0 rgba(255, 246, 208, 0.75);
+}
+
+.noads-cta--buy {
+  background: var(--rh11-em-face);
+  box-shadow:
+    inset 0 1px 0 rgba(200, 255, 226, 0.62),
+    inset 0 -2px 0 rgba(2, 50, 28, 0.32),
+    0 3px 0 var(--rh11-em-lip),
+    0 8px 14px rgba(0, 6, 55, 0.45);
+  color: #fff;
+}
+
+.noads-cta--buy span {
+  text-shadow: 0 1px 0 rgba(2, 56, 31, 0.75);
+}
+
+.noads-cta--buy .noads-spin {
+  border-color: rgba(255, 255, 255, 0.28);
+  border-top-color: #fff;
+}
+
+.noads-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(108deg, transparent 40%, rgba(255, 255, 255, 0.72) 50%, transparent 60%);
+  transform: translateX(-110%);
+  animation: noads-sheen 6s 1.6s ease-in-out infinite;
+}
+
+.noads-cta--buy::after {
+  display: none;
+}
+
+.noads-cta:active {
+  transform: translateY(3px) scale(0.975);
+  filter: brightness(0.93);
+  transition-duration: 0.05s;
+}
+
+.noads-cta--buy:active {
+  transform: translateY(2px);
+  filter: none;
+  box-shadow:
+    inset 0 1px 0 rgba(200, 255, 226, 0.62),
+    inset 0 -2px 0 rgba(2, 50, 28, 0.32),
+    0 1px 0 var(--rh11-em-lip),
+    0 4px 8px rgba(0, 6, 55, 0.4);
+}
+
+.noads-cta:disabled {
+  cursor: default;
+}
+
+.noads-cta:focus-visible,
+.noads-close:focus-visible,
+.noads-restore:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.noads-spin {
+  width: 30px;
+  height: 30px;
+  border: 4px solid rgba(60, 34, 0, 0.24);
+  border-top-color: #2a1800;
+  border-radius: 50%;
+  animation: noads-spin 0.8s linear infinite;
+}
+
+@keyframes noads-spin {
+  to { transform: rotate(360deg); }
+}
+
+.noads-fine {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 9px;
+}
+
+.noads-fine p {
+  max-width: 330px;
+  color: rgba(208, 222, 255, 0.78);
+  font: 600 14px/1.35 var(--ui);
+  text-wrap: balance;
+}
+
+.noads-fine p.is-note {
+  color: #fff;
+}
+
+.noads-restore {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: rgba(190, 208, 248, 0.72);
+  font: 600 13.5px/1 var(--ui);
+  cursor: pointer;
+}
+
+.noads-restore:active {
+  color: #fff;
+}
+
+/* ---------- Unlocked ---------- */
+
+.noads-won {
+  padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 12px) + 2.4dvh);
+}
+
+.noads-won .noads-title {
+  padding-top: 0.2em;
+}
+
+.noads-won__line {
+  margin: 2px 0 clamp(20px, 4dvh, 40px) !important;
+  background: linear-gradient(180deg, #fff0ba 10%, #ffd05c 52%, #dc9a26 96%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font: 900 min(3.9dvh, 7.2vw, 34px) / 1.15 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.noads-won .noads-cta {
+  font-size: clamp(25px, 3.6dvh, 31px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-full-motion]) :is(.noads-entry, .noads-entry__float, .noads-entry__sheen::before, .noads-sheen),
+  html:not([data-full-motion]) :is(.noads-sheen, .noads-dust i, .noads-cta::after) {
+    animation: none;
+  }
+}

@@ -241,10 +241,24 @@ export type ClassicBoostKind =
   | 'perk_xray'
   | 'perk_player_swap';
 
+export type ClassicBoostResult = {
+  boostsUsed: number | null;
+  spin?: SpinPair | null;
+  coinsBalance?: number;
+  usedInventory?: boolean;
+  inventory?: unknown;
+};
+
+function coinsFromRow(row: Record<string, unknown>): number | undefined {
+  if (row.coins_balance == null) return undefined;
+  const n = Math.floor(Number(row.coins_balance));
+  return Number.isFinite(n) ? Math.max(0, n) : undefined;
+}
+
 export async function consumeClassicBoost(
   _clientRunId: string,
   kind: ClassicBoostKind,
-): Promise<{ boostsUsed: number | null; spin?: SpinPair | null }> {
+): Promise<ClassicBoostResult> {
   const session = activeSessionId;
   if (!session) return { boostsUsed: null };
   try {
@@ -262,7 +276,12 @@ export async function consumeClassicBoost(
         return { boostsUsed: null };
       }
       const row = (data ?? {}) as Record<string, unknown>;
-      return { boostsUsed: Math.max(0, Math.floor(Number(row.boosts_used) || 0)) };
+      return {
+        boostsUsed: Math.max(0, Math.floor(Number(row.boosts_used) || 0)),
+        coinsBalance: coinsFromRow(row),
+        usedInventory: row.used_inventory === true,
+        inventory: row.inventory,
+      };
     }
     const { data, error } = await getSupabaseBrowserClient().rpc('classic_boost_reroll', {
       p_session: session,
@@ -280,6 +299,7 @@ export async function consumeClassicBoost(
     return {
       boostsUsed: Math.max(0, Math.floor(Number(row.boosts_used) || 0)),
       spin: team && era ? pairFromServer(team, era) : null,
+      coinsBalance: coinsFromRow(row),
     };
   } catch {
     return { boostsUsed: null };
@@ -288,5 +308,13 @@ export async function consumeClassicBoost(
 
 export async function consumeServerPerk(perk: string, _runRef?: string): Promise<boolean> {
   const used = await consumeClassicBoost('', `perk_${perk}` as ClassicBoostKind);
+  if (typeof used.coinsBalance === 'number') {
+    const { setXpCoins } = await import('@/lib/tradeup/xp');
+    setXpCoins(used.coinsBalance);
+  }
+  if (used.inventory) {
+    const { applyServerPerkInventory } = await import('@/lib/tradeup/perkInventory');
+    applyServerPerkInventory(used.inventory);
+  }
   return used.boostsUsed != null;
 }

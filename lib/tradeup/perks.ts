@@ -6,9 +6,15 @@ import {
   COINS_PERK_COST,
   MAX_PERK_ACTIVATIONS_PER_RUN,
   getXpCoins,
+  setXpCoins,
   spendXpCoins,
 } from '@/lib/tradeup/xp';
-import { consumePerkCharge, getPerkStock } from '@/lib/tradeup/perkInventory';
+import {
+  applyServerPerkInventory,
+  chargeMatchPerkCoins,
+  consumePerkCharge,
+  getPerkStock,
+} from '@/lib/tradeup/perkInventory';
 
 export type PerkId = 'double_draft' | 'xray' | 'player_swap';
 
@@ -63,11 +69,24 @@ export function canAffordPerk(idOrCost: PerkId | number = COINS_PERK_COST): bool
   return getXpCoins() >= idOrCost;
 }
 
+function applyClassicPerkWallet(res: { coinsBalance?: number; inventory?: unknown }): void {
+  if (typeof res.coinsBalance === 'number') setXpCoins(res.coinsBalance);
+  if (res.inventory) applyServerPerkInventory(res.inventory);
+}
+
+function perkBoostKind(id: PerkId): 'perk_double_draft' | 'perk_xray' | 'perk_player_swap' {
+  if (id === 'double_draft') return 'perk_double_draft';
+  if (id === 'xray') return 'perk_xray';
+  return 'perk_player_swap';
+}
+
 /**
  * Prefer a Shop inventory charge; otherwise spend coins.
  * Pass the perk id so inventory can be consumed correctly.
  * When `clientRunId` is set, permanent accounts also hit perk_consume /
  * classic_perk_activate so once-per-run perk use is enforced server-side.
+ * Coin spends drop the live balance immediately; the server balance is applied
+ * as soon as the debit returns.
  */
 export function purchasePerkActivation(
   idOrCost: PerkId | number = COINS_PERK_COST,
@@ -78,7 +97,10 @@ export function purchasePerkActivation(
     if (consumePerkCharge(idOrCost)) {
       if (run) {
         void import('@/lib/tradeup/classicRunSession')
-          .then((m) => m.consumeServerPerk(idOrCost, run))
+          .then(async (m) => {
+            const res = await m.consumeClassicBoost(run, perkBoostKind(idOrCost));
+            applyClassicPerkWallet(res);
+          })
           .catch(() => {});
       }
       return true;
@@ -87,27 +109,22 @@ export function purchasePerkActivation(
       typeof crypto !== 'undefined' && 'randomUUID' in crypto
         ? crypto.randomUUID()
         : `p${Date.now().toString(36)}`;
+    // Drop the displayed balance now. Waiting for the server left the pill unchanged
+    // until Classic submit or the 1v1 settle.
+    if (!spendXpCoins(COINS_PERK_COST, `perk_activate:${idOrCost}:${req}`, { mirror: false })) {
+      return false;
+    }
     if (run) {
-      const kind =
-        idOrCost === 'double_draft'
-          ? 'perk_double_draft'
-          : idOrCost === 'xray'
-            ? 'perk_xray'
-            : 'perk_player_swap';
-      // Server owns debit; local coins update after sync.
       void import('@/lib/tradeup/classicRunSession')
         .then(async (m) => {
-          const res = await m.consumeClassicBoost(run, kind);
-          if (res.boostsUsed == null) {
-            spendXpCoins(COINS_PERK_COST, `perk_activate:${idOrCost}:${req}`);
-          }
+          const res = await m.consumeClassicBoost(run, perkBoostKind(idOrCost));
+          applyClassicPerkWallet(res);
         })
-        .catch(() => {
-          spendXpCoins(COINS_PERK_COST, `perk_activate:${idOrCost}:${req}`);
-        });
+        .catch(() => {});
       return true;
     }
-    return spendXpCoins(COINS_PERK_COST, `perk_activate:${idOrCost}:${req}`);
+    void chargeMatchPerkCoins(idOrCost, req).catch(() => {});
+    return true;
   }
-  return spendXpCoins(idOrCost, `perk_activate:generic:${Date.now()}`);
+  return spendXpCoins(idOrCost, `perk_activate:generic:${Date.now()}`, { mirror: false });
 }

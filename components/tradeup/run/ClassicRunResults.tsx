@@ -18,9 +18,14 @@ import {
 } from '@/lib/tradeup/billionDollar';
 import {
   holdGameAudioAlive,
-  playResultsDefeatSound,
-  playResultsRowSound,
-  playResultsSuspenseSound,
+  playEvalBillionSound,
+  playEvalBrinkSound,
+  playEvalClimbSound,
+  playEvalHoldSound,
+  playEvalPickSound,
+  playEvalShortSound,
+  playFinalTotalSettleSound,
+  stopEvaluationOutcomeSounds,
   stopEvaluationRevealSounds,
   stopFinalTotalSettleSound,
   warmResultsRevealSounds,
@@ -33,9 +38,13 @@ import { LINEUP_POSITIONS } from '@/lib/tradeup/startingLineup';
 import { contrastOnPrimary, getTeamColors, teamPrimaryShades } from '@/lib/tradeup/teamColors';
 import type { Position } from '@/lib/tradeup/types';
 import { calculateClassicRunRewards } from '@/lib/tradeup/xp/config';
+import { getXpCoins } from '@/lib/tradeup/xp';
+import type { XpGain } from '@/lib/tradeup/xp/gain';
 import { HomeRisingBubbles } from '../home/HomeRisingBubbles';
-import { XpGainMeter, type XpGain } from '../xp/XpGainMeter';
+import { FxCanvas, type FxHandle } from '../progression/stage/FxCanvas';
+import { CoinBalance } from '../xp/CoinBalance';
 import { RunCoinIcon } from '../xp/RunCoinIcon';
+import { RunXpLine } from './evaluation/RunXpLine';
 import { WinCelebration } from './WinCelebration';
 
 type SeatedPlayer = ValuedPlayer & { seatedSlot?: Position };
@@ -229,13 +238,20 @@ export function ClassicRunResults({
   const [live, setLive] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [shareError, setShareError] = useState<string | null>(null);
+  /** Failed runs hold the pre-award balance until the coins fly into the pill. */
+  const [coinsHeld, setCoinsHeld] = useState<number | null>(null);
+  const [coinsLeaving, setCoinsLeaving] = useState(false);
+  const [coinsGone, setCoinsGone] = useState(false);
+  const coinFlight = useRef(false);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const fx = useRef<FxHandle>(null);
   const timers = useRef<number[]>([]);
   const raf = useRef(0);
   const displayRef = useRef(0);
   const finishedRef = useRef(false);
   const stopRiser = useRef<(() => void) | null>(null);
+  const stopClimb = useRef<(() => void) | null>(null);
 
   const later = useCallback((fn: () => void, ms: number) => {
     timers.current.push(window.setTimeout(fn, ms));
@@ -263,7 +279,10 @@ export function ClassicRunResults({
     displayRef.current = teamValue;
     setDisplay(teamValue);
     setFinal(true);
+    stopClimb.current?.();
+    stopClimb.current = null;
     if (isBillion) {
+      playEvalBillionSound();
       hapticHeavy();
       later(() => hapticSuccess(), 380);
       setParty(true);
@@ -272,7 +291,7 @@ export function ClassicRunResults({
         later(() => setShaking(false), 420);
       }
     } else {
-      playResultsDefeatSound();
+      playEvalShortSound();
       // Multi-pulse rejection after the five-player reveal (heavy · error · heavy · medium).
       hapticFail();
     }
@@ -282,6 +301,12 @@ export function ClassicRunResults({
 
   // Keep hub XP / earnings from covering Build Another while results are up.
   useEffect(() => holdInterruptions(), []);
+
+  // Hold before the run award lands, so the pill does not jump ahead of the coin flight.
+  useLayoutEffect(() => {
+    if (isBillion) return;
+    setCoinsHeld(getXpCoins());
+  }, [isBillion]);
 
   useEffect(() => {
     warmResultsRevealSounds();
@@ -304,17 +329,20 @@ export function ClassicRunResults({
     rows.forEach((row, index) => {
       later(() => {
         setShown(index + 1);
-        playResultsRowSound(index);
+        playEvalPickSound(index);
         hapticLight();
         running += row.value;
         const last = index === rows.length - 1;
+        if (last) {
+          stopClimb.current = playEvalClimbSound();
+          if (running >= BILLION_GOAL) later(() => playEvalBrinkSound(), Math.max(0, LAST_COUNT_MS - 280));
+        }
         countTo(running, last ? LAST_COUNT_MS : STEP_COUNT_MS, last ? settle : undefined);
         if (holdFifth && suspenseAt != null && index === rows.length - 2) {
           const fifthAt = times[rows.length - 1] ?? suspenseAt;
-          const holdMs = Math.max(0, fifthAt - suspenseAt);
           later(() => {
             setSuspense(true);
-            stopRiser.current = playResultsSuspenseSound(holdMs);
+            stopRiser.current = playEvalHoldSound();
           }, Math.max(0, suspenseAt - (times[index] ?? 0)));
         }
         if (last) {
@@ -330,7 +358,9 @@ export function ClassicRunResults({
       pending.forEach((id) => window.clearTimeout(id));
       cancelFrame(raf.current);
       stopRiser.current?.();
+      stopClimb.current?.();
       stopEvaluationRevealSounds();
+      stopEvaluationOutcomeSounds();
       stopFinalTotalSettleSound();
       releaseAudio();
     };
@@ -344,8 +374,52 @@ export function ClassicRunResults({
     return () => window.clearTimeout(id);
   }, [done]);
 
-  const showCoins = coinAdd > 0;
+  const showCoins = coinAdd > 0 && !coinsGone;
   const goalPct = Math.min(100, (display / BILLION_GOAL) * 100);
+
+  // Failed run: the same coin stream 1v1 results use, from the earnings chip into the top-right pill.
+  useEffect(() => {
+    if (!done || isBillion || coinFlight.current) return undefined;
+    if (coinAdd <= 0) {
+      setCoinsHeld(null);
+      return undefined;
+    }
+    coinFlight.current = true;
+    if (reduceMotion) {
+      setCoinsGone(true);
+      setCoinsHeld(null);
+      return undefined;
+    }
+    const fly = window.setTimeout(() => {
+      setCoinsLeaving(true);
+      const from = rootRef.current?.querySelector('.cr-earn__item--coins .gcoin, .cr-earn__item--coins');
+      const to = rootRef.current?.querySelector('.coin-bal');
+      if (from && to && fx.current) {
+        fx.current.stream({
+          from: fx.current.point(from),
+          to: fx.current.point(to, 0.14, 0.5),
+          count: 12,
+          sprite: 'coin',
+          size: 26,
+          duration: 0.62,
+          stagger: 0.05,
+          arc: 60,
+          spread: 22,
+        });
+      }
+    }, 900);
+    const land = window.setTimeout(() => {
+      setCoinsGone(true);
+      setCoinsHeld(null);
+      playFinalTotalSettleSound();
+      hapticSuccess();
+    }, 1450);
+    return () => {
+      window.clearTimeout(fly);
+      window.clearTimeout(land);
+      coinFlight.current = false;
+    };
+  }, [coinAdd, done, isBillion, reduceMotion]);
   const goalPctLabel = display >= BILLION_GOAL ? '100%' : `${(Math.floor(goalPct * 10) / 10).toFixed(1)}%`;
 
   /** Tap anywhere during the reveal: straight to the finished screen. */
@@ -356,6 +430,9 @@ export function ClassicRunResults({
     cancelFrame(raf.current);
     stopRiser.current?.();
     stopRiser.current = null;
+    stopClimb.current?.();
+    stopClimb.current = null;
+    stopEvaluationRevealSounds();
     setSkipped(true);
     setSuspense(false);
     setTotalIn(true);
@@ -396,6 +473,7 @@ export function ClassicRunResults({
         {/* Between the arena and the content: the money pours behind the total and the names. */}
         {party ? <WinCelebration reduceMotion={reduceMotion} onDone={() => setParty(false)} /> : null}
         <div className="cr__stage">
+          <CoinBalance className="coin-bal--results" hold={isBillion ? null : coinsHeld} />
           {onExit && done ? (
             <button
               type="button"
@@ -488,7 +566,7 @@ export function ClassicRunResults({
             <div className="cr-rewards">
               <ul className="cr-earn" aria-label="Run earnings">
                 {showCoins ? (
-                  <li className="cr-earn__item cr-earn__item--coins">
+                  <li className={`cr-earn__item cr-earn__item--coins${coinsLeaving ? ' is-leaving' : ''}`}>
                     <RunCoinIcon size={16} glint={false} />
                     +{coinAdd.toLocaleString('en-US')}
                   </li>
@@ -505,44 +583,35 @@ export function ClassicRunResults({
                 ) : null}
               </ul>
               {xpGain && xpKey && xpGain.gained > 0 ? (
-                <XpGainMeter
+                <RunXpLine
                   gain={xpGain}
                   playKey={xpKey}
                   active={done}
-                  delayMs={0}
-                  breakdown={xpParts}
-                  className="cr-xp"
+                  presentOnLevelUp={!isBillion}
+                  sources={xpParts}
                 />
               ) : null}
 
-              <button
-                type="button"
-                className="cr-rewards__begin cr-rewards__begin--hero"
-                disabled={triviaWaiting}
-                onClick={() => {
-                  if (triviaWaiting) return;
-                  hapticTap();
-                  onContinue();
-                }}
-              >
-                {triviaWaiting
-                  ? 'SAVING RUN…'
-                  : showBonusTrivia
-                    ? 'CONTINUE'
-                    : 'BUILD ANOTHER'}
-              </button>
-
-              <button
-                type="button"
-                className="cr__share cr__share--inline cr__share--hero"
-                onClick={() => void handleShare()}
-                disabled={sharing}
-              >
-                <svg className="cr__share-icon" viewBox="0 0 24 24" aria-hidden>
-                  <path d="M12 14V2.8M7.6 7 12 2.6 16.4 7M8.6 9.8H6.2A2.2 2.2 0 0 0 4 12v7.3a2.2 2.2 0 0 0 2.2 2.2h11.6a2.2 2.2 0 0 0 2.2-2.2V12a2.2 2.2 0 0 0-2.2-2.2h-2.4" />
-                </svg>
-                <span>{sharing ? 'PREPARING…' : 'SHARE LINEUP'}</span>
-              </button>
+              <div className="cr-end">
+                <button
+                  type="button"
+                  className="cr-end__cta"
+                  disabled={triviaWaiting}
+                  onClick={() => {
+                    if (triviaWaiting) return;
+                    hapticTap();
+                    onContinue();
+                  }}
+                >
+                  <span>{triviaWaiting ? 'SAVING RUN…' : showBonusTrivia ? 'CONTINUE' : 'RUN IT BACK'}</span>
+                </button>
+                <button type="button" className="cr-end__share" onClick={() => void handleShare()} disabled={sharing} aria-label="Share lineup">
+                  <svg viewBox="0 0 24 24" aria-hidden>
+                    <path d="M12 14V2.8M7.6 7 12 2.6 16.4 7M8.6 9.8H6.2A2.2 2.2 0 0 0 4 12v7.3a2.2 2.2 0 0 0 2.2 2.2h11.6a2.2 2.2 0 0 0 2.2-2.2V12a2.2 2.2 0 0 0-2.2-2.2h-2.4" />
+                  </svg>
+                  <span>{sharing ? 'WAIT…' : 'SHARE'}</span>
+                </button>
+              </div>
 
               {shareError ? (
                 <p className="cr__share-error" role="alert">
@@ -565,6 +634,7 @@ export function ClassicRunResults({
           <i />
         </span>
       ) : null}
+      {!isBillion && !reduceMotion ? <FxCanvas ref={fx} /> : null}
     </div>,
     document.body,
   );

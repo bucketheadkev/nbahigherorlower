@@ -22,7 +22,8 @@ import {
 } from '@/lib/tradeup/progression/state';
 import { xpToAdvance } from '@/lib/tradeup/xp/config';
 import { PartGlyph, RewardGlyph } from './RewardGlyph';
-import { partLabel, rewardParts, rewardSummary, rewardTitle } from './rewardCopy';
+import { RewardInspect } from './RewardInspect';
+import { rewardParts, rewardSummary, rewardTitle } from './rewardCopy';
 
 type RowState = 'claimed' | 'ready' | 'next' | 'locked';
 
@@ -180,19 +181,6 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
   const closeInspect = () => {
     hapticLight();
     setInspect(null);
-  };
-
-  const rewardProgressCopy = (def: RewardDef, state: RowState): string => {
-    if (state === 'claimed') return 'Claimed';
-    if (state === 'ready') return 'Ready to claim';
-    if (def.kind === 'level') {
-      const away = def.index - level;
-      return away <= 0 ? 'Reached' : `Reach Level ${def.index} · ${away} level${away === 1 ? '' : 's'} to go`;
-    }
-    const left = Math.max(0, (def.threshold ?? 0) - view.bankPeak);
-    return left > 0
-      ? `Reach ${formatBankStepLabel(def)} peak Bank · ${formatCash(left)} to go`
-      : 'Reached';
   };
 
   return createPortal(
@@ -377,36 +365,9 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
         </button>
       </section>
 
-        {inspect ? (
-          <div className="pp-inspect" role="dialog" aria-modal="true" aria-label="Reward details">
-            <button type="button" className="pp-inspect__scrim" aria-label="Close details" onClick={closeInspect} />
-            <div className={`pp-inspect__card is-${inspect.state}${inspect.def.major ? ' is-major' : ''}`}>
-              <span className="pp-inspect__art">
-                <RewardGlyph def={inspect.def} size={76} large />
-              </span>
-              <span className="pp-inspect__kicker">{rewardTitle(inspect.def)}</span>
-              <ul className="pp-inspect__parts">
-                {rewardParts(inspect.def).map((part, i) => (
-                  <li key={i}>
-                    <PartGlyph part={part} size={18} />
-                    {partLabel(part)}
-                  </li>
-                ))}
-                {inspect.def.kind === 'bank' && inspect.def.step === 4 ? <li>Wall of Fame</li> : null}
-              </ul>
-              <span className="pp-inspect__state">{rewardProgressCopy(inspect.def, inspect.state)}</span>
-              {inspect.state === 'ready' ? (
-                <button type="button" className="pp-inspect__claim ui-tap" onClick={claimNow}>
-                  Tap to claim
-                </button>
-              ) : (
-                <button type="button" className="pp-inspect__close ui-tap" onClick={closeInspect}>
-                  Close
-                </button>
-              )}
-            </div>
-          </div>
-        ) : null}
+      {inspect ? (
+        <RewardInspect def={inspect.def} state={inspect.state} onClose={closeInspect} onClaim={claimNow} />
+      ) : null}
     </div>,
     document.body,
   );

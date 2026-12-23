@@ -12,6 +12,7 @@ import {
 } from '@/lib/tradeup/gameAudio';
 import { DEFAULT_PROFILE_ICON } from '@/lib/tradeup/progression/config';
 import { ProfileEmblem } from '../../progression/ProfileEmblem';
+import { CoinBalance } from '../../xp/CoinBalance';
 
 interface H2HHubProps {
   playerName: string;
@@ -108,7 +109,7 @@ export function H2HHub({
         <h1 className="h2x-title">
           1<span>V</span>1
         </h1>
-        <span className="h2x-top__spacer" aria-hidden />
+        <CoinBalance />
       </header>
 
       <section className="h2x-party" aria-label="Players">

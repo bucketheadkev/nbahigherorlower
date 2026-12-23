@@ -470,6 +470,7 @@ export function HeadToHeadFlow({
           startQuickMatch();
         }}
         onPlayFriend={() => setScreen('hub')}
+        onGetCoins={openShopFromQuick}
         onBack={exitToHome}
       />
     );
@@ -495,6 +496,7 @@ export function HeadToHeadFlow({
         seedOpponent={quickSeed}
         onExit={exitToHome}
         onReturnLobby={() => setScreen('gate')}
+        onPlayFriend={() => setScreen('hub')}
         onGetCoins={openShopFromQuick}
         onPlayAgain={(nextOpponent) => {
           setQuickPrematchError(null);

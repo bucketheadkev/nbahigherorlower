@@ -1,13 +1,14 @@
 /**
  * Server coin balance for signed-in accounts (web + iOS).
  *
- * Permanent accounts: server ledger is authoritative.
+ * Server ledger is authoritative for permanent accounts and for guest sessions.
  * Clients never choose credit amounts — only named claim/spend RPCs.
- * Guests stay local-only.
+ * Guest classic rewards that are still local stay local; welcome and public 1v1 use the server.
  */
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
-import { isPermanentAuthUser } from '@/lib/account/userKind';
+import { isAnonymousUser, isPermanentAuthUser } from '@/lib/account/userKind';
+import { ensureAnonymousSession } from '@/lib/supabase/auth';
 import { getXpProfile, setXpCoins, XP_CHANGED_EVENT } from './storage';
 
 /** Last cloud balance applied for this user. */
@@ -56,6 +57,20 @@ async function permanentUserId(): Promise<string | null> {
   }
 }
 
+/** Permanent or anonymous. Used for welcome + balance reads, not for spends. */
+async function coinSessionUserId(createGuest: boolean): Promise<string | null> {
+  try {
+    if (createGuest) await ensureAnonymousSession();
+    const { data } = await getSupabaseBrowserClient().auth.getSession();
+    const user = data.session?.user ?? null;
+    if (!user) return null;
+    if (!isPermanentAuthUser(user) && !isAnonymousUser(user)) return null;
+    return user.id;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchCloudBalance(): Promise<number | null> {
   try {
     const { data, error } = await getSupabaseBrowserClient().rpc('get_my_coin_balance');
@@ -80,23 +95,30 @@ function applyCloud(userId: string, cloud: number): number {
  * Pull server coins and set local = cloud (absolute).
  * Never invents a catch-up credit from localStorage.
  */
-export async function syncCloudCoinsIntoLocal(): Promise<number | null> {
+export async function syncCloudCoinsIntoLocal(opts?: { absolute?: boolean }): Promise<number | null> {
   if (typeof window === 'undefined') return null;
   try {
-    const userId = await permanentUserId();
+    const permanent = await permanentUserId();
+    const userId = permanent ?? (await coinSessionUserId(false));
     if (!userId) return null;
     const cloud = await fetchCloudBalance();
     if (cloud == null) return null;
+    // Guest classic rewards and rerolls are still local. A background sync may
+    // raise the display to the server balance, but only an explicit 1v1 settle
+    // replaces a higher local guest balance.
+    if (!permanent && !opts?.absolute && getXpProfile().coins > cloud) {
+      return getXpProfile().coins;
+    }
     return applyCloud(userId, cloud);
   } catch {
     return null;
   }
 }
 
-/** Claim the one-time welcome gift (server amount). */
+/** Claim the one-time welcome gift (server amount). Safe for guests and permanent accounts. */
 export async function claimWelcomeCoins(): Promise<number | null> {
   try {
-    const userId = await permanentUserId();
+    const userId = await coinSessionUserId(true);
     if (!userId) return null;
     const { data, error } = await getSupabaseBrowserClient().rpc('coin_claim_welcome');
     if (error) {
@@ -105,6 +127,13 @@ export async function claimWelcomeCoins(): Promise<number | null> {
       return null;
     }
     const bal = Math.max(0, Math.floor(Number(data) || 0));
+    const profile = getXpProfile();
+    if (!profile.welcomeGranted) {
+      const { saveXpProfile } = await import('./storage');
+      saveXpProfile({ ...profile, welcomeGranted: true });
+    }
+    const permanent = await permanentUserId();
+    if (!permanent && getXpProfile().coins > bal) return getXpProfile().coins;
     return applyCloud(userId, bal);
   } catch {
     return null;
@@ -195,8 +224,13 @@ export function mirrorCoinSpend(amount: number, ref?: string): void {
     try {
       // Team/Era / perk gameplay spends: dedicated session RPCs only.
       // spend_my_coins is intentionally rejected server-side.
-      if (ref.startsWith('reroll:') || ref.startsWith('perk_activate:')) {
-        // Gameplay spends are owned by classic_boost_reroll / classic_perk_activate
+      if (ref.startsWith('perk_activate:')) {
+        // The perk debit applies coins_balance from classic_perk_activate or the
+        // 1v1 charge. Syncing here can race ahead of that debit and restore the old total.
+        return;
+      }
+      if (ref.startsWith('reroll:')) {
+        // Gameplay spends are owned by classic_boost_reroll
         // (called from the draft UI with stable action ids). Sync balance only.
         const bal = await fetchCloudBalance();
         if (bal != null) applyCloud(userId, bal);

@@ -389,14 +389,19 @@ function EarningsSheet({
   };
 
   return (
-    <div className="earn" role="dialog" aria-modal="true" aria-labelledby="earn-total">
+    <div
+      className="earn"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="earn-total"
+      onClick={() => void confirm()}
+    >
       <div className="earn__backdrop" aria-hidden />
       <motion.section
         className="earn__sheet"
         initial={reduceMotion ? false : { y: 28, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.38, ease: [0.25, 1, 0.5, 1] }}
-        onClick={() => setSkip(true)}
       >
         <span className="earn__glow" aria-hidden />
         <p className="earn__kicker">{pick(COPY.kicker, locale)}</p>

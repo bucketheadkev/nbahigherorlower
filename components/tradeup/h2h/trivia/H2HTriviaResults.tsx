@@ -1,6 +1,7 @@
 'use client';
 
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
+import { BankDeposit, useBankBefore } from '../../progression/stage/BankDeposit';
 import {
   playResultsDefeatSound,
   playResultsVictorySound,
@@ -8,6 +9,7 @@ import {
 import { holdInterruptions } from '@/lib/tradeup/interruptions';
 import type { XpGain } from '@/lib/tradeup/xp/gain';
 import { MoneyRain } from '../../MoneyRain';
+import { CoinBalance } from '../../xp/CoinBalance';
 import { XpGainMeter } from '../../xp/XpGainMeter';
 import { GameBackground } from '../../game/GameBackground';
 
@@ -25,6 +27,9 @@ interface H2HTriviaResultsProps {
   /** Server-confirmed private 1v1 Bank reward line (e.g. +$5M BANK · 1/3). */
   bankRewardLine?: string | null;
   bankRewardAwarded?: boolean;
+  bankRewardAmount?: number;
+  /** Preview only. Live results freeze the balance seen when the screen opens. */
+  balanceBefore?: number | null;
   actions: ReactNode;
 }
 
@@ -41,8 +46,14 @@ export function H2HTriviaResults({
   xpKey = null,
   bankRewardLine = null,
   bankRewardAwarded = false,
+  bankRewardAmount = 0,
+  balanceBefore,
   actions,
 }: H2HTriviaResultsProps) {
+  const seenBank = useBankBefore();
+  const bankBefore = balanceBefore === undefined ? seenBank : balanceBefore;
+  const bankSource = useRef<Element | null>(null);
+  const bankGain = bankRewardAwarded ? Math.max(0, Math.round(bankRewardAmount)) : 0;
   useEffect(() => holdInterruptions(), []);
 
   useEffect(() => {
@@ -70,6 +81,7 @@ export function H2HTriviaResults({
       <span className="h2h-triv-results__wash" aria-hidden />
       {outcome === 'win' ? <MoneyRain mega /> : null}
 
+      <CoinBalance className="coin-bal--corner" />
       <header className="h2h-triv-results__head">
         <p className="h2h-triv-results__kicker">1V1 TRIVIA</p>
         <h1 className="h2h-triv-results__verdict">{verdict}</h1>
@@ -98,11 +110,24 @@ export function H2HTriviaResults({
 
       {bankRewardLine ? (
         <p
+          ref={(el) => {
+            bankSource.current = el;
+          }}
           className={`h2h-triv-results__bank${bankRewardAwarded ? ' is-paid' : ' is-capped'}`}
           aria-live="polite"
         >
           {bankRewardLine}
         </p>
+      ) : null}
+
+      {bankGain > 0 ? (
+        <BankDeposit
+          amount={bankGain}
+          confirmed
+          balanceBefore={bankBefore}
+          sourceRef={bankSource}
+          play
+        />
       ) : null}
 
       {xpGain && xpKey ? (

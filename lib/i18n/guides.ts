@@ -1,230 +1,188 @@
 import type { PlayerTier } from '@/lib/tradeup/tiers';
 import type { Locale } from './messages';
 
-export type GuideId = 'how-to-play' | 'how-values-work';
+export type GuideId = 'how-to-play' | 'bank-money' | 'player-values';
 
-export type GuideIcon =
-  | 'spin'
-  | 'pick'
-  | 'place'
-  | 'move'
-  | 'value'
-  | 'rollover'
-  | 'bonus'
-  | 'achievement'
-  | 'franchise'
-  | 'leaderboard'
-  | 'wall';
+export const GUIDE_ORDER: GuideId[] = ['how-to-play', 'bank-money', 'player-values'];
 
-export type GuideRow = { icon: GuideIcon; title: string; line: string };
+/** Published tier ranges, highest first (in millions). Presentation only: pricing lives in billionDollar.ts. */
+export const GUIDE_TIERS: { tier: PlayerTier; min: number; max: number }[] = [
+  { tier: 'GOAT', min: 200, max: 225 },
+  { tier: 'S', min: 166, max: 199 },
+  { tier: 'A', min: 111, max: 165 },
+  { tier: 'B', min: 65, max: 110 },
+  { tier: 'C', min: 29, max: 64 },
+  { tier: 'D', min: 13, max: 28 },
+  { tier: 'F', min: 3, max: 12 },
+];
 
-/** Worked examples drawn from real cards and the game's own pricing. */
-export type GuideExample = 'versions' | 'rollover';
+type Term = { name: string; line: string };
 
-export type GuideSection =
-  | { kind: 'steps'; label: string; items: GuideRow[] }
-  | { kind: 'list'; label: string; items: GuideRow[] }
-  | { kind: 'example'; label: string; title: string; line: string; example: GuideExample }
-  | { kind: 'modes'; label: string; items: { mark: string; title: string; line: string }[] }
-  | { kind: 'tiers'; label: string; note: string; blurbs: Record<PlayerTier, string> };
-
-export type GuidePageContent = {
-  kicker: string;
+export type GuideCopy = {
   title: string;
-  tagline: string;
-  sections: GuideSection[];
-};
-
-const HOW_TO_PLAY_EN: GuidePageContent = {
-  kicker: 'GUIDE',
-  title: 'How to Play',
-  tagline: 'Draft five. Hit $1B.',
-  sections: [
-    {
-      kind: 'steps',
-      label: 'Draft',
-      items: [
-        { icon: 'spin', title: 'Spin', line: 'Land a team and era.' },
-        { icon: 'pick', title: 'Pick', line: 'Take one player from that board.' },
-        { icon: 'place', title: 'Seat', line: 'Put them on an open jersey they can play.' },
-        { icon: 'value', title: 'Fill five', line: 'Your team value is the sum.' },
-      ],
-    },
-    {
-      kind: 'list',
-      label: 'Climb',
-      items: [
-        { icon: 'rollover', title: 'Hit $1B', line: 'Anything over $1B goes to your Bank.' },
-        { icon: 'bonus', title: 'Trivia', line: 'After a win, answer for more Bank.' },
-        { icon: 'leaderboard', title: 'Boards', line: 'Rank by wins or Bank.' },
-        { icon: 'wall', title: 'Wall of Fame', line: 'Bank $1B total to earn a spot.' },
-      ],
-    },
-    {
-      kind: 'modes',
-      label: 'Modes',
-      items: [
-        { mark: '$1B', title: 'Classic', line: 'Solo draft to $1B.' },
-        { mark: '1V1', title: 'Head to Head', line: 'Higher total wins.' },
-      ],
-    },
-  ],
-};
-
-const HOW_VALUES_EN: GuidePageContent = {
-  kicker: 'VALUES',
-  title: 'How Values Work',
-  tagline: 'Price follows that player, that team, that era.',
-  sections: [
-    {
-      kind: 'example',
-      label: 'Team + era',
-      title: 'Same player. Different price.',
-      line: '',
-      example: 'versions',
-    },
-    {
-      kind: 'example',
-      label: 'Bank',
-      title: 'Clear $1B to win.',
-      line: 'Extra cash rolls into your Bank.',
-      example: 'rollover',
-    },
-    {
-      kind: 'tiers',
-      label: 'Tiers',
-      note: 'Low → high',
-      blurbs: {
-        F: '',
-        D: '',
-        C: '',
-        B: '',
-        A: '',
-        S: '',
-        GOAT: '',
-      },
-    },
-  ],
-};
-
-const HOW_TO_PLAY_ES: GuidePageContent = {
-  kicker: 'GUÍA',
-  title: 'Cómo jugar',
-  tagline: 'Draftea cinco. Llega a $1B.',
-  sections: [
-    {
-      kind: 'steps',
-      label: 'Draft',
-      items: [
-        { icon: 'spin', title: 'Gira', line: 'Cae un equipo y una era.' },
-        { icon: 'pick', title: 'Elige', line: 'Toma un jugador de ese tablero.' },
-        { icon: 'place', title: 'Siéntalo', line: 'En una camiseta libre que pueda jugar.' },
-        { icon: 'value', title: 'Llena cinco', line: 'El valor del equipo es la suma.' },
-      ],
-    },
-    {
-      kind: 'list',
-      label: 'Sube',
-      items: [
-        { icon: 'rollover', title: 'Llega a $1B', line: 'Lo que pase de $1B va a tu Banco.' },
-        { icon: 'bonus', title: 'Trivia', line: 'Tras ganar, responde por más Banco.' },
-        { icon: 'leaderboard', title: 'Tablas', line: 'Ordena por victorias o Banco.' },
-        { icon: 'wall', title: 'Muro de la Fama', line: 'Junta $1B en Banco para entrar.' },
-      ],
-    },
-    {
-      kind: 'modes',
-      label: 'Modos',
-      items: [
-        { mark: '$1B', title: 'Clásico', line: 'Draft en solitario a $1B.' },
-        { mark: '1V1', title: 'Cara a cara', line: 'Gana el total más alto.' },
-      ],
-    },
-  ],
-};
-
-const HOW_VALUES_ES: GuidePageContent = {
-  kicker: 'VALORES',
-  title: 'Cómo funcionan los valores',
-  tagline: 'El precio sigue a ese jugador, equipo y era.',
-  sections: [
-    {
-      kind: 'example',
-      label: 'Equipo + era',
-      title: 'Mismo jugador. Distinto precio.',
-      line: '',
-      example: 'versions',
-    },
-    {
-      kind: 'example',
-      label: 'Banco',
-      title: 'Supera $1B para ganar.',
-      line: 'El resto pasa a tu Banco.',
-      example: 'rollover',
-    },
-    {
-      kind: 'tiers',
-      label: 'Tiers',
-      note: 'Menor → mayor',
-      blurbs: {
-        F: '',
-        D: '',
-        C: '',
-        B: '',
-        A: '',
-        S: '',
-        GOAT: '',
-      },
-    },
-  ],
-};
-
-const GUIDES: Record<Locale, Record<GuideId, GuidePageContent>> = {
-  en: {
-    'how-to-play': HOW_TO_PLAY_EN,
-    'how-values-work': HOW_VALUES_EN,
-  },
-  es: {
-    'how-to-play': HOW_TO_PLAY_ES,
-    'how-values-work': HOW_VALUES_ES,
-  },
-};
-
-export function getGuideContent(locale: Locale, id: GuideId): GuidePageContent {
-  return GUIDES[locale][id] ?? GUIDES.en[id];
-}
-
-export const GUIDE_NAV: Record<
-  Locale,
-  {
-    howToPlay: string;
-    howValues: string;
-    replayIntro: string;
-    back: string;
-    guidesLabel: string;
-    teamValue: string;
+  back: string;
+  tabs: Record<GuideId, string>;
+  play: {
+    courtAlt: string;
+    headline: [string, string];
     goal: string;
-    toBank: string;
-  }
-> = {
-  en: {
-    howToPlay: 'How to Play',
-    howValues: 'How Values Work',
-    replayIntro: 'Replay Intro',
-    back: 'Back',
-    guidesLabel: 'Guides',
-    teamValue: 'Team',
-    goal: 'Goal',
-    toBank: 'Bank',
+    lead: string;
+    steps: [string, string, string];
+    tip: string;
+    win: Term;
+    wall: string;
+    bankLink: string;
+  };
+  bank: {
+    yours: string;
+    progress: (pct: string) => string;
+    goal: string;
+    reached: string;
+    lead: string;
+    terms: [Term, Term];
+    rolloverTitle: string;
+    example: string;
+    ledger: [string, string, string];
+    earnTitle: string;
+    ways: Term[];
+    best: string;
+  };
+  values: {
+    lead: string;
+    sub: string;
+    chartLabel: string;
+    /** Text either side of the $200M figure. */
+    insight: [string, string];
+    voteTitle: string;
+    voteLine: string;
+    voteLink: string;
+  };
+};
+
+const EN: GuideCopy = {
+  title: 'Game Guide',
+  back: 'Back',
+  tabs: {
+    'how-to-play': 'How to Play',
+    'bank-money': 'Bank Money',
+    'player-values': 'Player Values',
   },
-  es: {
-    howToPlay: 'Cómo jugar',
-    howValues: 'Cómo funcionan los valores',
-    replayIntro: 'Ver la intro',
-    back: 'Atrás',
-    guidesLabel: 'Guías',
-    teamValue: 'Equipo',
-    goal: 'Meta',
-    toBank: 'Banco',
+  play: {
+    courtAlt: 'A half-court with five jerseys: point guard, shooting guard, small forward, power forward and center.',
+    headline: ['Draft 5.', 'Reach'],
+    goal: '$1 Billion.',
+    lead: 'Build a five-player lineup worth $1 billion or more using basketball legends from the 1960s through the 2020s.',
+    steps: [
+      'Spin for a random team and era.',
+      'Draft an eligible player into your lineup.',
+      'Fill all five positions to reveal your team’s total value.',
+    ],
+    tip: 'Use rerolls and perks to improve your chances.',
+    win: {
+      name: 'Winning a run',
+      line: 'Reach $1 billion in Team Value to win. Every dollar above $1 billion goes directly into your Bank.',
+    },
+    wall: 'Build your Bank to $1 billion to earn your place on the Wall of Fame.',
+    bankLink: 'How Bank Money works',
+  },
+  bank: {
+    yours: 'Your Bank',
+    progress: (pct) => `${pct} of the way`,
+    goal: '$1 Billion',
+    reached: 'You reached $1 billion',
+    lead: 'Reach $1 billion in Bank Money to earn your place on the Wall of Fame.',
+    terms: [
+      { name: 'Team Value', line: 'The combined value of your five drafted players in a single run.' },
+      { name: 'Bank Money', line: 'The money you build up across every run and activity.' },
+    ],
+    rolloverTitle: 'How rollover works',
+    example: 'Example run',
+    ledger: ['Team Value', 'Winning Goal', 'Added to Bank'],
+    earnTitle: 'Ways to earn',
+    ways: [
+      { name: 'Team Rollover', line: 'Bank every dollar above $1 billion.' },
+      { name: 'Trivia', line: 'Answer basketball questions correctly.' },
+      { name: '1v1', line: 'Compete against opponents.' },
+      { name: 'Daily Challenges', line: 'Complete daily objectives.' },
+      { name: 'Level Rewards', line: 'Earn Bank Money at select levels.' },
+      { name: 'Daily Shot', line: 'Sink your daily shot.' },
+      { name: 'Bonus Shot', line: 'Win a run and make your bonus shot.' },
+    ],
+    best: 'Your Bank leaderboard ranking is based on your highest-ever balance. Spending money won’t lower your personal best.',
+  },
+  values: {
+    lead: 'A player’s value reflects how well they performed for a specific team during a specific era.',
+    sub: 'The same player can have different values depending on the team and era you draft them from.',
+    chartLabel: 'Player tiers and their value ranges, highest to lowest',
+    insight: ['You’ll need an average player value of', 'to build a $1 billion lineup.'],
+    voteTitle: 'You help set the values',
+    voteLine:
+      'Every week, the community votes to increase or decrease player values. The majority vote determines which players receive adjustments.',
+    voteLink: 'Community Vote',
   },
 };
+
+const ES: GuideCopy = {
+  title: 'Guía del juego',
+  back: 'Atrás',
+  tabs: {
+    'how-to-play': 'Cómo jugar',
+    'bank-money': 'Tu Banco',
+    'player-values': 'Valores',
+  },
+  play: {
+    courtAlt: 'Media cancha con cinco camisetas: base, escolta, alero, ala-pívot y pívot.',
+    headline: ['Elige 5.', 'Llega a'],
+    goal: '$1 Billion.',
+    lead: 'Arma un equipo de cinco jugadores que valga $1 billion o más con leyendas del baloncesto desde los años 60 hasta los 2020.',
+    steps: [
+      'Gira para obtener un equipo y una era al azar.',
+      'Elige un jugador disponible para tu equipo.',
+      'Llena las cinco posiciones para ver el valor total.',
+    ],
+    tip: 'Usa giros extra y ventajas para mejorar tus opciones.',
+    win: {
+      name: 'Cómo ganar',
+      line: 'Llega a $1 billion en Valor del equipo para ganar. Cada dólar por encima de $1 billion va directo a tu Banco.',
+    },
+    wall: 'Lleva tu Banco a $1 billion para ganar tu lugar en el Muro de la Fama.',
+    bankLink: 'Cómo funciona tu Banco',
+  },
+  bank: {
+    yours: 'Tu Banco',
+    progress: (pct) => `${pct} del camino`,
+    goal: '$1 Billion',
+    reached: 'Llegaste a $1 billion',
+    lead: 'Llega a $1 billion en tu Banco para ganar tu lugar en el Muro de la Fama.',
+    terms: [
+      { name: 'Valor del equipo', line: 'El valor combinado de tus cinco jugadores en una sola partida.' },
+      { name: 'Dinero del Banco', line: 'El dinero que acumulas en todas tus partidas y actividades.' },
+    ],
+    rolloverTitle: 'Cómo pasa el dinero a tu Banco',
+    example: 'Ejemplo',
+    ledger: ['Valor del equipo', 'Meta para ganar', 'Va a tu Banco'],
+    earnTitle: 'Formas de ganar',
+    ways: [
+      { name: 'Excedente del equipo', line: 'Guarda cada dólar por encima de $1 billion.' },
+      { name: 'Trivia', line: 'Responde bien preguntas de baloncesto.' },
+      { name: '1v1', line: 'Compite contra rivales.' },
+      { name: 'Retos diarios', line: 'Completa los objetivos del día.' },
+      { name: 'Premios de nivel', line: 'Gana dinero en ciertos niveles.' },
+      { name: 'Tiro diario', line: 'Encesta tu tiro del día.' },
+      { name: 'Tiro extra', line: 'Gana una partida y encesta tu tiro extra.' },
+    ],
+    best: 'Tu puesto en la tabla del Banco se basa en tu saldo más alto. Gastar dinero no baja tu récord personal.',
+  },
+  values: {
+    lead: 'El valor de un jugador refleja su rendimiento con un equipo específico en una era específica.',
+    sub: 'El mismo jugador puede valer distinto según el equipo y la era de los que lo elijas.',
+    chartLabel: 'Niveles de jugadores y sus rangos de valor, de mayor a menor',
+    insight: ['Necesitas un valor promedio de', 'por jugador para armar un equipo de $1 billion.'],
+    voteTitle: 'Tú ayudas a fijar los valores',
+    voteLine:
+      'Cada semana, la comunidad vota para subir o bajar el valor de los jugadores. La mayoría decide qué jugadores cambian.',
+    voteLink: 'Voto de la comunidad',
+  },
+};
+
+export const GUIDE_COPY: Record<Locale, GuideCopy> = { en: EN, es: ES };

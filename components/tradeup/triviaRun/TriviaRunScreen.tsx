@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   fetchTriviaRunOverview,
   refreshAndBroadcastDailyEngagement,
@@ -14,19 +14,22 @@ import {
 } from '@/lib/tradeup/triviaRun/api';
 import {
   formatLadder,
+  formatTriviaBankPrize,
   TRIVIA_RUN_ART,
   TRIVIA_RUN_CONTINUE_COST,
   TRIVIA_RUN_CONTINUES_MAX,
   TRIVIA_RUN_DIFFICULTIES,
   TRIVIA_RUN_LABELS,
-  TRIVIA_RUN_REWARD_COINS,
+  TRIVIA_RUN_REWARD_BANK,
   TRIVIA_RUN_REWARD_XP,
   TRIVIA_RUN_STEP_VALUE,
   TRIVIA_RUN_STEPS,
-  TRIVIA_RUN_TAGLINES,
   TRIVIA_RUN_TIMER_SECONDS,
   type TriviaRunDifficulty,
 } from '@/lib/tradeup/triviaRun/config';
+import { formatCash } from '@/lib/tradeup/bank';
+import { BankDeposit, useBankBefore } from '@/components/tradeup/progression/stage/BankDeposit';
+import { fitText } from '@/components/tradeup/progression/stage/fitText';
 import {
   playTriviaCorrectSound,
   playTriviaCountdownSound,
@@ -75,11 +78,11 @@ interface Reveal {
 }
 
 function errorCopy(code: string): string {
-  if (code === 'sign_in_required') return 'Sign in to play $1B Trivia and earn coins.';
+  if (code === 'sign_in_required') return 'Sign in to play 1B Trivia and earn Bank money.';
   if (code === 'rpc_missing') return 'Trivia Run isn’t live on this server yet.';
   if (code.includes('daily_cap')) return 'You’ve hit today’s Trivia Run limit. Back after the daily reset.';
   if (code.includes('insufficient')) return 'Not enough coins to continue.';
-  if (code.includes('not_authenticated') || code.includes('permanent')) return 'Sign in to play $1B Trivia.';
+  if (code.includes('not_authenticated') || code.includes('permanent')) return 'Sign in to play 1B Trivia.';
   return 'Connection hiccup. Try again.';
 }
 
@@ -96,7 +99,15 @@ export function TriviaRunScreen({ onExit }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
-  const [loot, setLoot] = useState<{ coins: number; xp: number; full: boolean }>({ coins: 0, xp: 0, full: true });
+  const [loot, setLoot] = useState<{ bank: number; xp: number; full: boolean }>({ bank: 0, xp: 0, full: true });
+  const bankBefore = useBankBefore();
+  const triviaBankRef = useRef<Element | null>(null);
+
+  useLayoutEffect(() => {
+    if (phase !== 'victory') return;
+    const el = triviaBankRef.current;
+    if (el instanceof HTMLElement) fitText(el, `+${formatCash(loot.bank)}`, 23);
+  }, [loot.bank, phase]);
 
   const ringRef = useRef<HTMLDivElement | null>(null);
   const deadlineRef = useRef(0);
@@ -244,7 +255,7 @@ export function TriviaRunScreen({ onExit }: Props) {
     (result: TriviaRunAnswerResult) => {
       runIdRef.current = null;
       setLoot({
-        coins: Number(result.coins_awarded) || 0,
+        bank: Number(result.bank_awarded) || 0,
         xp: Number(result.xp_granted) || 0,
         full: result.reward_kind !== 'replay',
       });
@@ -436,7 +447,7 @@ export function TriviaRunScreen({ onExit }: Props) {
       className={`tq tq--${phase} tq--${difficulty}`}
       style={{ '--tq-heat': heat.toFixed(2) } as CSSProperties}
       role="application"
-      aria-label="$1B Trivia Run"
+      aria-label="1B Trivia"
     >
       <div className="tq__plate" aria-hidden />
       <div className="tq__rig" aria-hidden>
@@ -451,10 +462,7 @@ export function TriviaRunScreen({ onExit }: Props) {
           </svg>
         </button>
         <div className="tq-top__brand">
-          <span className="tq-top__eyebrow">1B RUN</span>
-          <strong className="tq-top__title">
-            <span className="tq-money">$1B</span> TRIVIA
-          </strong>
+          <strong className="tq-top__title">1B Trivia</strong>
         </div>
         <div className="tq-top__coins" aria-label={balance == null ? 'Coins' : `${balance} coins`}>
           <RunCoinIcon size={20} />
@@ -465,11 +473,8 @@ export function TriviaRunScreen({ onExit }: Props) {
       {phase === 'lobby' ? (
         <main className="tq-lobby">
           <div className="tq-lobby__hero">
-            <p className="tq-lobby__kicker">Ten questions · One billion</p>
-            <h1 className="tq-lobby__title">
-              Chase <span className="tq-money">$1 Billion</span>
-            </h1>
-            <p className="tq-lobby__sub">Every correct answer climbs $100M. Clear all ten to win the coin prize.</p>
+            <p className="tq-lobby__sub">Every correct answer climbs $100 million.</p>
+            <p className="tq-lobby__sub">Clear all ten to win the cash prize.</p>
           </div>
 
           {overview?.active_run ? (
@@ -486,9 +491,9 @@ export function TriviaRunScreen({ onExit }: Props) {
           <div className="tq-diffs">
             {TRIVIA_RUN_DIFFICULTIES.map((diff, i) => {
               const info = overview?.difficulties?.[diff];
-              const full = info ? info.full_reward_available : true;
-              const coins = info?.reward_coins ?? TRIVIA_RUN_REWARD_COINS[diff];
-              const xp = full ? (info?.reward_xp ?? TRIVIA_RUN_REWARD_XP[diff]) : (info?.replay_xp ?? 0);
+              const dayOpen = !overview || overview.runs_today < overview.daily_start_cap;
+              const bank = TRIVIA_RUN_REWARD_BANK[diff];
+              const xp = dayOpen ? (info?.reward_xp ?? TRIVIA_RUN_REWARD_XP[diff]) : 0;
               const timer = info?.timer_seconds ?? TRIVIA_RUN_TIMER_SECONDS[diff];
               return (
                 <button
@@ -497,27 +502,26 @@ export function TriviaRunScreen({ onExit }: Props) {
                   className={`tq-diff tq-diff--${diff} ui-tap`}
                   style={{ '--tq-i': i } as CSSProperties}
                   onClick={() => pickDifficulty(diff)}
-                  disabled={busy}
+                  disabled={busy || !dayOpen}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img className="tq-diff__art" src={TRIVIA_RUN_ART[diff]} alt="" aria-hidden decoding="async" draggable={false} />
                   <span className="tq-diff__shade" aria-hidden />
                   <span className="tq-diff__copy">
-                    <span className="tq-diff__tier">{['I', 'II', 'III'][i]}</span>
                     <strong className="tq-diff__name">{TRIVIA_RUN_LABELS[diff]}</strong>
-                    <em className="tq-diff__tag">{TRIVIA_RUN_TAGLINES[diff]}</em>
                     <span className="tq-diff__meta">{timer}s per question</span>
                   </span>
                   <span className="tq-diff__prize">
-                    {full ? (
-                      <span className="tq-diff__coins">
-                        <RunCoinIcon size={18} glint={false} />
-                        {coins.toLocaleString('en-US')}
+                    {dayOpen ? (
+                      <span className="tq-diff__cash">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src="/images/home-v2/money.png" alt="" width={18} height={14} draggable={false} />
+                        {formatTriviaBankPrize(bank)}
                       </span>
                     ) : (
-                      <span className="tq-diff__replay">Replay</span>
+                      <span className="tq-diff__replay">Claimed</span>
                     )}
-                    <span className="tq-diff__xp">+{xp} XP</span>
+                    {dayOpen ? <span className="tq-diff__xp">+{xp} XP</span> : null}
                   </span>
                   {info && info.best_step > 0 ? (
                     <span className="tq-diff__best">Best {formatLadder(info.best_step * TRIVIA_RUN_STEP_VALUE)}</span>
@@ -527,12 +531,6 @@ export function TriviaRunScreen({ onExit }: Props) {
             })}
           </div>
 
-          <p className="tq-lobby__rules">
-            {TRIVIA_RUN_CONTINUES_MAX} continues per run · {continueCost} coins each · Coins and XP only, never bank money
-          </p>
-          <p className="tq-lobby__rules tq-lobby__rules--soft">
-            Full coin prize once per difficulty each day. Replays pay XP.
-          </p>
           {error ? (
             <p className="tq-alert" role="alert">
               {error}
@@ -667,9 +665,16 @@ export function TriviaRunScreen({ onExit }: Props) {
           <p className="tq-win__slam">Billion-dollar mind</p>
           <div className="tq-win__loot">
             <div className="tq-loot">
-              <RunCoinIcon size={34} />
-              <strong>+{loot.coins.toLocaleString('en-US')}</strong>
-              <em>{loot.full ? 'Coins' : 'Daily prize claimed'}</em>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="tq-loot__cash" src="/images/home-v2/money.png" alt="" width={34} height={26} draggable={false} />
+              <strong
+                ref={(el) => {
+                  triviaBankRef.current = el;
+                }}
+              >
+                +{formatCash(loot.bank)}
+              </strong>
+              <em>{loot.full ? 'Bank money' : 'Daily prize claimed'}</em>
             </div>
             <div className="tq-loot tq-loot--xp">
               <span className="tq-loot__xp" aria-hidden>
@@ -679,7 +684,16 @@ export function TriviaRunScreen({ onExit }: Props) {
               <em>Experience</em>
             </div>
           </div>
-          <p className="tq-win__note">The $1B ladder is for glory. Rewards are coins and XP only.</p>
+          {loot.bank > 0 ? (
+            <BankDeposit
+              amount={loot.bank}
+              confirmed
+              balanceBefore={bankBefore}
+              sourceRef={triviaBankRef}
+              play={phase === 'victory'}
+            />
+          ) : null}
+          <p className="tq-win__note">Clear all ten to win the cash prize.</p>
           <div className="tq-win__actions">
             <button type="button" className="tq-btn tq-btn--orange ui-tap" onClick={playAgain}>
               Play again
@@ -707,7 +721,7 @@ export function TriviaRunScreen({ onExit }: Props) {
             ))}
           </div>
           {reveal?.correctIndex != null && state?.status === 'failed' ? (
-            <p className="tq-over__hint">Only full ladder clears pay coins. Run it back.</p>
+            <p className="tq-over__hint">Clear all ten to win the cash prize.</p>
           ) : null}
           <div className="tq-win__actions">
             <button type="button" className="tq-btn tq-btn--orange ui-tap" onClick={playAgain}>

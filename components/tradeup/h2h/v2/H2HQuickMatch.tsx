@@ -31,13 +31,16 @@ import {
 import { awardH2HMatchXp } from '@/lib/tradeup/xp';
 import { h2hXpGain, type XpGain } from '@/lib/tradeup/xp/gain';
 import { hapticLight } from '@/lib/tradeup/haptics';
+import { rememberRival } from '@/lib/multiplayer/h2hRivals';
+import { useXpProfile } from '@/hooks/useXpProfile';
 import { syncCloudCoinsIntoLocal } from '@/lib/tradeup/xp/cloudCoins';
 import { useProgression } from '@/hooks/useProgression';
-import { purchasePerkActivation } from '@/lib/tradeup/perks';
 import { H2HTurnMatchView, type H2HTurnState } from './H2HTurnMatchView';
 import { H2HV2Results } from './H2HV2Results';
-import { H2HQuickSearch } from './H2HQuickSearch';
-import { H2HQuickRematch } from './H2HQuickRematch';
+import { H2HQuickSearch, type H2HQuickError } from './H2HQuickSearch';
+import { GO_MS } from './H2HFaceOff';
+import { H2HCoinsSheet } from './H2HPerkSheet';
+import { RunCoinIcon } from '../../xp/RunCoinIcon';
 import { clearH2HDraftMeta } from '@/lib/multiplayer/h2hDraftMeta';
 import { announceOptimisticBankCreditForRun, BANK_CHANGED_EVENT } from '@/lib/tradeup/bank';
 
@@ -53,6 +56,25 @@ interface AIPick {
   raw_value: number;
 }
 
+const wait = (ms: number) => new Promise<void>((done) => window.setTimeout(done, ms));
+
+/** Give an unplayed entry back and show the balance the server returns. */
+async function refundEntry(matchId: string): Promise<boolean> {
+  try {
+    const res = await h2hQuickTechRefund(matchId);
+    clearActiveQuickMatch();
+    if (typeof res?.balance === 'number') {
+      const { setXpCoins } = await import('@/lib/tradeup/xp/storage');
+      setXpCoins(res.balance);
+    } else {
+      await syncCloudCoinsIntoLocal({ absolute: true });
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function normName(name: string): string {
   return name.toLowerCase().replace(/[^a-z]+/g, ' ').trim();
 }
@@ -60,9 +82,12 @@ function normName(name: string): string {
 interface H2HQuickMatchProps {
   myName: string;
   seedOpponent?: H2HQuickOpponent | null;
+  /** Leave 1v1 for the game's home. */
   onExit: () => void;
   onReturnLobby: () => void;
-  onPlayAgain: (opponent: H2HQuickOpponent) => void;
+  /** Same rival (rematch) or null for a new one. */
+  onPlayAgain: (opponent: H2HQuickOpponent | null) => void;
+  onPlayFriend: () => void;
   onGetCoins: () => void;
 }
 
@@ -75,8 +100,10 @@ export function H2HQuickMatch({
   onExit,
   onReturnLobby,
   onPlayAgain,
+  onPlayFriend,
   onGetCoins,
 }: H2HQuickMatchProps) {
+  const { coins } = useXpProfile();
   const progression = useProgression();
   const restored = useMemo(() => {
     const snap = readQuickSnapshot();
@@ -84,7 +111,7 @@ export function H2HQuickMatch({
     if (snap && active && snap.matchId === active) return snap;
     return null;
   }, []);
-  const opponent = useMemo<H2HQuickOpponent>(() => {
+  const [opponent, setOpponent] = useState<H2HQuickOpponent>(() => {
     if (restored?.opponent) {
       return {
         name: restored.opponent.name,
@@ -95,11 +122,18 @@ export function H2HQuickMatch({
     }
     if (seedOpponent) return seedOpponent;
     return createH2HQuickOpponent();
-  }, [restored, seedOpponent]);
+  });
+  const firstOpponent = useRef(opponent);
+  /** What this match actually cost and pays, from the server. */
+  const [stake, setStake] = useState({ entry: H2H_QUICK_ENTRY_FEE, pot: H2H_QUICK_WIN_PAYOUT });
   const [matchId, setMatchId] = useState<string | null>(restored?.matchId ?? null);
-  const [bootError, setBootError] = useState<string | null>(null);
+  const [bootError, setBootError] = useState<H2HQuickError | null>(null);
   const [introDone, setIntroDone] = useState(Boolean(restored?.introDone));
+  /** Matchmaking stays up over the court until its hand-off has finished. */
+  const [searchUp, setSearchUp] = useState(!restored?.introDone);
   const [booting, setBooting] = useState(!restored);
+  /** Cancelled while the entry was still being charged: refund it when the reply lands. */
+  const cancelRequested = useRef(false);
 
   const [myPicks, setMyPicks] = useState<SyncedH2HPick[]>(() => (restored?.myPicks as SyncedH2HPick[]) ?? []);
   const [aiPicks, setAiPicks] = useState<AIPick[]>(() => (restored?.aiPicks as AIPick[]) ?? []);
@@ -142,7 +176,8 @@ export function H2HQuickMatch({
   const [xpGain, setXpGain] = useState<XpGain | null>(null);
   const [settlePaid, setSettlePaid] = useState<number | null>(null);
   const [bankPaid, setBankPaid] = useState<number | null>(null);
-  const [rematchOpen, setRematchOpen] = useState(false);
+  const [payoutNote, setPayoutNote] = useState<string | null>(null);
+  const [needCoins, setNeedCoins] = useState(false);
   const xpKeyRef = useRef('');
   const settledRef = useRef(false);
   const gameplayStarted = useRef(Boolean(restored?.gameplayStarted));
@@ -184,29 +219,48 @@ export function H2HQuickMatch({
     void (async () => {
       try {
         const res = await h2hQuickStart({
-          aiName: opponent.name,
-          aiLevel: opponent.level,
-          aiPersonality: opponent.personality,
+          aiName: firstOpponent.current.name,
+          aiLevel: firstOpponent.current.level,
+          aiPersonality: firstOpponent.current.personality,
         });
-        if (cancelled) {
-          void h2hQuickTechRefund(res.match_id).finally(() => clearActiveQuickMatch());
+        if (cancelRequested.current) {
+          void refundEntry(res.match_id);
           return;
         }
+        // Strict Mode remounts this effect. The second start resumes the same
+        // active match, so a cancelled first start must not refund it.
+        if (cancelled) return;
+        if (res.resumed && res.ai_name) {
+          // This entry was already paid for against someone: it stays that rival.
+          setOpponent((o) => ({
+            ...o,
+            name: res.ai_name!,
+            level: res.ai_level ?? o.level,
+            personality: (res.ai_personality as H2HQuickOpponent['personality']) ?? o.personality,
+          }));
+        }
+        if (res.entry_fee > 0 && res.pot > 0) setStake({ entry: res.entry_fee, pot: res.pot });
         setMatchId(res.match_id);
         writeActiveQuickMatch(res.match_id);
-        await syncCloudCoinsIntoLocal();
+        if (typeof res.balance === 'number') {
+          const { setXpCoins } = await import('@/lib/tradeup/xp/storage');
+          setXpCoins(res.balance);
+        } else {
+          await syncCloudCoinsIntoLocal({ absolute: true });
+        }
         setBooting(false);
       } catch (err) {
         if (cancelled) return;
-        const msg = err instanceof Error ? err.message : 'Could not start Quick Match';
-        setBootError(msg === 'INSUFFICIENT_COINS' ? 'Not enough coins.' : msg);
+        const code = err instanceof Error ? err.message : '';
+        if (code === 'INSUFFICIENT_COINS') void syncCloudCoinsIntoLocal();
+        setBootError(code === 'INSUFFICIENT_COINS' ? 'insufficient' : code === 'UNAVAILABLE' ? 'unavailable' : 'failed');
         setBooting(false);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [opponent.level, opponent.name, opponent.personality, restored]);
+  }, [restored]);
 
   useEffect(() => {
     if (!matchId || bootError) return;
@@ -394,45 +448,67 @@ export function H2HQuickMatch({
     const theirs = aiPicks.reduce((s, p) => s + p.raw_value, 0);
     const outcome: H2HQuickOutcome = mine > theirs ? 'win' : theirs > mine ? 'loss' : 'tie';
     const key = `h2h:quick:${matchId}`;
+    let firstFinish = false;
     if (xpKeyRef.current !== key) {
       xpKeyRef.current = key;
       const result = awardH2HMatchXp(key, outcome);
+      firstFinish = result.awarded;
       setXpAwarded(result.xp);
       setXpGain(h2hXpGain(result, outcome));
     }
-    writeH2HQuickStreak(outcome);
+    if (firstFinish) writeH2HQuickStreak(outcome);
     void (async () => {
-      try {
-        const res = await h2hQuickSettle(matchId, outcome, mine, theirs);
-        setSettlePaid(typeof res.paid === 'number' ? res.paid : outcome === 'win' ? 100 : outcome === 'tie' ? 50 : 0);
-        const credited = typeof res.bank_paid === 'number' ? Math.max(0, Math.round(res.bank_paid)) : 0;
-        setBankPaid(credited);
-        if (credited > 0) {
-          announceOptimisticBankCreditForRun(`h2h_quick:${matchId}:rollover`, credited, {
-            source: 'other',
-            verifiedAmount: credited,
-            settledAmount: credited,
-            submitOutcome: 'ok',
-          });
-          window.dispatchEvent(new Event(BANK_CHANGED_EVENT));
-        }
-        clearActiveQuickMatch();
-        await syncCloudCoinsIntoLocal();
-      } catch {
-        // Tech failure after a completed lineup — refund entry once.
+      // Settling twice pays once, so a dropped reply is safe to ask again.
+      let res: Awaited<ReturnType<typeof h2hQuickSettle>> | null = null;
+      let closed = false;
+      for (let attempt = 0; attempt < 3 && !res && !closed; attempt += 1) {
         try {
-          await h2hQuickTechRefund(matchId);
-          setSettlePaid(50);
-          setBankPaid(0);
-          clearActiveQuickMatch();
-          await syncCloudCoinsIntoLocal();
-        } catch {
-          setSettlePaid(0);
-          setBankPaid(0);
+          if (attempt > 0) await wait(900 * attempt);
+          res = await h2hQuickSettle(matchId, outcome, mine, theirs);
+        } catch (err) {
+          closed = err instanceof Error && err.message === 'MATCH_INVALID';
         }
       }
+      if (!res) {
+        // A finished match the server can't settle gives the entry back, once.
+        if (!closed && (await refundEntry(matchId))) {
+          setPayoutNote('We couldn’t record this match, so your entry was returned.');
+        } else if (closed) {
+          clearActiveQuickMatch();
+          setPayoutNote('This match was already closed.');
+          void syncCloudCoinsIntoLocal({ absolute: true });
+        } else {
+          // Snapshot stays: opening 1v1 again settles this same match.
+          setPayoutNote('You’re offline. This match settles the next time you open 1v1.');
+        }
+        setBankPaid(0);
+        return;
+      }
+      if (res.outcome && res.outcome !== outcome) {
+        setPayoutNote('This match was already closed.');
+      } else {
+        setSettlePaid(typeof res.paid === 'number' ? res.paid : outcome === 'win' ? stake.pot : outcome === 'tie' ? stake.entry : 0);
+      }
+      const credited = typeof res.bank_paid === 'number' ? Math.max(0, Math.round(res.bank_paid)) : 0;
+      setBankPaid(credited);
+      if (credited > 0) {
+        announceOptimisticBankCreditForRun(`h2h_quick:${matchId}:rollover`, credited, {
+          source: 'other',
+          verifiedAmount: credited,
+          settledAmount: credited,
+          submitOutcome: 'ok',
+        });
+        window.dispatchEvent(new Event(BANK_CHANGED_EVENT));
+      }
+      clearActiveQuickMatch();
+      if (typeof res.balance === 'number') {
+        const { setXpCoins } = await import('@/lib/tradeup/xp/storage');
+        setXpCoins(res.balance);
+      } else {
+        await syncCloudCoinsIntoLocal({ absolute: true });
+      }
     })();
-  }, [aiPicks, finished, matchId, myPicks]);
+  }, [aiPicks, finished, matchId, myPicks, stake]);
 
   const onSpun = useCallback((pair: SpinPair) => {
     gameplayStarted.current = true;
@@ -508,106 +584,101 @@ export function H2HQuickMatch({
   const onActivateDoubleDraft = useCallback(() => {
     if (myQuotaRef.current >= 2) return;
     if (myRef.current.length >= 4) return;
-    if (!purchasePerkActivation('double_draft')) return;
+    // The draft engine already charged this activation. Charging again here
+    // spent a second perk or another 100 coins.
     setMyQuota(2);
     myQuotaRef.current = 2;
   }, []);
 
   const handleExit = useCallback(() => {
     const id = matchIdRef.current;
-    if (id && !settledRef.current) {
+    if (!id) {
+      cancelRequested.current = true;
+    } else if (!settledRef.current) {
       if (gameplayStarted.current) {
-        void h2hQuickAbandon(id).finally(() => clearActiveQuickMatch());
+        void h2hQuickAbandon(id)
+          .then(() => clearActiveQuickMatch())
+          .catch(() => undefined);
       } else {
-        void h2hQuickTechRefund(id).finally(() => clearActiveQuickMatch());
+        void refundEntry(id);
       }
     }
     onReturnLobby();
   }, [onReturnLobby]);
 
-  if (!introDone) {
-    return (
-      <H2HQuickSearch
-        myName={myName}
-        myLevel={progression.level}
-        opponent={opponent}
-        secured={Boolean(matchId) && !booting}
-        error={bootError}
-        onCancel={handleExit}
-        onGetCoins={onGetCoins}
-        onDone={() => setIntroDone(true)}
-      />
-    );
-  }
-
-  if (bootError || !matchId) {
-    return (
-      <H2HQuickSearch
-        myName={myName}
-        myLevel={progression.level}
-        opponent={opponent}
-        secured={false}
-        error={bootError ?? 'Match unavailable'}
-        onCancel={onReturnLobby}
-        onGetCoins={onGetCoins}
-        onDone={() => undefined}
-      />
-    );
-  }
-
-  if (finished && rematchOpen) {
-    return (
-      <H2HQuickRematch
-        myName={myName}
-        myLevel={progression.level}
-        opponent={opponent}
-        onAccepted={() => onPlayAgain(opponent)}
-        onDeclined={onReturnLobby}
-      />
-    );
-  }
+  const reveal = useCallback(() => {
+    // The first clock starts when the court does, not while the intro was playing.
+    if (!gameplayStarted.current) setMyDeadline(Date.now() + SPIN_MS + GO_MS);
+    rememberRival(opponent.name);
+    setIntroDone(true);
+  }, [opponent.name]);
 
   if (finished) {
     const mine = myPicks.reduce((s, p) => s + p.raw_value, 0);
     const theirs = aiPicks.reduce((s, p) => s + p.raw_value, 0);
     const outcome: H2HQuickOutcome = mine > theirs ? 'win' : theirs > mine ? 'loss' : 'tie';
+    const again = (next: H2HQuickOpponent | null) => {
+      hapticLight();
+      if (coins < H2H_QUICK_ENTRY_FEE) setNeedCoins(true);
+      else onPlayAgain(next);
+    };
     return (
-      <H2HV2Results
-        key={`quick:${matchId}`}
-        me={{ name: myName, picks: myPicks.map((p) => ({ ...p, value: p.raw_value })) }}
-        opponent={{
-          name: opponent.name,
-          picks: aiPicks.map((p) => ({ ...p, value: p.raw_value })),
-        }}
-        outcome={outcome}
-        forfeit={null}
-        entryFee={H2H_QUICK_ENTRY_FEE}
-        potSettled={settlePaid != null}
-        xpAwarded={xpAwarded}
-        xpGain={xpGain}
-        xpKey={xpKeyRef.current || null}
-        payoutPending={settlePaid == null}
-        payoutBank={bankPaid}
-        payoutCoins={settlePaid}
-        actions={
-          <>
-            <button
-              type="button"
-              className="h2h-cta h2h-cta--primary ui-tap"
-              onClick={() => {
-                hapticLight();
-                setRematchOpen(true);
-              }}
-            >
-              PLAY AGAIN · {H2H_QUICK_ENTRY_FEE}
-              <i className="h2h-coin" aria-hidden />
-            </button>
-            <button type="button" className="h2h-cta h2h-cta--quiet ui-tap" onClick={onReturnLobby}>
-              BACK TO 1V1
-            </button>
-          </>
-        }
-      />
+      <>
+        <H2HV2Results
+          key={`quick:${matchId}`}
+          me={{ name: myName, picks: myPicks.map((p) => ({ ...p, value: p.raw_value })) }}
+          opponent={{
+            name: opponent.name,
+            isAI: true,
+            picks: aiPicks.map((p) => ({ ...p, value: p.raw_value })),
+          }}
+          outcome={outcome}
+          forfeit={null}
+          entryFee={stake.entry}
+          potSettled={settlePaid != null}
+          xpAwarded={xpAwarded}
+          xpGain={xpGain}
+          xpKey={xpKeyRef.current || null}
+          payoutPending={settlePaid == null}
+          payoutNote={payoutNote}
+          payoutBank={bankPaid}
+          payoutCoins={settlePaid}
+          actions={
+            <>
+              <button type="button" className="vx-cta ui-tap" onClick={() => again(null)}>
+                <span>
+                  Play again
+                  <RunCoinIcon size={26} glint={false} />
+                  <b className="vx-cta__fee">{H2H_QUICK_ENTRY_FEE}</b>
+                </span>
+              </button>
+              <div className="vx-end__pair">
+                <button type="button" className="vx-quiet ui-tap" onClick={() => again(opponent)}>
+                  Rematch
+                </button>
+                <button
+                  type="button"
+                  className="vx-quiet ui-tap"
+                  onClick={() => {
+                    hapticLight();
+                    onExit();
+                  }}
+                >
+                  Home
+                </button>
+              </div>
+            </>
+          }
+        />
+        {needCoins ? (
+          <H2HCoinsSheet
+            need={H2H_QUICK_ENTRY_FEE}
+            onClose={() => setNeedCoins(false)}
+            onGetCoins={onGetCoins}
+            onPlayFriend={onPlayFriend}
+          />
+        ) : null}
+      </>
     );
   }
 
@@ -637,25 +708,44 @@ export function H2HQuickMatch({
   };
 
   return (
-    <H2HTurnMatchView
-      matchKey={`quick:${matchId}`}
-      myName={myName}
-      opponentName={opponent.name}
-      opponentIsAI={false}
-      fullCourt={false}
-      entryFee={H2H_QUICK_ENTRY_FEE}
-      iStart
-      turn={turnState}
-      myPicks={myPicks}
-      opponentPicks={aiPicks}
-      error={null}
-      onLock={onLock}
-      onReplace={onReplace}
-      onMove={onMove}
-      onSpun={onSpun}
-      onActivateDoubleDraft={onActivateDoubleDraft}
-      onExit={handleExit}
-      skipVersusIntro
-    />
+    <>
+      {introDone && matchId ? (
+        <H2HTurnMatchView
+          matchKey={`quick:${matchId}`}
+          myName={myName}
+          opponentName={opponent.name}
+          opponentIsAI={false}
+          fullCourt={false}
+          entryFee={stake.entry}
+          iStart
+          turn={turnState}
+          myPicks={myPicks}
+          opponentPicks={aiPicks}
+          error={null}
+          onLock={onLock}
+          onReplace={onReplace}
+          onMove={onMove}
+          onSpun={onSpun}
+          onActivateDoubleDraft={onActivateDoubleDraft}
+          onExit={handleExit}
+          skipVersusIntro
+        />
+      ) : null}
+      {searchUp ? (
+        <H2HQuickSearch
+          myName={myName}
+          myLevel={progression.level}
+          opponent={opponent}
+          rematch={Boolean(seedOpponent)}
+          pot={stake.pot}
+          secured={Boolean(matchId) && !booting}
+          error={bootError}
+          onCancel={handleExit}
+          onGetCoins={onGetCoins}
+          onReveal={reveal}
+          onDone={() => setSearchUp(false)}
+        />
+      ) : null}
+    </>
   );
 }

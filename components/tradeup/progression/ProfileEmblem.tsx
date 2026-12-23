@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import type { ProfileIconId } from '@/lib/tradeup/progression/config';
 
 interface ProfileEmblemProps {
@@ -17,9 +17,10 @@ interface ProfileEmblemProps {
  * Restored from the early HomeProfileMark SVG (gold ring + blue disc + light bust).
  */
 export function ProfileEmblem({ locked = false, className = '' }: ProfileEmblemProps) {
-  const uid = useId().replace(/:/g, '');
-  const ringId = `pe-ring-${uid}`;
-  const faceId = `pe-face-${uid}`;
+  // Stable ids: useId() diverged between the server HTML and the client tree on Home.
+  // Every emblem uses the same gradient stops, so a shared id does not change the mark.
+  const ringId = 'pe-ring';
+  const faceId = 'pe-face';
   return (
     <span
       className={`pe pe--silhouette${locked ? ' is-locked' : ''} ${className}`.trim()}

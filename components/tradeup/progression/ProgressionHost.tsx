@@ -21,7 +21,7 @@ import { LevelUpSequence } from './LevelUpSequence';
 import { RewardReveal } from './RewardReveal';
 
 type Stage =
-  | { kind: 'level'; from: number; to: number; major: boolean; endFill: number; ready: number; charged?: boolean }
+  | { kind: 'level'; from: number; to: number; major: boolean; endFill: number; rewards: RewardDef[]; charged?: boolean }
   | { kind: 'reward'; def: RewardDef; position: number; total: number };
 
 /** Lets the screen underneath settle (tab switch, run results) before the takeover. */
@@ -47,7 +47,7 @@ function buildStages(): Stage[] {
       to: view.level,
       major: isMajorLevel(celebrated, view.level),
       endFill: view.progress.fill,
-      ready: view.claimable.length,
+      rewards: view.claimable,
     });
   }
   view.claimable.forEach((def, i) => {
@@ -177,6 +177,7 @@ export function ProgressionHost({ enabled }: ProgressionHostProps) {
 
   return createPortal(
     <div className="prog-host">
+      <div className="prog-host__dim" aria-hidden />
       {stage.kind === 'level' ? (
         <LevelUpSequence
           key={`lv-${stage.to}`}
@@ -184,7 +185,7 @@ export function ProgressionHost({ enabled }: ProgressionHostProps) {
           to={stage.to}
           major={stage.major}
           endFill={stage.endFill}
-          rewardsReady={stage.ready}
+          rewards={stage.rewards}
           charged={stage.charged === true}
           onDone={() => {
             markLevelCelebrated(stage.to);

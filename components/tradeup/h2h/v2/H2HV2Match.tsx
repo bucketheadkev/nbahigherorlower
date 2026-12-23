@@ -308,6 +308,7 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
         xpKey={xpKey}
         bankRewardLine={bankLine}
         bankRewardAwarded={Boolean(bankReward?.awarded)}
+        bankRewardAmount={bankReward?.awarded ? bankReward.amount : 0}
         footnote={
           actionError ??
           match.error ??
@@ -318,7 +319,7 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
             {opponentHere && isHost ? (
               <button
                 type="button"
-                className="h2h-sd-cta h2h-sd-cta--play ui-tap"
+                className="vx-cta ui-tap"
                 disabled={match.rematchBusy}
                 onClick={() => {
                   hapticLight();
@@ -329,8 +330,8 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
                     .catch((err) => setActionError(errText(err, 'Rematch failed.')));
                 }}
               >
-                <span className="h2h-sd-cta__body" aria-hidden />
-                <span className="h2h-sd-cta__label">
+                
+                <span>
                   {match.rematchBusy ? (
                     <i className="h2h-lobby__spinner" aria-hidden />
                   ) : (
@@ -342,7 +343,7 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
                 </span>
               </button>
             ) : opponentHere ? (
-              <p className="h2h-results__wait" role="status">
+              <p className="vx-wait" role="status">
                 <i className="h2h-lobby__spinner" aria-hidden />
                 {opponentName} can start the rematch
               </p>
@@ -363,11 +364,11 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
             ) : null}
             <button
               type="button"
-              className="h2h-sd-cta h2h-sd-cta--home ui-tap"
+              className="vx-quiet ui-tap"
               onClick={() => void leave()}
             >
-              <span className="h2h-sd-cta__body" aria-hidden />
-              <span className="h2h-sd-cta__label">
+              
+              <span>
                 <svg viewBox="0 0 24 24" aria-hidden>
                   <path d="M4 11.2L12 4.5l8 6.7M6.4 9.4V19.5h4.1v-5.2h3v5.2h4.1V9.4" />
                 </svg>

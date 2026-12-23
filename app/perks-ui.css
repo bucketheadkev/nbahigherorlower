@@ -91,7 +91,7 @@
   min-height: 0;
 }
 
-/* Confirm sits mid-sheet, just under the perk row — never covering the icons. */
+/* Reroll / perk confirm sits in the middle of the screen over a full-screen dim. */
 .spend-confirm,
 .tradeup-shell--game > .spend-confirm {
   /* Beat `.tradeup-shell--game > *:not(.game-bg) { position: relative }`, which
@@ -102,9 +102,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   padding:
-    max(38vh, 13rem)
+    max(1rem, env(safe-area-inset-top, 0px))
     1.1rem
     max(1.25rem, env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
@@ -115,7 +115,7 @@
   position: absolute;
   inset: 0;
   border: 0;
-  background: rgba(0, 4, 12, 0.45);
+  background: rgba(0, 4, 14, 0.78);
   cursor: pointer;
   pointer-events: auto;
 }

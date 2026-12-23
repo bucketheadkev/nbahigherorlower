@@ -14,12 +14,15 @@ export {
 
 export {
   SHOP_ENTITLEMENTS_KEY,
+  ENTITLEMENTS_CHANGED_EVENT,
   getShopEntitlements,
   hasRemoveAds,
   hasPremium,
   hasProActive,
+  hasAdFreeAccess,
   shouldSuppressForcedAds,
   applyVerifiedPurchase,
+  syncEntitlements,
   restorePurchases,
   type ShopEntitlements,
   type VerifiedPurchaseResult,
@@ -36,6 +39,16 @@ export {
   type CoinProduct,
   type CoinPurchaseResult,
 } from './coinPurchases';
+
+export {
+  buyRemoveAds,
+  restoreRemoveAds,
+  loadRemoveAdsPrice,
+  ownsNoAds,
+  removeAdsInFlight,
+  type RemoveAdsResult,
+  type RestoreRemoveAdsResult,
+} from './removeAds';
 
 export {
   keyProductConfig,

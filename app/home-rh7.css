@@ -684,8 +684,8 @@ body:has(.rh7) .rh5-top .home-coin,
 body:has(.rh7) .rh5-top .sound-settings__gear {
   border: 0 !important;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 48%),
-    linear-gradient(180deg, #0a2fcf 0%, var(--cb-mid) 60%, var(--cb-deep) 100%) !important;
+    radial-gradient(120% 90% at 50% 0%, rgba(40, 90, 180, 0.22) 0%, transparent 70%),
+    #061b5f !important;
   box-shadow:
     inset 0 1px 0 rgba(170, 198, 255, 0.6),
     inset 0 0 0 1px var(--cb-hair),

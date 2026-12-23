@@ -518,6 +518,24 @@
   background: linear-gradient(90deg, rgba(80, 130, 210, 0.4), rgba(50, 90, 160, 0.16));
 }
 
+/* Each franchise row is that team's primary. All teams stays the menu navy. */
+.cv-select__option.has-team {
+  margin-top: 0.22rem;
+  background: var(--cv-team);
+  color: var(--cv-ink);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.28);
+}
+
+.cv-select__option.has-team:active,
+.cv-select__option.has-team.is-selected {
+  background: var(--cv-team);
+  color: var(--cv-ink);
+}
+
+.cv-select__option.has-team.is-selected {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cv-ink) 78%, transparent);
+}
+
 .cv-summary {
   display: flex;
   justify-content: space-between;

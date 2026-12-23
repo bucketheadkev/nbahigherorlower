@@ -33,11 +33,17 @@ import {
 import { hapticHeavy, hapticLight, hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import {
+  formatWallBank,
+  getLocalInduction,
   normalizeSignature,
   previewWall,
   qualifiesForWall,
   readWallPreviewCount,
+  readWallProgressPreview,
+  recordLocalInduction,
   SIGNATURE_MAX,
+  WALL_OF_FAME_GOAL,
+  wallBankProgress,
 } from '@/lib/tradeup/wallOfFame';
 import { AccountAuthSheet } from './AccountAuthSheet';
 import { BillionCelebration } from './BillionCelebration';
@@ -217,9 +223,11 @@ interface HallOfFameProps {
 function HallOfFame({ active, username, permanent, bank, onSignIn, onBack }: HallOfFameProps) {
   const { locale } = useLocale();
   const [previewCount, setPreviewCount] = useState<number | null>(null);
+  const [progressPreview, setProgressPreview] = useState<ReturnType<typeof readWallProgressPreview>>(null);
   const [flagsReady, setFlagsReady] = useState(false);
   useEffect(() => {
     setPreviewCount(readWallPreviewCount());
+    setProgressPreview(readWallProgressPreview());
     setFlagsReady(true);
   }, []);
   const demo = previewCount != null;
@@ -231,6 +239,7 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack }: Hal
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<'offline' | 'error' | null>(null);
   const [status, setStatus] = useState<MyWallStatus | null>(null);
+  const [localInducted, setLocalInducted] = useState(false);
   const [signing, setSigning] = useState(false);
   const [openEntry, setOpenEntry] = useState<WallEntry | null>(null);
   const [enterKey, setEnterKey] = useState(0);
@@ -465,6 +474,22 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack }: Hal
   const inducted = demo ? false : Boolean(status?.inductedAt);
   const eligible = inducted && !signed;
   const guestQualified = !permanent && qualifiesForWall(bank);
+  const progressInducted = demo ? false : inducted || (!permanent && localInducted);
+  const previewBank =
+    progressPreview === 'zero' ? 0
+      : progressPreview === 'partial' ? 642_000_000
+        : progressPreview === 'full' || progressPreview === 'inducted' ? WALL_OF_FAME_GOAL
+          : bank;
+  const progress = wallBankProgress(previewBank, progressPreview === 'inducted' || (!progressPreview && progressInducted));
+
+  useEffect(() => {
+    if (permanent || demo) {
+      setLocalInducted(false);
+      return;
+    }
+    const at = qualifiesForWall(bank) ? recordLocalInduction(bank) : getLocalInduction();
+    setLocalInducted(Boolean(at));
+  }, [bank, demo, permanent]);
 
   const onSigned = (signature: string, number: number | null) => {
     setStatus((cur) => ({
@@ -584,6 +609,13 @@ function HallOfFame({ active, username, permanent, bank, onSignIn, onBack }: Hal
             </div>
           ) : null}
         </header>
+
+        <WallBankProgress
+          bank={previewBank}
+          fill={progress.fill}
+          pct={progress.pct}
+          inducted={progress.inducted}
+        />
 
         {!loaded ? (
           <p className="hof-note">{pick(COPY.loading, locale)}</p>
@@ -883,5 +915,46 @@ function SignTheWall({
         )}
       </AnimatePresence>
     </motion.div>
+  );
+}
+
+function WallBankProgress({
+  bank,
+  fill,
+  pct,
+  inducted,
+}: {
+  bank: number;
+  fill: number;
+  pct: number;
+  inducted: boolean;
+}) {
+  const [drawn, setDrawn] = useState(0);
+  useEffect(() => {
+    if (getPrefersReducedMotion()) {
+      setDrawn(fill);
+      return;
+    }
+    const id = window.requestAnimationFrame(() => setDrawn(fill));
+    return () => window.cancelAnimationFrame(id);
+  }, [fill]);
+
+  const pctLabel = Number.isInteger(pct) ? `${pct}%` : `${pct.toFixed(1)}%`;
+  const shownBank = inducted ? WALL_OF_FAME_GOAL : Math.max(0, bank);
+
+  return (
+    <section className="hof-progress" aria-label={inducted ? 'Wall of Fame inducted' : `Bank progress ${pctLabel}`}>
+      <div className="hof-progress__top">
+        <span>Your progress</span>
+        <strong>{inducted ? 'Inducted' : pctLabel}</strong>
+      </div>
+      <div className="hof-meter hof-progress__rail" aria-hidden>
+        <span className="hof-meter__fill hof-progress__fill" style={{ ['--p' as string]: drawn }} />
+      </div>
+      <div className="hof-progress__ends">
+        <span>{formatWallBank(shownBank)}</span>
+        <span>$1B</span>
+      </div>
+    </section>
   );
 }

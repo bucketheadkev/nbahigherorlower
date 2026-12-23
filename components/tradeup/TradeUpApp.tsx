@@ -29,6 +29,7 @@ import { RankRewardHost } from './rank/RankRewardHost';
 import { XpRewardHost } from './xp/XpRewardHost';
 import { AuditClassicTriviaHarness } from './dev/AuditClassicTriviaHarness';
 import { AudioDiagSlot } from './dev/audioDiagSlot';
+import { ProgressionPreview } from './dev/ProgressionPreview';
 import { RunResultsPreview } from './dev/RunResultsPreview';
 import type { CircuitRunConfig } from '@/lib/account/circuitCloud';
 import { LeaderboardScreen } from './LeaderboardScreen';
@@ -41,6 +42,7 @@ import { ShopScreen } from './ShopScreen';
 import { TradeUpHome } from './TradeUpHome';
 import { TradeUpLoading } from './TradeUpLoading';
 import { isFranchiseTycoonUiEnabled } from '@/lib/tradeup/tycoon/featureFlag';
+import { OPEN_COMMUNITY_VOTE_EVENT } from '@/lib/tradeup/openCommunityVote';
 import { OPEN_SHOP_EVENT } from '@/lib/tradeup/openShop';
 
 const BillionTradeEngine = dynamic(
@@ -161,8 +163,7 @@ export function TradeUpApp() {
   useEffect(() => {
     initAdaptiveQuality();
     retireLocalGambling();
-    // Decode the home artwork once so returning to Play never waits on images; the intro's
-    // load bar finishes only once it has (or after a short cap on slow networks).
+    // Decode Home art, fonts, and the Classic engine before the intro may hand off.
     const artDecoded = Promise.all(
       HOME_ART.map((src) => {
         const img = new Image();
@@ -170,7 +171,12 @@ export function TradeUpApp() {
         return img.decode?.().catch(() => undefined) ?? Promise.resolve();
       }),
     );
-    const artReady = Promise.race([artDecoded, new Promise((resolve) => window.setTimeout(resolve, 2500))]);
+    const artReady = artDecoded;
+    const engineReady = import('./BillionTradeEngine').then(
+      () => undefined,
+      () => undefined,
+    );
+    const fontsReady = document.fonts?.ready?.then(() => undefined) ?? Promise.resolve();
 
     const idle =
       typeof requestIdleCallback === 'function'
@@ -191,7 +197,7 @@ export function TradeUpApp() {
 
     const readyId = window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
-        void artReady.then(() => {
+        void Promise.all([artReady, engineReady, fontsReady]).then(() => {
           if (!bootCancelled) setAppReady(true);
         });
       });
@@ -349,6 +355,11 @@ export function TradeUpApp() {
     window.addEventListener(OPEN_SHOP_EVENT, onShop);
     return () => window.removeEventListener(OPEN_SHOP_EVENT, onShop);
   }, [handleOpenShop]);
+
+  useEffect(() => {
+    window.addEventListener(OPEN_COMMUNITY_VOTE_EVENT, handleVoting);
+    return () => window.removeEventListener(OPEN_COMMUNITY_VOTE_EVENT, handleVoting);
+  }, [handleVoting]);
 
   // Hub dock mounts only while visible. Home clearance uses CSS fallback / last
   // measured --home-tabbar-h, so unmounting during splash/overlays is safe.
@@ -557,6 +568,7 @@ export function TradeUpApp() {
         armWithoutSignal={screen === 'hub'}
         inRun={screen === 'engine' || screen === 'h2h' || screen === 'trivia'}
       />
+      <ProgressionPreview />
       <RunResultsPreview />
       <AuditClassicTriviaHarness />
       <AudioDiagSlot />

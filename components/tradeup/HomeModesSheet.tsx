@@ -99,7 +99,6 @@ export function HomeModesSheet({
             />
             <span className="rh3-mode__copy">
               <strong>{t('home.classicTitle')}</strong>
-              <em>{t('home.classicDesc')}</em>
             </span>
             <Chevron />
           </button>
@@ -115,8 +114,7 @@ export function HomeModesSheet({
                 draggable={false}
               />
               <span className="rh3-mode__copy">
-                <strong>$1B Trivia</strong>
-                <em>Ten NBA questions. Climb to a billion. Win coins.</em>
+                <strong>1B Trivia</strong>
               </span>
               <Chevron />
             </button>
@@ -133,7 +131,6 @@ export function HomeModesSheet({
             />
             <span className="rh3-mode__copy">
               <strong>{t('home.h2hTitle')}</strong>
-              <em>{t('home.h2hDesc')}</em>
             </span>
             <Chevron />
           </button>
@@ -150,7 +147,6 @@ export function HomeModesSheet({
               />
               <span className="rh3-mode__copy">
                 <strong>Community Vote</strong>
-                <em>Higher or lower each player value. Shape the game.</em>
               </span>
               <Chevron />
             </button>

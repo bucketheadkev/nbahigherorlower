@@ -13,6 +13,7 @@ import {
 } from '@/lib/tradeup/billionDollar';
 import { playerFitsSlot } from '@/lib/tradeup/alternatePositions';
 import type { H2HPosition } from '@/lib/multiplayer/h2hPenalty';
+import { pickRivalName } from '@/lib/multiplayer/h2hRivals';
 
 export type H2HQuickPersonality =
   | 'aggressive'
@@ -34,29 +35,6 @@ export interface H2HQuickOpponent {
   personality: H2HQuickPersonality;
   skill: number; // 0.35–0.92 — pick quality + mistake rate
 }
-
-const AI_NAMES = [
-  'Court Vision',
-  'Glass Cleaner',
-  'Iso King',
-  'Paint Protector',
-  'Corner Specialist',
-  'Fast Break',
-  'Board Hawk',
-  'Pick Architect',
-  'Clutch Shooter',
-  'Floor General',
-  'Rim Runner',
-  'Midrange Mage',
-  'Lob Threat',
-  'Lockdown D',
-  'Sixth Man',
-  'Triple Double',
-  'Hustle Award',
-  'Box Score',
-  'And-One',
-  'Posterizer',
-] as const;
 
 const PERSONALITIES: H2HQuickPersonality[] = [
   'aggressive',
@@ -93,7 +71,7 @@ export function h2hQuickAiDelay(kind: H2HQuickTimingKind): number {
   return Math.round(t * (0.85 + Math.random() * 0.25));
 }
 
-export function createH2HQuickOpponent(): H2HQuickOpponent {
+export function createH2HQuickOpponent(avoidName?: string | null): H2HQuickOpponent {
   const personality = pickOne(PERSONALITIES);
   // Skill varies; personality nudges but does not lock difficulty.
   let skill = rand(0.42, 0.88);
@@ -102,7 +80,7 @@ export function createH2HQuickOpponent(): H2HQuickOpponent {
   if (personality === 'reroll_heavy') skill = Math.min(0.9, skill + 0.02);
   const level = Math.max(1, Math.min(40, Math.round(skill * 28 + rand(1, 8))));
   return {
-    name: pickOne(AI_NAMES),
+    name: pickRivalName(avoidName),
     level,
     personality,
     skill,

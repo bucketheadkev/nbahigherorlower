@@ -111,6 +111,7 @@ async function captureLiveEval(root: HTMLElement): Promise<Blob | null> {
       backgroundColor: '#01061f',
       exclude: (el) =>
         el.classList.contains('cr__home') ||
+        el.classList.contains('coin-bal') ||
         el.classList.contains('cr__actions') ||
         el.classList.contains('cr__shutter') ||
         el.classList.contains('cr__share-error'),

@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { CoinBalance } from '../xp/CoinBalance';
 
 interface H2HLobbyShellProps {
   children: ReactNode;
@@ -28,6 +29,7 @@ export function H2HLobbyShell({
       <span className="h2h-hub__beam h2h-hub__beam--l" aria-hidden />
       <span className="h2h-hub__beam h2h-hub__beam--r" aria-hidden />
       <span className="h2h-hub__floor" aria-hidden />
+      <CoinBalance className="coin-bal--corner" />
       {onBack ? (
         <button
           type="button"

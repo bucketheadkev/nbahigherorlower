@@ -1,15 +1,15 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
-import { playH2HTurnSound, playH2HVersusSound } from '@/lib/tradeup/gameAudio';
-import { hapticMedium, hapticSlam } from '@/lib/tradeup/haptics';
-import { H2H_COIN_WAGERS_ENABLED } from '@/lib/multiplayer/h2hRelease';
-import { entryFeeLabel } from '@/lib/multiplayer/h2hV2';
+import { useEffect, useRef, useState } from 'react';
+import { playH2HVersusSound, playTriviaCountdownSound, playUiConfirmSound } from '@/lib/tradeup/gameAudio';
+import { hapticLight, hapticSlam } from '@/lib/tradeup/haptics';
+import { CHALLENGER_BALL, rivalBall } from '@/lib/multiplayer/h2hRivals';
+import { GO_MS, H2HFaceOff, VS_IMPACT_MS, type FaceOffPhase } from './H2HFaceOff';
 
+/** The server pads the opening turn to cover this. A longer intro would eat the player's clock. */
 export const VERSUS_INTRO_MS = 3400;
-const SLAM_MS = 560;
-const FIRST_MS = 1500;
+const COUNT_STEP_MS = 440;
+const COUNT_AT = VERSUS_INTRO_MS - GO_MS - COUNT_STEP_MS * 3;
 
 interface H2HVersusIntroProps {
   myName: string;
@@ -22,94 +22,73 @@ interface H2HVersusIntroProps {
   onDone: () => void;
 }
 
-/**
- * Match open: your cobalt side and their orange side slide together on the diagonal, VS slams
- * with a shockwave, then who spins first. Tap to skip; the server gives the opening turn
- * extra seconds to cover it.
- */
-export function H2HVersusIntro({
-  myName,
-  opponentName,
-  opponentIsAI,
-  entryFee,
-  fullCourt,
-  iStart,
-  reduceMotion,
-  onDone,
-}: H2HVersusIntroProps) {
+/** Private match open: the same face-off as public 1v1, over the court. Tap to skip. */
+export function H2HVersusIntro({ myName, opponentName, opponentIsAI, entryFee, reduceMotion, onDone }: H2HVersusIntroProps) {
+  const [phase, setPhase] = useState<FaceOffPhase>('found');
+  const [count, setCount] = useState(3);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
 
   useEffect(() => {
-    const slam = window.setTimeout(() => {
-      playH2HVersusSound();
-      hapticSlam();
-    }, reduceMotion ? 0 : SLAM_MS);
-    const first = window.setTimeout(() => {
-      playH2HTurnSound(iStart);
-      if (iStart) hapticMedium();
-    }, reduceMotion ? 400 : FIRST_MS);
-    const end = window.setTimeout(() => doneRef.current(), reduceMotion ? 1600 : VERSUS_INTRO_MS);
-    return () => {
-      window.clearTimeout(slam);
-      window.clearTimeout(first);
-      window.clearTimeout(end);
+    const tick = () => {
+      playTriviaCountdownSound();
+      hapticLight();
     };
-  }, [iStart, reduceMotion]);
+    const steps: Array<[number, () => void]> = [
+      [
+        reduceMotion ? 0 : VS_IMPACT_MS,
+        () => {
+          playH2HVersusSound();
+          hapticSlam();
+        },
+      ],
+      [
+        COUNT_AT,
+        () => {
+          setPhase('count');
+          tick();
+        },
+      ],
+      [
+        COUNT_AT + COUNT_STEP_MS,
+        () => {
+          setCount(2);
+          tick();
+        },
+      ],
+      [
+        COUNT_AT + COUNT_STEP_MS * 2,
+        () => {
+          setCount(1);
+          tick();
+        },
+      ],
+      [
+        VERSUS_INTRO_MS - GO_MS,
+        () => {
+          setPhase('go');
+          playUiConfirmSound();
+        },
+      ],
+      [VERSUS_INTRO_MS, () => doneRef.current()],
+    ];
+    const timers = steps.map(([ms, fn]) => window.setTimeout(fn, ms));
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [reduceMotion]);
 
-  if (typeof document === 'undefined') return null;
-  const coins = entryFee > 0 && (H2H_COIN_WAGERS_ENABLED || opponentIsAI);
-  return createPortal(
-    <div
-      className={`h2h-vs${reduceMotion ? ' is-still' : ''}`}
-      role="dialog"
-      aria-label={`${myName} versus ${opponentName}`}
-      onClick={() => doneRef.current()}
-    >
-      <span className="h2h-vs__half h2h-vs__half--me" aria-hidden />
-      <span className="h2h-vs__half h2h-vs__half--opp" aria-hidden />
-      <span className="h2h-vs__seam" aria-hidden />
-      <span className="h2h-vs__wave" aria-hidden />
-
-      <header className="h2h-vs__crest">
-        <span className="h2h-vs__badge">1V1</span>
-        <em>
-          {opponentIsAI
-            ? entryFee > 0
-              ? 'QUICK MATCH'
-              : 'PRACTICE MATCH'
-            : 'PRIVATE MATCH'}
-        </em>
-      </header>
-
-      <div className="h2h-vs__side h2h-vs__side--me">
-        <em>YOU</em>
-        <strong>{myName}</strong>
-      </div>
-      <div className="h2h-vs__mark" aria-hidden>
-        <span>VS</span>
-      </div>
-      <div className="h2h-vs__side h2h-vs__side--opp">
-        <em>{opponentIsAI ? <i className="h2h-ai-badge">AI</i> : 'OPPONENT'}</em>
-        <strong>{opponentName}</strong>
-      </div>
-
-      <footer className="h2h-vs__stakes">
-        <span className={`h2h-vs__first${iStart ? ' is-me' : ''}`}>
-          {iStart ? 'You spin first' : `${opponentName} spins first`}
-        </span>
-        <span className="h2h-vs__meta">
-          {coins ? (
-            <>
-              <i className="h2h-coin" aria-hidden />
-              Winner takes {entryFeeLabel(entryFee * 2)}
-            </>
-          ) : (
-            `${fullCourt ? 'Full court' : 'Half court'} · 5 picks each · Highest five wins`
-          )}
-        </span>
-      </footer>
-    </div>,
-    document.body,
+  return (
+    <H2HFaceOff
+      phase={phase}
+      me={{ name: myName }}
+      opponent={{
+        name: opponentName,
+        cpu: opponentIsAI,
+        ball: opponentIsAI ? rivalBall(opponentName) : CHALLENGER_BALL,
+      }}
+      count={count}
+      pot={entryFee > 0 ? entryFee * 2 : 0}
+      label={`${myName} versus ${opponentName}`}
+      onTap={() => doneRef.current()}
+    />
   );
 }

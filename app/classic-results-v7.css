@@ -652,6 +652,180 @@
   }
 }
 
+/* Kept from the evaluation pass: the thin XP line, and RUN IT BACK / SHARE.
+   Sizes are the 390-wide design, scaled onto this screen's 580 grid. */
+.cr.cr--v7 .ev-xp {
+  --ev-display: "Avenir Next Condensed", "AvenirNextCondensed-Heavy", "Avenir Next", "Helvetica Neue", sans-serif;
+  --ev-ui: "Avenir Next", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+  --soft: rgba(214, 226, 255, 0.78);
+  width: 100%;
+}
+
+.cr.cr--v7 .ev-xp p {
+  margin: 0;
+}
+
+.cr.cr--v7 .ev-xp__top {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 21);
+  font: 700 calc(var(--u) * 19) / 1.3 var(--ev-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+
+.cr.cr--v7 .ev-xp__gain b {
+  font: 900 calc(var(--u) * 31) / 1.2 var(--ev-display);
+  color: #fff;
+}
+
+.cr.cr--v7 .ev-xp__note {
+  margin-left: auto;
+}
+
+.cr.cr--v7 .ev-xp__note b {
+  color: #fff;
+  font-weight: 800;
+}
+
+.cr.cr--v7 .ev-xp__source {
+  display: block;
+  animation: cr-xp-source 0.16s ease-out both;
+}
+
+@keyframes cr-xp-source {
+  from { opacity: 0; transform: translate3d(0, 5px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+.cr.cr--v7 .ev-xp__row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 13);
+  height: calc(var(--u) * 30);
+  margin-top: calc(var(--u) * 8);
+}
+
+.cr.cr--v7 .ev-xp__lv {
+  flex: none;
+  height: calc(var(--u) * 27);
+  overflow: hidden;
+  font: 900 calc(var(--u) * 21) / calc(var(--u) * 27) var(--ev-display);
+  color: #fff;
+}
+
+.cr.cr--v7 .ev-xp__lv b {
+  display: inline-block;
+  font-weight: 900;
+}
+
+.cr.cr--v7 .ev-xp__lv.is-next {
+  color: var(--soft);
+}
+
+.cr.cr--v7 .ev-xp__lv b.is-rolled {
+  animation: cr-xp-roll 0.34s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+@keyframes cr-xp-roll {
+  from { transform: translate3d(0, 100%, 0); }
+  to { transform: none; }
+}
+
+.cr.cr--v7 .ev-xp__track {
+  position: relative;
+  flex: 1;
+  height: calc(var(--u) * 6);
+  overflow: hidden;
+  border-radius: 9px;
+  background: rgba(150, 182, 255, 0.24);
+}
+
+.cr.cr--v7 .ev-xp__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #2f63ff, #7fb0ff 70%, #fff);
+  will-change: transform;
+}
+
+.cr.cr--v7 .ev-xp__flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+}
+
+.cr.cr--v7 .cr-end {
+  display: grid;
+  grid-template-columns: 1.75fr 1fr;
+  gap: calc(var(--u) * 15);
+  width: 100%;
+}
+
+.cr.cr--v7 .cr-end__cta,
+.cr.cr--v7 .cr-end__share {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 10);
+  height: max(48px, calc(var(--u) * 80));
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--u) * 16);
+  color: #fff;
+  font: italic 900 calc(var(--u) * 34) / 1 var(--v7-display);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.08s ease-out;
+}
+
+.cr.cr--v7 .cr-end__cta {
+  background: var(--rh11-or-face);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 226, 200, 0.85),
+    0 4px 0 var(--rh11-or-lip),
+    0 12px 24px rgba(0, 4, 30, 0.5);
+  text-shadow: 0 1px 0 rgba(120, 32, 0, 0.55);
+}
+
+.cr.cr--v7 .cr-end__share {
+  background: var(--rh11-cb-face);
+  box-shadow:
+    inset 0 1px 0 rgba(170, 198, 255, 0.6),
+    inset 0 0 0 1px rgba(120, 160, 255, 0.25),
+    0 4px 0 var(--rh11-cb-lip),
+    0 12px 24px rgba(0, 4, 30, 0.5);
+  font-size: calc(var(--u) * 27);
+}
+
+.cr.cr--v7 .cr-end__cta:active:not(:disabled),
+.cr.cr--v7 .cr-end__share:active:not(:disabled) {
+  transform: translateY(3px);
+}
+
+.cr.cr--v7 .cr-end__cta:disabled,
+.cr.cr--v7 .cr-end__share:disabled {
+  opacity: 0.72;
+}
+
+.cr.cr--v7 .cr-end__share svg {
+  width: calc(var(--u) * 27);
+  height: calc(var(--u) * 27);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cr.cr--v7 .cr-end__cta:focus-visible,
+.cr.cr--v7 .cr-end__share:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
 /* Share capture: same frame every time — Home and the buttons drop out, crop does the rest. */
 .cr.cr--v7.is-capturing .cr__home,
 .cr.cr--v7.is-capturing .cr__actions,

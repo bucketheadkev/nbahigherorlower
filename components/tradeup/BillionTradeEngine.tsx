@@ -77,6 +77,7 @@ import { getPerkStock } from '@/lib/tradeup/perkInventory';
 import { readH2HDraftMeta, writeH2HDraftMeta } from '@/lib/multiplayer/h2hDraftMeta';
 import { ClassicPerksBar } from './perks/ClassicPerksBar';
 import { ConfirmSpendSheet } from './ConfirmSpendSheet';
+import { CoinBalance } from './xp/CoinBalance';
 import { RunCoinIcon } from './xp/RunCoinIcon';
 import { HalfCourtShotScreen } from './halfcourt/HalfCourtShotScreen';
 import { HomeRisingBubbles } from './home/HomeRisingBubbles';
@@ -92,7 +93,7 @@ import { contrastOnPrimary, getTeamColors, teamGlowColor, teamRingColor } from '
 import { hapticMedium, hapticSelection, hapticSlam, hapticSlotConfirm, hapticTap } from '@/lib/tradeup/haptics';
 import { measureDraftSlam } from '@/lib/tradeup/draftSlamRects';
 import {
-  playEvalCameraFlashSound,
+  playEvalLightsSound,
   playJerseyTapSound,
   playPlayerSelectSound,
   playRerollSound,
@@ -115,7 +116,7 @@ import type { RunEarningsData, RunBonusOutcome } from './run/RunEarnings';
 import { preloadClassicArena } from '@/lib/tradeup/classicArenaAssets';
 import { isFranchiseTycoonUiEnabled } from '@/lib/tradeup/tycoon/featureFlag';
 import { ClassicRunResults } from './run/ClassicRunResults';
-import { ClassicRunRewards, type ClassicRunRewardsModel } from './run/ClassicRunRewards';
+import { ClassicRunRewards, type BonusShotOutcome, type ClassicRunRewardsModel } from './run/ClassicRunRewards';
 import { DraftPlayerSlamFly, type DraftSlamPayload } from './DraftPlayerSlamFly';
 import { FranchisePickScreen } from './FranchisePickScreen';
 import { ClassicRosterReveal } from './ClassicRosterReveal';
@@ -400,6 +401,8 @@ export function BillionTradeEngine({
   /** Classic post-run: evaluation → rewards (trivia opens as overlay when eligible). */
   const [postRunStep, setPostRunStep] = useState<'evaluation' | 'rewards'>('evaluation');
   const [runRewards, setRunRewards] = useState<ClassicRunRewardsModel | null>(null);
+  const runRewardsRef = useRef<ClassicRunRewardsModel | null>(null);
+  runRewardsRef.current = runRewards;
   const [triviaEligibilityUi, setTriviaEligibilityUi] = useState<TriviaEligibility>('pending');
   const pendingPlayAgainRef = useRef<(() => void) | null>(null);
   /** User tapped CONTINUE and gate said wait — resume when submitTick advances. */
@@ -1213,10 +1216,9 @@ export function BillionTradeEngine({
                 (reduceMotion ? 0 : arenaLayout ? 760 + CAMERA_PAN_MS : 480) + 2200;
               primeGameAudioForDelayedSfx(audioHoldMs);
               // Fifth jersey lands → house lights out + Final Five slate → evaluation.
-              // Visual white flash stays off; keep the transition swoosh (eval_start).
               resetTimerRef.current = window.setTimeout(() => {
                 setArenaBlackout(true);
-                if (arenaLayout && !reduceMotion) playEvalCameraFlashSound();
+                if (arenaLayout && !reduceMotion) playEvalLightsSound();
                 resetTimerRef.current = window.setTimeout(
                   () => setPhase('reveal'),
                   reduceMotion ? 0 : arenaLayout ? CAMERA_PAN_MS : 300,
@@ -1512,8 +1514,10 @@ export function BillionTradeEngine({
       setTriviaOpen(true);
       return;
     }
-    // Skip Trivia: Run Rewards only for $1B+ finishes; under $1B starts a new run.
+    // Skip Trivia: Run Rewards for $1B+ finishes, and under $1B when a Run Bonus paid Bank money.
+    const bonus = runRewardsRef.current;
     if (settledTeamValueRef.current >= BILLION_GOAL) goRewards();
+    else if (bonus?.runBonusPending || (bonus?.runBonus ?? 0) > 0) goRewards();
     else buildAnother();
   }, [account.status, isClassicRun, onExit, onPlayAgain, runPayoutRef, triviaOpen, submitTick]);
 
@@ -1526,13 +1530,13 @@ export function BillionTradeEngine({
 
   /** Bonus shot finished / skipped → Run Rewards (final step). */
   const finishTrivia = useCallback(
-    (payload: { triviaBonus: number }) => {
+    (payload: { triviaBonus: number; shot: BonusShotOutcome }) => {
       if (!triviaOpen) return;
       setTriviaOpen(false);
       const bonus = Math.max(0, Math.round(payload.triviaBonus || 0));
       setRunRewards((prev) =>
         prev
-          ? { ...prev, triviaBonus: bonus }
+          ? { ...prev, triviaBonus: bonus, shot: payload.shot }
           : {
               coins: 0,
               xpGained: 0,
@@ -1545,13 +1549,17 @@ export function BillionTradeEngine({
               ),
               franchiseBonus: 0,
               triviaBonus: bonus,
+              runBonus: 0,
+              runBonusPending: false,
+              shot: payload.shot,
+              deposit: account.status === 'permanent' ? 'pending' : 'confirmed',
             },
       );
       pendingPlayAgainRef.current = null;
       // Defer so the trivia portal can unmount cleanly first.
       window.setTimeout(() => setPostRunStep('rewards'), 0);
     },
-    [triviaOpen],
+    [account.status, triviaOpen],
   );
 
   /** Non-classic reveal / rewards BUILD ANOTHER — start a new run. */
@@ -1630,6 +1638,11 @@ export function BillionTradeEngine({
         bankRollover: rolloverFor(total),
         franchiseBonus: 0,
         triviaBonus: 0,
+        runBonus: runBonusOutcome.status === 'completed' ? Math.max(0, Math.round(runBonusOutcome.payout)) : 0,
+        runBonusPending: runBonusOutcome.status === 'pending',
+        shot: 'skipped',
+        // Guests bank on this device, which just happened. Accounts wait for the server ledger.
+        deposit: local ? 'confirmed' : 'pending',
         xpKey: `classic:${runRef}`,
       });
       // Offline Dynasty preview records the run here (the server records real accounts' runs).
@@ -1720,6 +1733,11 @@ export function BillionTradeEngine({
               ? 'skipped'
               : 'failed';
           classicSubmitStatusRef.current = nextStatus;
+          setRunRewards((prev) =>
+            prev && prev.deposit === 'pending'
+              ? { ...prev, deposit: result.ok ? 'posted' : 'failed', runBonusPending: result.ok ? prev.runBonusPending : false }
+              : prev,
+          );
           classicVerifiedValueRef.current = result.ok ? result.verifiedValue : null;
           setClassicSubmitUi(nextStatus);
           setClassicVerifiedUi(result.ok ? result.verifiedValue : null);
@@ -1743,19 +1761,21 @@ export function BillionTradeEngine({
               : runRefRef.current ?? runRef;
           if (!circuit && runBonusRef.current?.mode === 'server') {
             const verdict = result.ok ? settleRunBonus(creditedRef, rerollsUsed()) : Promise.resolve(null);
-            void verdict.then((res) =>
+            void verdict.then((res) => {
+              const a = res && res.ok ? res.assignment : null;
+              const mine = Boolean(a && a.clientRunId === creditedRef && a.status !== 'open');
+              const payout = mine && a!.status === 'completed' ? Math.max(0, Math.round(a!.payout)) : 0;
               setEarnings((current) => {
                 if (!current) return current;
-                const a = res && res.ok ? res.assignment : null;
-                const mine = a && a.clientRunId === creditedRef && a.status !== 'open';
                 return {
                   ...current,
                   runBonus: mine
                     ? { status: a!.status as 'completed' | 'missed', bonusId: a!.bonusId, payout: a!.payout }
                     : { ...current.runBonus, status: 'error' },
                 };
-              }),
-            );
+              });
+              setRunRewards((prev) => (prev ? { ...prev, runBonus: payout, runBonusPending: false } : prev));
+            });
           }
           if (result.ok) {
             void awardClassicRunCoins(creditedRef);
@@ -1783,10 +1803,22 @@ export function BillionTradeEngine({
             // Franchise Classic bonus stays off the run UI until the tycoon update is live.
             const serverRunId =
               'runId' in result && typeof result.runId === 'string' ? result.runId : null;
-            void fetchClassicRunBankCreditsWithRetry(serverRunId).then((credits) => {
+            const readCredits = async () => {
+              const first = await fetchClassicRunBankCreditsWithRetry(serverRunId);
+              if (first.rollover > 0 || verifiedSurplus <= 0) return first;
+              // Ledger entry not visible yet: keep looking, so the recap can confirm the deposit.
+              return fetchClassicRunBankCreditsWithRetry(serverRunId, { attempts: 8, delayMs: 1500 });
+            };
+            void readCredits().then((credits) => {
               const franchiseUi = isFranchiseTycoonUiEnabled();
               const franchise = franchiseUi ? Math.max(0, Math.round(credits.franchiseBonus || 0)) : 0;
               const ledgerRollover = Math.max(0, Math.round(credits.rollover || 0));
+              // Re-read the balance along with the confirmation, so the recap counts to the right total.
+              if (ledgerRollover > 0) window.dispatchEvent(new Event(BANK_CHANGED_EVENT));
+              if (verifiedSurplus <= 0) {
+                // Verified at exactly $1B (or under it): there is no surplus to post.
+                setRunRewards((prev) => (prev ? { ...prev, bankRollover: 0, deposit: 'confirmed' } : prev));
+              }
               if (ledgerRollover > 0 || franchise > 0) {
                 setRunRewards((prev) =>
                   prev
@@ -1794,6 +1826,7 @@ export function BillionTradeEngine({
                         ...prev,
                         bankRollover: ledgerRollover > 0 ? ledgerRollover : prev.bankRollover,
                         franchiseBonus: franchise,
+                        deposit: ledgerRollover > 0 ? 'confirmed' : prev.deposit,
                       }
                     : prev,
                 );
@@ -2500,6 +2533,7 @@ export function BillionTradeEngine({
             {openSlots === 0 ? '5/5' : `${5 - openSlots}/5`}
           </span>
         )}
+        {arenaDraft ? <CoinBalance /> : null}
       </header>
 
       {turnMode && showDraft ? turnControl?.hud : null}
@@ -2572,9 +2606,16 @@ export function BillionTradeEngine({
 
       {showReveal && isClassicRun && postRunStep === 'rewards' && runRewards && !triviaOpen ? (
         <ClassicRunRewards
-          model={runRewards}
+          model={{
+            ...runRewards,
+            teamValue:
+              classicVerifiedValueRef.current != null && classicVerifiedValueRef.current >= BILLION_GOAL
+                ? classicVerifiedValueRef.current
+                : settledTeamValueRef.current,
+          }}
           reduceMotion={reduceMotion}
           onBuildAnother={skipTriviaAndReplay}
+          onHome={onExit}
         />
       ) : null}
 
@@ -2602,9 +2643,9 @@ export function BillionTradeEngine({
               ? classicVerifiedValueRef.current
               : settledTeamValueRef.current,
           ),
-          onDone: (shotBonus) => finishTrivia({ triviaBonus: shotBonus }),
+          onDone: (shotBonus, outcome) => finishTrivia({ triviaBonus: shotBonus, shot: outcome }),
         }}
-        onClose={() => finishTrivia({ triviaBonus: 0 })}
+        onClose={() => finishTrivia({ triviaBonus: 0, shot: 'skipped' })}
       />
 
       {showDraft ? (

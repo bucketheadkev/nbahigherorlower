@@ -11,7 +11,7 @@ import { updateOwnUsername } from '@/lib/account/profiles';
 import { isValidUsername, usernameValidationMessage } from '@/lib/account/username';
 import { ONEB_SOCIALS } from '@/lib/brand/socials';
 import { openExternal } from '@/lib/brand/openExternal';
-import { GUIDE_NAV, type GuideId } from '@/lib/i18n/guides';
+import { GUIDE_COPY, type GuideId } from '@/lib/i18n/guides';
 import {
   playAccountSuccessSound,
   playSettingsCloseSound,
@@ -22,8 +22,8 @@ import {
 import { hapticTap } from '@/lib/tradeup/haptics';
 import { DEFAULT_PROFILE_ICON } from '@/lib/tradeup/progression/config';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
+import { GameGuide } from './guide/GameGuide';
 import { HomeProfileMark } from './home/HomeProfileMark';
-import { SettingsGuidePage } from './SettingsGuidePage';
 import { SettingsLegalPage, type LegalPageId } from './SettingsLegalPage';
 
 export interface SettingsLink {
@@ -114,7 +114,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
   const { muted, hapticsEnabled, toggleMute, toggleHaptics, resume } = useSound();
   const { locale, setLocale, t } = useLocale();
   const { state: account, setState: setAccountState } = useAccountAuth();
-  const guideNav = GUIDE_NAV[locale] ?? GUIDE_NAV.en;
+  const guide = GUIDE_COPY[locale] ?? GUIDE_COPY.en;
   const [open, setOpen] = useState(false);
   const [screen, setScreen] = useState<MenuScreen>('menu');
   const [username, setUsername] = useState('');
@@ -438,17 +438,17 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
                 <path d="M12 10.5V17M12 7.2h.01" />
               </svg>
             </span>
-            <span className="sm-row__label">{guideNav.howToPlay}</span>
+            <span className="sm-row__label">{guide.tabs['how-to-play']}</span>
             <Chevron />
           </button>
-          <button type="button" className="sm-row" onClick={press(() => openGuide('how-values-work'))}>
+          <button type="button" className="sm-row" onClick={press(() => openGuide('player-values'))}>
             <span className="sm-row__icon" aria-hidden>
               <svg viewBox="0 0 24 24">
                 <circle cx="12" cy="12" r="8.2" />
                 <path d="M12 7.2v9.6M9.2 9.2c.5-1 1.5-1.6 2.8-1.6 1.7 0 2.9.9 2.9 2.2S13.7 12 12 12s-2.9.8-2.9 2.2c0 1.3 1.2 2.2 2.9 2.2 1.3 0 2.3-.6 2.8-1.6" />
               </svg>
             </span>
-            <span className="sm-row__label">{guideNav.howValues}</span>
+            <span className="sm-row__label">{guide.tabs['player-values']}</span>
             <Chevron />
           </button>
           <button
@@ -895,7 +895,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
                           <button
                             type="button"
                             className="sm-icon-btn sm-icon-btn--back"
-                            aria-label={guideNav.back}
+                            aria-label={guide.back}
                             onClick={press(
                               () => {
                               resume();
@@ -918,7 +918,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
                     )}
                   </aside>
                   {activeGuide ? (
-                    <SettingsGuidePage guideId={activeGuide} onBack={() => setActiveGuide(null)} />
+                    <GameGuide initial={activeGuide} onBack={() => setActiveGuide(null)} />
                   ) : null}
                   {activeLegal ? (
                     <SettingsLegalPage pageId={activeLegal} onBack={() => setActiveLegal(null)} />
@@ -1012,7 +1012,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
       {deleteSuccessModal}
       {signOutModal}
       {activeGuide ? (
-        <SettingsGuidePage guideId={activeGuide} onBack={() => setActiveGuide(null)} />
+        <GameGuide initial={activeGuide} onBack={() => setActiveGuide(null)} />
       ) : null}
       {activeLegal ? (
         <SettingsLegalPage pageId={activeLegal} onBack={() => setActiveLegal(null)} />

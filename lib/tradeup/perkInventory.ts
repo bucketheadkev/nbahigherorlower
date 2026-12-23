@@ -10,9 +10,11 @@ import type { PerkId } from '@/lib/tradeup/perks';
 
 const KEY_BASE = 'oneb:perk-inventory:v1';
 const LEGACY_KEY = KEY_BASE;
+/** 1v1 coin activations buy a stored charge, then use it. Hide that grant until the server stock drops. */
+const MATCH_HOLD_KEY = 'oneb:perk-match-hold:v1';
 
 export const PERK_PACK_QTY = 5;
-export const PERK_BUNDLE_QTY = 10;
+export const PERK_BUNDLE_QTY = 20;
 /** Starter Bundle (Premium IAP): Double Draft + Player Swap charges granted on verified buy. */
 export const STARTER_BUNDLE_PERK_QTY = 10;
 
@@ -23,7 +25,7 @@ export const PERK_PACK_PRICE: Record<PerkId, number> = {
   player_swap: 750,
 };
 
-/** Ultimate bundle: 10 of each perk at 3,000 (~19% off 3,700). */
+/** Ultimate bundle: 20 of each perk at 3,000. Signed-in grants still follow coin_buy_perk_bundle. */
 export const PERK_BUNDLE_PRICE = 3000;
 
 export type PerkInventory = Record<PerkId, number>;
@@ -42,6 +44,46 @@ let purchaseInFlight = false;
 
 function storageKey(): string {
   return `${KEY_BASE}:${getActiveXpOwner()}`;
+}
+
+function holdKey(): string {
+  return `${MATCH_HOLD_KEY}:${getActiveXpOwner()}`;
+}
+
+function readHolds(): PerkInventory {
+  if (typeof window === 'undefined') return { ...EMPTY };
+  try {
+    return parseInventory(window.localStorage.getItem(holdKey())) ?? { ...EMPTY };
+  } catch {
+    return { ...EMPTY };
+  }
+}
+
+function writeHolds(next: PerkInventory): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(holdKey(), JSON.stringify(next));
+  } catch {
+    /* ignore quota */
+  }
+}
+
+function holdMatchPerkGrant(id: PerkId): void {
+  const hold = readHolds();
+  writeHolds({ ...hold, [id]: (hold[id] ?? 0) + 1 });
+}
+
+function visibleServerInventory(server: PerkInventory): PerkInventory {
+  const hold = readHolds();
+  const nextHold = { ...EMPTY };
+  const visible = { ...EMPTY };
+  (Object.keys(EMPTY) as PerkId[]).forEach((id) => {
+    const held = Math.min(hold[id] ?? 0, server[id] ?? 0);
+    nextHold[id] = held;
+    visible[id] = Math.max(0, (server[id] ?? 0) - held);
+  });
+  writeHolds(nextHold);
+  return visible;
 }
 
 function parseInventory(raw: string | null): PerkInventory | null {
@@ -109,14 +151,20 @@ function requestId(): string {
   return `req_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
+export function applyServerPerkInventory(raw: unknown): void {
+  applyServerInventory(raw);
+}
+
 function applyServerInventory(raw: unknown): void {
   if (!raw || typeof raw !== 'object') return;
   const o = raw as Record<string, unknown>;
-  write({
-    double_draft: Math.max(0, Math.floor(Number(o.double_draft) || 0)),
-    xray: Math.max(0, Math.floor(Number(o.xray) || 0)),
-    player_swap: Math.max(0, Math.floor(Number(o.player_swap) || 0)),
-  });
+  write(
+    visibleServerInventory({
+      double_draft: Math.max(0, Math.floor(Number(o.double_draft) || 0)),
+      xray: Math.max(0, Math.floor(Number(o.xray) || 0)),
+      player_swap: Math.max(0, Math.floor(Number(o.player_swap) || 0)),
+    }),
+  );
 }
 
 async function applyServerBalance(
@@ -262,7 +310,112 @@ export async function buyPerkPack(id: PerkId): Promise<boolean> {
   }
 }
 
-/** Spend coins for 10 of every perk. Permanent: await atomic RPC. Guest: one local commit. */
+export type SinglePerkResult = 'ok' | 'insufficient' | 'unavailable' | 'failed';
+
+/**
+ * Buy one charge for COINS_PERK_COST. It goes into stock: nothing is activated or consumed.
+ * The server debits first (guests too, since their 1v1 coins live there); a guest's stock stays
+ * on the device like every other guest perk.
+ */
+export async function buySinglePerk(id: PerkId): Promise<SinglePerkResult> {
+  if (getXpCoins() < COINS_PERK_COST) return 'insufficient';
+  if (purchaseInFlight) return 'failed';
+  purchaseInFlight = true;
+  const req = requestId();
+  const buyLocal = (): SinglePerkResult => {
+    if (!spendXpCoins(COINS_PERK_COST, `perk_single:${id}:${req}`)) return 'insufficient';
+    addPerkCharges(id, 1);
+    return 'ok';
+  };
+
+  try {
+    const { getSupabaseBrowserClient } = await import('@/lib/supabase/client');
+    const { isPermanentAuthUser } = await import('@/lib/account/userKind');
+    const supabase = getSupabaseBrowserClient();
+    const { data: sessionData } = await supabase.auth.getSession();
+    const user = sessionData.session?.user ?? null;
+    if (!user) return buyLocal();
+    const permanent = isPermanentAuthUser(user);
+
+    // A dropped reply may have been charged. The same request id makes the retry safe.
+    let reply = await supabase.rpc('coin_buy_perk_single', { p_perk: id, p_request_id: req });
+    if (reply.error && !reply.error.code) {
+      reply = await supabase.rpc('coin_buy_perk_single', { p_perk: id, p_request_id: req });
+    }
+    const { data, error } = reply;
+
+    if (error) {
+      // Coins a guest earned in Classic exist only on this device; those can still pay.
+      if (!permanent && (isInsufficient(error) || isMissingRpc(error))) return buyLocal();
+      if (isMissingRpc(error)) return 'unavailable';
+      const { syncCloudCoinsIntoLocal } = await import('@/lib/tradeup/xp/cloudCoins');
+      await syncCloudCoinsIntoLocal();
+      if (isInsufficient(error)) return 'insufficient';
+      console.warn('[perks] buy single', error.message);
+      return 'failed';
+    }
+
+    const row = (data ?? {}) as { balance?: number; inventory?: unknown };
+    if (permanent) {
+      applyServerInventory(row.inventory);
+      if (typeof row.balance === 'number') setXpCoins(row.balance);
+      return 'ok';
+    }
+    return buyLocal();
+  } catch (err) {
+    console.warn('[perks] buy single failed', err);
+    return 'failed';
+  } finally {
+    purchaseInFlight = false;
+  }
+}
+
+/**
+ * Debit a 1v1 perk that was already reserved on the live coin pill.
+ * Guests are charged on the server and keep stock on the device only when buying
+ * ahead of time; an in-match activation spends the coins and grants nothing.
+ * Permanent accounts receive a charge from coin_buy_perk_single, then that charge
+ * is consumed so the activation does not leave an unused perk behind.
+ */
+export async function chargeMatchPerkCoins(id: PerkId, requestId: string): Promise<void> {
+  const req = requestId.trim();
+  if (req.length < 8) return;
+  try {
+    const { getSupabaseBrowserClient } = await import('@/lib/supabase/client');
+    const { isPermanentAuthUser } = await import('@/lib/account/userKind');
+    const supabase = getSupabaseBrowserClient();
+    const { data: sessionData } = await supabase.auth.getSession();
+    const user = sessionData.session?.user ?? null;
+    if (!user) return;
+    const permanent = isPermanentAuthUser(user);
+
+    let reply = await supabase.rpc('coin_buy_perk_single', { p_perk: id, p_request_id: req });
+    if (reply.error && !reply.error.code) {
+      reply = await supabase.rpc('coin_buy_perk_single', { p_perk: id, p_request_id: req });
+    }
+    const { data, error } = reply;
+    if (error) {
+      if (isMissingRpc(error)) return;
+      const { syncCloudCoinsIntoLocal } = await import('@/lib/tradeup/xp/cloudCoins');
+      await syncCloudCoinsIntoLocal(permanent ? undefined : { absolute: true });
+      if (!isInsufficient(error)) console.warn('[perks] match perk', error.message);
+      return;
+    }
+
+    const row = (data ?? {}) as { balance?: number; inventory?: unknown; granted?: boolean };
+    if (typeof row.balance === 'number') setXpCoins(row.balance);
+    if (permanent && row.granted !== false) {
+      // The debit RPC stores a charge. Hide it before the inventory sync can
+      // put that unused perk back on the shelf.
+      holdMatchPerkGrant(id);
+      applyServerInventory(row.inventory);
+    }
+  } catch (err) {
+    console.warn('[perks] match perk failed', err);
+  }
+}
+
+/** Spend coins for 20 of every perk. Permanent: await atomic RPC. Guest: one local commit. */
 export async function buyUltimatePerkBundle(): Promise<boolean> {
   if (getXpCoins() < PERK_BUNDLE_PRICE) return false;
   if (purchaseInFlight) return false;

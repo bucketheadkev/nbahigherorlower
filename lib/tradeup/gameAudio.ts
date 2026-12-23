@@ -1417,18 +1417,24 @@ export function stopFinalTotalSettleSound(): void {
   stopCues(['total_settle', 'result_win', 'result_loss']);
 }
 
-const EVAL_ROW_CUES = ['eval_row_0', 'eval_row_1', 'eval_row_2', 'eval_row_3', 'eval_row_4'] as const;
+const EVAL_PICK_CUES = ['ev_pick_0', 'ev_pick_1', 'ev_pick_2', 'ev_pick_3', 'ev_pick_4'] as const;
+const EVAL_REVEAL_CUES = [...EVAL_PICK_CUES, 'ev_hold', 'ev_climb', 'ev_brink'] as const;
 
-/** Decode the five evaluation row impacts before the first player lands. */
+/** Decode the evaluation reveal before the first player lands. */
 export function preloadEvaluationRevealSounds(): Promise<void> {
   if (typeof window === 'undefined') return Promise.resolve();
   unlockGameAudio();
-  return Promise.all(EVAL_ROW_CUES.map((cue) => ensureCueBuffer(cue))).then(() => undefined);
+  return Promise.all(EVAL_REVEAL_CUES.map((cue) => ensureCueBuffer(cue))).then(() => undefined);
 }
 
-/** Cut any evaluation row impact still ringing when the screen leaves. */
+/** Cut the evaluation reveal (skip, or the screen leaves). */
 export function stopEvaluationRevealSounds(): void {
-  stopCues(EVAL_ROW_CUES, 40);
+  stopCues(EVAL_REVEAL_CUES, 40);
+}
+
+/** Fade the evaluation outcome when the player moves on. */
+export function stopEvaluationOutcomeSounds(): void {
+  stopCues(['ev_billion', 'ev_short'], 220);
 }
 
 /** Decode the Classic results cues ahead of the reveal so each lands on its frame. */
@@ -1438,18 +1444,13 @@ export function warmResultsRevealSounds(): void {
   void preloadEvaluationRevealSounds();
   (
     [
-      'eval_start',
-      'eval_row_0',
-      'eval_row_1',
-      'eval_row_2',
-      'eval_row_3',
-      'eval_row_4',
-      'eval_suspense',
-      'result_loss',
+      'ev_lights',
+      'ev_billion',
+      'ev_short',
+      'ev_xp_tick',
+      'ev_xp_level',
+      'ev_xp_land',
       'total_settle',
-      'meter_tick',
-      'xp_level',
-      'xp_settle',
     ] as const
   ).forEach((c) => void ensureCueBuffer(c));
 }
@@ -1556,19 +1557,56 @@ export function primeGameAudioForDelayedSfx(holdMs = 3200): void {
   hold();
 }
 
-/** Fifth pick → evaluation, timed to .cr-pan (1.38s): shutter, lights down, slate, lift. */
-export function playEvalCameraFlashSound(): void {
-  playCue('eval_start');
+/** Fifth pick → evaluation, timed to .ev-lights: three light banks drop, one lamp strikes. */
+export function playEvalLightsSound(): void {
+  playCue('ev_lights');
 }
 
-/** One player row landing. Palette impact, matched to the rest of the game's loudness. */
-export function playResultsRowSound(index: number): void {
-  const i = Math.min(4, Math.max(0, index));
-  playCue(EVAL_ROW_CUES[i]!);
+/** One player lands in the light. Each seat climbs a step; only $1B resolves the line. */
+export function playEvalPickSound(index: number): void {
+  playCue(EVAL_PICK_CUES[Math.min(4, Math.max(0, index))]!);
+}
+
+/** One place left and the billion still open: a heartbeat in the dark. */
+export function playEvalHoldSound(): () => void {
+  const handle = playCue('ev_hold');
+  return () => handle.stop(24);
+}
+
+/** The final count. Returns a stop for the frame it lands on. */
+export function playEvalClimbSound(): () => void {
+  const handle = playCue('ev_climb');
+  return () => handle.stop(24);
+}
+
+/** Held on $999,999,999. */
+export function playEvalBrinkSound(): void {
+  playCue('ev_brink');
+}
+
+/** The tenth digit lands. */
+export function playEvalBillionSound(): void {
+  playCue('ev_billion');
+}
+
+/** The count stops short; the rig shuts down and the ball gets away. */
+export function playEvalShortSound(): void {
+  playCue('ev_short');
+}
+
+/** Evaluation XP ribbon: fill tick, level filled, settled. */
+export function playEvalXpTickSound(step: number): void {
+  playCue('ev_xp_tick', { rate: Math.pow(2, Math.min(14, Math.max(0, step)) / 30) });
+}
+export function playEvalXpLevelSound(): void {
+  playCue('ev_xp_level');
+}
+export function playEvalXpLandSound(): void {
+  playCue('ev_xp_land');
 }
 
 /**
- * The held beat before the fifth row / the 1v1 count: a swell that peaks as `holdMs` ends.
+ * The 1v1 results count: a swell that peaks as `holdMs` ends.
  * Returns a stop that cuts it the instant the row lands (or the screen leaves).
  */
 export function playResultsSuspenseSound(holdMs: number): () => void {
@@ -1583,12 +1621,12 @@ export function playResultsSuspenseSound(holdMs: number): () => void {
   };
 }
 
-/** The team crossed $1B (also 1v1 / trivia wins). */
+/** 1v1 / trivia win. */
 export function playResultsVictorySound(): void {
   playCue('result_win');
 }
 
-/** Short of $1B (also 1v1 / trivia losses) — gentle, never punishing. */
+/** 1v1 / trivia loss — gentle, never punishing. */
 export function playResultsDefeatSound(): void {
   playCue('result_loss');
 }

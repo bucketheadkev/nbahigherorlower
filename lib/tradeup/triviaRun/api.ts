@@ -55,6 +55,8 @@ export type TriviaRunAnswerResult = TriviaRunState & {
   failed?: boolean;
   reason?: 'timeout' | 'wrong' | 'not_open' | string;
   coins_awarded?: number;
+  bank_awarded?: number;
+  bank_balance?: number;
   xp_granted?: number;
   xp_ref?: string;
   coin_balance?: number;
@@ -245,6 +247,11 @@ export async function triviaRunAnswer(
   if (!isRunState(result)) return { ok: false, error: 'bad_payload' };
   if (result.coin_balance != null) applyBalance(result.coin_balance);
   if (result.completed) applyServerXp(result.xp_ref, result.xp_granted);
+  if (result.completed && (Number(result.bank_awarded) || 0) > 0 && typeof window !== 'undefined') {
+    void import('@/lib/tradeup/bank').then(({ BANK_CHANGED_EVENT }) => {
+      window.dispatchEvent(new Event(BANK_CHANGED_EVENT));
+    });
+  }
   return result;
 }
 

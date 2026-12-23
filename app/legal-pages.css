@@ -5,8 +5,11 @@
   max-height: 100dvh;
   overflow: hidden;
   background:
-    radial-gradient(120% 80% at 50% -10%, rgba(23, 105, 255, 0.16), transparent 55%),
-    linear-gradient(180deg, #052056 0%, #03143a 48%, #010814 100%);
+    radial-gradient(70% 24% at 50% 0%, rgba(40, 90, 180, 0.18) 0%, rgba(20, 50, 120, 0.06) 48%, transparent 100%),
+    radial-gradient(55% 26% at 12% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(55% 26% at 88% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(85% 32% at 50% 0%, rgba(26, 70, 160, 0.22) 0%, rgba(26, 70, 160, 0) 70%),
+    linear-gradient(180deg, #03102c 0%, #020b1c 36%, #010814 72%, #00040c 100%);
   color: #e8eef8;
   padding:
     max(0.65rem, env(safe-area-inset-top))

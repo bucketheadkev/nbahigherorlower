@@ -899,8 +899,8 @@
 .rh9-cta--modes .rh9-cta__aura {
   background: radial-gradient(
     70% 80% at 50% 55%,
-    rgba(90, 150, 255, 0.4) 0%,
-    rgba(26, 80, 220, 0.16) 42%,
+    rgba(70, 110, 190, 0.28) 0%,
+    rgba(9, 29, 96, 0.14) 42%,
     transparent 72%
   );
 }
@@ -971,11 +971,11 @@
 }
 
 .rh9-cta--modes .rh9-cta__body {
-  background: linear-gradient(180deg, #6aa4ff 0%, #2f6dff 24%, #1550f4 52%, #0a37d6 80%, #0727a8 100%);
+  background: linear-gradient(180deg, #12306e 0%, #091d60 46%, #06132e 100%);
   box-shadow:
-    inset 0 0 0 2px rgba(178, 210, 255, 0.9),
-    inset 0 -5px 0 rgba(0, 14, 90, 0.45),
-    0 0 0 1.5px #031a7a,
+    inset 0 0 0 2px rgba(150, 180, 230, 0.42),
+    inset 0 -5px 0 rgba(0, 8, 28, 0.5),
+    0 0 0 1.5px #03102c,
     0 10px 22px rgba(0, 6, 55, 0.55);
 }
 
@@ -983,12 +983,12 @@
   font-size: clamp(1.32rem, 5.8vw, 1.58rem);
   letter-spacing: 0.04em;
   text-shadow:
-    1px 1px 0 #0a2390,
-    -1px 1px 0 #0a2390,
-    1px -1px 0 #0a2390,
-    -1px -1px 0 #0a2390,
-    0 3px 0 #061a70,
-    0 5px 10px rgba(0, 10, 80, 0.4);
+    1px 1px 0 #04102a,
+    -1px 1px 0 #04102a,
+    1px -1px 0 #04102a,
+    -1px -1px 0 #04102a,
+    0 3px 0 #020814,
+    0 5px 10px rgba(0, 6, 24, 0.45);
 }
 
 /* ---------- Flashes ---------- */

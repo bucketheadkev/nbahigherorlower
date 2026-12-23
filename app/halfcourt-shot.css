@@ -68,6 +68,17 @@
   width: 576px;
   height: 1024px;
 }
+.hc-shot--deposit .hc-stage--court {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hc-shot--deposit .hc-court {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
 .hc-rimfront {
   position: absolute;
   transform-origin: 50% 8%;
@@ -773,6 +784,10 @@
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.78);
 }
+.hc-result--miss .hc-result__money {
+  color: #f4f7ff;
+  text-shadow: 0 3px 0 rgba(0, 8, 28, 0.55);
+}
 .hc-result__money {
   font-size: clamp(48px, 15vw, 76px);
   font-weight: 800;
@@ -785,7 +800,14 @@
     0 3px 0 rgba(0, 60, 34, 0.55);
 }
 .hc-result--made .hc-result__money {
-  animation: hc-pop 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  animation: hc-pop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hc-result--made.is-settled .hc-result__money {
+  animation: hc-settle 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes hc-settle {
+  from { transform: scale(1.035); }
+  to { transform: scale(1); }
 }
 @keyframes hc-pop {
   from {
@@ -1234,27 +1256,6 @@
 .hc-diff__card--hard.is-on {
   border-color: rgba(232, 72, 72, 0.75);
   box-shadow: inset 0 0 0 1px rgba(232, 72, 72, 0.28), 0 0 14px rgba(232, 72, 72, 0.16);
-}
-.hc-bonus-sum {
-  width: 100%;
-  margin: 8px 0 4px;
-  display: grid;
-  gap: 6px;
-}
-.hc-bonus-sum div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 14px;
-  font-weight: 700;
-}
-.hc-bonus-sum dt {
-  color: rgba(255, 255, 255, 0.62);
-}
-.hc-bonus-sum dd {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-  color: var(--hc-green);
 }
 
 @media (max-height: 720px) {

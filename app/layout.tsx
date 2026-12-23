@@ -57,6 +57,11 @@ import './account-profile.css';
 import './premium-pass.css';
 import './franchise-tycoon.css';
 import './halfcourt-shot.css';
+import './coin-balance.css';
+import './progression-stage.css';
+import './h2h-arena.css';
+import './no-ads.css';
+import './game-guide.css';
 
 export const metadata: Metadata = {
   title: '1B Run',

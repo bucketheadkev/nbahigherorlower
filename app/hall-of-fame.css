@@ -763,6 +763,56 @@ html[data-platform='web'] .oneb-hub.wfp {
   color: #fff;
 }
 
+/* Personal bank progress — compact, directly under the header. */
+.hof-progress {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  padding: 0.05rem 0.1rem 0.15rem;
+}
+
+.hof-progress__top,
+.hof-progress__ends {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.hof-progress__top span,
+.hof-progress__ends span {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hof-text-3);
+}
+
+.hof-progress__top strong {
+  font-family: var(--rh7-display, "Avenir Next Condensed", "Avenir Next", sans-serif);
+  font-size: 0.78rem;
+  font-weight: 850;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--hof-green-hi);
+}
+
+.hof-progress__ends span:first-child {
+  color: var(--hof-green-hi);
+  letter-spacing: 0.04em;
+}
+
+.hof-progress__rail {
+  height: 0.5rem;
+}
+
+.hof-progress .hof-progress__fill {
+  animation: none;
+  transform: translate3d(calc((var(--p) - 1) * 100%), 0, 0);
+  transition: transform 0.85s var(--hof-ease);
+}
+
 /* Bank meter — same language as the Home rail. */
 .hof-meter {
   position: relative;
@@ -1408,6 +1458,7 @@ html[data-platform='web'] .oneb-hub.wfp {
   html:not([data-full-motion]) .hof-first::after,
   html:not([data-full-motion]) .hof-first__no,
   html:not([data-full-motion]) .hof-meter__fill,
+  html:not([data-full-motion]) .hof-progress .hof-progress__fill,
   html:not([data-full-motion]) .hof-plate.is-found,
   html:not([data-full-motion]) .hof-plate__detail,
   html:not([data-full-motion]) .hof__stage .hof-head > *,

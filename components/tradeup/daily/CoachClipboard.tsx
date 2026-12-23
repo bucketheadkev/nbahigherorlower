@@ -230,7 +230,15 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
                   )
                 ) : null}
 
-                <section className="cc-sec" aria-label="Daily challenges">
+                <section
+                  className="cc-sec"
+                  aria-label="Daily challenges"
+                  onClick={() => {
+                    const plays = state.challenges;
+                    const ready = plays.length > 0 && plays.every((c) => c.progress >= c.goal) && plays.some((c) => !c.claimed);
+                    if (ready && busy == null) void claimChallenges();
+                  }}
+                >
                   {(() => {
                     const plays = state.challenges;
                     const allClear = plays.length > 0 && plays.every((c) => c.progress >= c.goal);
@@ -246,7 +254,10 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
                               type="button"
                               className="cc-btn cc-btn--money cc-btn--sm cc-plays__claim ui-tap"
                               disabled={busy != null}
-                              onClick={() => void claimChallenges()}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void claimChallenges();
+                              }}
                             >
                               Claim +{bundleCoins}
                             </button>
@@ -293,7 +304,10 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
                                   <button
                                     type="button"
                                     className="cc-btn cc-btn--orange cc-btn--sm ui-tap"
-                                    onClick={() => playFor(c.kind)}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      playFor(c.kind);
+                                    }}
                                   >
                                     Play
                                   </button>
@@ -342,7 +356,13 @@ function StreakRow({ state, busy, onClaim }: { state: DailyEngagementState; busy
   const today = claimable ? state.login.next_day : state.streak_day;
 
   return (
-    <section className="cc-sec" aria-label="Seven day login streak">
+    <section
+      className="cc-sec"
+      aria-label="Seven day login streak"
+      onClick={() => {
+        if (claimable && !busy) onClaim();
+      }}
+    >
       <div className="cc-sec__row">
         <h3 className="cc-sec__title">Login streak</h3>
         <span className="cc-sec__meta">{state.streak_day > 0 ? `${state.streak_day}-day streak` : 'Start your streak'}</span>
@@ -370,7 +390,10 @@ function StreakRow({ state, busy, onClaim }: { state: DailyEngagementState; busy
         type="button"
         className={`cc-btn ${claimable ? 'cc-btn--money' : 'cc-btn--spent'} ui-tap`}
         disabled={!claimable || busy}
-        onClick={onClaim}
+        onClick={(e) => {
+          e.stopPropagation();
+          onClaim();
+        }}
       >
         {claimable
           ? `Claim +${coins[state.login.next_day - 1]} coins · +${xp[state.login.next_day - 1]} XP`

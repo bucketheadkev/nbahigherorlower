@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
@@ -43,8 +44,11 @@ import { playCue, unlockGameAudio } from '@/lib/tradeup/gameAudio';
 import { requestOpenShop } from '@/lib/tradeup/openShop';
 import { hapticLight, hapticSelection, hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
+import { CoinBalance } from '@/components/tradeup/xp/CoinBalance';
 import { RunCoinIcon } from '@/components/tradeup/xp/RunCoinIcon';
 import { formatCash } from '@/lib/tradeup/bank';
+import { BankDeposit, useBankBefore } from '@/components/tradeup/progression/stage/BankDeposit';
+import { cancelFrame, scheduleFrame } from '@/lib/tradeup/perf/rafClock';
 
 const COURT_SRC = '/images/halfcourt/court.webp';
 const BALL_SRC = '/images/halfcourt/ball.webp';
@@ -103,7 +107,7 @@ declare global {
 export type HalfCourtBonusConfig = {
   runRef: string;
   rollover: number;
-  onDone: (shotBonus: number) => void;
+  onDone: (shotBonus: number, outcome: 'made' | 'missed' | 'skipped') => void;
 };
 
 export function HalfCourtShotScreen({
@@ -126,6 +130,60 @@ export function HalfCourtShotScreen({
   return createPortal(
     <HalfCourtShotScene onClose={onClose} practice={allowPractice} bonus={bonus} />,
     document.body,
+  );
+}
+
+/** The shot's own result. Totals, the deposit and the Bank belong to the recap that follows. */
+function BonusEarnedPanel({
+  made,
+  shotBonus,
+  reduceMotion,
+  children,
+}: {
+  made: boolean;
+  shotBonus: number;
+  reduceMotion: boolean;
+  children: ReactNode;
+}) {
+  const amount = Math.max(0, Math.round(shotBonus));
+  const [shown, setShown] = useState(reduceMotion ? amount : 0);
+  const [settled, setSettled] = useState(reduceMotion);
+
+  useEffect(() => {
+    if (reduceMotion || amount <= 0) {
+      setShown(amount);
+      setSettled(true);
+      return;
+    }
+    setSettled(false);
+    let raf = 0;
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / 640);
+      const eased = 1 - (1 - t) ** 3;
+      setShown(Math.round(amount * eased));
+      if (t < 1) raf = scheduleFrame(step);
+      else setSettled(true);
+    };
+    raf = scheduleFrame(step);
+    return () => cancelFrame(raf);
+  }, [amount, reduceMotion]);
+
+  return (
+    <div className={`hc-panel is-on hc-result ${made ? 'hc-result--made' : 'hc-result--miss'}${settled ? ' is-settled' : ''}`}>
+      {made ? (
+        <>
+          <span className="hc-result__kicker">Bucket</span>
+          <strong className="hc-result__money">+{formatCash(shown)}</strong>
+        </>
+      ) : (
+        <>
+          <span className="hc-result__title">Missed</span>
+          <span className="hc-result__sub">Your lineup surplus is still yours</span>
+        </>
+      )}
+      {children}
+    </div>
   );
 }
 
@@ -305,6 +363,13 @@ function HalfCourtShotScene({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- zone width refreshed below
   }, []);
+
+  const bankBefore = useBankBefore();
+  const prizeRef = useRef<Element | null>(null);
+  const freshPrize =
+    !practice && !bonus && hc.confirmedResult?.ok && hc.confirmedResult.make
+      ? Math.max(0, Math.round(hc.confirmedResult.prizeAwarded ?? 0))
+      : 0;
 
   const halfWidth = hc.openSession?.targetHalfWidth ?? hc.state?.difficulty.targetHalfWidth ?? 0.02;
   useEffect(() => {
@@ -615,7 +680,7 @@ function HalfCourtShotScene({
     }
     if (charging || flying || bonusHc.difficultyLocked) return;
     const ok = await bonusHc.skip();
-    if (ok) bonus.onDone(0);
+    if (ok) bonus.onDone(0, bonusHc.confirmedResult?.result === 'miss' ? 'missed' : 'skipped');
   }, [bonus, bonusHc, charging, flying, onClose]);
   const finishSkipRef = useRef(finishSkip);
   finishSkipRef.current = finishSkip;
@@ -735,8 +800,8 @@ function HalfCourtShotScene({
   const goToShop = () => {
     unlockGameAudio();
     hapticTap();
-    onClose();
-    if (bonus) bonus.onDone(0);
+    if (bonus) bonus.onDone(0, 'missed');
+    else onClose();
     requestOpenShop();
   };
 
@@ -843,6 +908,7 @@ function HalfCourtShotScene({
                 Skip
               </button>
             </div>
+            <CoinBalance />
             <strong className="hc-bonus__roll">
               {formatCash(bonusHc.rolloverAmount ?? bonus.rollover)}
             </strong>
@@ -974,50 +1040,27 @@ function HalfCourtShotScene({
         </div>
 
         {bonus && view === 'made' && bonusHc.settlementReady ? (
-          <div className="hc-panel is-on hc-result hc-result--made">
-            <strong className="hc-result__title">BUCKET!</strong>
-            <strong className="hc-result__money">+{formatCash(bonusHc.settledBonus)}</strong>
-            <dl className="hc-bonus-sum">
-              <div>
-                <dt>Rollover</dt>
-                <dd>{formatCash(bonusHc.rolloverAmount ?? bonus.rollover)}</dd>
-              </div>
-              <div>
-                <dt>Shot Bonus</dt>
-                <dd>{formatCash(bonusHc.settledBonus)}</dd>
-              </div>
-              <div>
-                <dt>Total Earned</dt>
-                <dd>{formatCash((bonusHc.rolloverAmount ?? bonus.rollover) + bonusHc.settledBonus)}</dd>
-              </div>
-            </dl>
+          <BonusEarnedPanel
+            made
+            shotBonus={bonusHc.settledBonus}
+            reduceMotion={getPrefersReducedMotion()}
+          >
             <button
               type="button"
               className="hc-ghost ui-tap"
-              onClick={() => bonus.onDone(bonusHc.settledBonus)}
+              onClick={() => bonus.onDone(bonusHc.settledBonus, 'made')}
             >
               Continue
             </button>
-          </div>
+          </BonusEarnedPanel>
         ) : null}
 
         {bonus && view === 'missed' && bonusHc.settlementReady ? (
-          <div className="hc-panel is-on hc-result hc-result--miss">
-            <strong className="hc-result__title">MISSED!</strong>
-            <dl className="hc-bonus-sum">
-              <div>
-                <dt>Rollover</dt>
-                <dd>{formatCash(bonusHc.rolloverAmount ?? bonus.rollover)}</dd>
-              </div>
-              <div>
-                <dt>Shot Bonus</dt>
-                <dd>{formatCash(0)}</dd>
-              </div>
-              <div>
-                <dt>Total Earned</dt>
-                <dd>{formatCash(bonusHc.rolloverAmount ?? bonus.rollover)}</dd>
-              </div>
-            </dl>
+          <BonusEarnedPanel
+            made={false}
+            shotBonus={0}
+            reduceMotion={getPrefersReducedMotion()}
+          >
             {showRetry ? (
               <button
                 type="button"
@@ -1040,18 +1083,35 @@ function HalfCourtShotScene({
             <button
               type="button"
               className={`hc-text ui-tap${showRetry ? '' : ' hc-text--primary'}`}
-              onClick={() => bonus.onDone(0)}
+              onClick={() => bonus.onDone(0, 'missed')}
             >
               Continue
             </button>
-          </div>
+          </BonusEarnedPanel>
         ) : null}
 
         {!bonus && view === 'made' ? (
           <div className="hc-panel is-on hc-result hc-result--made">
             <span className="hc-result__kicker">{revealed && hc.confirmedResult ? 'Bucket' : 'Shot made today'}</span>
-            <strong className="hc-result__money">+{formatPrize(hc.lastPrizeAwarded || todayPrize)}</strong>
-            <span className="hc-result__sub">Added to your Bank</span>
+            <strong
+              className="hc-result__money"
+              ref={(el) => {
+                prizeRef.current = el;
+              }}
+            >
+              +{formatPrize(hc.lastPrizeAwarded || todayPrize)}
+            </strong>
+            {freshPrize > 0 ? (
+              <BankDeposit
+                amount={freshPrize}
+                confirmed
+                balanceBefore={bankBefore}
+                sourceRef={prizeRef}
+                play={view === 'made'}
+              />
+            ) : (
+              <span className="hc-result__sub">Added to your Bank</span>
+            )}
             <TomorrowLine prize={tomorrowPrize} ms={hc.resetCountdownMs} />
             <button type="button" className="hc-ghost ui-tap" onClick={onClose}>
               Done

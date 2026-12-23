@@ -299,12 +299,13 @@ export const ArenaJersey = memo(function ArenaJersey({
                 <rect className="aj__sheen" x="-44" y="-8" width="36" height="158" fill={`url(#${sheen})`} />
               </>
             ) : null}
-            {/* Not a valid seat for the player being placed: darkened, never blurred. */}
-            <path className="aj__shade" d={BODY} fill="#000" />
+            {/* Not a valid seat for the player being placed: darkened, never blurred. CSS drives these
+                opacities; the attribute keeps them hidden in share captures, which drop SVG CSS. */}
+            <path className="aj__shade" d={BODY} fill="#000" opacity="0" />
           </g>
           {/* Seat states (eligible target, player being moved): crisp rings on the shirt's outline. */}
-          <path className="aj__ring aj__ring--outer" d={BODY} fill="none" strokeWidth="7" strokeLinejoin="round" />
-          <path className="aj__ring aj__ring--inner" d={BODY} fill="none" strokeWidth="2.6" strokeLinejoin="round" />
+          <path className="aj__ring aj__ring--outer" d={BODY} fill="none" strokeWidth="7" strokeLinejoin="round" opacity="0" />
+          <path className="aj__ring aj__ring--inner" d={BODY} fill="none" strokeWidth="2.6" strokeLinejoin="round" opacity="0" />
         </svg>
         {playerName ? (
           <span className="aj__text">

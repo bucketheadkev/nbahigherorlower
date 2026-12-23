@@ -35,6 +35,21 @@ function teamStyle(teamId: string | undefined): CSSProperties {
   return teamRowStyle(teamId) as CSSProperties;
 }
 
+/** Compact surplus label, e.g. 6_000_000 → "6M". */
+function formatRolloverShort(amount: number): string {
+  const n = Math.max(0, Math.round(amount));
+  if (n >= 1_000_000_000) {
+    const billions = Math.round((n / 1_000_000_000) * 10) / 10;
+    return `${Number.isInteger(billions) ? billions.toFixed(0) : billions.toFixed(1)}B`;
+  }
+  if (n >= 1_000_000) {
+    const millions = Math.round((n / 1_000_000) * 10) / 10;
+    return `${Number.isInteger(millions) ? millions.toFixed(0) : millions.toFixed(1)}M`;
+  }
+  if (n >= 1_000) return `${Math.round(n / 1_000)}K`;
+  return `${n}`;
+}
+
 /** Hub tab — only the account's Classic runs that reached $1B or more. */
 export const MyRunsScreen = memo(function MyRunsScreen() {
   const { locale, t } = useLocale();
@@ -179,7 +194,7 @@ export const MyRunsScreen = memo(function MyRunsScreen() {
                       <strong className="myrun__value">{formatCash(run.teamValue)}</strong>
                       {above > 0 ? (
                         <span className="myrun__above">
-                          {t('runs.aboveGoal', { amount: `+${formatCash(above)}` })}
+                          {t('runs.aboveGoal', { amount: formatRolloverShort(above) })}
                         </span>
                       ) : null}
                     </span>

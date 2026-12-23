@@ -1,12 +1,15 @@
 /**
- * Client API for 1v1 Quick Match (AI) — 50 entry / 100 win / tie refund.
+ * Client API for public 1v1 (CPU rivals): 100 to enter, 200 to the winner, a tie returns the entry.
+ * The server owns every coin move. These constants are the price on screen; a running match shows
+ * the price the server returned for it.
  */
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { ensureAnonymousSession } from '@/lib/supabase/auth';
+import { claimWelcomeCoins, syncCloudCoinsIntoLocal } from '@/lib/tradeup/xp/cloudCoins';
 
-export const H2H_QUICK_ENTRY_FEE = 50;
-export const H2H_QUICK_WIN_PAYOUT = 100;
-export const H2H_QUICK_NET_PROFIT = 50;
+export const H2H_QUICK_ENTRY_FEE = 100;
+export const H2H_QUICK_WIN_PAYOUT = 200;
 
 export type H2HQuickOutcome = 'win' | 'loss' | 'tie';
 
@@ -17,6 +20,10 @@ export interface H2HQuickStartResult {
   entry_fee: number;
   pot: number;
   balance?: number;
+  /** The rival stored with the match. A resumed match keeps the one it was opened with. */
+  ai_name?: string;
+  ai_level?: number;
+  ai_personality?: string;
 }
 
 export interface H2HQuickSettleResult {
@@ -24,6 +31,10 @@ export interface H2HQuickSettleResult {
   already?: boolean;
   status: string;
   outcome?: string;
+  my_total?: number;
+  ai_total?: number;
+  entry_fee?: number;
+  pot?: number;
   paid?: number;
   balance?: number;
   /** Surplus over $1B credited to Bank. */
@@ -41,6 +52,8 @@ function rpcError(err: { message?: string; code?: string } | null): Error {
   const msg = err?.message ?? 'Quick Match request failed';
   if (/INSUFFICIENT_COINS/i.test(msg)) return new Error('INSUFFICIENT_COINS');
   if (/MATCH_INVALID/i.test(msg)) return new Error('MATCH_INVALID');
+  // The 100-coin start isn't on this server yet. Never fall back to a price the player wasn't shown.
+  if (err?.code === 'PGRST202' || err?.code === '42883') return new Error('UNAVAILABLE');
   return new Error(msg);
 }
 
@@ -49,8 +62,12 @@ export async function h2hQuickStart(opts: {
   aiLevel: number;
   aiPersonality: string;
 }): Promise<H2HQuickStartResult> {
+  await ensureAnonymousSession();
+  // Welcome must land on the server before the entry is charged.
+  await claimWelcomeCoins();
   const supabase = getSupabaseBrowserClient();
   const { data, error } = await supabase.rpc('h2h_quick_start', {
+    stake: H2H_QUICK_ENTRY_FEE,
     ai_name: opts.aiName,
     ai_level: opts.aiLevel,
     ai_personality: opts.aiPersonality,
@@ -84,10 +101,18 @@ export async function h2hQuickAbandon(matchId: string): Promise<void> {
   if (error) throw rpcError(error);
 }
 
-export async function h2hQuickTechRefund(matchId: string): Promise<void> {
+export interface H2HQuickRefundResult {
+  status: string;
+  /** Coins returned by this call. 0 when the match was already finished or refunded. */
+  refunded?: number;
+  balance?: number;
+}
+
+export async function h2hQuickTechRefund(matchId: string): Promise<H2HQuickRefundResult> {
   const supabase = getSupabaseBrowserClient();
-  const { error } = await supabase.rpc('h2h_quick_tech_refund', { match_id: matchId });
+  const { data, error } = await supabase.rpc('h2h_quick_tech_refund', { match_id: matchId });
   if (error) throw rpcError(error);
+  return data as H2HQuickRefundResult;
 }
 
 export async function h2hQuickFetchRecord(): Promise<H2HQuickRecord> {

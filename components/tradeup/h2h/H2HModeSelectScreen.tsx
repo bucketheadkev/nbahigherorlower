@@ -4,6 +4,7 @@ import { useCallback, useMemo, type MouseEvent as ReactMouseEvent } from 'react'
 import { hostableH2HModes, type H2HGameMode } from '@/lib/multiplayer/gameModes';
 import { isNativeApp } from '@/lib/platform/isNativeApp';
 import { hapticLight } from '@/lib/tradeup/haptics';
+import { CoinBalance } from '../xp/CoinBalance';
 
 interface H2HModeSelectScreenProps {
   onHostMode: (mode: H2HGameMode) => void;
@@ -47,6 +48,8 @@ export function H2HModeSelectScreen({
       <button type="button" className="h2h-modes__back ui-tap" onClick={press(onBack, false)}>
         ← Back
       </button>
+
+      <CoinBalance className="coin-bal--corner" />
 
       <header className="h2h-modes__header">
         <p className="h2h-modes__eyebrow">1V1</p>

@@ -9,6 +9,7 @@ import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { requestProgressionPresent } from '@/lib/tradeup/progression/state';
 import { progressFromTotalXp, xpToAdvance } from '@/lib/tradeup/xp/config';
 import type { XpGain } from '@/lib/tradeup/xp/gain';
+import { xpPlayed as played, xpPresented as presented } from './xpPlayback';
 
 gsap.registerPlugin(useGSAP);
 
@@ -27,9 +28,6 @@ interface XpGainMeterProps {
   breakdown?: Array<{ label: string; xp: number }>;
   className?: string;
 }
-
-const played = new Set<string>();
-const presented = new Set<string>();
 
 function xpAtLevelStart(level: number): number {
   let total = 0;
@@ -168,9 +166,10 @@ export function XpGainMeter({
             setInto(0);
             setNeed(next.xpForNext);
           })
-            .fromTo(q('.xgm__flash'), { opacity: 0.9 }, { opacity: 0, duration: 0.45, ease: 'power2.out' })
-            .set(fill, { scaleX: 0.02 }, '>-0.3')
-            .to({}, { duration: 0.08 });
+            .fromTo(q('.xgm__flash'), { opacity: 0.45 }, { opacity: 0, duration: 0.32, ease: 'power2.out' })
+            .to({}, { duration: 0.16 })
+            .set(fill, { scaleX: 0.02 })
+            .to({}, { duration: 0.06 });
         }
       });
     },

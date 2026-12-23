@@ -85,7 +85,7 @@
   align-items: stretch;
   margin-top: 0.9rem;
   border-radius: 1rem;
-  background: var(--rh10-card);
+  background: linear-gradient(180deg, #091d60 0%, #06132e 100%);
   box-shadow: var(--rh10-card-edge);
   animation: myruns-rise 0.55s var(--myruns-ease) 0.05s both;
 }
@@ -211,7 +211,7 @@
 .myruns-skeleton li {
   height: 5.1rem;
   border-radius: 1rem;
-  background: linear-gradient(90deg, #0a27b0, #0d30c8, #0a27b0);
+  background: linear-gradient(90deg, #06132e, #091d60, #06132e);
   background-size: 200% 100%;
   animation: myruns-shimmer 1.2s ease-in-out infinite;
 }
@@ -229,7 +229,7 @@
   margin-top: 1.6rem;
   padding: 1.6rem 1.2rem 1.7rem;
   border-radius: 1.1rem;
-  background: var(--rh10-card);
+  background: linear-gradient(180deg, #091d60 0%, #06132e 100%);
   box-shadow: var(--rh10-card-edge);
   text-align: center;
   animation: myruns-rise 0.6s var(--myruns-ease) 0.18s both;
@@ -277,7 +277,7 @@
 .myrun {
   position: relative;
   border-radius: 1rem;
-  background: var(--rh10-card);
+  background: linear-gradient(180deg, #091d60 0%, #06132e 100%);
   box-shadow: var(--rh10-card-edge);
   overflow: hidden;
   content-visibility: auto;
@@ -373,8 +373,8 @@
 .myrun__above {
   margin-top: 0.22rem;
   font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--myruns-text-2);
+  font-weight: 800;
+  color: var(--myruns-green-hi);
 }
 
 .myrun__chevron {

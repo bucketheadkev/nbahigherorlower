@@ -1515,6 +1515,9 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
                   <section
                     className={`frx-cbar${live.capped ? ' is-capped' : ''}${!live.passiveEnabled ? ' is-paused' : ''}`}
                     aria-label="Collect earnings"
+                    onClick={() => {
+                      if (live.passiveEnabled && live.collectible > 0 && !mutating && !collecting) void onCollect();
+                    }}
                   >
                     <div className="frx-cbar__copy">
                       <span className="frx-cbar__lbl">{live.capped ? 'Vault full' : 'Earnings'}</span>
@@ -1532,7 +1535,10 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
                       type="button"
                       className={`frx-cbar__btn${busy === 'collect' || collecting ? ' is-busy' : ''}`}
                       disabled={!live.passiveEnabled || live.collectible <= 0 || mutating || collecting}
-                      onClick={() => void onCollect()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void onCollect();
+                      }}
                     >
                       {busy === 'collect' || collecting ? '…' : 'Collect'}
                     </button>
@@ -1780,6 +1786,9 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
                 <section
                   className={`frx-collect${live.capped ? ' is-capped' : ''}${!live.passiveEnabled ? ' is-paused' : ''}`}
                   aria-label="Collect earnings"
+                  onClick={() => {
+                    if (live.passiveEnabled && live.collectible > 0 && !mutating && !collecting) void onCollect();
+                  }}
                 >
                   <div className="frx-collect__copy">
                     <span className="frx-collect__lbl">Available</span>
@@ -1797,7 +1806,10 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
                     type="button"
                     className={`frx-btn frx-btn--green frx-collect__btn${busy === 'collect' || collecting ? ' is-busy' : ''}`}
                     disabled={!live.passiveEnabled || live.collectible <= 0 || mutating || collecting}
-                    onClick={() => void onCollect()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void onCollect();
+                    }}
                   >
                     {busy === 'collect' || collecting ? '…' : 'Collect'}
                   </button>

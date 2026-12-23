@@ -21,6 +21,7 @@ import {
   markAccountPromptSeen,
   resetAccountPromptSeen,
 } from '@/lib/account/accountPromptStorage';
+import { hasAdFreeAccess } from '@/lib/purchases';
 import { preloadClassicArena } from '@/lib/tradeup/classicArenaAssets';
 import {
   playBallBounceSound,
@@ -37,7 +38,10 @@ import { HomeModesSheet } from './HomeModesSheet';
 import { CoachClipboardSheet, DailyClipboardButton } from './daily/CoachClipboard';
 import { HomeRisingBubbles } from './home/HomeRisingBubbles';
 import { HomeVault } from './home/HomeVault';
+import { NoAdsButton } from './noads/NoAdsButton';
+import { NoAdsScreen, preloadNoAdsArt } from './noads/NoAdsScreen';
 import { WallOfFameScreen } from './WallOfFameScreen';
+import { useAdFree } from '@/hooks/useAdFree';
 import { useBankBalance } from '@/hooks/useBankBalance';
 
 gsap.registerPlugin(useGSAP);
@@ -94,10 +98,16 @@ export const TradeUpHome = memo(function TradeUpHome({
   const [modesOpen, setModesOpen] = useState(false);
   const [dailyOpen, setDailyOpen] = useState(false);
   const [wallOpen, setWallOpen] = useState(false);
+  const [noAdsOpen, setNoAdsOpen] = useState(false);
+  /** Signing in was needed to buy No Ads: come back to it when the account sheet closes. */
+  const noAdsAfterAccount = useRef(false);
   const [launching, setLaunching] = useState(false);
+  /** Portal only after mount so the server HTML and the first client render match. */
+  const [veilReady, setVeilReady] = useState(false);
   const launchTimerRef = useRef<number | null>(null);
   const bankBalance = useBankBalance(accountState.status) ?? 0;
   const isPermanent = accountState.status === 'permanent';
+  const adFree = useAdFree(isPermanent ? accountState.profile.user_id : null);
   const wallUsername = isPermanent ? accountState.profile.username : null;
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -111,6 +121,10 @@ export const TradeUpHome = memo(function TradeUpHome({
   const introFrame = useRef(0);
   const brandHeldRef = useRef(brandHeld);
   brandHeldRef.current = brandHeld;
+
+  useEffect(() => {
+    setVeilReady(true);
+  }, []);
 
   useEffect(() => {
     ensureWelcomeCoins(COINS_WELCOME);
@@ -706,7 +720,7 @@ export const TradeUpHome = memo(function TradeUpHome({
 
       <div className="rh9-flash" aria-hidden />
       <div className="rh9-impact" aria-hidden />
-      {typeof document !== 'undefined'
+      {veilReady
         ? createPortal(
             <div className={`rh9-play-veil${launching ? ' is-on' : ''}`} aria-hidden />,
             document.body,
@@ -717,6 +731,20 @@ export const TradeUpHome = memo(function TradeUpHome({
         <DailyClipboardButton
           signedIn={isPermanent}
           onOpen={go(() => setDailyOpen(true), playMenuOpenSound)}
+        />
+      ) : null}
+      {active && revealed && adFree === false ? (
+        <NoAdsButton onReady={preloadNoAdsArt} onOpen={go(() => setNoAdsOpen(true), playMenuOpenSound)} />
+      ) : null}
+      {noAdsOpen ? (
+        <NoAdsScreen
+          accountId={isPermanent ? accountState.profile.user_id : null}
+          onNeedAccount={(view) => {
+            noAdsAfterAccount.current = true;
+            setNoAdsOpen(false);
+            openSheet(view);
+          }}
+          onClose={() => setNoAdsOpen(false)}
         />
       ) : null}
       <CoachClipboardSheet
@@ -752,7 +780,12 @@ export const TradeUpHome = memo(function TradeUpHome({
         initialView={sheetView}
         state={accountState}
         onStateChange={setAccountState}
-        onClose={() => setSheetOpen(false)}
+        onClose={() => {
+          setSheetOpen(false);
+          if (!noAdsAfterAccount.current) return;
+          noAdsAfterAccount.current = false;
+          if (!hasAdFreeAccess()) setNoAdsOpen(true);
+        }}
       />
 
       <WallOfFameScreen
