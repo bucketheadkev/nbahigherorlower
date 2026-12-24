@@ -285,8 +285,10 @@ export function H2HOpponentLive({
         ? 'READY'
           : theirClock && opponentSpin && !theirSpinning
           ? 'PICKING'
-          : theirClock
+          : theirClock && theirSpinning
             ? 'SPINNING'
+            : theirClock
+              ? 'THINKING'
             : myTurn
               ? 'WATCHING'
               : 'UP NEXT';

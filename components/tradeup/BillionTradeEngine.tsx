@@ -48,6 +48,7 @@ import {
   awardClassicRunCoins,
   calculateClassicRunRewards,
   COINS_REROLL_COST,
+  getXpCoins,
   getXpProfile,
   MAX_PAID_REROLLS_PER_RUN,
   MAX_REROLLS_PER_RUN,
@@ -1553,6 +1554,7 @@ export function BillionTradeEngine({
               runBonusPending: false,
               shot: payload.shot,
               deposit: account.status === 'permanent' ? 'pending' : 'confirmed',
+              coinsBefore: getXpCoins(),
             },
       );
       pendingPlayAgainRef.current = null;
@@ -1624,6 +1626,7 @@ export function BillionTradeEngine({
         circuit: circuit ? { name: circuit.name } : null,
       });
       // XP / coins credit here (idempotent on runRef). Presentation moves to Run Rewards.
+      const coinsBefore = getXpCoins();
       const award = awardClassicRunXp(runRef, total);
       const breakdown = award.breakdown ?? calculateClassicRunRewards(total);
       const profile = award.profile ?? getXpProfile();
@@ -1644,6 +1647,7 @@ export function BillionTradeEngine({
         // Guests bank on this device, which just happened. Accounts wait for the server ledger.
         deposit: local ? 'confirmed' : 'pending',
         xpKey: `classic:${runRef}`,
+        coinsBefore,
       });
       // Offline Dynasty preview records the run here (the server records real accounts' runs).
       if (isDynastyPreview()) {

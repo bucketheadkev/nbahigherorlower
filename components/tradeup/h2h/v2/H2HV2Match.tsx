@@ -142,7 +142,8 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
       key: `${v2?.match_seq ?? 0}:${v2?.draft_round ?? 0}:${v2?.turn_seq ?? 0}:${myPhase ?? '-'}`,
       totalMs: ((phase === 'spin' ? v2?.spin_seconds : v2?.turn_seconds) ?? 20) * 1000,
       opponentOnClock: opponentDrafting,
-      opponentPhase: oppPhase === 'spin' || oppPhase === 'pick' ? oppPhase : null,
+      // Their reels move when a spin lands, not for the whole time they still owe one.
+      opponentPhase: oppPhase === 'pick' ? 'pick' : null,
       opponentSpin:
         opponentDrafting && oppPhase === 'pick' ? (v2?.opponent_spin ?? null) : null,
       mySpin: myTurn && phase === 'pick' ? (v2?.my_spin ?? v2?.turn_spin ?? null) : null,

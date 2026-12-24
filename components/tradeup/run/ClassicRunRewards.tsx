@@ -67,7 +67,30 @@ export type ClassicRunRewardsModel = {
   teamValue?: number;
   /** XP meter play-once key (the evaluation screen already played it). */
   xpKey?: string;
+  /** Coin balance from before this run was credited. The pill holds here until the coins fly in. */
+  coinsBefore?: number;
 };
+
+const COIN_FLIGHT_KEY = 'oneb:coin-flight:v1:';
+
+/** True once this run's coins have flown into the balance, on evaluation or on this screen. */
+export function coinFlightSeen(key: string | null | undefined): boolean {
+  if (!key || typeof sessionStorage === 'undefined') return false;
+  try {
+    return sessionStorage.getItem(COIN_FLIGHT_KEY + key) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markCoinFlightSeen(key: string | null | undefined) {
+  if (!key || typeof sessionStorage === 'undefined') return;
+  try {
+    sessionStorage.setItem(COIN_FLIGHT_KEY + key, '1');
+  } catch {
+    /* private mode */
+  }
+}
 
 type Props = {
   model: ClassicRunRewardsModel;
@@ -108,6 +131,11 @@ export function ClassicRunRewards({ model, reduceMotion: reduceMotionProp, onBui
   const shownBank = useRef<number | null>(null);
   const [introDone, setIntroDone] = useState(false);
   const [banked, setBanked] = useState(false);
+  const coinFlight = useRef(false);
+  const [coinsHeld, setCoinsHeld] = useState<number | null>(() =>
+    model.coins > 0 && model.coinsBefore != null && !coinFlightSeen(model.xpKey) ? model.coinsBefore : null,
+  );
+  const [coinsLeaving, setCoinsLeaving] = useState(false);
 
   const rollover = Math.max(0, Math.round(model.bankRollover));
   const franchise = isFranchiseTycoonUiEnabled() ? Math.max(0, Math.round(model.franchiseBonus || 0)) : 0;
@@ -258,15 +286,7 @@ export function ClassicRunRewards({ model, reduceMotion: reduceMotionProp, onBui
         at += 0.5;
       }
       if (made) {
-        // The shot drops into the money, and the total jumps when it lands.
-        const drop = 0.46;
-        t.fromTo(
-          q('.rcp__ball'),
-          { y: -420, rotation: -220, opacity: 1 },
-          { y: 0, rotation: 0, duration: drop, ease: 'power2.in' },
-          at,
-        );
-        at += drop;
+        // The shot pays into the pile, and the total jumps with it.
         t.add(() => {
           playRewardClaimSound('icon');
           hapticHeavy();
@@ -293,16 +313,12 @@ export function ClassicRunRewards({ model, reduceMotion: reduceMotionProp, onBui
           { scaleY: 0.9, scaleX: 1.05 },
           { scaleY: 1, scaleX: 1, duration: 0.6, ease: 'elastic.out(1, 0.5)', immediateRender: false },
           at,
-        )
-          .to(q('.rcp__ball'), { y: -34, duration: 0.2, ease: 'power2.out' }, at)
-          .to(q('.rcp__ball'), { y: 0, duration: 0.34, ease: 'bounce.out' }, at + 0.2)
-          .fromTo(
-            q('.rcp__ring'),
-            { scale: 0.3, opacity: 0.9 },
-            { scale: 1.5, opacity: 0, duration: 0.9, ease: 'power2.out', immediateRender: false },
-            at,
-          )
-          .from(q('.rcp__row.is-shot'), { x: -16, opacity: 0, duration: 0.34 }, at + 0.04);
+        ).fromTo(
+          q('.rcp__ring'),
+          { scale: 0.3, opacity: 0.9 },
+          { scale: 1.5, opacity: 0, duration: 0.9, ease: 'power2.out', immediateRender: false },
+          at,
+        ).from(q('.rcp__row.is-shot'), { x: -16, opacity: 0, duration: 0.34 }, at + 0.04);
         at += 0.78;
       } else if (showShot) {
         t.from(q('.rcp__row.is-shot'), { x: -16, opacity: 0, duration: 0.34 }, at + 0.06);
@@ -381,6 +397,53 @@ export function ClassicRunRewards({ model, reduceMotion: reduceMotionProp, onBui
 
   useEffect(() => () => stopFinalTotalSettleSound(), []);
 
+  // Coins this screen has not already shown flying in: same stream as the evaluation and 1v1 results.
+  useEffect(() => {
+    if (!introDone || coinFlight.current) return undefined;
+    if (model.coins <= 0 || coinFlightSeen(model.xpKey)) {
+      setCoinsHeld(null);
+      return undefined;
+    }
+    coinFlight.current = true;
+    const finish = () => {
+      markCoinFlightSeen(model.xpKey);
+      setCoinsLeaving(false);
+      setCoinsHeld(null);
+    };
+    if (reduce) {
+      finish();
+      return undefined;
+    }
+    const fly = window.setTimeout(() => {
+      setCoinsLeaving(true);
+      const from = root.current?.querySelector('.rcp__foot .is-coins .gcoin, .rcp__foot .is-coins');
+      const to = root.current?.querySelector('.coin-bal');
+      if (from && to && fx.current) {
+        fx.current.stream({
+          from: fx.current.point(from),
+          to: fx.current.point(to, 0.14, 0.5),
+          count: 12,
+          sprite: 'coin',
+          size: 26,
+          duration: 0.62,
+          stagger: 0.05,
+          arc: 60,
+          spread: 22,
+        });
+      }
+    }, 280);
+    const land = window.setTimeout(() => {
+      finish();
+      playFinalTotalSettleSound();
+      hapticSuccess();
+    }, 980);
+    return () => {
+      window.clearTimeout(fly);
+      window.clearTimeout(land);
+      coinFlight.current = false;
+    };
+  }, [introDone, model.coins, model.xpKey, reduce]);
+
   // Level-ups and rewards follow the deposit. A slow confirmation doesn't hold them back forever.
   useEffect(() => {
     if (!introDone || presented.current) return;
@@ -424,16 +487,10 @@ export function ClassicRunRewards({ model, reduceMotion: reduceMotionProp, onBui
       <span className="rcp__glow" aria-hidden />
 
       <main className="rcp__main">
-        <CoinBalance className="coin-bal--recap" />
+        <CoinBalance className="coin-bal--recap" hold={coinsHeld} />
         <div className="rcp__art" ref={artRef} aria-hidden>
           <span className="rcp__ring" />
-          <span className="rcp__pile">
-            {total > 0 ? <CashPile tier={pileTier(total)} /> : null}
-            {made || total <= 0 ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img className="rcp__ball" src="/images/home-v9/rh9-ball.webp" alt="" draggable={false} />
-            ) : null}
-          </span>
+          <span className="rcp__pile">{total > 0 ? <CashPile tier={pileTier(total)} /> : null}</span>
         </div>
 
         <header className="rcp__head">
@@ -518,7 +575,7 @@ export function ClassicRunRewards({ model, reduceMotion: reduceMotionProp, onBui
 
         <p className="rcp__foot">
           {model.coins > 0 ? (
-            <span className="is-coins">
+            <span className={`is-coins${coinsLeaving ? ' is-leaving' : ''}`}>
               <RunCoinIcon size={20} glint={false} />+{model.coins.toLocaleString('en-US')}
             </span>
           ) : null}

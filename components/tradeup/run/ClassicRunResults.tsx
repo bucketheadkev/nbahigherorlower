@@ -44,6 +44,7 @@ import { HomeRisingBubbles } from '../home/HomeRisingBubbles';
 import { FxCanvas, type FxHandle } from '../progression/stage/FxCanvas';
 import { CoinBalance } from '../xp/CoinBalance';
 import { RunCoinIcon } from '../xp/RunCoinIcon';
+import { coinFlightSeen, markCoinFlightSeen } from './ClassicRunRewards';
 import { RunXpLine } from './evaluation/RunXpLine';
 import { WinCelebration } from './WinCelebration';
 
@@ -302,11 +303,11 @@ export function ClassicRunResults({
   // Keep hub XP / earnings from covering Build Another while results are up.
   useEffect(() => holdInterruptions(), []);
 
-  // Hold before the run award lands, so the pill does not jump ahead of the coin flight.
+  // Hold before the run award lands. Under $1B the coins fly in here. A $1B run keeps the
+  // hold, because those coins fly in on the earnings screen instead.
   useLayoutEffect(() => {
-    if (isBillion) return;
     setCoinsHeld(getXpCoins());
-  }, [isBillion]);
+  }, []);
 
   useEffect(() => {
     warmResultsRevealSounds();
@@ -386,6 +387,7 @@ export function ClassicRunResults({
     }
     coinFlight.current = true;
     if (reduceMotion) {
+      markCoinFlightSeen(xpKey);
       setCoinsGone(true);
       setCoinsHeld(null);
       return undefined;
@@ -409,6 +411,7 @@ export function ClassicRunResults({
       }
     }, 900);
     const land = window.setTimeout(() => {
+      markCoinFlightSeen(xpKey);
       setCoinsGone(true);
       setCoinsHeld(null);
       playFinalTotalSettleSound();
@@ -419,7 +422,7 @@ export function ClassicRunResults({
       window.clearTimeout(land);
       coinFlight.current = false;
     };
-  }, [coinAdd, done, isBillion, reduceMotion]);
+  }, [coinAdd, done, isBillion, reduceMotion, xpKey]);
   const goalPctLabel = display >= BILLION_GOAL ? '100%' : `${(Math.floor(goalPct * 10) / 10).toFixed(1)}%`;
 
   /** Tap anywhere during the reveal: straight to the finished screen. */
@@ -473,7 +476,7 @@ export function ClassicRunResults({
         {/* Between the arena and the content: the money pours behind the total and the names. */}
         {party ? <WinCelebration reduceMotion={reduceMotion} onDone={() => setParty(false)} /> : null}
         <div className="cr__stage">
-          <CoinBalance className="coin-bal--results" hold={isBillion ? null : coinsHeld} />
+          <CoinBalance className="coin-bal--results" hold={coinsHeld} />
           {onExit && done ? (
             <button
               type="button"

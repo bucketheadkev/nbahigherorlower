@@ -48,20 +48,63 @@ export interface H2HQuickRecord {
   ties: number;
 }
 
+/** The server answered and said no. Anything else (offline, timeout, expired sign-in) is worth asking again. */
+class QuickMatchRefusal extends Error {}
+
 function rpcError(err: { message?: string; code?: string } | null): Error {
   const msg = err?.message ?? 'Quick Match request failed';
   if (/INSUFFICIENT_COINS/i.test(msg)) return new Error('INSUFFICIENT_COINS');
-  if (/MATCH_INVALID/i.test(msg)) return new Error('MATCH_INVALID');
+  if (/MATCH_INVALID/i.test(msg)) return new QuickMatchRefusal('MATCH_INVALID');
   // The 100-coin start isn't on this server yet. Never fall back to a price the player wasn't shown.
   if (err?.code === 'PGRST202' || err?.code === '42883') return new Error('UNAVAILABLE');
-  return new Error(msg);
+  return err?.code === 'P0001' ? new QuickMatchRefusal(msg) : new Error(msg);
 }
 
-export async function h2hQuickStart(opts: {
+interface H2HQuickStartOptions {
   aiName: string;
   aiLevel: number;
   aiPersonality: string;
-}): Promise<H2HQuickStartResult> {
+}
+
+let starting: Promise<H2HQuickStartResult> | null = null;
+
+/**
+ * Enter a match. The server hands back an open match instead of charging twice, so every match the
+ * player has already left must be closed there first; otherwise that dead match is what comes back.
+ */
+export function h2hQuickStart(opts: H2HQuickStartOptions): Promise<H2HQuickStartResult> {
+  if (starting) return starting;
+  const before = leaving;
+  const run = (async () => {
+    await before;
+    await flushQuickCloses();
+    return requestStart(opts);
+  })();
+  starting = run;
+  const done = () => {
+    if (starting === run) starting = null;
+  };
+  run.then(done, done);
+  return run;
+}
+
+/**
+ * Cancelled before the server answered: whatever that request opens is refunded when it lands.
+ * `savedId` is the match being rejoined, refunded even if the request fails. False when nothing was in flight.
+ */
+export function cancelQuickStart(savedId: string | null): boolean {
+  const run = starting;
+  if (!run) return false;
+  starting = null;
+  clearActiveQuickMatch();
+  leaving = run.then(
+    (res) => closeQuickMatch(res.match_id, 'refund'),
+    () => (savedId ? closeQuickMatch(savedId, 'refund') : undefined),
+  );
+  return true;
+}
+
+async function requestStart(opts: H2HQuickStartOptions): Promise<H2HQuickStartResult> {
   await ensureAnonymousSession();
   // Welcome must land on the server before the entry is charged.
   await claimWelcomeCoins();
@@ -241,4 +284,75 @@ export function clearActiveQuickMatch(): void {
   } catch {
     /* ignore */
   }
+}
+
+/* ---------- Leaving a match ---------- */
+
+type QuickCloseKind = 'abandon' | 'refund';
+
+const CLOSING_KEY = 'h2h:quick:closing:v1';
+
+/** A cancelled start that is still waiting for its match id. */
+let leaving: Promise<void> = Promise.resolve();
+let flushing: Promise<void> | null = null;
+
+function readClosing(): Array<{ id: string; how: QuickCloseKind }> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CLOSING_KEY) ?? '[]') as unknown;
+    return Array.isArray(raw) ? raw.filter((r) => typeof r?.id === 'string' && (r.how === 'abandon' || r.how === 'refund')) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeClosing(rows: Array<{ id: string; how: QuickCloseKind }>): void {
+  try {
+    if (rows.length) localStorage.setItem(CLOSING_KEY, JSON.stringify(rows));
+    else localStorage.removeItem(CLOSING_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** A left match hasn't reached the server yet, so the balance on this device may be missing its refund. */
+export function quickClosePending(): boolean {
+  return readClosing().length > 0;
+}
+
+/**
+ * Leave a match for good. It stops being resumable on this device at once; the server is told in
+ * order, and again on the next visit if this request never got there.
+ */
+export function closeQuickMatch(matchId: string, how: QuickCloseKind): Promise<void> {
+  clearActiveQuickMatch();
+  writeClosing([...readClosing().filter((r) => r.id !== matchId), { id: matchId, how }]);
+  return flushQuickCloses().catch(() => undefined);
+}
+
+/** Tell the server about every match left behind. Rejects while one of them can't be delivered. */
+export function flushQuickCloses(): Promise<void> {
+  flushing ??= (async () => {
+    for (let next = readClosing()[0]; next; next = readClosing()[0]) {
+      const { id, how } = next;
+      try {
+        if (how === 'abandon') {
+          await h2hQuickAbandon(id);
+        } else {
+          const res = await h2hQuickTechRefund(id);
+          if (typeof res?.balance === 'number') {
+            const { setXpCoins } = await import('@/lib/tradeup/xp/storage');
+            setXpCoins(res.balance);
+          } else {
+            await syncCloudCoinsIntoLocal({ absolute: true });
+          }
+        }
+      } catch (err) {
+        if (!(err instanceof QuickMatchRefusal)) throw err;
+      }
+      writeClosing(readClosing().filter((r) => r.id !== id));
+    }
+  })().finally(() => {
+    flushing = null;
+  });
+  return flushing;
 }

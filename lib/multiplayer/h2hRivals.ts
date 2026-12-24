@@ -50,6 +50,32 @@ export function rivalBall(name: string): string {
   return `/images/h2h/ball-${RIVAL_BALLS[hash(name) % RIVAL_BALLS.length]!}.webp`;
 }
 
+/** The same colours on a competitor crest, for the matchup screens. `tint` is that crest's light. */
+const CREST_TINT: Record<(typeof RIVAL_BALLS)[number], string> = {
+  1: '122, 152, 214',
+  2: '255, 58, 86',
+  3: '26, 214, 128',
+  4: '152, 92, 255',
+  5: '206, 220, 244',
+  6: '255, 122, 48',
+};
+
+export function rivalCrest(name: string): { src: string; tint: string } {
+  const n = RIVAL_BALLS[hash(name) % RIVAL_BALLS.length]!;
+  return { src: `/images/h2h/crest-${n}.webp`, tint: CREST_TINT[n] };
+}
+
+export const PLAYER_CREST = { src: '/images/h2h/crest-me.webp', tint: '64, 132, 255' } as const;
+/** Nobody in it yet. */
+export const OPEN_CREST = '/images/h2h/crest-open.webp';
+
+/** The letter or two on the face of a crest: DimeTime8 → DT, swang → S. */
+export function monogram(name: string): string {
+  const words = name.replace(/([a-z])([A-Z])/g, '$1 $2').split(/[^A-Za-z0-9]+/).filter(Boolean);
+  const [a = '?', b] = words;
+  return (a[0]! + (b && /[A-Za-z0-9]/.test(b[0]!) ? b[0]! : '')).toUpperCase();
+}
+
 /** You are always the cobalt ball. A real opponent is the orange one. */
 export const PLAYER_BALL = '/images/h2h/ball-me.webp';
 export const CHALLENGER_BALL = '/images/h2h/ball-challenger.webp';

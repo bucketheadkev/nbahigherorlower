@@ -465,6 +465,7 @@ export function HeadToHeadFlow({
   if (screen === 'gate' && H2H_QUICK_MATCH_ENABLED) {
     return (
       <H2HModeGate
+        myName={playerName}
         onQuickMatch={() => {
           setQuickPrematchError(null);
           startQuickMatch();

@@ -10,6 +10,7 @@ import { RewardInspect } from '../progression/RewardInspect';
 import { RewardReveal } from '../progression/RewardReveal';
 import { BankDeposit } from '../progression/stage/BankDeposit';
 import { fitText } from '../progression/stage/fitText';
+import { getXpCoins } from '@/lib/tradeup/xp';
 import { ClassicRunRewards, type ClassicRunRewardsModel } from '../run/ClassicRunRewards';
 import { RankUp } from '../rank/RankRewardHost';
 import { H2HTriviaResults } from '../h2h/trivia/H2HTriviaResults';
@@ -107,9 +108,11 @@ export function ProgressionPreview() {
   const recap = params.get('recapPreview');
   if (recap && RECAPS[recap]) {
     const model = RECAPS[recap]!;
+    const shown = recap === 'slow' && settled ? { ...model, deposit: 'confirmed' as const } : model;
+    // Preview credits nothing, so the held balance is whatever is already on the pill.
     return (
       <ClassicRunRewards
-        model={recap === 'slow' && settled ? { ...model, deposit: 'confirmed' } : model}
+        model={{ ...shown, xpKey: `preview:${recap}`, coinsBefore: Math.max(0, getXpCoins() - shown.coins) }}
         reduceMotion={getPrefersReducedMotion()}
         onBuildAnother={close}
         onHome={close}

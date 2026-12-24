@@ -40,6 +40,7 @@ export function H2HPreview() {
   if (mode === 'home') {
     return (
       <H2HModeGate
+        myName={params.get('me') ?? 'swang'}
         onQuickMatch={noop}
         onPlayFriend={noop}
         onGetCoins={noop}
@@ -54,7 +55,7 @@ export function H2HPreview() {
         myName="swang"
         myLevel={12}
         opponent={{ ...RIVAL, name: params.get('name') ?? RIVAL.name }}
-        rematch={mode === 'rematch'}
+        known={mode === 'rematch' ? 'rematch' : null}
         pot={200}
         secured={mode !== 'error'}
         error={mode === 'error' ? ((params.get('kind') as H2HQuickError | null) ?? 'failed') : null}

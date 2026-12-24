@@ -16,8 +16,9 @@ import {
 import {
   H2H_QUICK_ENTRY_FEE,
   H2H_QUICK_WIN_PAYOUT,
+  cancelQuickStart,
   clearActiveQuickMatch,
-  h2hQuickAbandon,
+  closeQuickMatch,
   h2hQuickSettle,
   h2hQuickStart,
   h2hQuickTechRefund,
@@ -129,18 +130,27 @@ export function H2HQuickMatch({
   const [stake, setStake] = useState({ entry: H2H_QUICK_ENTRY_FEE, pot: H2H_QUICK_WIN_PAYOUT });
   const [matchId, setMatchId] = useState<string | null>(restored?.matchId ?? null);
   const [bootError, setBootError] = useState<H2HQuickError | null>(null);
-  const [introDone, setIntroDone] = useState(Boolean(restored?.introDone));
+  /**
+   * Always false on arrival. The saved match remembers its lineups, never that its intro has played:
+   * skipping on that memory is what dropped players straight into a draft with a spent clock.
+   */
+  const [introDone, setIntroDone] = useState(false);
   /** Matchmaking stays up over the court until its hand-off has finished. */
-  const [searchUp, setSearchUp] = useState(!restored?.introDone);
-  const [booting, setBooting] = useState(!restored);
-  /** Cancelled while the entry was still being charged: refund it when the reply lands. */
-  const cancelRequested = useRef(false);
+  const [searchUp, setSearchUp] = useState(true);
+  /** Both lineups were already in: only the settlement is left, so there is nothing to search for. */
+  const settleOnly = Boolean(restored && restored.myPicks.length >= 5 && restored.aiPicks.length >= 5);
+  const [booting, setBooting] = useState(!settleOnly);
+  const [rejoining, setRejoining] = useState(Boolean(restored));
+  /** Left on purpose: nothing may save this match again. */
+  const left = useRef(false);
 
   const [myPicks, setMyPicks] = useState<SyncedH2HPick[]>(() => (restored?.myPicks as SyncedH2HPick[]) ?? []);
   const [aiPicks, setAiPicks] = useState<AIPick[]>(() => (restored?.aiPicks as AIPick[]) ?? []);
   const [draftRound, setDraftRound] = useState(restored?.draftRound ?? 1);
   const [myPhase, setMyPhase] = useState<SidePhase>(restored?.myPhase ?? 'spin');
   const [aiPhase, setAiPhase] = useState<SidePhase>(restored?.aiPhase ?? 'spin');
+  /** Reels are moving. The spin phase starts with the rival still deciding. */
+  const [aiSpinning, setAiSpinning] = useState(false);
   const [myQuota, setMyQuota] = useState(restored?.myQuota ?? 1);
   const [aiQuota, setAiQuota] = useState(restored?.aiQuota ?? 1);
   const [myLocks, setMyLocks] = useState(restored?.myLocks ?? 0);
@@ -218,12 +228,10 @@ export function H2HQuickMatch({
   const aiReady = aiPicks.length >= 5;
   const waitingForOpponent = myReady && !aiReady && !finished;
 
-  // Boot: charge entry once. A restored snapshot already owns its match id.
+  // Boot: charge entry once. A saved match is confirmed the same way: the server returns it without
+  // charging, or opens a new one if it had already been closed there.
   useEffect(() => {
-    if (restored) {
-      setBooting(false);
-      return;
-    }
+    if (settleOnly) return;
     let cancelled = false;
     void (async () => {
       try {
@@ -232,13 +240,31 @@ export function H2HQuickMatch({
           aiLevel: firstOpponent.current.level,
           aiPersonality: firstOpponent.current.personality,
         });
-        if (cancelRequested.current) {
-          void refundEntry(res.match_id);
-          return;
+        // Cancelled or remounted (Strict Mode shares this same request): the live owner takes it.
+        if (cancelled || left.current) return;
+        matchIdRef.current = res.match_id;
+        if (restored && res.match_id !== restored.matchId) {
+          // The saved draft is over on the server. This is a new match and starts empty.
+          clearH2HDraftMeta(`quick:${restored.matchId}`);
+          clearActiveQuickMatch();
+          gameplayStarted.current = false;
+          setRejoining(false);
+          setMyPicks([]);
+          setAiPicks([]);
+          setDraftRound(1);
+          setMyPhase('spin');
+          setAiPhase('spin');
+          setMyQuota(1);
+          setAiQuota(1);
+          setMyLocks(0);
+          setAiLocks(0);
+          setMyRerolls(0);
+          setMySpin(null);
+          setAiSpin(null);
+          setAiFreeRerolls(3);
+          setAiPaidRerolls(0);
+          setAiDdLeft(1);
         }
-        // Strict Mode remounts this effect. The second start resumes the same
-        // active match, so a cancelled first start must not refund it.
-        if (cancelled) return;
         if (res.resumed && res.ai_name) {
           // This entry was already paid for against someone: it stays that rival.
           setOpponent((o) => ({
@@ -261,7 +287,11 @@ export function H2HQuickMatch({
       } catch (err) {
         if (cancelled) return;
         const code = err instanceof Error ? err.message : '';
-        if (code === 'INSUFFICIENT_COINS') void syncCloudCoinsIntoLocal();
+        if (code === 'INSUFFICIENT_COINS') {
+          // Charging was attempted, so the server has no open match: a saved one is over.
+          if (restored) clearActiveQuickMatch();
+          void syncCloudCoinsIntoLocal();
+        }
         setBootError(code === 'INSUFFICIENT_COINS' ? 'insufficient' : code === 'UNAVAILABLE' ? 'unavailable' : 'failed');
         setBooting(false);
       }
@@ -269,10 +299,10 @@ export function H2HQuickMatch({
     return () => {
       cancelled = true;
     };
-  }, [restored]);
+  }, [restored, settleOnly]);
 
   useEffect(() => {
-    if (!matchId || bootError) return;
+    if (!matchId || bootError || left.current) return;
     writeQuickSnapshot({
       matchId,
       opponent,
@@ -334,6 +364,7 @@ export function H2HQuickMatch({
       if (aiPhaseRef.current === 'spin') {
         const open = POSITIONS.filter((pos) => !aiRef.current.some((p) => p.position === pos));
         const owned = new Set(aiRef.current.map((p) => normName(p.selection.name)));
+        setAiSpinning(false);
         setAiSpin(h2hQuickAiChooseSpin(open, owned, opponent.personality));
         setAiPhase('pick');
         return;
@@ -392,38 +423,49 @@ export function H2HQuickMatch({
     const open = () => POSITIONS.filter((pos) => !aiRef.current.some((p) => p.position === pos));
 
     if (aiPhase === 'spin') {
+      // Look at the board, then spin. The first seat waits a little longer so the court can settle.
+      const think = Math.round(
+        (aiRef.current.length === 0 ? 1700 + Math.random() * 1500 : 900 + Math.random() * 1700) *
+          (opponent.personality === 'aggressive' ? 0.78 : opponent.personality === 'conservative' ? 1.18 : 1),
+      );
       timers.push(
         window.setTimeout(() => {
-          // Maybe activate Double Draft at start of a multi-open round.
-          if (
-            aiDdLeft > 0 &&
-            open().length >= 2 &&
-            (opponent.personality === 'aggressive' ||
-              opponent.personality === 'reroll_heavy' ||
-              Math.random() < 0.22)
-          ) {
-            setAiDdLeft((n) => n - 1);
-            setAiQuota(2);
-            aiQuotaRef.current = 2;
-          }
-          let pair = h2hQuickAiChooseSpin(open(), owned(), opponent.personality);
-          let free = aiFreeRerolls;
-          let paid = aiPaidRerolls;
-          let guards = 0;
-          while (
-            guards < 3 &&
-            h2hQuickAiShouldReroll(pair, open(), owned(), opponent.personality, free, paid)
-          ) {
-            if (free > 0) free -= 1;
-            else paid += 1;
-            pair = h2hQuickAiChooseSpin(open(), owned(), opponent.personality);
-            guards += 1;
-          }
-          if (free !== aiFreeRerolls) setAiFreeRerolls(free);
-          if (paid !== aiPaidRerolls) setAiPaidRerolls(paid);
-          setAiSpin(pair);
-          setAiPhase('pick');
-        }, Math.max(AI_SPIN_MS, h2hQuickAiDelay('spin'))),
+          setAiSpinning(true);
+          timers.push(
+            window.setTimeout(() => {
+              // Maybe activate Double Draft at start of a multi-open round.
+              if (
+                aiDdLeft > 0 &&
+                open().length >= 2 &&
+                (opponent.personality === 'aggressive' ||
+                  opponent.personality === 'reroll_heavy' ||
+                  Math.random() < 0.22)
+              ) {
+                setAiDdLeft((n) => n - 1);
+                setAiQuota(2);
+                aiQuotaRef.current = 2;
+              }
+              let pair = h2hQuickAiChooseSpin(open(), owned(), opponent.personality);
+              let free = aiFreeRerolls;
+              let paid = aiPaidRerolls;
+              let guards = 0;
+              while (
+                guards < 3 &&
+                h2hQuickAiShouldReroll(pair, open(), owned(), opponent.personality, free, paid)
+              ) {
+                if (free > 0) free -= 1;
+                else paid += 1;
+                pair = h2hQuickAiChooseSpin(open(), owned(), opponent.personality);
+                guards += 1;
+              }
+              if (free !== aiFreeRerolls) setAiFreeRerolls(free);
+              if (paid !== aiPaidRerolls) setAiPaidRerolls(paid);
+              setAiSpinning(false);
+              setAiSpin(pair);
+              setAiPhase('pick');
+            }, Math.max(AI_SPIN_MS, h2hQuickAiDelay('spin'))),
+          );
+        }, think),
       );
     } else if (aiPhase === 'pick' && aiSpin) {
       const choice = h2hQuickAiChoosePlayer(aiSpin, open(), owned(), opponent);
@@ -475,7 +517,10 @@ export function H2HQuickMatch({
       );
     }
 
-    return () => timers.forEach((t) => window.clearTimeout(t));
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      setAiSpinning(false);
+    };
     // aiSpin drives the pick phase. aiLocks must be a dependency so a
     // Double Draft second seat reschedules while phase stays "pick".
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -656,23 +701,21 @@ export function H2HQuickMatch({
 
   const handleExit = useCallback(() => {
     const id = matchIdRef.current;
-    if (!id) {
-      cancelRequested.current = true;
-    } else if (!settledRef.current) {
-      if (gameplayStarted.current) {
-        void h2hQuickAbandon(id)
-          .then(() => clearActiveQuickMatch())
-          .catch(() => undefined);
-      } else {
-        void refundEntry(id);
-      }
-    }
+    left.current = true;
+    if (!cancelQuickStart(id) && id && !settledRef.current) void closeQuickMatch(id, gameplayStarted.current ? 'abandon' : 'refund');
     onReturnLobby();
   }, [onReturnLobby]);
 
+  const handleCancelSearch = useCallback(() => {
+    // Backing out of the way back into a half-played draft keeps it: it is not a forfeit.
+    if (gameplayStarted.current) onReturnLobby();
+    else handleExit();
+  }, [handleExit, onReturnLobby]);
+
   const reveal = useCallback(() => {
-    // The first clock starts when the court does, not while the intro was playing.
-    if (!gameplayStarted.current) setMyDeadline(Date.now() + SEAT_MS + GO_MS);
+    // Every clock starts when the court does, never while the intro is playing.
+    setMyDeadline(Date.now() + SEAT_MS + GO_MS);
+    aiSeatAt.current = 0;
     rememberRival(opponent.name);
     setIntroDone(true);
   }, [opponent.name]);
@@ -756,7 +799,7 @@ export function H2HQuickMatch({
     key: `q:${matchId}:${draftRound}:${myPhase}:${myLocks}`,
     totalMs: SEAT_MS,
     opponentOnClock: !aiReady,
-    opponentPhase: aiReady ? null : aiPhase === 'spin' || aiPhase === 'pick' ? aiPhase : null,
+    opponentPhase: aiReady ? null : aiSpinning ? 'spin' : aiPhase === 'pick' ? 'pick' : null,
     opponentSpin:
       !aiReady && aiPhase === 'pick' && aiSpin
         ? { teamId: aiSpin.team.id, teamName: aiSpin.team.fullName, era: aiSpin.era }
@@ -769,7 +812,7 @@ export function H2HQuickMatch({
     waitingForOpponent,
     opponentReady: aiReady,
     opponentDrafting: !aiReady,
-    autoSpin: true,
+    autoSpin: false,
     freePace: true,
     mySeat: myPicks.length,
     done: false,
@@ -804,14 +847,18 @@ export function H2HQuickMatch({
           myName={myName}
           myLevel={progression.level}
           opponent={opponent}
-          rematch={Boolean(seedOpponent)}
+          known={rejoining ? 'rejoin' : seedOpponent ? 'rematch' : null}
           pot={stake.pot}
           secured={Boolean(matchId) && !booting}
           error={bootError}
-          onCancel={handleExit}
+          onCancel={handleCancelSearch}
           onGetCoins={onGetCoins}
           onReveal={reveal}
-          onDone={() => setSearchUp(false)}
+          onDone={() => {
+            // The hand-off is off the clock too, however long the court took to appear.
+            setMyDeadline(Date.now() + SEAT_MS);
+            setSearchUp(false);
+          }}
         />
       ) : null}
     </>

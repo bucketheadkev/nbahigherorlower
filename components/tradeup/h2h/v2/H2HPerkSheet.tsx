@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
@@ -18,27 +18,28 @@ import { RunCoinIcon } from '../../xp/RunCoinIcon';
 
 gsap.registerPlugin(useGSAP);
 
-export const H2H_PERKS: ReadonlyArray<{ id: PerkId; name: string; effect: string; icon: string; hero: string }> = [
+/** `tint` is the light each one gives off: its tile edge, its glow and the top of its pop-up. */
+export const H2H_PERKS: ReadonlyArray<{ id: PerkId; name: string; effect: string; art: string; tint: string }> = [
   {
     id: 'double_draft',
     name: 'Double Draft',
     effect: 'Draft two players from a single spin.',
-    icon: '/images/perks/icon-double-draft.webp',
-    hero: '/images/perks/hero-double-draft.webp',
+    art: '/images/perks/cut-double-draft.webp',
+    tint: '92, 158, 255',
   },
   {
     id: 'xray',
     name: 'X-Ray Vision',
     effect: 'See every player’s dollar value for the whole match.',
-    icon: '/images/perks/icon-xray.webp',
-    hero: '/images/perks/hero-xray.webp',
+    art: '/images/perks/cut-xray.webp',
+    tint: '46, 226, 150',
   },
   {
     id: 'player_swap',
     name: 'Player Swap',
     effect: 'Replace a player you already drafted.',
-    icon: '/images/perks/icon-swap.webp',
-    hero: '/images/perks/hero-swap.webp',
+    art: '/images/perks/cut-swap.webp',
+    tint: '255, 146, 62',
   },
 ];
 
@@ -50,15 +51,17 @@ const FAIL_TEXT: Record<Exclude<SinglePerkResult, 'ok'>, string> = {
   failed: 'That didn’t go through. Check your balance and try again.',
 };
 
-/** Dimmed stage shared by the perk and coin pop-ups: closes on the backdrop, the cross or Escape. */
+/** The framed pop-up every perk and the coin prompt use: closes on the backdrop, the cross or Escape. */
 function ArenaSheet({
   label,
   art,
+  tint,
   onClose,
   children,
 }: {
   label: string;
   art: string;
+  tint: string;
   onClose: () => void;
   children: (fx: { current: FxHandle | null }, artEl: { current: HTMLDivElement | null }) => React.ReactNode;
 }) {
@@ -73,10 +76,13 @@ function ArenaSheet({
       if (reduce) return;
       gsap
         .timeline()
-        .from('.vx-sheet__dim', { opacity: 0, duration: 0.22, ease: 'power1.out' }, 0)
-        .from('.vx-sheet__card', { y: 46, scale: 0.94, opacity: 0, duration: 0.42, ease: 'back.out(1.35)' }, 0.04)
-        .from('.vx-sheet__art img', { scale: 1.28, duration: 0.85, ease: 'power3.out' }, 0.04)
-        .from('.vx-sheet__body > *', { y: 14, opacity: 0, duration: 0.32, stagger: 0.05, ease: 'power2.out' }, 0.2);
+        .from('.vx-sheet__dim', { opacity: 0, duration: 0.26, ease: 'power1.out' }, 0)
+        .from('.vx-sheet__card', { y: 34, scale: 0.95, opacity: 0, duration: 0.44, ease: 'power3.out' }, 0.03)
+        .from('.vx-sheet__art img', { y: 26, scale: 0.8, opacity: 0, duration: 0.6, ease: 'power3.out' }, 0.12)
+        .from('.vx-sheet__glow', { scale: 0.5, opacity: 0, duration: 0.7, ease: 'power2.out' }, 0.12)
+        .from('.vx-sheet__body > *', { y: 12, opacity: 0, duration: 0.34, stagger: 0.045, ease: 'power2.out', clearProps: 'transform,opacity' }, 0.18)
+        // One pass of light around the frame as it settles.
+        .fromTo('.vx-sheet__gleam', { xPercent: -130 }, { xPercent: 130, duration: 0.95, ease: 'power1.inOut' }, 0.3);
     },
     { scope: root },
   );
@@ -92,7 +98,7 @@ function ArenaSheet({
     }
     gsap
       .timeline({ onComplete: onClose })
-      .to('.vx-sheet__card', { y: 26, scale: 0.97, opacity: 0, duration: 0.18, ease: 'power2.in' }, 0)
+      .to('.vx-sheet__card', { y: 20, scale: 0.97, opacity: 0, duration: 0.2, ease: 'power2.in' }, 0)
       .to('.vx-sheet__dim', { opacity: 0, duration: 0.2 }, 0.02);
   });
   const closeRef = useRef(close);
@@ -108,21 +114,24 @@ function ArenaSheet({
 
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <div ref={root} className="vx-sheet" role="dialog" aria-modal="true" aria-label={label}>
+    <div ref={root} className="vx-sheet" role="dialog" aria-modal="true" aria-label={label} style={{ '--tint': tint } as CSSProperties}>
       <div className="vx-sheet__dim" onClick={close} />
       <div className="vx-sheet__card">
-        <div className="vx-sheet__art" ref={artRef}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={art} alt="" width={900} height={900} draggable={false} />
-          <span className="vx-sheet__light" aria-hidden />
+        <span className="vx-sheet__gleam" aria-hidden />
+        <div className="vx-sheet__in">
+          <div className="vx-sheet__art" ref={artRef}>
+            <span className="vx-sheet__glow" aria-hidden />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={art} alt="" width={560} height={560} draggable={false} />
+          </div>
+          <CoinBalance className="vx-sheet__coins" />
+          <button type="button" className="vx-sheet__close" onClick={close} aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M7 7l10 10M17 7 7 17" />
+            </svg>
+          </button>
+          <div className="vx-sheet__body">{children(fx, artRef)}</div>
         </div>
-        <CoinBalance className="vx-sheet__coins" />
-        <button type="button" className="vx-sheet__close ui-tap" onClick={close} aria-label="Close">
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
-        </button>
-        <div className="vx-sheet__body">{children(fx, artRef)}</div>
         <FxCanvas ref={fx} />
       </div>
     </div>,
@@ -186,23 +195,27 @@ export function H2HPerkSheet({
   };
 
   return (
-    <ArenaSheet label={perk.name} art={perk.hero} onClose={onClose}>
+    <ArenaSheet label={perk.name} art={perk.art} tint={perk.tint} onClose={onClose}>
       {(fx, artEl) => (
         <>
           <h2 className="vx-sheet__name">{perk.name}</h2>
           <p className="vx-sheet__effect">{perk.effect}</p>
-          <p className={`vx-sheet__owned${state === 'done' ? ' is-up' : ''}`} role="status">
+          <p className={`vx-sheet__owned${error ? ' is-error' : state === 'done' || owned > 0 ? ' is-up' : ''}`} role="status">
             {error ?? (state === 'done' ? `Added. You own ${owned}.` : owned > 0 ? `You own ${owned}` : 'You don’t own this yet')}
           </p>
           {short > 0 && state === 'idle' ? (
-            <button type="button" className="vx-buy is-short ui-tap" onClick={onGetCoins}>
-              <RunCoinIcon size={34} glint={false} />
-              <span>Get {short.toLocaleString('en-US')} more</span>
+            <button type="button" className="vx-btn vx-btn--play" onClick={onGetCoins}>
+              <span>
+                Get
+                <RunCoinIcon size={30} glint={false} />
+                <b>{short.toLocaleString('en-US')}</b>
+                more
+              </span>
             </button>
           ) : (
             <button
               type="button"
-              className={`vx-buy is-${state} ui-tap`}
+              className={`vx-btn vx-btn--play is-${state}`}
               disabled={state !== 'idle'}
               aria-label={`Buy ${perk.name} for ${COINS_PERK_COST} coins`}
               onClick={() => void purchase(fx.current, artEl.current)}
@@ -212,10 +225,11 @@ export function H2HPerkSheet({
                   <path d="M5 12.6l4.6 4.6L19.4 7" />
                 </svg>
               ) : (
-                <>
-                  <RunCoinIcon size={38} />
-                  <strong>{COINS_PERK_COST}</strong>
-                </>
+                <span>
+                  Buy
+                  <RunCoinIcon size={32} glint={false} />
+                  <b>{COINS_PERK_COST}</b>
+                </span>
               )}
             </button>
           )}
@@ -240,17 +254,16 @@ export function H2HCoinsSheet({
   const { coins } = useXpProfile();
   const short = Math.max(1, need - coins);
   return (
-    <ArenaSheet label="Not enough coins" art="/images/h2h/coin-stake.webp" onClose={onClose}>
+    <ArenaSheet label="Not enough coins" art="/images/coins/coin@2x.webp" tint="255, 204, 92" onClose={onClose}>
       {() => (
         <>
           <h2 className="vx-sheet__name">{short.toLocaleString('en-US')} coins short</h2>
           <p className="vx-sheet__effect">Playing with friends is always free.</p>
-          <button type="button" className="vx-buy is-short ui-tap" onClick={onGetCoins}>
-            <RunCoinIcon size={34} glint={false} />
+          <button type="button" className="vx-btn vx-btn--play" onClick={onGetCoins}>
             <span>Get coins</span>
           </button>
-          <button type="button" className="vx-quiet ui-tap" onClick={onPlayFriend}>
-            Play with friends
+          <button type="button" className="vx-btn vx-btn--navy" onClick={onPlayFriend}>
+            <span>Play with friends</span>
           </button>
         </>
       )}

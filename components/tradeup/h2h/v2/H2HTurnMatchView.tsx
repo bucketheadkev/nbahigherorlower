@@ -31,7 +31,7 @@ export interface H2HTurnState {
   opponentSpin: { teamId: string; teamName: string; era: string } | null;
   /** Opponent is on their own spin, independent of my phase. */
   opponentPhase?: 'spin' | 'pick' | null;
-  /** Public quick match: spin as soon as the seat opens. */
+  /** Spin the seat open without a tap. Quick match leaves this off so the player presses SPIN. */
   autoSpin?: boolean;
   /** Public quick match: no shared rounds, one clock for spin and pick. */
   freePace?: boolean;

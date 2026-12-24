@@ -1,18 +1,18 @@
 'use client';
 
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
-import { PLAYER_BALL, RIVAL_BALLS } from '@/lib/multiplayer/h2hRivals';
+import { PLAYER_BALL } from '@/lib/multiplayer/h2hRivals';
 import { FxCanvas, type FxHandle } from '../../progression/stage/FxCanvas';
 import { CoinBalance } from '../../xp/CoinBalance';
 import { RunCoinIcon } from '../../xp/RunCoinIcon';
 
 gsap.registerPlugin(useGSAP);
 
-export type FaceOffPhase = 'search' | 'found' | 'count' | 'go';
+export type FaceOffPhase = 'found' | 'count' | 'go';
 
 export interface FaceOffPlayer {
   name: string;
@@ -54,9 +54,8 @@ export function FitText({ text, className }: { text: string; className?: string 
 }
 
 /**
- * The stage for every 1v1 opening: search → opponent revealed → versus → 3-2-1 → court.
- * It only draws the phase it is given, so a CPU rival, a private friend or a future matchmade
- * player all use it. The court mounts underneath before `go`.
+ * The private match opening: opponent revealed → versus → 3-2-1 → court, inside the time the server
+ * pads for it. Public matchmaking has its own stage (H2HQuickSearch).
  */
 export function H2HFaceOff({
   phase,
@@ -66,7 +65,6 @@ export function H2HFaceOff({
   pot = 0,
   label,
   onTap,
-  footer,
 }: {
   phase: FaceOffPhase;
   me: Omit<FaceOffPlayer, 'ball'>;
@@ -76,12 +74,10 @@ export function H2HFaceOff({
   pot?: number;
   label: string;
   onTap?: () => void;
-  footer?: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const fx = useRef<FxHandle>(null);
   const reduce = getPrefersReducedMotion();
-  const searching = phase === 'search';
 
   useGSAP(
     () => {
@@ -94,10 +90,8 @@ export function H2HFaceOff({
 
   useGSAP(
     () => {
-      if (phase === 'search') return;
       if (reduce) {
-        gsap.set('.vx-fo__seek', { autoAlpha: 0 });
-        gsap.set('.vx-fo__ball--opp, .vx-fo__id--opp', { autoAlpha: 1 });
+        gsap.set('.vx-fo__ball, .vx-fo__id', { autoAlpha: 1 });
         gsap.set('.vx-fo__vs, .vx-fo__pot', { autoAlpha: phase === 'found' ? 1 : 0 });
         if (phase === 'go') gsap.to(root.current, { opacity: 0, duration: 0.2 });
         return;
@@ -109,7 +103,6 @@ export function H2HFaceOff({
           .timeline()
           // The house lights drop, then come back on the opponent.
           .to('.vx-fo__dip', { opacity: 0.88, duration: 0.14, ease: 'power2.in' }, 0)
-          .set('.vx-fo__seek', { autoAlpha: 0 }, 0.16)
           .to('.vx-fo__dip', { opacity: 0, duration: 0.42, ease: 'power2.out' }, 0.22)
           .to('.vx-fo__ball--me', { xPercent: -16, rotation: -14, duration: 0.4, ease: 'power2.out', overwrite: true, opacity: 1 }, 0.1)
           .fromTo(
@@ -167,17 +160,6 @@ export function H2HFaceOff({
         <span className="vx-beams" aria-hidden />
         <span className="vx-fo__floor" aria-hidden />
 
-        {searching || phase === 'found' ? (
-          <div className="vx-fo__seek" aria-hidden>
-            <span className="vx-fo__reel">
-              {[...RIVAL_BALLS, RIVAL_BALLS[0]].map((n, i) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={i} src={`/images/h2h/ball-${n}.webp`} alt="" draggable={false} />
-              ))}
-            </span>
-          </div>
-        ) : null}
-
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="vx-fo__ball vx-fo__ball--me" src={PLAYER_BALL} alt="" draggable={false} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -187,16 +169,12 @@ export function H2HFaceOff({
           <FitText text={me.name} />
           {me.level ? <small>Level {me.level}</small> : null}
         </div>
-        <div className="vx-fo__id vx-fo__id--opp" aria-hidden={searching || undefined}>
-          {searching ? null : (
-            <>
-              <FitText text={opponent.name} />
-              <small>
-                {opponent.level ? `Level ${opponent.level}` : null}
-                {opponent.cpu ? <em className="vx-cpu">CPU</em> : null}
-              </small>
-            </>
-          )}
+        <div className="vx-fo__id vx-fo__id--opp">
+          <FitText text={opponent.name} />
+          <small>
+            {opponent.level ? `Level ${opponent.level}` : null}
+            {opponent.cpu ? <em className="vx-cpu">CPU</em> : null}
+          </small>
         </div>
 
         <span className="vx-fo__flare" aria-hidden />
@@ -222,7 +200,6 @@ export function H2HFaceOff({
         <span />
         <CoinBalance />
       </header>
-      {footer ? <div className="vx-fo__foot">{footer}</div> : null}
     </div>,
     document.body,
   );

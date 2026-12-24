@@ -413,26 +413,14 @@
   background: radial-gradient(50% 50% at 50% 50%, rgba(0, 3, 16, 0.75) 0%, rgba(0, 3, 16, 0) 100%);
 }
 
-.rcp__ball {
-  position: absolute;
-  left: 50%;
-  bottom: 62%;
-  width: calc(var(--bw) * 0.92);
-  height: calc(var(--bw) * 0.92);
-  margin-left: calc(var(--bw) * -0.46);
+.rcp.is-even .rcp__art {
+  flex: 0 0 auto;
+  min-height: 2.6rem;
+  max-height: 2.6rem;
 }
 
-.rcp.is-even .rcp__pile {
-  width: calc(var(--bw) * 1.3);
-  height: calc(var(--bw) * 1.3);
-}
-
-.rcp.is-even .rcp__ball {
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
+.rcp.is-even .rcp__ring {
+  display: none;
 }
 
 .rcp__ring {
@@ -712,6 +700,12 @@
 
 .rcp__foot .is-coins {
   color: var(--stg-gold);
+}
+
+.rcp__foot .is-coins.is-leaving {
+  opacity: 0;
+  transform: translate3d(0, -4px, 0) scale(0.92);
+  transition: opacity 0.38s ease, transform 0.38s ease;
 }
 
 .rcp__actions {
