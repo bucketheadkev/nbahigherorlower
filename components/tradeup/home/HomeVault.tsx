@@ -79,7 +79,7 @@ interface HomeVaultProps {
   revealed?: boolean;
   /** Blocks the ball while Home is already launching a run. */
   locked?: boolean;
-  onOpenBoard?: MouseEventHandler<HTMLButtonElement>;
+  onOpenBankGuide?: MouseEventHandler<HTMLButtonElement>;
   onOpenWall?: MouseEventHandler<HTMLButtonElement>;
   /** Ball was flicked upward — start a Classic run. */
   onTipOff?: () => void;
@@ -91,12 +91,12 @@ interface HomeVaultProps {
 
 /**
  * Home hero — the game ball on the centre circle. Tap to dribble, flick up to tip off a run.
- * Bank readout (amount + rail toward $1B) opens the Bank board; Wall of Fame opens the wall preview.
+ * Bank readout (amount + rail toward $1B) opens the Bank Money guide; Wall of Fame opens the wall preview.
  */
 export function HomeVault({
   revealed = true,
   locked = false,
-  onOpenBoard,
+  onOpenBankGuide,
   onOpenWall,
   onTipOff,
   onDribble,
@@ -367,7 +367,7 @@ export function HomeVault({
           type="button"
           className="rh9-vault__bank rh9-press"
           aria-label={`${t('home.bankProgressLabel')}${pct != null ? ` · ${pct}%` : ''}`}
-          onClick={onOpenBoard}
+          onClick={onOpenBankGuide}
           onPointerDown={onPressIn}
           onPointerUp={onPressOut}
           onPointerLeave={onPressOut}
@@ -465,6 +465,7 @@ export function HomeVault({
       {preview && typeof document !== 'undefined'
         ? createPortal(
             <RewardInspect
+              className="rwi--gift"
               def={preview}
               state={bankMilestoneState(
                 preview,

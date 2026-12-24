@@ -50,41 +50,66 @@ function teamFace(teamId: string, fallbackName = ''): ReelFace {
   };
 }
 
-/** One small reel: idle label, a short spin that lands on the real result, or a held value. */
+function fillerFaces(kind: 'team' | 'era', avoid = ''): ReelFace[] {
+  if (kind === 'team') {
+    return allTeams()
+      .filter((t) => t.name.toUpperCase() !== avoid)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, REEL_ITEMS - 1)
+      .map((t) => teamFace(t.id));
+  }
+  return Array.from({ length: REEL_ITEMS - 1 }, (_, i) => ({
+    label: eraShortLabel(ERA_LABELS[(i * 3) % ERA_LABELS.length] as DecadeEra),
+  }));
+}
+
+/** One small reel: a looping spin, a short land on the real result, or a held value. */
 const MiniReel = memo(function MiniReel({
   kind,
   face,
   spinKey,
+  spinning,
   reduceMotion,
 }: {
   kind: 'team' | 'era';
   face: ReelFace | null;
   spinKey: string | null;
+  spinning: boolean;
   reduceMotion: boolean;
 }) {
-  const strip = useMemo(() => {
-    if (!face || !spinKey || reduceMotion) return null;
-    const filler: ReelFace[] =
-      kind === 'team'
-        ? allTeams()
-            .filter((t) => t.name.toUpperCase() !== face.label)
-            .sort(() => Math.random() - 0.5)
-            .slice(0, REEL_ITEMS - 1)
-            .map((t) => teamFace(t.id))
-        : Array.from({ length: REEL_ITEMS - 1 }, (_, i) => ({
-            label: eraShortLabel(ERA_LABELS[(i * 3) % ERA_LABELS.length] as DecadeEra),
-          }));
-    return [...filler, face];
+  const loop = useMemo(() => {
+    if (!spinning || reduceMotion) return null;
+    const filler = fillerFaces(kind);
+    return [...filler, ...filler.slice(0, 4)];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spinKey]);
+  }, [spinning, kind]);
+  const strip = useMemo(() => {
+    if (!face || !spinKey || reduceMotion || spinning) return null;
+    return [...fillerFaces(kind, face.label), face];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spinKey, spinning]);
 
-  const landed = face && face.fill ? ({ '--mr-fill': face.fill, '--mr-ink': face.ink } as CSSProperties) : undefined;
+  const landed = face && face.fill && !spinning ? ({ '--mr-fill': face.fill, '--mr-ink': face.ink } as CSSProperties) : undefined;
   return (
     <span
-      className={`h2h-live__reel h2h-live__reel--${kind}${face ? ' is-set' : ''}${face?.fill ? ' is-team' : ''}`}
+      className={`h2h-live__reel h2h-live__reel--${kind}${face && !spinning ? ' is-set' : ''}${
+        face?.fill && !spinning ? ' is-team' : ''
+      }${spinning ? ' is-spinning' : ''}`}
       style={landed}
     >
-      {strip ? (
+      {loop ? (
+        <span className="h2h-live__strip is-loop">
+          {loop.map((item, i) => (
+            <span
+              key={i}
+              className="h2h-live__cell"
+              style={item.fill ? ({ background: item.fill, color: item.ink } as CSSProperties) : undefined}
+            >
+              {item.label}
+            </span>
+          ))}
+        </span>
+      ) : strip ? (
         <span key={spinKey!} className="h2h-live__strip" style={{ '--mr-steps': REEL_ITEMS - 1 } as CSSProperties}>
           {strip.map((item, i) => (
             <span
@@ -111,6 +136,8 @@ interface H2HOpponentLiveProps {
   /** Server-confirmed: the opponent holds the turn. */
   onClock: boolean;
   phase: 'spin' | 'pick' | null;
+  /** Opponent's own phase. Their reels spin from this, not from my clock. */
+  opponentPhase?: 'spin' | 'pick' | null;
   /** Their landed team / era while they hold the clock. */
   opponentSpin: { teamId: string; teamName: string; era: string } | null;
   /** Local-clock deadline (ms) of the current turn. */
@@ -137,7 +164,7 @@ export function H2HOpponentLive({
   picks,
   myTurn,
   onClock,
-  phase,
+  opponentPhase = null,
   opponentSpin,
   deadline,
   done,
@@ -201,27 +228,28 @@ export function H2HOpponentLive({
     return () => window.clearInterval(id);
   }, [deadline, stallEligible]);
 
+  const theirSpinning = theirClock && opponentPhase === 'spin';
+
   // Clear stale Team / Era the moment they start a new spin — don't leave the last land up.
   useEffect(() => {
-    if (theirClock && phase === 'spin') setHeldSpin(null);
-  }, [theirClock, phase]);
+    if (theirSpinning) setHeldSpin(null);
+  }, [theirSpinning]);
 
   // Reels show only the opponent's own results: their live spin, then that spin held until
   // the pick reveal lands, then their latest pick. Never the local player's board.
-  const liveSpin = theirClock && opponentSpin ? opponentSpin : null;
+  const liveSpin = theirClock && !theirSpinning && opponentSpin ? opponentSpin : null;
   useEffect(() => {
     if (liveSpin) setHeldSpin(liveSpin);
   }, [liveSpin]);
   const shownSpin = liveSpin ?? heldSpin;
   // While they are spinning, hold blank TEAM / ERA faces — never the previous pick.
-  const teamSource =
-    theirClock && phase === 'spin'
-      ? null
-      : shownSpin
-        ? { teamId: shownSpin.teamId, name: shownSpin.teamName, era: shownSpin.era }
-        : !theirClock && lastPick
-          ? { teamId: lastPick.teamId, name: lastPick.teamName, era: lastPick.era }
-          : null;
+  const teamSource = theirSpinning
+    ? null
+    : shownSpin
+      ? { teamId: shownSpin.teamId, name: shownSpin.teamName, era: shownSpin.era }
+      : !theirClock && lastPick
+        ? { teamId: lastPick.teamId, name: lastPick.teamName, era: lastPick.era }
+        : null;
   const teamKey = liveSpin ? liveSpin.teamId : null;
   const eraKey = liveSpin ? liveSpin.era : null;
   const teamFaceNow = teamSource ? teamFace(teamSource.teamId, teamSource.name) : null;
@@ -255,7 +283,7 @@ export function H2HOpponentLive({
       ? 'RECONNECTING'
       : ready
         ? 'READY'
-        : theirClock && opponentSpin
+          : theirClock && opponentSpin && !theirSpinning
           ? 'PICKING'
           : theirClock
             ? 'SPINNING'
@@ -279,8 +307,8 @@ export function H2HOpponentLive({
           <em role="status">{status}</em>
         </p>
         <div className="h2h-live__reels" aria-hidden>
-          <MiniReel kind="team" face={teamFaceNow} spinKey={teamSpin} reduceMotion={reduceMotion} />
-          <MiniReel kind="era" face={eraFaceNow} spinKey={eraSpin} reduceMotion={reduceMotion} />
+          <MiniReel kind="team" face={teamFaceNow} spinKey={teamSpin} spinning={theirSpinning} reduceMotion={reduceMotion} />
+          <MiniReel kind="era" face={eraFaceNow} spinKey={eraSpin} spinning={theirSpinning} reduceMotion={reduceMotion} />
         </div>
         {reveal && revealColors ? (
           <div

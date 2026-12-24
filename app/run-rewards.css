@@ -401,26 +401,17 @@
   color: rgba(214, 228, 255, 0.45);
 }
 
-.rankup__cta {
-  appearance: none;
-  width: 100%;
-  min-height: 2.9rem;
-  margin-top: 0.9rem;
-  border: 0;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #4ff5ab 0%, #22d886 55%, #12b46c 100%);
-  box-shadow: inset 0 1px 0 rgba(220, 255, 236, 0.55), 0 0 18px rgba(41, 228, 144, 0.3);
-  color: #03251a;
-  font: inherit;
-  font-size: 0.86rem;
-  font-weight: 900;
-  letter-spacing: 0.16em;
+.rankup {
   cursor: pointer;
-  touch-action: manipulation;
 }
 
-.rankup__cta:active {
-  transform: scale(0.97);
+.rankup__tap {
+  margin: 1.05rem 0 0;
+  color: rgba(222, 255, 240, 0.78);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 @keyframes rankup-turn {

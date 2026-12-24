@@ -23,7 +23,7 @@ const COPY = {
   next: { en: 'Next reward', es: 'Próximo premio' },
   nextLine: { en: '{rank} · {amount} at a {bank} Bank', es: '{rank} · {amount} con un Banco de {bank}' },
   top: { en: 'Every rank reward collected.', es: 'Todos los premios de rango cobrados.' },
-  collect: { en: 'COLLECT', es: 'COBRAR' },
+  claim: { en: 'Tap anywhere to claim', es: 'Toca en cualquier lugar para cobrar' },
 } satisfies Record<string, Copy>;
 
 const pick = (copy: Copy, locale: string) => (locale === 'es' ? copy.es : copy.en);
@@ -183,9 +183,7 @@ export function RankUp({
             pick(COPY.top, locale)
           )}
         </p>
-        <button type="button" className="rankup__cta" onClick={collect}>
-          {pick(COPY.collect, locale)}
-        </button>
+        <p className="rankup__tap">{pick(COPY.claim, locale)}</p>
       </motion.div>
     </motion.div>
   );

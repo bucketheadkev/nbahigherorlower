@@ -15,8 +15,8 @@ export function rewardProgressCopy(
   level: number,
   bankPeak: number,
 ): string {
-  if (state === 'claimed') return 'Collected';
-  if (state === 'ready') return 'Ready to collect';
+  if (state === 'claimed') return 'Claimed';
+  if (state === 'ready') return 'Ready to claim';
   if (def.kind === 'level') {
     const away = def.index - level;
     return away <= 0 ? 'Reached' : `${away} level${away === 1 ? '' : 's'} to go`;
@@ -36,10 +36,11 @@ interface RewardInspectProps {
   state: RewardRowState;
   onClose: () => void;
   onClaim?: () => void;
+  className?: string;
 }
 
 /** One reward up close: its art, what it pays, and how far away it is. */
-export function RewardInspect({ def, state, onClose, onClaim }: RewardInspectProps) {
+export function RewardInspect({ def, state, onClose, onClaim, className }: RewardInspectProps) {
   const view = useProgression();
   const parts = rewardParts(def);
   const wall = def.kind === 'bank' && def.step === 4;
@@ -49,7 +50,7 @@ export function RewardInspect({ def, state, onClose, onClaim }: RewardInspectPro
 
   return (
     <div
-      className="stg rwi"
+      className={`stg rwi${className ? ` ${className}` : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label="Reward details"
@@ -58,7 +59,7 @@ export function RewardInspect({ def, state, onClose, onClaim }: RewardInspectPro
       <button
         type="button"
         className="rwi__scrim"
-        aria-label={collect ? 'Collect' : 'Close details'}
+        aria-label={collect ? 'Claim reward' : 'Close details'}
         onClick={(e) => {
           e.stopPropagation();
           if (collect) collect();
@@ -93,15 +94,7 @@ export function RewardInspect({ def, state, onClose, onClaim }: RewardInspectPro
           {rewardProgressCopy(def, state, view.level, view.bankPeak)}
         </p>
         {collect ? (
-          <StageCta
-            tone="play"
-            onClick={(e) => {
-              e.stopPropagation();
-              collect();
-            }}
-          >
-            Collect
-          </StageCta>
+          <p className="rwi__tap">Tap anywhere to claim</p>
         ) : (
           <StageCta tone="modes" onClick={onClose}>
             Close

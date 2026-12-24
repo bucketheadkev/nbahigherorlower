@@ -530,9 +530,12 @@ function HalfCourtShotScene({
       if (!running) return;
       raf = requestAnimationFrame(loop);
       const g = geoRef.current;
-      if (!g) return;
       const flight = flightRef.current;
       const snap = getSnapRef.current();
+
+      // Meter paint does not wait on court geometry — the green has to be on screen immediately.
+      writeMeter(snap);
+      if (!g) return;
 
       let frame: BallFrame;
       if (flight) {
@@ -560,7 +563,6 @@ function HalfCourtShotScene({
         frame = currentRestFrame(g, now, chargeSnap, reduced, appear);
       }
       writeBall(frame, g);
-      writeMeter(snap);
     };
 
     const writeBall = (f: BallFrame, g: FlightGeometry) => {
@@ -580,6 +582,8 @@ function HalfCourtShotScene({
     };
 
     const writeMeter = (snap: HalfCourtMeterSnapshot | null) => {
+      const liveW = trackRef.current?.clientWidth ?? 0;
+      if (liveW > 0) trackWRef.current = liveW;
       const W = trackWRef.current;
       const fill = fillRef.current;
       const zone = zoneRef.current;
@@ -597,6 +601,13 @@ function HalfCourtShotScene({
         power = snap.power;
         center = snap.targetCenter;
         half = snap.halfWidth;
+      } else if (bonusRef.current) {
+        // Signed-in bonus sessions arrive after auth + begin. Keep a visible green until then.
+        center = 0.5;
+        half = 0.02;
+      }
+      if (zone.style.width !== `${half * 2 * W}px`) {
+        zone.style.width = `${half * 2 * W}px`;
       }
       fill.style.transform = `scaleX(${power})`;
       needle.style.transform = `translate3d(${power * W}px, 0, 0)`;
@@ -648,6 +659,19 @@ function HalfCourtShotScene({
     const id = window.setTimeout(() => void bonusHc.refresh(), 900);
     return () => window.clearTimeout(id);
   }, [bonus, bonusHc, flying]);
+
+  // Keep asking for the bonus session until the real green is on the meter.
+  const bonusOpen = Boolean(bonus);
+  const bonusSessionReady = Boolean(bonus && bonusHc.openSession);
+  const bonusPhase = bonusHc.phase;
+  const refreshBonus = bonusHc.refresh;
+  const bonusSettled = bonusHc.settlementReady;
+  useEffect(() => {
+    if (!bonusOpen || bonusSessionReady || bonusSettled) return;
+    if (bonusPhase !== 'loading' && bonusPhase !== 'error' && bonusPhase !== 'idle') return;
+    const id = window.setTimeout(() => void refreshBonus(), 600);
+    return () => window.clearTimeout(id);
+  }, [bonusOpen, bonusSessionReady, bonusSettled, bonusPhase, refreshBonus]);
 
   // An unarmed session that sits past its TTL is voided server-side; pick that up.
   const openExpiresAt = hc.openSession && !hc.openSession.armed ? hc.openSession.expiresAt : null;
@@ -1015,9 +1039,9 @@ function HalfCourtShotScene({
             <div ref={trackRef} className="hc-meter__track">
               <div ref={fillRef} className="hc-meter__fill" />
               <i className="hc-meter__ticks" aria-hidden />
-              <div ref={zoneRef} className="hc-meter__zone" />
               <div ref={markRef} className="hc-meter__mark" />
             </div>
+            <div ref={zoneRef} className="hc-meter__zone" />
             <div ref={needleRef} className="hc-meter__needle" />
           </div>
           <p className="hc-hint">Release in the green.</p>

@@ -249,7 +249,7 @@ export function ProgressionPanel({ open, username, permanent, onClose, onAccount
           <div className="pp-next is-done">
             <span className="pp-next__body">
               <span className="pp-next__kicker">Level road complete</span>
-              <span className="pp-next__title">Every level reward collected</span>
+              <span className="pp-next__title">Every level reward claimed</span>
             </span>
           </div>
         )}

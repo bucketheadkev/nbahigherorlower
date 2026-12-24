@@ -175,6 +175,11 @@ export function useHalfCourtBonus(opts: {
   const [settlementReady, setSettlementReady] = useState(false);
   const [retryCoins, setRetryCoins] = useState(CLASSIC_BONUS_RETRY_COINS_DEFAULT);
   const guestRetryRef = useRef(0);
+  const authReadyRef = useRef(authReady);
+  authReadyRef.current = authReady;
+  const permanentRef = useRef(permanent);
+  permanentRef.current = permanent;
+  const pendingDifficultyRef = useRef<ClassicBonusDifficulty | null>(null);
 
   const sessionRef = useRef(session);
   sessionRef.current = session;
@@ -302,7 +307,15 @@ export function useHalfCourtBonus(opts: {
     }
     const st = await fetchClassicBonusShotState(optsRef.current.runRef);
     if (!st.ok) {
-      setError(st.error ?? 'state_failed');
+      // A failed state read must not leave the meter empty. Begin still issues the session.
+      const begun = await beginClassicBonusShot(optsRef.current.runRef, difficultyRef.current);
+      if (begun.ok && begun.session) {
+        if (typeof begun.rolloverAmount === 'number') setRolloverAmount(begun.rolloverAmount);
+        applySession(begun.session, 'ready');
+        setError(null);
+        return;
+      }
+      setError(st.error ?? begun.error ?? 'state_failed');
       setPhase('error');
       return;
     }
@@ -379,7 +392,11 @@ export function useHalfCourtBonus(opts: {
       if (lockedRef.current || pressPerfRef.current != null || resolvingRef.current) return false;
       setDifficultyState(d);
       difficultyRef.current = d;
-      if (!permanent) {
+      if (!authReadyRef.current) {
+        pendingDifficultyRef.current = d;
+        return true;
+      }
+      if (!permanentRef.current) {
         const sess = guestSession(d);
         applySession(sess, 'ready');
         return true;
@@ -393,8 +410,16 @@ export function useHalfCourtBonus(opts: {
       applySession(begun.session, 'ready');
       return true;
     },
-    [permanent],
+    [],
   );
+
+  useEffect(() => {
+    if (!enabled || !authReady) return;
+    const pending = pendingDifficultyRef.current;
+    if (!pending) return;
+    pendingDifficultyRef.current = null;
+    void setDifficulty(pending);
+  }, [authReady, enabled, setDifficulty]);
 
   const releaseShoot = useCallback(
     async (auto = false) => {

@@ -29,12 +29,52 @@
 
 /* ---------- Home arena atmosphere (replaces the court photo) ---------- */
 
-html body .h2h-hub.h2h-hub--v3,
 html body .h2h-lobby.h2h-lobby--v2 {
   background:
     radial-gradient(90% 46% at 50% -6%, rgba(61, 107, 255, 0.55) 0%, rgba(61, 107, 255, 0) 70%),
     radial-gradient(70% 40% at 50% 112%, rgba(0, 6, 55, 0.7) 0%, rgba(0, 6, 55, 0) 70%),
     linear-gradient(180deg, var(--pp-cb) 0%, var(--pp-cb-royal) 34%, var(--pp-cb-mid) 72%, var(--pp-cb-deep) 100%) !important;
+}
+
+/* Play with friends uses the same deep navy field as Home. */
+html body .h2h-hub.h2h-hub--v3 {
+  background:
+    radial-gradient(70% 24% at 50% 0%, rgba(40, 90, 180, 0.18) 0%, rgba(20, 50, 120, 0.06) 48%, transparent 100%),
+    radial-gradient(55% 26% at 12% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(55% 26% at 88% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(85% 32% at 50% 0%, rgba(26, 70, 160, 0.22) 0%, rgba(26, 70, 160, 0) 70%),
+    linear-gradient(180deg, #03102c 0%, #020b1c 36%, #010814 72%, #00040c 100%) !important;
+  background-attachment: fixed, fixed, fixed, fixed, fixed !important;
+}
+
+html body .h2h-hub.h2h-hub--v3::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url('/images/home-v10/rh10-court@2x.jpg');
+  background-image: image-set(
+    url('/images/home-v10/rh10-court@2x.webp') type('image/webp') 2x,
+    url('/images/home-v10/rh10-court.webp') type('image/webp') 1x,
+    url('/images/home-v10/rh10-court@2x.jpg') 2x
+  );
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  opacity: 0.34;
+  mix-blend-mode: screen;
+}
+
+html body .h2h-hub.h2h-hub--v3::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(3, 16, 44, 0.22) 0%, rgba(3, 16, 44, 0.06) 16%, rgba(3, 16, 44, 0) 28%),
+    linear-gradient(0deg, rgba(0, 4, 12, 0.55) 0%, rgba(1, 8, 20, 0.22) 22%, rgba(1, 8, 20, 0) 40%),
+    radial-gradient(140% 85% at 50% 48%, transparent 58%, rgba(0, 4, 12, 0.28) 100%);
 }
 
 /* ---------- 1V1 party (hub) ---------- */

@@ -43,9 +43,9 @@
   overflow: hidden;
   border-radius: calc(var(--u) * 16);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0, rgba(255, 255, 255, 0) calc(var(--u) * 18)),
-    radial-gradient(120% 140% at 0% 0%, rgba(var(--h2-cb-rgb), 0.38), rgba(var(--h2-cb-rgb), 0) 60%),
-    linear-gradient(180deg, rgba(1, 40, 190, 0.97) 0%, rgba(1, 27, 150, 0.97) 55%, rgba(0, 21, 123, 0.97) 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0, rgba(255, 255, 255, 0) calc(var(--u) * 18)),
+    radial-gradient(90% 80% at 50% 0%, rgba(40, 90, 180, 0.16) 0%, rgba(20, 50, 120, 0) 70%),
+    linear-gradient(180deg, #03102c 0%, #020b1c 48%, #010814 100%);
   box-shadow:
     inset 0 calc(var(--u) * 1) 0 rgba(210, 224, 255, 0.34),
     inset 0 0 0 calc(var(--u) * 1) rgba(110, 145, 255, 0.3),
@@ -212,8 +212,8 @@
   overflow: hidden;
   border-radius: calc(var(--u) * 8);
   background:
-    radial-gradient(120% 110% at 50% 0%, rgba(40, 95, 255, 0.32) 0%, rgba(40, 95, 255, 0) 64%),
-    linear-gradient(180deg, #0a2bb0 0%, #011b96 100%);
+    radial-gradient(120% 110% at 50% 0%, rgba(40, 90, 180, 0.22) 0%, rgba(20, 50, 120, 0) 64%),
+    linear-gradient(180deg, #061a3a 0%, #010814 100%);
   box-shadow:
     inset 0 calc(var(--u) * 1) 0 rgba(200, 220, 255, 0.2),
     inset 0 0 0 calc(var(--u) * 1) rgba(120, 150, 255, 0.26),
@@ -254,6 +254,19 @@
   }
   to {
     transform: translate3d(0, calc(var(--mr-h) * var(--mr-steps) * -1), 0);
+  }
+}
+
+.h2h-live__strip.is-loop {
+  animation: lv-reel-loop 0.42s linear infinite;
+}
+
+@keyframes lv-reel-loop {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, calc(var(--mr-h) * -4), 0);
   }
 }
 

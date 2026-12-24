@@ -24,6 +24,8 @@ interface H2HTurnHudProps {
   roundQuota?: number;
   roundLocks?: number;
   waitingForOpponent?: boolean;
+  freePace?: boolean;
+  mySeat?: number;
   opponentReady?: boolean;
   opponentDrafting?: boolean;
   onExpire: (phase: 'spin' | 'pick') => void;
@@ -48,6 +50,8 @@ export function H2HTurnHud({
   roundQuota = 1,
   roundLocks = 0,
   waitingForOpponent = false,
+  freePace = false,
+  mySeat = 0,
   opponentReady = false,
   opponentDrafting = false,
   onExpire,
@@ -109,7 +113,8 @@ export function H2HTurnHud({
   const secs = remaining == null ? 0 : Math.max(0, Math.ceil(remaining / 1000));
   const frac = remaining == null ? 0 : Math.max(0, Math.min(1, remaining / Math.max(1, totalMs)));
   const urgent = myTurn && secs <= 5 && !holding && phase != null;
-  const roundLabel = `Round ${Math.max(1, Math.min(5, draftRound))} of 5`;
+  const seat = Math.max(1, Math.min(5, mySeat + 1));
+  const roundLabel = freePace ? `Player ${seat} of 5` : `Round ${Math.max(1, Math.min(5, draftRound))} of 5`;
 
   let status: string;
   if (waitingForOpponent) {
@@ -117,7 +122,7 @@ export function H2HTurnHud({
   } else if (myTurn && holding) {
     status = 'Locked in';
   } else if (myTurn && phase === 'spin') {
-    status = 'Your spin';
+    status = freePace ? 'Spin and pick' : 'Your spin';
   } else if (myTurn && phase === 'pick') {
     status =
       roundQuota > 1
@@ -153,7 +158,7 @@ export function H2HTurnHud({
         </span>
       ) : (
         <span className="h2h-turn-pill__badge" aria-hidden>
-          {waitingForOpponent ? '…' : opponentReady ? '✓' : draftRound}
+          {waitingForOpponent ? '…' : opponentReady ? '✓' : freePace ? seat : draftRound}
         </span>
       )}
       <span className="h2h-turn-pill__copy">

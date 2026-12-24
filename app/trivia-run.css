@@ -1725,10 +1725,10 @@
   display: grid;
   place-items: center;
   padding:
-    max(2.4rem, calc(env(safe-area-inset-top, 0px) + 1.2rem))
-    max(1.35rem, env(safe-area-inset-right, 0px))
-    max(2.4rem, calc(env(safe-area-inset-bottom, 0px) + 1.2rem))
-    max(1.35rem, env(safe-area-inset-left, 0px));
+    max(1.8rem, calc(env(safe-area-inset-top, 0px) + 0.85rem))
+    max(0.7rem, env(safe-area-inset-right, 0px))
+    max(1.8rem, calc(env(safe-area-inset-bottom, 0px) + 0.85rem))
+    max(0.7rem, env(safe-area-inset-left, 0px));
 }
 
 .cc-sheet__scrim {
@@ -1740,11 +1740,11 @@
 
 .cc-board {
   position: relative;
-  width: min(100%, 19.5rem);
-  max-height: min(calc(100dvh - 5.4rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 38rem);
+  width: min(100%, 22.6rem);
+  max-height: min(calc(100dvh - 3.8rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 44rem);
   display: flex;
   flex-direction: column;
-  padding: 1rem 0.48rem 0.48rem;
+  padding: 1.1rem 0.55rem 0.55rem;
   border-radius: 0.95rem;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 12%),
@@ -1764,8 +1764,8 @@
   left: 50%;
   translate: -50% 0;
   z-index: 2;
-  width: 5.8rem;
-  height: 1.65rem;
+  width: 6.4rem;
+  height: 1.8rem;
   border-radius: 0.45rem 0.45rem 0.7rem 0.7rem;
   background: linear-gradient(180deg, #f2f5fb 0%, #c7cfdd 45%, #9aa4b8 100%);
   box-shadow:
@@ -1813,7 +1813,7 @@
 
 .cc-board:has(.cc-paper.is-qotd-focus) {
   height: auto;
-  min-height: min(72dvh, 34rem);
+  min-height: min(76dvh, 38rem);
 }
 
 .cc-paper {
@@ -1823,13 +1823,14 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 0.38rem;
-  padding: 0.62rem 0.58rem 0.52rem;
+  gap: 0.46rem;
+  padding: 0.72rem 0.68rem 0.62rem;
   border-radius: 0.7rem;
   color: #e8f1ff;
   background:
-    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 100% 1.25rem,
-    linear-gradient(180deg, #0c2cc4 0%, #0820a0 48%, #051776 100%);
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0 / 100% 1.35rem,
+    radial-gradient(85% 32% at 50% 0%, rgba(26, 70, 160, 0.22) 0%, rgba(26, 70, 160, 0) 70%),
+    linear-gradient(180deg, #03102c 0%, #020b1c 42%, #010814 100%);
   box-shadow:
     inset 0 1px 0 rgba(190, 210, 255, 0.4),
     inset 0 0 0 1px rgba(10, 26, 92, 0.35),
@@ -1842,8 +1843,10 @@
   gap: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: 0.7rem 0.65rem 0.75rem;
-  background: linear-gradient(180deg, #0c2cc4 0%, #051776 55%, #03105a 100%);
+  padding: 0.8rem 0.75rem 0.85rem;
+  background:
+    radial-gradient(85% 32% at 50% 0%, rgba(26, 70, 160, 0.22) 0%, rgba(26, 70, 160, 0) 70%),
+    linear-gradient(180deg, #03102c 0%, #020b1c 42%, #010814 100%);
   box-shadow:
     inset 0 1px 0 rgba(190, 210, 255, 0.45),
     inset 0 0 0 1px rgba(10, 26, 92, 0.2),
@@ -1966,7 +1969,7 @@
 .cc-head__title {
   margin: 0;
   font-family: var(--rh10-display);
-  font-size: 1.15rem;
+  font-size: 1.32rem;
   font-weight: 900;
   font-style: italic;
   line-height: 1;
@@ -1978,7 +1981,7 @@
 
 .cc-head__sub {
   margin: 0.15rem 0 0;
-  font-size: 0.62rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -2018,7 +2021,7 @@
 .cc-sec__title {
   margin: 0;
   font-family: var(--rh10-display);
-  font-size: 0.82rem;
+  font-size: 0.94rem;
   font-weight: 900;
   font-style: italic;
   letter-spacing: 0.06em;
@@ -2028,7 +2031,7 @@
 }
 
 .cc-sec__meta {
-  font-size: 0.58rem;
+  font-size: 0.66rem;
   font-weight: 800;
   color: #4ff0a4;
   white-space: nowrap;
@@ -2052,7 +2055,7 @@
   display: grid;
   justify-items: center;
   gap: 0.08rem;
-  padding: 0.28rem 0 0.22rem;
+  padding: 0.34rem 0 0.28rem;
   border-radius: 0.45rem;
   background: rgba(0, 10, 48, 0.28);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
@@ -2060,7 +2063,7 @@
 
 .cc-day__n {
   font-family: var(--rh10-display);
-  font-size: 0.5rem;
+  font-size: 0.56rem;
   font-weight: 900;
   letter-spacing: 0.06em;
   color: rgba(232, 241, 255, 0.7);
@@ -2068,7 +2071,7 @@
 
 .cc-day strong {
   font-family: var(--rh10-display);
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   font-weight: 900;
   color: #ffffff;
 }

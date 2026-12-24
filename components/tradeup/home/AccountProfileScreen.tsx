@@ -312,7 +312,7 @@ export function AccountProfileScreen({
             <span className="ap__rewards-glow" aria-hidden />
             <span className="ap__rewards-copy">
               <strong>{ready > 0 ? `Claim ${ready} reward${ready === 1 ? '' : 's'}` : 'View rewards'}</strong>
-              <em>{ready > 0 ? 'Ready to collect' : 'Levels · Bank milestones'}</em>
+              <em>{ready > 0 ? 'Ready to claim' : 'Levels · Bank milestones'}</em>
             </span>
             <span className="ap__rewards-chevron" aria-hidden>
               ›

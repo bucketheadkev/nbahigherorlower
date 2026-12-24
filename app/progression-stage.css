@@ -758,6 +758,10 @@
   padding: calc(var(--st) + 18px) 22px calc(var(--sb) + 26px);
 }
 
+.prr {
+  cursor: pointer;
+}
+
 .prr__cone,
 .plu__cone {
   position: absolute;
@@ -1166,40 +1170,24 @@
   z-index: 2;
   width: 100%;
   max-width: 20.5rem;
+  min-height: 1.4rem;
   text-align: center;
 }
 
-.prr__actions .stg-cta {
-  height: 4.1rem;
-}
-
-.prr__actions .rh9-cta__label {
-  font-size: clamp(1.4rem, 6.6vw, 1.8rem) !important;
-}
-
-/* One light across the button once it can be pressed. */
-.prr.is-ready .rh9-cta__body::after {
-  content: "";
-  position: absolute;
-  top: -20%;
-  bottom: -20%;
-  left: 0;
-  width: 24%;
-  background: linear-gradient(90deg, transparent, rgba(255, 244, 230, 0.55), transparent);
-  animation: stg-sheen 2.6s 0.2s cubic-bezier(0.45, 0, 0.25, 1) infinite both;
-}
-
-.prr__actions .rh9-cta__live {
-  transition: opacity 0.2s ease-out, transform 0.2s ease-out;
-}
-
-.prr.is-claiming .rh9-cta__live {
-  opacity: 0.72;
-}
-
-.prr.is-claimed .rh9-cta__live {
+.prr__tap {
+  margin: 0 !important;
+  color: rgba(222, 232, 255, 0.72);
+  font: 700 0.92rem/1.2 var(--stg-ui);
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
   opacity: 0;
-  transform: scale(0.94);
+  transition: opacity 0.2s ease-out;
+}
+
+.prr.is-ready .prr__tap,
+.prr.is-error .prr__tap {
+  opacity: 1;
 }
 
 /* While the server answers, the light on the floor works. */
@@ -1550,6 +1538,40 @@
 
 .rwi__card.is-locked .rwi__art {
   filter: saturate(0.45) brightness(0.72);
+}
+
+.rwi__card.is-ready {
+  cursor: pointer;
+}
+
+.rwi__tap {
+  margin: 0.15rem 0 0.2rem !important;
+  color: rgba(222, 232, 255, 0.78);
+  font: 700 0.86rem/1.2 var(--stg-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Home gifts: same My Runs field, brighter at the top and easing darker. */
+.rwi--gift .rwi__scrim,
+.rwi--gift .rwi__card {
+  background:
+    radial-gradient(70% 24% at 50% 0%, rgba(40, 90, 180, 0.18) 0%, rgba(20, 50, 120, 0.06) 48%, transparent 100%),
+    radial-gradient(55% 26% at 12% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(55% 26% at 88% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(85% 32% at 50% 0%, rgba(26, 70, 160, 0.22) 0%, rgba(26, 70, 160, 0) 70%),
+    linear-gradient(180deg, #03102c 0%, #020b1c 36%, #010814 72%, #00040c 100%);
+}
+
+.rwi--gift .rwi__card {
+  box-shadow:
+    inset 0 1px 0 rgba(170, 198, 255, 0.28),
+    inset 0 0 0 1px rgba(170, 196, 255, 0.22),
+    0 30px 70px rgba(0, 3, 24, 0.75);
+}
+
+.rwi--gift .rwi__light {
+  background: radial-gradient(closest-side, rgba(40, 90, 180, 0.28), transparent 100%);
 }
 
 /* ---------- Keyframes ---------- */

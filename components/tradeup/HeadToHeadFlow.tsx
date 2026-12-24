@@ -361,9 +361,9 @@ export function HeadToHeadFlow({
 
   const openShopFromQuick = useCallback(() => {
     markQuickPrematchResume();
+    // Opening Shop already leaves the 1v1 screen.
     requestOpenShop();
-    onExit();
-  }, [onExit]);
+  }, []);
 
   const startQuickMatch = useCallback((seed: H2HQuickOpponent | null = null) => {
     setQuickPrematchError(null);

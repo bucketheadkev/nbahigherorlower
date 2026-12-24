@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useGameReducedMotion } from '@/hooks/useGameReducedMotion';
 import { useH2HInviteLink } from '@/hooks/useH2HInviteLink';
 import { readInvalidInviteReason, readJoinCodeFromLocation, clearPendingH2HJoinCode } from '@/lib/multiplayer/h2hInvite';
@@ -40,6 +41,8 @@ import { MobileBottomNav, type HubTab } from './MobileBottomNav';
 import { HomeHubChromeHost } from './home/HomeHubChromeHost';
 import { ShopScreen } from './ShopScreen';
 import { TradeUpHome } from './TradeUpHome';
+import { GameGuide } from './guide/GameGuide';
+import type { GuideId } from '@/lib/i18n/guides';
 import { TradeUpLoading } from './TradeUpLoading';
 import { isFranchiseTycoonUiEnabled } from '@/lib/tradeup/tycoon/featureFlag';
 import { OPEN_COMMUNITY_VOTE_EVENT } from '@/lib/tradeup/openCommunityVote';
@@ -133,6 +136,7 @@ export function TradeUpApp() {
   const [appReady, setAppReady] = useState(false);
   const [pendingH2HJoinCode, setPendingH2HJoinCode] = useState<string | null>(null);
   const [invalidInvite, setInvalidInvite] = useState<string | null>(null);
+  const [openGuide, setOpenGuide] = useState<GuideId | null>(null);
 
   useH2HInviteLink((code) => {
     setPendingH2HJoinCode(code);
@@ -243,6 +247,7 @@ export function TradeUpApp() {
   }, []);
 
   const handleVoting = useCallback(() => {
+    setOpenGuide(null);
     setScreen('voting');
   }, []);
 
@@ -334,6 +339,7 @@ export function TradeUpApp() {
     if (tab === 'runs') setVisitedRuns(true);
     if (tab === 'wall') setVisitedWall(true);
     if (tab === 'franchise') setVisitedFranchise(true);
+    setOpenGuide(null);
     setHubTab(tab);
     setScreen('hub');
   }, []);
@@ -341,14 +347,9 @@ export function TradeUpApp() {
   const handleOpenShop = useCallback(() => handleHubChange('shop'), [handleHubChange]);
   const handleOpenWall = useCallback(() => handleHubChange('wall'), [handleHubChange]);
   const handleOpenMyRuns = useCallback(() => handleHubChange('runs'), [handleHubChange]);
-  const handleOpenBoard = useCallback(() => {
-    try {
-      sessionStorage.setItem('oneb_board_metric', 'bank');
-    } catch {
-      /* private mode */
-    }
-    handleHubChange('board');
-  }, [handleHubChange]);
+  const handleOpenBankGuide = useCallback(() => {
+    setOpenGuide('bank-money');
+  }, []);
 
   useEffect(() => {
     const onShop = () => handleOpenShop();
@@ -360,6 +361,10 @@ export function TradeUpApp() {
     window.addEventListener(OPEN_COMMUNITY_VOTE_EVENT, handleVoting);
     return () => window.removeEventListener(OPEN_COMMUNITY_VOTE_EVENT, handleVoting);
   }, [handleVoting]);
+
+  useEffect(() => {
+    if (screen !== 'hub') setOpenGuide(null);
+  }, [screen]);
 
   // Hub dock mounts only while visible. Home clearance uses CSS fallback / last
   // measured --home-tabbar-h, so unmounting during splash/overlays is safe.
@@ -386,6 +391,7 @@ export function TradeUpApp() {
       '.hof-overlay',
       '.ap[role="dialog"]',
       '.pp[role="dialog"]',
+      '.gg',
     ].join(',');
 
     const syncOverlayOcclusion = () => {
@@ -471,9 +477,9 @@ export function TradeUpApp() {
               onHeadToHead={handleHeadToHead}
               onTrivia={handleTrivia}
               onVoting={COMMUNITY_VOTING_ENABLED ? handleVoting : undefined}
-              onOpenBoard={handleOpenBoard}
+              onOpenBankGuide={handleOpenBankGuide}
               onOpenWall={handleOpenWall}
-              allowAccountPrompt={!showSplash && panesReady && !showGuide && hubTab === 'home'}
+              allowAccountPrompt={!showSplash && panesReady && !showGuide && !openGuide && hubTab === 'home'}
               active={hubTab === 'home'}
               revealed={homeRevealed}
               brandHeld={splashHandoff}
@@ -550,8 +556,12 @@ export function TradeUpApp() {
         </div>
       ) : null}
 
-      <EarningsSummaryHost enabled={screen === 'hub' && !showSplash && !showGuide && !invalidInvite} />
-      <ProgressionHost enabled={screen === 'hub' && !showSplash && !showGuide && !invalidInvite} />
+      {openGuide && typeof document !== 'undefined'
+        ? createPortal(<GameGuide initial={openGuide} onBack={() => setOpenGuide(null)} />, document.body)
+        : null}
+
+      <EarningsSummaryHost enabled={screen === 'hub' && !showSplash && !showGuide && !openGuide && !invalidInvite} />
+      <ProgressionHost enabled={screen === 'hub' && !showSplash && !showGuide && !openGuide && !invalidInvite} />
       {/* Rank progression removed from the product — keep host mounted off. */}
       <RankRewardHost enabled={false} />
       {/* XP/reward animation: hub only — awards still queue during Classic; never over results. */}
@@ -559,6 +569,7 @@ export function TradeUpApp() {
         enabled={
           !showSplash &&
           !showGuide &&
+          !openGuide &&
           !invalidInvite &&
           screen !== 'engine' &&
           screen !== 'h2h' &&

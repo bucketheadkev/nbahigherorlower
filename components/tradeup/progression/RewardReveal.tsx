@@ -21,7 +21,6 @@ import { partLabel, rewardParts, type RewardPart } from './rewardCopy';
 import { fitText } from './stage/fitText';
 import { FxCanvas, type FxHandle } from './stage/FxCanvas';
 import { RewardArt, rewardIdentity, rewardTier } from './stage/RewardArt';
-import { StageCta } from './stage/StageCta';
 
 gsap.registerPlugin(useGSAP);
 
@@ -329,7 +328,7 @@ export function RewardReveal({ def, position, total, onClaim, onNext, onLater }:
   const unit =
     phase === 'claimed'
       ? already
-        ? 'Already collected'
+        ? 'Already claimed'
         : `Added to ${where}`
       : lead.kind === 'bank'
         ? 'Bank money'
@@ -341,8 +340,15 @@ export function RewardReveal({ def, position, total, onClaim, onNext, onLater }:
       className={`stg prr is-${identity} is-pay-${lead.kind} is-t${tier} is-${phase}`}
       role="dialog"
       aria-modal="true"
+      tabIndex={0}
       aria-label={`${kicker}: ${parts.map(partLabel).join(', ')}`}
       onClick={tap}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          tap();
+        }
+      }}
     >
       <span className="prr__cone" aria-hidden />
       <span className="prr__light" aria-hidden />
@@ -424,18 +430,9 @@ export function RewardReveal({ def, position, total, onClaim, onNext, onLater }:
 
       <div className="prr__actions">
         {phase === 'error' ? <p className="prr__note">That didn’t go through. Nothing was lost.</p> : null}
-        <StageCta
-          tone="play"
-          disabled={phase === 'claiming' || phase === 'claimed'}
-          aria-busy={phase === 'claiming'}
-          onClick={(e) => {
-            e.stopPropagation();
-            if (phaseRef.current === 'intro') tap();
-            else void claim();
-          }}
-        >
-          {phase === 'claiming' ? 'Collecting' : phase === 'error' ? 'Try again' : 'Collect'}
-        </StageCta>
+        <p className="prr__tap">
+          {phase === 'error' ? 'Tap anywhere to try again' : 'Tap anywhere to claim'}
+        </p>
         {phase === 'error' && failures >= 2 ? (
           <button
             type="button"

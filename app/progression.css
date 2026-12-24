@@ -165,6 +165,12 @@
   position: fixed;
   inset: 0;
   z-index: 230;
+  background:
+    radial-gradient(70% 24% at 50% 0%, rgba(40, 90, 180, 0.18) 0%, rgba(20, 50, 120, 0.06) 48%, transparent 100%),
+    radial-gradient(55% 26% at 12% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(55% 26% at 88% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(85% 32% at 50% 0%, rgba(26, 70, 160, 0.22) 0%, rgba(26, 70, 160, 0) 70%),
+    linear-gradient(180deg, #03102c 0%, #020b1c 36%, #010814 72%, #00040c 100%);
 }
 
 .pp__scrim {
@@ -172,9 +178,12 @@
   inset: 0;
   border: 0;
   padding: 0;
-  background: rgba(0, 6, 40, 0.55);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background:
+    radial-gradient(70% 24% at 50% 0%, rgba(40, 90, 180, 0.18) 0%, rgba(20, 50, 120, 0.06) 48%, transparent 100%),
+    radial-gradient(55% 26% at 12% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(55% 26% at 88% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(85% 32% at 50% 0%, rgba(26, 70, 160, 0.22) 0%, rgba(26, 70, 160, 0) 70%),
+    linear-gradient(180deg, #03102c 0%, #020b1c 36%, #010814 72%, #00040c 100%);
   animation: pg-fade 0.22s ease-out both;
   cursor: default;
 }
@@ -192,8 +201,11 @@
   padding: 1.05rem 1rem 1.05rem;
   border-radius: 1.35rem;
   background:
-    radial-gradient(120% 60% at 15% 0%, rgba(61, 107, 255, 0.45) 0%, rgba(61, 107, 255, 0) 60%),
-    linear-gradient(180deg, #0a2fcf 0%, var(--cb-mid, #011b96) 42%, var(--cb-deep, #00157b) 100%);
+    radial-gradient(70% 24% at 50% 0%, rgba(40, 90, 180, 0.18) 0%, rgba(20, 50, 120, 0.06) 48%, transparent 100%),
+    radial-gradient(55% 26% at 12% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(55% 26% at 88% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
+    radial-gradient(85% 32% at 50% 0%, rgba(26, 70, 160, 0.22) 0%, rgba(26, 70, 160, 0) 70%),
+    linear-gradient(180deg, #03102c 0%, #020b1c 36%, #010814 72%, #00040c 100%);
   box-shadow:
     inset 0 1px 0 rgba(170, 198, 255, 0.55),
     inset 0 0 0 1px rgba(170, 196, 255, 0.3),
@@ -625,6 +637,9 @@
 
 .pp-road {
   margin-top: 0.8rem;
+  background:
+    radial-gradient(70% 24% at 50% 0%, rgba(40, 90, 180, 0.18) 0%, rgba(20, 50, 120, 0.06) 48%, transparent 100%),
+    linear-gradient(180deg, #03102c 0%, #020b1c 36%, #010814 72%, #00040c 100%);
   animation: pp-road-in 0.28s ease-out both;
 }
 

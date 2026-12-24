@@ -44,8 +44,9 @@ import { RunCoinIcon } from '../../xp/RunCoinIcon';
 import { clearH2HDraftMeta } from '@/lib/multiplayer/h2hDraftMeta';
 import { announceOptimisticBankCreditForRun, BANK_CHANGED_EVENT } from '@/lib/tradeup/bank';
 
-const SPIN_MS = 12_000;
-const PICK_MS = 25_000;
+/** One clock for a seat: spin and pick the player before it runs out. */
+const SEAT_MS = 35_000;
+const AI_SPIN_MS = 1_250;
 const POSITIONS: H2HPosition[] = ['PG', 'SG', 'SF', 'PF', 'C'];
 
 type SidePhase = 'spin' | 'pick' | 'ready';
@@ -144,7 +145,7 @@ export function H2HQuickMatch({
   const [aiQuota, setAiQuota] = useState(restored?.aiQuota ?? 1);
   const [myLocks, setMyLocks] = useState(restored?.myLocks ?? 0);
   const [aiLocks, setAiLocks] = useState(restored?.aiLocks ?? 0);
-  const [myDeadline, setMyDeadline] = useState(() => restored?.myDeadline ?? Date.now() + SPIN_MS);
+  const [myDeadline, setMyDeadline] = useState(() => restored?.myDeadline ?? Date.now() + SEAT_MS);
   const [aiSpin, setAiSpin] = useState<SpinPair | null>(() => {
     if (!restored?.aiSpin) return null;
     return (
@@ -164,11 +165,20 @@ export function H2HQuickMatch({
 
   useEffect(() => {
     if (!restored) return;
-    if (restored.myPhase === 'pick' && !restored.mySpin) {
+    if (restored.myPicks.length < 5 && restored.myPhase === 'ready') {
       setMyPhase('spin');
-      setMyDeadline(Date.now() + SPIN_MS);
+      setMyLocks(0);
+      setMyQuota(1);
+      setMyDeadline(Date.now() + SEAT_MS);
+    } else if (restored.myPhase === 'pick' && !restored.mySpin) {
+      setMyPhase('spin');
+      setMyDeadline(Date.now() + SEAT_MS);
     }
-    if (restored.aiPhase === 'pick' && !aiSpin) setAiPhase('spin');
+    if (restored.aiPicks.length < 5 && (restored.aiPhase === 'ready' || (restored.aiPhase === 'pick' && !aiSpin))) {
+      setAiPhase('spin');
+      setAiLocks(0);
+      setAiQuota(1);
+    }
     // Restore once from the snapshot captured on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -204,10 +214,9 @@ export function H2HQuickMatch({
   matchIdRef.current = matchId;
 
   const finished = myPicks.length >= 5 && aiPicks.length >= 5;
-  const myReady = myPhase === 'ready' || myPicks.length >= 5;
-  const aiReady = aiPhase === 'ready' || aiPicks.length >= 5;
+  const myReady = myPicks.length >= 5;
+  const aiReady = aiPicks.length >= 5;
   const waitingForOpponent = myReady && !aiReady && !finished;
-  const bothReadyForAdvance = !finished && myReady && aiReady;
 
   // Boot: charge entry once. A restored snapshot already owns its match id.
   useEffect(() => {
@@ -311,27 +320,64 @@ export function H2HQuickMatch({
     opponent,
   ]);
 
-  // Advance simultaneous round when both sides ready.
+  // AI drafts at its own pace. A finished lineup just waits for the other side.
   useEffect(() => {
-    if (!bothReadyForAdvance) return;
-    const t = window.setTimeout(() => {
-      const myDone = myRef.current.length >= 5;
-      const aiDone = aiRef.current.length >= 5;
-      setDraftRound((r) => r + 1);
-      setMyQuota(1);
-      setAiQuota(1);
-      setMyLocks(0);
-      setAiLocks(0);
-      setAiSpin(null);
-      setMyRerolls(0);
-      setMySpin(null);
-      // Double Draft can finish one lineup early. The other side keeps drafting.
-      setMyPhase(myDone ? 'ready' : 'spin');
-      setAiPhase(aiDone ? 'ready' : 'spin');
-      if (!myDone) setMyDeadline(Date.now() + SPIN_MS);
-    }, 380);
-    return () => window.clearTimeout(t);
-  }, [bothReadyForAdvance]);
+    if (aiPicks.length >= 5 && aiPhase !== 'ready') setAiPhase('ready');
+  }, [aiPhase, aiPicks.length]);
+
+  const aiSeatAt = useRef(0);
+  useEffect(() => {
+    if (!introDone || finished || aiPhase === 'ready') return;
+    if (!aiSeatAt.current) aiSeatAt.current = Date.now();
+    const id = window.setInterval(() => {
+      if (Date.now() - aiSeatAt.current < SEAT_MS) return;
+      if (aiPhaseRef.current === 'spin') {
+        const open = POSITIONS.filter((pos) => !aiRef.current.some((p) => p.position === pos));
+        const owned = new Set(aiRef.current.map((p) => normName(p.selection.name)));
+        setAiSpin(h2hQuickAiChooseSpin(open, owned, opponent.personality));
+        setAiPhase('pick');
+        return;
+      }
+      if (aiPhaseRef.current === 'pick' && aiSpin) {
+        const open = POSITIONS.filter((pos) => !aiRef.current.some((p) => p.position === pos));
+        const owned = new Set(aiRef.current.map((p) => normName(p.selection.name)));
+        const choice = h2hQuickAiChoosePlayer(aiSpin, open, owned, opponent);
+        if (!choice) {
+          aiSeatAt.current = Date.now();
+          setAiPhase('spin');
+          setAiSpin(null);
+          return;
+        }
+        const { selection, rawValue } = playerToH2HPick(
+          {
+            ...choice.player,
+            dollarValue: getDollarValueForSlot(choice.player, choice.slot),
+          },
+          choice.slot,
+          aiSpin.era,
+          aiSpin.team,
+        );
+        const next = [
+          ...aiRef.current.filter((p) => p.position !== choice.slot),
+          { position: choice.slot, selection, raw_value: rawValue },
+        ];
+        setAiPicks(next);
+        aiSeatAt.current = Date.now();
+        if (next.length >= 5) {
+          setAiPhase('ready');
+          setAiSpin(null);
+        } else {
+          setAiQuota(1);
+          aiQuotaRef.current = 1;
+          setAiLocks(0);
+          aiLocksRef.current = 0;
+          setAiSpin(null);
+          setAiPhase('spin');
+        }
+      }
+    }, 400);
+    return () => window.clearInterval(id);
+  }, [aiPhase, aiSpin, finished, introDone, opponent]);
 
   // AI simultaneous loop.
   useEffect(() => {
@@ -377,7 +423,7 @@ export function H2HQuickMatch({
           if (paid !== aiPaidRerolls) setAiPaidRerolls(paid);
           setAiSpin(pair);
           setAiPhase('pick');
-        }, h2hQuickAiDelay('spin')),
+        }, Math.max(AI_SPIN_MS, h2hQuickAiDelay('spin'))),
       );
     } else if (aiPhase === 'pick' && aiSpin) {
       const choice = h2hQuickAiChoosePlayer(aiSpin, open(), owned(), opponent);
@@ -408,9 +454,17 @@ export function H2HQuickMatch({
               const locks = aiLocksRef.current + 1;
               setAiLocks(locks);
               aiLocksRef.current = locks;
-              if (next.length >= 5 || locks >= aiQuotaRef.current) {
+              if (next.length >= 5) {
                 setAiPhase('ready');
                 setAiSpin(null);
+              } else if (locks >= aiQuotaRef.current) {
+                aiSeatAt.current = Date.now();
+                setAiQuota(1);
+                aiQuotaRef.current = 1;
+                setAiLocks(0);
+                aiLocksRef.current = 0;
+                setAiSpin(null);
+                setAiPhase('spin');
               } else {
                 // Double Draft: second seat stays on this same roll.
                 setAiPhase('pick');
@@ -517,7 +571,7 @@ export function H2HQuickMatch({
       if (p === 'pick') setMyRerolls((n) => n + 1);
       return p === 'spin' ? 'pick' : p;
     });
-    setMyDeadline((prev) => (myPhaseRef.current === 'pick' ? Math.max(prev, Date.now() + 10_000) : Date.now() + PICK_MS));
+    setMyDeadline((prev) => (myPhaseRef.current === 'pick' ? Math.max(prev, Date.now() + 8_000) : prev));
   }, []);
 
   const completeMyLock = useCallback((next: SyncedH2HPick[]) => {
@@ -525,11 +579,21 @@ export function H2HQuickMatch({
     const locks = myLocksRef.current + 1;
     setMyLocks(locks);
     myLocksRef.current = locks;
-    if (next.length >= 5 || locks >= myQuotaRef.current) {
+    if (next.length >= 5) {
       setMyPhase('ready');
       setMySpin(null);
+    } else if (locks >= myQuotaRef.current) {
+      setMyQuota(1);
+      myQuotaRef.current = 1;
+      setMyLocks(0);
+      myLocksRef.current = 0;
+      setMyRerolls(0);
+      setMySpin(null);
+      setMyPhase('spin');
+      setMyDeadline(Date.now() + SEAT_MS);
+      setDraftRound((r) => r + 1);
     } else {
-      // Double Draft: stay on this roll for the second seat, same as private rooms.
+      // Double Draft: stay on this roll for the second seat.
       setMyPhase('pick');
     }
   }, []);
@@ -608,7 +672,7 @@ export function H2HQuickMatch({
 
   const reveal = useCallback(() => {
     // The first clock starts when the court does, not while the intro was playing.
-    if (!gameplayStarted.current) setMyDeadline(Date.now() + SPIN_MS + GO_MS);
+    if (!gameplayStarted.current) setMyDeadline(Date.now() + SEAT_MS + GO_MS);
     rememberRival(opponent.name);
     setIntroDone(true);
   }, [opponent.name]);
@@ -690,8 +754,9 @@ export function H2HQuickMatch({
     phase: livePhase,
     deadline: myReady ? null : myDeadline,
     key: `q:${matchId}:${draftRound}:${myPhase}:${myLocks}`,
-    totalMs: myPhase === 'spin' ? SPIN_MS : PICK_MS,
+    totalMs: SEAT_MS,
     opponentOnClock: !aiReady,
+    opponentPhase: aiReady ? null : aiPhase === 'spin' || aiPhase === 'pick' ? aiPhase : null,
     opponentSpin:
       !aiReady && aiPhase === 'pick' && aiSpin
         ? { teamId: aiSpin.team.id, teamName: aiSpin.team.fullName, era: aiSpin.era }
@@ -704,6 +769,9 @@ export function H2HQuickMatch({
     waitingForOpponent,
     opponentReady: aiReady,
     opponentDrafting: !aiReady,
+    autoSpin: true,
+    freePace: true,
+    mySeat: myPicks.length,
     done: false,
   };
 

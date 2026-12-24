@@ -56,29 +56,30 @@ export const INTRO_BALL_HOVER = 30;
 
 const REDUCED_TOTAL_MS = 720;
 
-/** Short rests so the loader climbs in steps instead of racing to full. Times are fractions of the pull-back. */
-const LOAD_STEPS: [number, number][] = [
-  [0, 0],
-  [0.17, 0.23],
-  [0.26, 0.23],
-  [0.45, 0.5],
-  [0.54, 0.5],
-  [0.72, 0.76],
-  [0.81, 0.76],
-  [1, 0.94],
-];
-
-/** How far the bar may be once the leather has pulled back this far. Stays short of full until the zoom settles. */
-function zoomLoadCeiling(progress: number): number {
+/**
+ * Climb with the leather pull-back, short of full until the game is ready.
+ * Two hesitations last about a tenth of a second, so the bar never parks on one number.
+ */
+function pacedLoad(progress: number): number {
   const t = Math.min(1, Math.max(0, progress));
-  for (let i = 1; i < LOAD_STEPS.length; i += 1) {
-    const [t1, v1] = LOAD_STEPS[i]!;
-    const [t0, v0] = LOAD_STEPS[i - 1]!;
-    if (t > t1) continue;
-    if (t1 === t0) return v1;
-    return v0 + (v1 - v0) * ((t - t0) / (t1 - t0));
+  const pause = 0.036;
+  const marks = [0.33, 0.66];
+  let spent = 0;
+  let climb = t;
+  for (const mark of marks) {
+    const start = mark + spent;
+    if (t <= start) break;
+    if (t < start + pause) {
+      climb = start - spent;
+      break;
+    }
+    spent += pause;
+    climb = t - spent;
   }
-  return 0.94;
+  const span = 1 - pause * marks.length;
+  const u = Math.min(1, Math.max(0, climb / span));
+  const eased = 1 - (1 - u) ** 1.15;
+  return Math.min(0.93, eased * 0.93);
 }
 
 export const INTRO_EASING = {
@@ -490,22 +491,25 @@ export function BallionSplash({ onDone, onHandoff, reduceMotion = false, appRead
         else elapsed = duration;
       }
 
-      /* Stay at zero until the leather starts pulling back. Then climb with that zoom, never ahead of real load. */
+      /* Climb with the pull-back. Real checks only hold the last stretch, so one unfinished check cannot freeze the bar. */
       let target = 0;
       if (litAt) {
-        const ceiling = zoomLoadCeiling(elapsed / duration);
-        const loaded = ready ? 0.94 : Math.min(0.94, share);
-        target = Math.min(ceiling, loaded);
+        target = pacedLoad(elapsed / duration);
+        if (!ready && elapsed >= duration) {
+          target = Math.min(0.97, 0.93 + (held / 2800) * 0.04);
+        }
         if (ready && elapsed >= duration) {
           if (!finishAt) {
             finishAt = now;
             finishFrom = painted;
           }
-          const u = Math.min(1, (now - finishAt) / (reduceMotion ? 220 : 420));
+          const u = Math.min(1, (now - finishAt) / (reduceMotion ? 180 : 320));
           target = finishFrom + (1 - finishFrom) * (1 - (1 - u) ** 2);
+        } else if (!ready) {
+          target = Math.min(target, 0.97);
         }
       }
-      const follow = Math.min(1, dt / (reduceMotion ? 70 : 90));
+      const follow = Math.min(1, dt / (reduceMotion ? 60 : 80));
       painted += (target - painted) * follow;
       if (target >= 1 && target - painted < 0.004) painted = 1;
       if (painted < 0.002) painted = 0;

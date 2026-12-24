@@ -26,7 +26,6 @@ import { preloadClassicArena } from '@/lib/tradeup/classicArenaAssets';
 import {
   playBallBounceSound,
   playMenuOpenSound,
-  playNavTickSound,
   playUiConfirmSound,
   playUiTapSound,
 } from '@/lib/tradeup/gameAudio';
@@ -51,7 +50,7 @@ interface TradeUpHomeProps {
   onHeadToHead: () => void;
   onTrivia?: () => void;
   onVoting?: () => void;
-  onOpenBoard?: () => void;
+  onOpenBankGuide?: () => void;
   onOpenWall?: () => void;
   allowAccountPrompt?: boolean;
   /** Home pane is the visible hub tab — idle motion pauses otherwise. */
@@ -80,7 +79,7 @@ export const TradeUpHome = memo(function TradeUpHome({
   onHeadToHead,
   onTrivia,
   onVoting,
-  onOpenBoard,
+  onOpenBankGuide,
   onOpenWall,
   allowAccountPrompt = true,
   active = true,
@@ -669,7 +668,7 @@ export const TradeUpHome = memo(function TradeUpHome({
 
           <HomeVault
             revealed={revealed}
-            onOpenBoard={onOpenBoard ? go(onOpenBoard, playNavTickSound) : undefined}
+            onOpenBankGuide={onOpenBankGuide ? go(onOpenBankGuide, playMenuOpenSound) : undefined}
             onOpenWall={go(onOpenWall ?? (() => setWallOpen(true)), playUiTapSound)}
             locked={launching}
             onTipOff={launchClassic}

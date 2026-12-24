@@ -12,6 +12,7 @@
   --ap-hair: var(--cb-hair, rgba(170, 196, 255, 0.32));
   --ap-orange: #e55622;
   --ap-green: var(--money-green, #29e490);
+  --ap-panel: #03102c;
   --ap-display: "Avenir Next Condensed", "AvenirNextCondensed-Heavy", "Avenir Next", "Helvetica Neue", sans-serif;
   --ap-ui: "Avenir Next", "Avenir", "SF Pro Text", "Helvetica Neue", sans-serif;
 
@@ -81,7 +82,7 @@
   padding: 0 0.75rem 0 0.5rem;
   border-radius: 999px;
   border: 1px solid var(--ap-edge);
-  background: linear-gradient(180deg, rgba(0, 59, 235, 0.55) 0%, rgba(0, 27, 150, 0.72) 100%);
+  background: var(--ap-panel);
   color: #f4f7ff;
   font: inherit;
   font-size: 0.72rem;
@@ -183,7 +184,7 @@
   padding: 0;
   border-radius: 999px;
   border: 1px solid var(--ap-hair);
-  background: rgba(0, 27, 150, 0.55);
+  background: var(--ap-panel);
   color: #d7e4ff;
   cursor: pointer;
   flex: 0 0 auto;
@@ -214,7 +215,7 @@
   padding: 0.75rem 0.85rem 0.7rem;
   border-radius: 0.95rem;
   border: 1px solid var(--ap-hair);
-  background: linear-gradient(180deg, rgba(0, 59, 235, 0.38) 0%, rgba(0, 21, 123, 0.62) 100%);
+  background: var(--ap-panel);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 10px 24px rgba(0, 6, 40, 0.28);
@@ -282,7 +283,7 @@
   padding: 0.72rem 0.85rem 0.72rem 0.95rem;
   border-radius: 0.95rem;
   border: 1px solid var(--ap-edge);
-  background: linear-gradient(180deg, rgba(0, 59, 235, 0.5) 0%, rgba(0, 27, 150, 0.72) 100%);
+  background: var(--ap-panel);
   color: #f4f7ff;
   font: inherit;
   text-align: left;
@@ -355,13 +356,13 @@
   padding: 0.7rem 0.75rem;
   border-radius: 0.85rem;
   border: 1px solid var(--ap-hair);
-  background: linear-gradient(180deg, rgba(0, 59, 235, 0.34) 0%, rgba(1, 27, 150, 0.55) 100%);
+  background: var(--ap-panel);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .ap__stat--best {
   border-color: rgba(41, 228, 144, 0.35);
-  background: linear-gradient(180deg, rgba(20, 90, 70, 0.35) 0%, rgba(0, 40, 80, 0.55) 100%);
+  background: var(--ap-panel);
 }
 
 .ap__stat-label {
@@ -416,7 +417,7 @@
   padding: 1.1rem 0.9rem;
   border-radius: 0.85rem;
   border: 1px dashed var(--ap-hair);
-  background: rgba(0, 21, 123, 0.35);
+  background: var(--ap-panel);
   text-align: center;
   font-size: 0.82rem;
   font-weight: 650;
@@ -435,7 +436,7 @@
 .ap-run {
   border-radius: 0.9rem;
   border: 1px solid var(--ap-hair);
-  background: linear-gradient(180deg, rgba(0, 59, 235, 0.32) 0%, rgba(0, 21, 123, 0.58) 100%);
+  background: var(--ap-panel);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
     0 8px 20px rgba(0, 6, 40, 0.22);
@@ -444,12 +445,12 @@
 
 .ap-run.is-win {
   border-color: rgba(41, 228, 144, 0.42);
-  background: linear-gradient(180deg, rgba(20, 100, 70, 0.38) 0%, rgba(0, 40, 80, 0.58) 100%);
+  background: var(--ap-panel);
 }
 
 .ap-run.is-miss {
   border-color: rgba(150, 170, 210, 0.28);
-  background: linear-gradient(180deg, rgba(30, 50, 110, 0.34) 0%, rgba(10, 20, 55, 0.62) 100%);
+  background: var(--ap-panel);
 }
 
 .ap-run.is-open {
@@ -523,7 +524,7 @@
   height: 1.6rem;
   border-radius: 999px;
   border: 1px solid var(--ap-hair);
-  background: rgba(0, 27, 150, 0.45);
+  background: var(--ap-panel);
   color: #d7e4ff;
   transition: transform 0.18s ease;
 }

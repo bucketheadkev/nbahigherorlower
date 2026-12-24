@@ -369,12 +369,13 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
     });
   }, [allPairs, beginSpin, mode, onPrint, resolveRoll, rollLocked, variant]);
 
-  const autoRollSeenRef = useRef(autoRollToken);
+  const autoRollSeenRef = useRef(0);
   useEffect(() => {
-    if (autoRollToken === autoRollSeenRef.current) return;
+    if (!autoRollToken || autoRollToken === autoRollSeenRef.current) return;
+    if (mode !== 'idle' || autoReroll || rollLocked) return;
     autoRollSeenRef.current = autoRollToken;
-    if (mode === 'idle' && !autoReroll) handleRoll();
-  }, [autoReroll, autoRollToken, handleRoll, mode]);
+    handleRoll();
+  }, [autoReroll, autoRollToken, handleRoll, mode, rollLocked]);
 
   // One-sided auto-reroll from pick screen. Re-arms once consumed so a later reroll of the
   // other reel runs on this same (already landed) board.

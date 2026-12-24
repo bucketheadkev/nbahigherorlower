@@ -29,6 +29,14 @@ export interface H2HTurnState {
   opponentOnClock: boolean;
   /** The opponent's landed spin for their current pick; never mine. */
   opponentSpin: { teamId: string; teamName: string; era: string } | null;
+  /** Opponent is on their own spin, independent of my phase. */
+  opponentPhase?: 'spin' | 'pick' | null;
+  /** Public quick match: spin as soon as the seat opens. */
+  autoSpin?: boolean;
+  /** Public quick match: no shared rounds, one clock for spin and pick. */
+  freePace?: boolean;
+  /** Seats already filled, used for the free-pace seat label. */
+  mySeat?: number;
   /** Bumps when a spin report is rejected so the draft can clear and re-spin. */
   spinRejectToken?: number;
   /** My authoritative spin while I am in the pick phase (reconnect hydrate). */
@@ -133,6 +141,14 @@ export function H2HTurnMatchView({
   }, []);
 
   const myTurnLive = turn.myTurn && introDone && !turn.done;
+  const autoSpun = useRef('');
+
+  useEffect(() => {
+    if (!turn.autoSpin || !myTurnLive || turn.phase !== 'spin') return;
+    if (autoSpun.current === turn.key) return;
+    autoSpun.current = turn.key;
+    setAutoSpinToken((n) => n + 1);
+  }, [myTurnLive, turn.autoSpin, turn.key, turn.phase]);
 
   const hud = (
     <>
@@ -149,6 +165,8 @@ export function H2HTurnMatchView({
         draftRound={turn.draftRound ?? 1}
         roundQuota={turn.roundQuota ?? 1}
         roundLocks={turn.roundLocks ?? 0}
+        freePace={Boolean(turn.freePace)}
+        mySeat={turn.mySeat ?? 0}
         waitingForOpponent={Boolean(turn.waitingForOpponent)}
         opponentReady={Boolean(turn.opponentReady)}
         opponentDrafting={Boolean(turn.opponentDrafting)}
@@ -162,6 +180,7 @@ export function H2HTurnMatchView({
         myTurn={turn.myTurn}
         onClock={turn.opponentOnClock}
         phase={introDone ? turn.phase : null}
+        opponentPhase={introDone ? (turn.opponentPhase ?? null) : null}
         opponentSpin={turn.opponentSpin}
         deadline={turn.deadline}
         done={turn.done}
