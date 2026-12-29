@@ -4,7 +4,7 @@
  * these strings are catalog / UI fallbacks only — never treat them as a grant signal.
  */
 
-export type ShopProductKind = 'coins' | 'remove_ads' | 'premium' | 'pro_monthly' | 'pro_yearly';
+export type ShopProductKind = 'coins' | 'remove_ads' | 'premium' | 'pro_monthly';
 
 export interface ShopCatalogProduct {
   productId: string;
@@ -70,7 +70,7 @@ export const COIN_PACKS: readonly ShopCatalogProduct[] = [
 export const REMOVE_ADS_PRODUCT: ShopCatalogProduct = {
   productId: 'com.1brun.removeads',
   kind: 'remove_ads',
-  displayPrice: '$7.99',
+  displayPrice: '$6.99',
   title: 'Remove Ads',
   billing: 'non_consumable',
 };
@@ -89,23 +89,12 @@ export const PREMIUM_PRODUCT: ShopCatalogProduct = {
   billing: 'non_consumable',
 };
 
-/** Pro monthly: 750 coins on verified renew / purchase; no forced ads while active. */
+/** 1B Run Pro. The server posts its one-time welcome coins; renewals add none. */
 export const PRO_MONTHLY_PRODUCT: ShopCatalogProduct = {
   productId: 'com.1brun.pro.monthly',
   kind: 'pro_monthly',
-  displayPrice: '$5.99',
-  coins: 750,
-  title: 'Pro Monthly',
-  billing: 'subscription',
-};
-
-/** Pro yearly: same Pro entitlement window as server reports; catalog price only. */
-export const PRO_YEARLY_PRODUCT: ShopCatalogProduct = {
-  productId: 'com.1brun.pro.yearly',
-  kind: 'pro_yearly',
-  displayPrice: '$49.99',
-  coins: 750,
-  title: 'Pro Yearly',
+  displayPrice: '$4.99',
+  title: '1B Run Pro',
   billing: 'subscription',
 };
 
@@ -114,7 +103,6 @@ export const SHOP_CATALOG: readonly ShopCatalogProduct[] = [
   REMOVE_ADS_PRODUCT,
   PREMIUM_PRODUCT,
   PRO_MONTHLY_PRODUCT,
-  PRO_YEARLY_PRODUCT,
 ];
 
 const BY_ID = new Map(SHOP_CATALOG.map((p) => [p.productId, p]));

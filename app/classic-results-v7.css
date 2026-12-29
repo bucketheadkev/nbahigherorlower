@@ -24,7 +24,8 @@
 
 /* ---------- The bowl ---------- */
 
-.cr.cr--v7 .cr__bg {
+.cr.cr--v7 .cr__bg,
+.vx.vx-ev .cr__bg {
   background: #01061f url("/images/classic/arena-eval-v7.webp") no-repeat center bottom / cover;
 }
 
@@ -38,7 +39,8 @@
 }
 
 /* Calm the bowl enough for the total and the rows to read, and dim the rig behind the header. */
-.cr.cr--v7 .cr__bg::before {
+.cr.cr--v7 .cr__bg::before,
+.vx.vx-ev .cr__bg::before {
   background:
     radial-gradient(ellipse 90% 26% at 50% 29%, rgba(0, 4, 30, 0.72), rgba(0, 4, 30, 0) 85%),
     linear-gradient(

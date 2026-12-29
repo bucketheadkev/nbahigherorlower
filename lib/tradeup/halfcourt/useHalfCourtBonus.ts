@@ -27,6 +27,11 @@ import {
 } from './bonusApi';
 import { halfCourtMarkerOverlapsZone, halfCourtPower, halfCourtTargetCenter } from './meter';
 import { spendXpCoins } from '@/lib/tradeup/xp/storage';
+import {
+  finishServerCoinSpend,
+  isTransportCoinError,
+  reserveServerCoinSpend,
+} from '@/lib/tradeup/xp/serverSpend';
 import type { HalfCourtResolveResult, HalfCourtSession, HalfCourtState } from './api';
 import type {
   HalfCourtMeterSnapshot,
@@ -175,6 +180,7 @@ export function useHalfCourtBonus(opts: {
   const [settlementReady, setSettlementReady] = useState(false);
   const [retryCoins, setRetryCoins] = useState(CLASSIC_BONUS_RETRY_COINS_DEFAULT);
   const guestRetryRef = useRef(0);
+  const retryPendingRef = useRef(false);
   const authReadyRef = useRef(authReady);
   authReadyRef.current = authReady;
   const permanentRef = useRef(permanent);
@@ -563,21 +569,24 @@ export function useHalfCourtBonus(opts: {
     if (!permanent) {
       const nextN = guestRetryRef.current + 1;
       const ref = `classic_bonus_retry:${optsRef.current.runRef}:${nextN}`;
+      let paid: Record<string, number> = {};
       try {
         const raw = sessionStorage.getItem(GUEST_RETRY_KEY);
-        const paid = raw ? (JSON.parse(raw) as Record<string, number>) : {};
-        if ((paid[ref] ?? 0) < 1) {
-          if (!spendXpCoins(cost, ref)) {
-            setError('insufficient_coins');
-            return false;
-          }
-          paid[ref] = 1;
-          sessionStorage.setItem(GUEST_RETRY_KEY, JSON.stringify(paid));
-        }
+        const parsed = raw ? (JSON.parse(raw) as Record<string, number>) : {};
+        if (parsed && typeof parsed === 'object') paid = parsed;
       } catch {
+        /* private mode */
+      }
+      if ((paid[ref] ?? 0) < 1) {
         if (!spendXpCoins(cost, ref)) {
           setError('insufficient_coins');
           return false;
+        }
+        paid[ref] = 1;
+        try {
+          sessionStorage.setItem(GUEST_RETRY_KEY, JSON.stringify(paid));
+        } catch {
+          /* The coin deduction is already saved. */
         }
       }
       guestRetryRef.current = nextN;
@@ -599,12 +608,27 @@ export function useHalfCourtBonus(opts: {
       return true;
     }
 
-    const res = await retryClassicBonusShot(optsRef.current.runRef);
+    if (retryPendingRef.current) return false;
+    retryPendingRef.current = true;
+    const spend = reserveServerCoinSpend(cost, `classic_bonus_retry:${optsRef.current.runRef}`);
+    let res: ClassicBonusShotState;
+    try {
+      res = await retryClassicBonusShot(optsRef.current.runRef);
+    } catch (err) {
+      finishServerCoinSpend(spend, { status: 'unknown' });
+      throw err;
+    } finally {
+      retryPendingRef.current = false;
+    }
     if (!res.ok || !res.session) {
+      finishServerCoinSpend(spend, {
+        status: isTransportCoinError(res.error) ? 'unknown' : 'failed',
+      });
       setError(res.error ?? 'retry_failed');
       if (typeof res.retryCoins === 'number') setRetryCoins(res.retryCoins);
       return false;
     }
+    finishServerCoinSpend(spend, { status: res.reused ? 'free' : 'charged' });
     if (typeof res.retryCoins === 'number') setRetryCoins(res.retryCoins);
     if (typeof res.rolloverAmount === 'number') setRolloverAmount(res.rolloverAmount);
     clearHold();

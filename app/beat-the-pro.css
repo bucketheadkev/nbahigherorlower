@@ -1,0 +1,437 @@
+/* =========================================================
+   Beat the Pro: the attempt, its result and the lineups (components/tradeup/pro/BeatTheProScreen.tsx).
+   The competition itself is presented in Cash Cups (cash-cups.css).
+   Silver-blue is the Pro's number, green is prize money, orange is you.
+   GSAP owns .btp-row and .btp-out.
+   ========================================================= */
+
+.rh10-modes .rh3-mode--btp::before {
+  background: linear-gradient(180deg, #a9cdff, #1a7dff);
+}
+
+.rh10-modes .rh3-mode--btp .rh3-mode__art {
+  object-fit: cover;
+  object-position: 50% 40%;
+}
+
+:is(.btp, .cu, .ph, .rs) {
+  --display: "Avenir Next Condensed", "AvenirNextCondensed-Heavy", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  --ui: "Avenir Next", "Avenir", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --line: rgba(160, 190, 244, 0.2);
+  --soft: rgba(208, 222, 255, 0.84);
+}
+
+.btp {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(180deg, #071a48 0%, #041033 60%, #030c28 100%);
+  color: #fff;
+  font-family: var(--ui);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+:is(.btp, .cu) :is(h1, h2, p, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+
+:is(.btp, .cu) ul {
+  list-style: none;
+}
+
+:is(.btp, .cu) em {
+  font-style: normal;
+}
+
+:is(.btp, .cu) :is(button, summary) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:is(.btp, .cu) :is(button, summary):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.btp-scroll {
+  flex: 1 1 auto;
+  width: min(100%, 480px);
+  min-height: 0;
+  padding: 0 16px 20px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.btp-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- Lineups ---------- */
+
+.btp-lineup {
+  padding-top: 20px;
+}
+
+.btp-lineup header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.btp-lineup h2 {
+  min-width: 0;
+  overflow: hidden;
+  font: 900 21px/1.15 var(--display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.btp-lineup h2 em {
+  display: block;
+  color: var(--soft);
+  font: 600 13.5px/1.3 var(--ui);
+}
+
+.btp-lineup header strong {
+  flex: none;
+  color: #a9cdff;
+  font: 900 21px/1.15 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.btp-lineup header strong.is-win {
+  color: #4ef5a8;
+}
+
+.btp-lineup ul,
+.btp-rows {
+  display: grid;
+  gap: 6px;
+}
+
+.btp-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 0 14px 0 8px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.btp-row__pos {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.24);
+  font: 900 16px/1 var(--display);
+}
+
+.btp-row__who strong,
+.btp-row__who em {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.btp-row__who strong {
+  font: 800 16px/1.25 var(--ui);
+}
+
+.btp-row__who em {
+  opacity: 0.86;
+  font: 500 13px/1.3 var(--ui);
+}
+
+.btp-row__val {
+  font: 800 15px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.btp-prev {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.btp-prev summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 62px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.btp-prev summary::-webkit-details-marker {
+  display: none;
+}
+
+.btp-prev summary strong {
+  display: block;
+  font: 800 16px/1.3 var(--ui);
+}
+
+.btp-prev summary em {
+  color: var(--soft);
+  font: 500 14px/1.35 var(--ui);
+}
+
+.btp-prev .pm-chev {
+  transition: transform 0.2s;
+  transform: rotate(90deg);
+}
+
+.btp-prev[open] .pm-chev {
+  transform: rotate(-90deg);
+}
+
+.btp-prev .btp-lineup {
+  padding: 4px 0 14px;
+}
+
+/* ---------- Footer ---------- */
+
+.btp-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 480px);
+  padding: 12px 16px max(env(safe-area-inset-bottom, 0px), 14px);
+  border-top: 1px solid var(--line);
+  transition: opacity 0.3s;
+}
+
+.btp-foot.is-waiting {
+  opacity: 0;
+}
+
+.btp-foot p {
+  max-width: 360px;
+  color: var(--soft);
+  font: 600 14px/1.4 var(--ui);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.btp-cta {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 58px;
+  padding: 0 12px 4px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--rh11-or-face, linear-gradient(180deg, #ff9b5c, #e55622 60%, #c9430f));
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 226, 200, 0.75),
+    inset 0 -5px 0 rgba(124, 35, 4, 0.8),
+    0 10px 22px rgba(0, 4, 24, 0.5);
+  color: #fff;
+  font: 900 23px/1 var(--display);
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.2, 1.4, 0.4, 1), filter 0.12s;
+}
+
+.btp-cta span {
+  text-shadow: 0 1px 1px rgba(110, 30, 2, 0.6);
+}
+
+.btp-cta .pm-spin {
+  border-color: rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+}
+
+.btp-cta:active {
+  transform: translateY(3px) scale(0.98);
+  filter: brightness(0.94);
+  transition-duration: 0.05s;
+}
+
+.btp-quiet {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font: 600 14.5px/1 var(--ui);
+  cursor: pointer;
+}
+
+/* ---------- Attempt ---------- */
+
+.btp-scoring {
+  margin: 0;
+  padding: 24px 0;
+  color: #fff;
+  font: 800 20px/1.2 "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  text-align: center;
+}
+
+.btp-toast,
+.btp-stuck {
+  position: fixed;
+  z-index: 90;
+  left: 50%;
+  bottom: calc(max(env(safe-area-inset-bottom, 0px), 12px) + 8px);
+  width: min(calc(100% - 32px), 420px);
+  margin: 0;
+  box-sizing: border-box;
+  padding: 13px 16px;
+  border-radius: 16px;
+  background: #0b2560;
+  box-shadow: inset 0 0 0 1.5px rgba(180, 206, 255, 0.4), 0 14px 30px rgba(0, 3, 22, 0.6);
+  color: #fff;
+  font: 600 15px/1.4 "Avenir Next", "Avenir", "Helvetica Neue", Arial, sans-serif;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.btp-toast {
+  pointer-events: none;
+  animation: btp-toast 4.2s ease both;
+}
+
+@keyframes btp-toast {
+  0% { opacity: 0; }
+  6%, 88% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+.btp-stuck p {
+  margin: 0 0 11px;
+}
+
+.btp-stuck button {
+  width: 100%;
+  min-height: 46px;
+  border: 0;
+  border-radius: 13px;
+  background: #1b4397;
+  color: #fff;
+  font: 800 16px/1 inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* ---------- Result ---------- */
+
+.btp--result .btp-scroll {
+  padding-top: calc(max(env(safe-area-inset-top, 0px), 14px) + 20px);
+}
+
+.btp-score {
+  padding-bottom: 18px;
+  text-align: center;
+}
+
+.btp-score p {
+  color: var(--soft);
+  font: 600 16px/1.35 var(--ui);
+}
+
+.btp-score > strong {
+  display: block;
+  font: 900 min(10.4vw, 50px) / 1.08 var(--display);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.25s;
+}
+
+.is-won .btp-score > strong {
+  color: #4ef5a8;
+}
+
+.btp-bar {
+  --p: 0;
+  position: relative;
+  display: block;
+  height: 14px;
+  margin: 12px 0 9px;
+  border-radius: 7px;
+  background: #02081f;
+  box-shadow: inset 0 0 0 1px rgba(150, 180, 236, 0.3);
+}
+
+.btp-bar i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #ff9b5c, #e55622);
+  clip-path: inset(0 calc(100% - var(--p) * 100%) 0 0 round 7px);
+}
+
+.is-won .btp-bar i {
+  background: linear-gradient(180deg, #7dffc0, #13a865);
+}
+
+.btp-bar b {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  left: 86%;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: #cfe2ff;
+}
+
+.btp-score .btp-score__target b {
+  color: #a9cdff;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.btp-outcome {
+  padding-top: 20px;
+  text-align: center;
+}
+
+.btp-outcome h1 {
+  font: 900 clamp(32px, 5.4dvh, 44px) / 1.05 var(--display);
+  text-wrap: balance;
+}
+
+.btp-outcome > p {
+  padding-top: 3px;
+  color: var(--soft);
+  font: 600 16px/1.4 var(--ui);
+  text-wrap: balance;
+}
+
+.btp-outcome > .btp-outcome__prize {
+  padding: 8px 0 12px;
+  color: #4ef5a8;
+  font: 900 min(10.4vw, 44px) / 1.05 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.btp-outcome .bd {
+  width: 100%;
+}
+
+/* iPhone has the condensed face, which fits larger. */
+@supports (-webkit-touch-callout: none) {
+  .btp-score > strong {
+    font-size: min(13vw, 58px);
+  }
+
+  .btp-row__val {
+    font-size: 18px;
+  }
+}

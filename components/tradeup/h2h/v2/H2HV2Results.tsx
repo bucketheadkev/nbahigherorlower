@@ -26,8 +26,8 @@ import { getXpCoins } from '@/lib/tradeup/xp';
 import type { XpGain } from '@/lib/tradeup/xp/gain';
 import type { H2HPosition } from '@/lib/multiplayer/h2hPenalty';
 import type { H2HPickSelection } from '@/lib/multiplayer/h2hState';
-import { CHALLENGER_BALL, PLAYER_BALL, rivalBall } from '@/lib/multiplayer/h2hRivals';
 import { CourtJersey } from '../../draft/CourtJersey';
+import { HomeRisingBubbles } from '../../home/HomeRisingBubbles';
 import { BankDeposit, useBankBefore } from '../../progression/stage/BankDeposit';
 import { fitText } from '../../progression/stage/fitText';
 import { FxCanvas, type FxHandle } from '../../progression/stage/FxCanvas';
@@ -137,6 +137,10 @@ export function H2HV2Results({
   const oppBy = new Map(opponent.picks.map((p) => [p.position, p]));
   const myTotal = me.picks.reduce((s, p) => s + p.value, 0);
   const oppTotal = opponent.picks.reduce((s, p) => s + p.value, 0);
+  // GSAP writes these totals directly after mount, so React keeps the initial text unchanged.
+  const [initialTotals] = useState(() =>
+    still ? [formatDollars(myTotal), formatDollars(oppTotal)] : [formatDollars(0), formatDollars(0)],
+  );
   const margin = Math.abs(myTotal - oppTotal);
   const verdict = phase === 'verdict';
   const bankGain =
@@ -235,7 +239,6 @@ export function H2HV2Results({
           tl.add(() => {
             stopLoop.current = playEvalHoldSound();
           }, start + 0.44)
-            .to('.vx-ev__dim', { opacity: 1, duration: 0.5, ease: 'power2.out' }, start + 0.44)
             .to([mySide, oppSide], { scale: 1.05, duration: 1, ease: 'sine.inOut' }, start + 0.44);
         }
 
@@ -252,8 +255,11 @@ export function H2HV2Results({
             {
               k: 1,
               duration: countFor,
+              // GSAP also renders these tweens while building the timeline; only count once this player's turn starts.
+              immediateRender: false,
               ease: tense ? 'power1.inOut' : 'power2.out',
               onUpdate: () => {
+                if (done.current || tl.time() < countAt) return;
                 myVal.textContent = millions(mine * v.k);
                 oppVal.textContent = millions(theirs * v.k);
                 write(fromA + mine * v.k, fromB + theirs * v.k);
@@ -267,8 +273,7 @@ export function H2HV2Results({
             if (mine !== theirs) playH2HRowWinSound(mine > theirs);
             hapticMedium();
             setLanded(i + 1);
-          }, called)
-          .to('.vx-ev__dim', { opacity: 0, duration: 0.3 }, called);
+          }, called);
         if (mine !== theirs) {
           tl.to(mine > theirs ? mySide : oppSide, { scale: 1.09, duration: 0.28, ease: 'back.out(2.2)' }, called).to(
             mine > theirs ? oppSide : mySide,
@@ -292,7 +297,7 @@ export function H2HV2Results({
   const skip = () => {
     if (verdict || !timeline.current) return;
     timeline.current.pause();
-    gsap.set(root.current?.querySelectorAll('.vx-duel, .vx-ev__dim') ?? [], { autoAlpha: 0 });
+    gsap.set(root.current?.querySelectorAll('.vx-duel') ?? [], { autoAlpha: 0 });
     gsap.set(root.current?.querySelectorAll('.vx-score, .vx-rows li') ?? [], { clearProps: 'all' });
     stopEvaluationRevealSounds();
     finish();
@@ -328,12 +333,10 @@ export function H2HV2Results({
         .fromTo('.vx-end > *', { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.42, stagger: 0.09, ease: 'power3.out' }, 0.7);
       if (!win) return;
       const h1 = root.current?.querySelector('.vx-verdict h1');
-      tl.fromTo('.vx-ev__glory', { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.7, ease: 'power2.out' }, 0.3)
-        .fromTo('.vx-ev__world', { y: 8 }, { y: 0, duration: 0.5, ease: 'elastic.out(1.1, 0.32)' }, 0.34)
-        .add(() => {
-          const at = fx.current?.point(h1);
-          if (at) fx.current?.burst({ at, count: 44, colors: GOLD, speed: [260, 820], gravity: 360, life: [0.6, 1.2] });
-        }, 0.34)
+      tl.add(() => {
+        const at = fx.current?.point(h1);
+        if (at) fx.current?.burst({ at, count: 44, colors: GOLD, speed: [260, 820], gravity: 360, life: [0.6, 1.2] });
+      }, 0.34)
         .add(() => {
           const l = fx.current?.point(h1, 0.05, 0.2);
           const r = fx.current?.point(h1, 0.95, 0.2);
@@ -364,6 +367,7 @@ export function H2HV2Results({
           fx.current.stream({
             from: fx.current.point(from),
             to: fx.current.point(to, 0.14, 0.5),
+          target: to,
             count: 12,
             sprite: 'coin',
             size: 26,
@@ -389,7 +393,6 @@ export function H2HV2Results({
 
   const title = outcome === 'win' ? 'Victory' : outcome === 'loss' ? 'Defeat' : 'Dead heat';
   const showXp = Boolean(xpGain && xpKey && xpGain.gained > 0);
-  const oppBall = opponent.isAI ? rivalBall(opponent.name) : CHALLENGER_BALL;
   const isPublic = payoutCoins !== undefined;
 
   if (typeof document === 'undefined') return null;
@@ -401,11 +404,8 @@ export function H2HV2Results({
       onClick={skip}
     >
       <div className="vx-ev__world">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="vx-arena" src="/images/classic/arena-eval-v7.webp" alt="" draggable={false} />
-        <span className="vx-beams" aria-hidden />
-        <span className="vx-ev__glory" aria-hidden />
-        <span className="vx-ev__dim" aria-hidden />
+        <div className="cr__bg" aria-hidden />
+        {!reduce ? <HomeRisingBubbles /> : null}
       </div>
 
       <div className="vx-ev__col">
@@ -417,28 +417,24 @@ export function H2HV2Results({
         <section className="vx-score" aria-label={`${me.name} ${formatDollars(myTotal)}, ${opponent.name} ${formatDollars(oppTotal)}`}>
           <div className="vx-score__side is-me">
             <p>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={PLAYER_BALL} alt="" />
               <span>
                 <FitText text={me.name} />
               </span>
             </p>
-            <b ref={myNum} />
+            <b ref={myNum}>{initialTotals[0]}</b>
           </div>
-          <div className="vx-score__gap" ref={gapRef}>
+          <div className="vx-score__gap" ref={gapRef} data-lead={still ? undefined : 'even'}>
             <i aria-hidden />
-            <span ref={gapNum} />
+            <span ref={gapNum}>{still ? null : 'Even'}</span>
           </div>
           <div className="vx-score__side is-opp">
             <p>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={oppBall} alt="" />
               <span>
                 <FitText text={opponent.name} />
               </span>
               {opponent.isAI ? <em className="vx-cpu">CPU</em> : null}
             </p>
-            <b ref={oppNum} />
+            <b ref={oppNum}>{initialTotals[1]}</b>
           </div>
         </section>
 

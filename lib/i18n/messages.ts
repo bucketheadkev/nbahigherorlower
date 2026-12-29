@@ -2,6 +2,9 @@ export type Locale = 'en' | 'es';
 
 export type MessageKey =
   | 'nav.myRuns'
+  | 'nav.rivals'
+  | 'nav.playerHub'
+  | 'nav.cashCups'
   | 'nav.franchise'
   | 'nav.wall'
   | 'nav.play'
@@ -273,6 +276,9 @@ export type MessageKey =
 
 const EN: Record<MessageKey, string> = {
   'nav.myRuns': 'My Runs',
+  'nav.rivals': 'Rivals',
+  'nav.playerHub': 'Player Hub',
+  'nav.cashCups': 'Cash Cups',
   'nav.franchise': 'Franchise',
   'nav.wall': 'Wall of Fame',
   'nav.play': 'Play',
@@ -360,7 +366,7 @@ const EN: Record<MessageKey, string> = {
   'home.bankMoneyAfter': ' · Bank Money',
   'home.bankGoal': 'Progress to $1 Billion',
   'home.bankWallHint': 'Hit $1B → public Wall of Fame. Tap to view.',
-  'home.bankProgressLabel': 'Road to $1 Billion bank money',
+  'home.bankProgressLabel': 'Bank Money toward $1 billion. Open Wall of Fame',
   'home.bankClose': 'Close',
   'home.bankExplainTitle': 'Bank Money',
   'home.bankExplainCopy':
@@ -572,6 +578,9 @@ const EN: Record<MessageKey, string> = {
 
 const ES: Record<MessageKey, string> = {
   'nav.myRuns': 'Mis Partidas',
+  'nav.rivals': 'Rivales',
+  'nav.playerHub': 'Player Hub',
+  'nav.cashCups': 'Cash Cups',
   'nav.franchise': 'Franquicia',
   'nav.wall': 'Muro de la Fama',
   'nav.play': 'Jugar',
@@ -659,7 +668,7 @@ const ES: Record<MessageKey, string> = {
   'home.bankMoneyAfter': ' · Banco',
   'home.bankGoal': 'Progreso a $1 mil millones',
   'home.bankWallHint': 'Llega a $1B → Muro de la Fama público. Toca para ver.',
-  'home.bankProgressLabel': 'Camino a $1B en el Banco',
+  'home.bankProgressLabel': 'Tu Banco hacia $1B. Abrir el Muro de la Fama',
   'home.bankClose': 'Cerrar',
   'home.bankExplainTitle': 'Dinero del Banco',
   'home.bankExplainCopy':

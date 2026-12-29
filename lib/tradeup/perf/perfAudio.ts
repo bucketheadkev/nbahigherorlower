@@ -4,6 +4,7 @@
  */
 
 import { soundCueUrl, WHEEL_SPIN_SOUND_PATH } from '../soundPalette';
+import { phoneAudioBoost } from '../phoneAudioOutput';
 import type { PerfToggles } from './perfConfig';
 
 type Cue = 'tap' | 'confirm' | 'spin' | 'land' | 'print' | 'insert' | 'result';
@@ -43,7 +44,7 @@ export function preloadPerfAudio(): void {
   (Object.keys(CUE_PATH) as Cue[]).forEach((cue) => {
     const el = new Audio(CUE_PATH[cue]);
     el.preload = 'auto';
-    el.volume = cue === 'spin' ? 0.18 : 0.32;
+    el.volume = Math.min(1, (cue === 'spin' ? 0.18 : 0.32) * phoneAudioBoost());
     if (cue === 'spin') {
       el.loop = true;
       spinEl = el;

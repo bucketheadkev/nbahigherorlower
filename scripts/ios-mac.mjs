@@ -299,14 +299,9 @@ if (!ref) {
 
 {
   const envText = existsSync(envFile) ? readFileSync(envFile, 'utf8') : '';
-  const voteOn = /^\s*NEXT_PUBLIC_COMMUNITY_VOTING\s*=\s*1\s*$/m.test(envText);
-  if (voteOn) say('feature flag: Community Vote ON (NEXT_PUBLIC_COMMUNITY_VOTING=1)');
-  else {
-    say(
-      'WARNING: NEXT_PUBLIC_COMMUNITY_VOTING is not 1 — Modes will hide Community Vote in this build.\n' +
-        '  Add NEXT_PUBLIC_COMMUNITY_VOTING=1 to .env.local (website already sets this in hosting env).',
-    );
-  }
+  const voteOff = /^\s*NEXT_PUBLIC_COMMUNITY_VOTING\s*=\s*0\s*$/m.test(envText);
+  if (voteOff) say('WARNING: NEXT_PUBLIC_COMMUNITY_VOTING=0 — Community Vote is off in this build.');
+  else say('feature flag: Community Vote ON');
 }
 
 // 6. Build + sync Capacitor web assets into ios/

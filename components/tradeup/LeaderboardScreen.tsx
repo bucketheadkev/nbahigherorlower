@@ -2,7 +2,7 @@
 
 import { LeaderboardBackdrop } from './LeaderboardBackdrop';
 import { motion, AnimatePresence } from 'framer-motion';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useLocale } from '@/hooks/useLocale';
 import {
@@ -26,6 +26,7 @@ import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { DEFAULT_PROFILE_ICON } from '@/lib/tradeup/progression/config';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
 import { HomeProfileMark } from './home/HomeProfileMark';
+import { PodiumCrown } from './PodiumCrown';
 
 type LoadState = 'loading' | 'ready' | 'empty' | 'unavailable' | 'error';
 type BoardMetric = 'wins' | 'bank';
@@ -225,7 +226,6 @@ function PodiumSlot({
   scoreText,
   isBank,
   reduceMotion,
-  index,
 }: {
   entry: BoardEntry;
   place: 1 | 2 | 3;
@@ -234,57 +234,49 @@ function PodiumSlot({
   scoreText: string;
   isBank: boolean;
   reduceMotion: boolean;
-  index: number;
 }) {
+  // Third rises first and first place last, as on Rivals.
+  const at = 0.08 + (3 - place) * 0.13;
   return (
-    <motion.article
-      className={`wb-podium__slot is-place-${place}${isYou ? ' is-you' : ''}`}
-      initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: EASE, delay: 0.05 + index * 0.06 }}
-    >
-      <div className="wb-podium__player">
-        {place === 1 ? <PodiumCrown /> : null}
-        <span className={`wb-podium__mark is-place-${place}`}>
-          <span className="wb-podium__ring" aria-hidden />
+    <article className={`rv-stand is-p${place}${isYou ? ' is-me' : ''}`} data-place={place}>
+      <motion.div
+        className="rv-stand__player"
+        initial={reduceMotion ? false : { opacity: 0, y: -30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: EASE, delay: at + 0.2 }}
+      >
+        {place === 1 ? (
+          <span className="rv-stand__crown">
+            <PodiumCrown />
+          </span>
+        ) : null}
+        <span className="rv-stand__mark">
           <HomeProfileMark label={entry.username} icon={DEFAULT_PROFILE_ICON} />
         </span>
-        <h2 className="wb-podium__name">
-          {entry.username}
+        <h2 className="rv-stand__name">
+          <span>{entry.username}</span>
           {isYou ? <em className="wb-you">{youLabel}</em> : null}
         </h2>
-        <p className={`wb-podium__score${isBank ? ' is-bank' : ''}`}>{scoreText}</p>
-      </div>
-      <div className={`wb-podium__plinth is-place-${place}`} aria-hidden>
-        <span className="wb-podium__cap" />
-        <span className="wb-podium__num">{place}</span>
-        <span className="wb-podium__shine" />
-      </div>
-    </motion.article>
-  );
-}
-
-function PodiumCrown() {
-  return (
-    <svg className="wb-podium__crown" viewBox="0 0 40 26" width="34" height="22" aria-hidden>
-      <defs>
-        <linearGradient id="wb-crown-gold" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff3c4" />
-          <stop offset="0.45" stopColor="#f2c64a" />
-          <stop offset="1" stopColor="#a87818" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M3 9.5 11 15.5 20 3 29 15.5 37 9.5 34 23H6Z"
-        fill="url(#wb-crown-gold)"
-        stroke="#7a5410"
-        strokeWidth="1.2"
-        strokeLinejoin="round"
-      />
-      <circle cx="3" cy="9" r="2.4" fill="#fff3c4" />
-      <circle cx="20" cy="2.6" r="2.4" fill="#fff3c4" />
-      <circle cx="37" cy="9" r="2.4" fill="#fff3c4" />
-    </svg>
+        <p
+          className={`rv-stand__money${isBank ? ' is-bank' : ' is-wins'}`}
+          style={{ '--chars': scoreText.length } as CSSProperties}
+        >
+          {scoreText}
+        </p>
+      </motion.div>
+      <motion.div
+        className="rv-stand__block"
+        aria-hidden
+        initial={reduceMotion ? false : { opacity: 0, y: 40 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.55, ease: EASE, delay: at }}
+      >
+        <span className="rv-stand__top" />
+        <span className="rv-stand__face">
+          <b>{place}</b>
+        </span>
+      </motion.div>
+    </article>
   );
 }
 
@@ -328,7 +320,7 @@ function BoardRow({
 }
 
 /** Memoized — hub Shop/Home taps must not rebuild this board on website. */
-export const LeaderboardScreen = memo(function LeaderboardScreen() {
+export const LeaderboardScreen = memo(function LeaderboardScreen({ tabs }: { tabs?: ReactNode }) {
   const { t } = useLocale();
   const reduceMotion = getPrefersReducedMotion();
   const { state: accountState, setState: setAccountState } = useAccountAuth();
@@ -485,23 +477,25 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
       <LeaderboardBackdrop />
 
       <header className="wb-filters">
-        <button
-          type="button"
-          className="wb-help"
-          aria-expanded={helpOpen}
-          aria-label={t('leaderboard.helpLabel')}
-          onClick={() => setHelpOpen((open) => !open)}
-        >
-          ?
-        </button>
-
-        <FilterSelect<BoardMetric>
-          wide
-          label={`${t('leaderboard.metricBank')} / ${t('leaderboard.metricWins')}`}
-          value={boardMetric}
-          options={boardOptions}
-          onChange={(next) => setBoardMetric(next)}
-        />
+        {tabs}
+        <div className="wb-metric">
+          <FilterSelect<BoardMetric>
+            wide
+            label={`${t('leaderboard.metricBank')} / ${t('leaderboard.metricWins')}`}
+            value={boardMetric}
+            options={boardOptions}
+            onChange={(next) => setBoardMetric(next)}
+          />
+          <button
+            type="button"
+            className="wb-help"
+            aria-expanded={helpOpen}
+            aria-label={t('leaderboard.helpLabel')}
+            onClick={() => setHelpOpen((open) => !open)}
+          >
+            ?
+          </button>
+        </div>
 
         {boardMetric === 'wins' ? (
           <div className="wb-period" role="tablist" aria-label={t('leaderboard.periods')}>
@@ -589,12 +583,12 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
             ) : null}
 
             {loadState === 'ready' && podium.length > 0 ? (
-              <section className="wb-podium" aria-label={t('leaderboard.world')}>
-                <span className="wb-podium__beam" aria-hidden />
-                {[podium[1], podium[0], podium[2]]
-                  .map((entry, i) => {
+              <section className="rv-podium wb-stand" aria-label={t('leaderboard.world')}>
+                <span className="rv-podium__beam" aria-hidden />
+                {([2, 1, 3] as const)
+                  .map((place) => {
+                    const entry = podium[place - 1];
                     if (!entry) return null;
-                    const place = (entry.rank === 1 ? 1 : entry.rank === 2 ? 2 : 3) as 1 | 2 | 3;
                     return (
                       <PodiumSlot
                         key={`${boardKey}-${entry.username}`}
@@ -605,7 +599,6 @@ export const LeaderboardScreen = memo(function LeaderboardScreen() {
                         scoreText={formatScore(entry)}
                         isBank={isBank}
                         reduceMotion={reduceMotion}
-                        index={i}
                       />
                     );
                   })

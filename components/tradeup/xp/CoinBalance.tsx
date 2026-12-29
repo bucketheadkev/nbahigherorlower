@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { getXpCoins, XP_CHANGED_EVENT } from '@/lib/tradeup/xp';
+import { COIN_FLIGHT_EVENT, type CoinFlightDetail } from '@/lib/tradeup/xp/coinFlight';
 import { RunCoinIcon } from './RunCoinIcon';
 
 const COUNT_MS = 520;
@@ -16,25 +17,152 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
+interface Visual {
+  base: number;
+  live: number;
+  pending: number[];
+  flights: { id: number; landed: number; total: number; ended: boolean }[];
+  max: number;
+  /** Finished while the parent still holds its old balance: show the live balance until it lets go. */
+  done: boolean;
+}
+
+/** Spent coins come off the displayed balance immediately, even while other coins are flying in. */
+function reconcile(v: Visual, live: number): Visual {
+  if (v.live === live) return v;
+  if (live < v.live) {
+    const drop = v.live - live;
+    return { ...v, live, base: Math.max(0, v.base - drop), max: Math.max(0, v.max - drop) };
+  }
+  return { ...v, live };
+}
+
+function visualValue(v: Visual): number {
+  if (v.done) return v.live;
+  const parts = v.pending.length + v.flights.length;
+  if (parts === 0 || v.live <= v.base) return v.live;
+  const progress = v.flights.reduce((sum, f) => sum + (f.total > 0 ? f.landed / f.total : 1), 0) / parts;
+  const value = v.base + Math.round((v.live - v.base) * progress);
+  return Math.min(v.live, Math.max(v.max, value));
+}
+
 /**
  * The player's coin balance during a run or match. Display only: opening Shop would leave the game.
- * Counts to the new balance when coins are spent or earned. `hold` keeps an older balance up until a
+ * Spent coins disappear immediately; earned coins count up. `hold` keeps an older balance up until a
  * payout has landed on screen, so an early settlement can't give the result away.
  */
 export function CoinBalance({ className = '', hold = null }: { className?: string; hold?: number | null }) {
   const live = useSyncExternalStore(subscribe, getXpCoins, () => 0);
-  const coins = hold ?? live;
+  const root = useRef<HTMLDivElement>(null);
+  const [visual, setVisual] = useState<Visual | null>(null);
+  const visualRef = useRef<Visual | null>(null);
+  const holdRef = useRef(hold);
+  const [seenHold, setSeenHold] = useState(hold);
+
+  let current = visual;
+  if (current && current.live !== live) current = reconcile(current, live);
+  if (hold !== seenHold) {
+    setSeenHold(hold);
+    if (current?.done) current = null;
+  }
+  if (current !== visual) setVisual(current);
+
+  const coins = current ? visualValue(current) : (hold ?? live);
   const [shown, setShown] = useState(coins);
+  const [previous, setPrevious] = useState(coins);
   const shownRef = useRef(coins);
+  const targetRef = useRef(coins);
+  const displayedRef = useRef(coins);
   const mounted = useRef(false);
+  const controlled = current != null;
+
+  if (coins !== previous) {
+    setPrevious(coins);
+    if (coins < previous || controlled) setShown(coins);
+  }
+
+  const displayed = controlled ? coins : shown;
+
+  useLayoutEffect(() => {
+    visualRef.current = current;
+    holdRef.current = hold;
+    displayedRef.current = displayed;
+  });
+
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const onFlight = (event: Event) => {
+      const d = (event as CustomEvent<CoinFlightDetail>).detail;
+      if (!d) return;
+      const now = getXpCoins();
+      let v = visualRef.current ? reconcile(visualRef.current, now) : null;
+
+      const begin = (): Visual => {
+        if (v && !v.done) return v;
+        const base = holdRef.current ?? displayedRef.current;
+        return { base, live: now, pending: [], flights: [], max: base, done: false };
+      };
+
+      if (d.type === 'hold') {
+        v = begin();
+        v = { ...v, pending: [...v.pending, d.token] };
+      } else if (d.type === 'release') {
+        if (!v || !v.pending.includes(d.token)) return;
+        v = { ...v, pending: v.pending.filter((t) => t !== d.token) };
+      } else if (d.type === 'start') {
+        v = begin();
+        v = {
+          ...v,
+          pending: d.token != null ? v.pending.filter((t) => t !== d.token) : v.pending,
+          flights: [...v.flights, { id: d.id, landed: 0, total: d.total, ended: false }],
+        };
+      } else if (d.type === 'progress' || d.type === 'end') {
+        if (!v || v.done || !v.flights.some((f) => f.id === d.id)) return;
+        v = {
+          ...v,
+          flights: v.flights.map((f) =>
+            f.id !== d.id
+              ? f
+              : d.type === 'end'
+                ? { ...f, landed: f.total, ended: true }
+                : { ...f, landed: d.landed },
+          ),
+        };
+      }
+      if (!v) return;
+
+      const finished = v.pending.length === 0 && v.flights.every((f) => f.ended);
+      let next: Visual | null = v;
+      if (finished) {
+        next = holdRef.current != null ? { ...v, done: true } : null;
+      } else {
+        next = { ...v, max: visualValue(v) };
+      }
+      const value = next ? visualValue(next) : now;
+      visualRef.current = next;
+      displayedRef.current = value;
+      setVisual(next);
+
+      if (finished) {
+        shownRef.current = value;
+        targetRef.current = value;
+        setShown(value);
+      }
+    };
+    el.addEventListener(COIN_FLIGHT_EVENT, onFlight);
+    return () => el.removeEventListener(COIN_FLIGHT_EVENT, onFlight);
+  }, []);
 
   useEffect(() => {
     const from = shownRef.current;
+    const decreased = coins < targetRef.current;
+    targetRef.current = coins;
     const show = (v: number) => {
       shownRef.current = v;
       setShown(v);
     };
-    if (!mounted.current || from === coins || getPrefersReducedMotion()) {
+    if (!mounted.current || from === coins || decreased || controlled || getPrefersReducedMotion()) {
       mounted.current = true;
       show(coins);
       return;
@@ -48,12 +176,12 @@ export function CoinBalance({ className = '', hold = null }: { className?: strin
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [coins]);
+  }, [coins, controlled]);
 
   return (
-    <div className={`coin-bal${className ? ` ${className}` : ''}`} role="img" aria-label={`Your coins: ${coins.toLocaleString('en-US')}`}>
-      <RunCoinIcon size={18} glint={false} />
-      <span className="coin-bal__n">{shown.toLocaleString('en-US')}</span>
+    <div ref={root} className={`coin-bal${className ? ` ${className}` : ''}`} role="img" aria-label={`Your coins: ${coins.toLocaleString('en-US')}`}>
+      {className.includes('coin-bal--jumbotron') ? <RunCoinIcon size={24} tone="gold" /> : <RunCoinIcon size={18} glint={false} />}
+      <span className="coin-bal__n">{displayed.toLocaleString('en-US')}</span>
     </div>
   );
 }

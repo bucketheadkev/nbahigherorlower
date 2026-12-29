@@ -757,8 +757,8 @@ export function DailyClipboardButton({ onOpen }: { onOpen: (e: ReactMouseEvent<H
   }, []);
 
   return (
-    <button type="button" className="cc-entry ui-tap" onClick={onOpen} aria-label="Coach’s clipboard: daily rewards">
-      <span className="cc-entry__icon" aria-hidden>
+    <button type="button" className="home-tile home-tile--daily ui-tap" onClick={onOpen} aria-label="Coach’s clipboard: daily rewards">
+      <span className="home-tile__icon" aria-hidden>
         <svg viewBox="0 0 32 32">
           <rect className="cc-entry__board" x="6" y="5" width="20" height="24" rx="3" />
           <rect className="cc-entry__paper" x="9" y="9" width="14" height="17" rx="1.5" />
@@ -766,8 +766,8 @@ export function DailyClipboardButton({ onOpen }: { onOpen: (e: ReactMouseEvent<H
           <path className="cc-entry__ink" d="M12 14h8M12 18h8M12 22h5" />
         </svg>
       </span>
-      <span className="cc-entry__label">Daily</span>
-      {attention ? <span className="cc-entry__dot" aria-hidden /> : null}
+      <span className="home-tile__label">Daily</span>
+      {attention ? <span className="home-tile__dot" aria-hidden /> : null}
     </button>
   );
 }

@@ -1529,44 +1529,20 @@
 
 /* ---------- Evaluation ---------- */
 
+/* Same arena background as the Classic evaluation (.cr__bg, shared rules in premium-pass.css). */
+.vx.vx-ev {
+  background: var(--pp-cb-deep);
+}
+
+.vx.vx-ev .vx-ev__world {
+  --st: env(safe-area-inset-top, 0px);
+  --sb: env(safe-area-inset-bottom, 0px);
+  --u: min(calc(100vw / 580), calc((100dvh - var(--st) - var(--sb)) / 920));
+}
+
 .vx-ev__world {
   position: absolute;
   inset: 0;
-}
-
-.vx-ev__world::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(1, 8, 20, 0.3), rgba(1, 8, 20, 0.1) 28%, #010b26 58%, #010814 100%);
-}
-
-.vx-ev.is-loss.is-verdict .vx-beams {
-  opacity: 0.35;
-}
-
-.vx-ev__dim {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: radial-gradient(70% 34% at 50% 36%, transparent 30%, rgba(0, 3, 14, 0.8) 100%);
-  opacity: 0;
-}
-
-.vx-ev__glory {
-  position: absolute;
-  left: 50%;
-  top: 27%;
-  width: 720px;
-  height: 720px;
-  margin: -360px 0 0 -360px;
-  background: radial-gradient(circle, rgba(255, 215, 106, 0.42), rgba(255, 170, 60, 0.14) 36%, transparent 64%);
-  opacity: 0;
-  mix-blend-mode: screen;
-}
-
-.vx-ev.is-still.is-win .vx-ev__glory {
-  opacity: 1;
 }
 
 .vx-ev__col {
@@ -1603,12 +1579,6 @@
   justify-content: center;
   gap: 6px;
   min-width: 0;
-}
-
-.vx-score__side p img {
-  flex: none;
-  width: 22px;
-  height: 22px;
 }
 
 .vx-score__side p > span {

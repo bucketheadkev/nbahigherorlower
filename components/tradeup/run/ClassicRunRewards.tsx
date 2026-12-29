@@ -11,6 +11,7 @@ import {
   playFinalTotalSettleSound,
   playRewardClaimSound,
   playRewardTickSound,
+  playUiConfirmSound,
   stopFinalTotalSettleSound,
   warmProgressionSounds,
 } from '@/lib/tradeup/gameAudio';
@@ -18,6 +19,7 @@ import { hapticHeavy, hapticLight, hapticSuccess, hapticTap } from '@/lib/tradeu
 import { holdInterruptions } from '@/lib/tradeup/interruptions';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { requestProgressionPresent } from '@/lib/tradeup/progression/state';
+import { requestOpenSubmitRun } from '@/lib/pro/open';
 import { BILLION_GOAL } from '@/lib/tradeup/billionDollar';
 import { ROLLOVER_GOAL } from '@/lib/tradeup/rollover';
 import { isFranchiseTycoonUiEnabled } from '@/lib/tradeup/tycoon/featureFlag';
@@ -97,6 +99,8 @@ type Props = {
   reduceMotion?: boolean;
   onBuildAnother: () => void;
   onHome?: () => void;
+  /** Server session of a verified $1B+ run that can be put up for Beat the Pro. */
+  submitRunId?: string | null;
 };
 
 const MONEY_LIGHT = ['#7dffc0', '#29e490', '#ffffff', '#ffe08a'] as const;
@@ -112,7 +116,7 @@ function pileTier(money: number): RewardTier {
  * Last step of a Classic $1B run: what it earned, and that money going into the Bank.
  * Presentation only. Everything here was already credited (or refused) before it opened.
  */
-export function ClassicRunRewards({ model, reduceMotion: reduceMotionProp, onBuildAnother, onHome }: Props) {
+export function ClassicRunRewards({ model, reduceMotion: reduceMotionProp, onBuildAnother, onHome, submitRunId = null }: Props) {
   const reduce = reduceMotionProp ?? getPrefersReducedMotion();
   const { state: account } = useAccountAuth();
   const bank = useBankBalance(account.status);
@@ -422,6 +426,7 @@ export function ClassicRunRewards({ model, reduceMotion: reduceMotionProp, onBui
         fx.current.stream({
           from: fx.current.point(from),
           to: fx.current.point(to, 0.14, 0.5),
+          target: to,
           count: 12,
           sprite: 'coin',
           size: 26,
@@ -450,11 +455,13 @@ export function ClassicRunRewards({ model, reduceMotion: reduceMotionProp, onBui
     const wait = banked ? (reduce ? 280 : 900) : 3200;
     const id = window.setTimeout(() => {
       presented.current = true;
-      if (!leaving.current) requestProgressionPresent();
+      if (!leaving.current && !submitting.current) requestProgressionPresent();
     }, wait);
     return () => window.clearTimeout(id);
   }, [banked, introDone, reduce]);
 
+  /** Went to submit this run: its level-up waits for Home rather than covering the sheet. */
+  const submitting = useRef(false);
   const leave = useCallback((go: () => void) => {
     if (leaving.current) return;
     leaving.current = true;
@@ -584,6 +591,30 @@ export function ClassicRunRewards({ model, reduceMotion: reduceMotionProp, onBui
         </p>
 
         <div className="rcp__actions">
+          {submitRunId ? (
+            <button
+              type="button"
+              className="rcp__submit"
+              onClick={() => {
+                hapticTap();
+                playUiConfirmSound();
+                submitting.current = true;
+                requestOpenSubmitRun(submitRunId);
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/images/cups/cup-sm.webp" alt="" draggable={false} />
+              <span>
+                <strong>Submit Your Run</strong>
+                <em>
+                  A chance to earn <b>$100,000,000</b>
+                </em>
+              </span>
+              <svg className="pm-chev" viewBox="0 0 8 12" aria-hidden>
+                <path d="M2 1.75 6.25 6 2 10.25" />
+              </svg>
+            </button>
+          ) : null}
           {onHome ? (
             <StageCta tone="modes" onClick={() => leave(onHome)}>
               Home

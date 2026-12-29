@@ -38,6 +38,8 @@ import { CoachClipboardSheet, DailyClipboardButton } from './daily/CoachClipboar
 import { HomeRisingBubbles } from './home/HomeRisingBubbles';
 import { HomeVault } from './home/HomeVault';
 import { NoAdsButton } from './noads/NoAdsButton';
+import { ProButton } from './pro/ProButton';
+import { requestOpenBeatThePro } from '@/lib/pro/open';
 import { NoAdsScreen, preloadNoAdsArt } from './noads/NoAdsScreen';
 import { WallOfFameScreen } from './WallOfFameScreen';
 import { useAdFree } from '@/hooks/useAdFree';
@@ -50,7 +52,6 @@ interface TradeUpHomeProps {
   onHeadToHead: () => void;
   onTrivia?: () => void;
   onVoting?: () => void;
-  onOpenBankGuide?: () => void;
   onOpenWall?: () => void;
   allowAccountPrompt?: boolean;
   /** Home pane is the visible hub tab — idle motion pauses otherwise. */
@@ -79,7 +80,6 @@ export const TradeUpHome = memo(function TradeUpHome({
   onHeadToHead,
   onTrivia,
   onVoting,
-  onOpenBankGuide,
   onOpenWall,
   allowAccountPrompt = true,
   active = true,
@@ -668,7 +668,7 @@ export const TradeUpHome = memo(function TradeUpHome({
 
           <HomeVault
             revealed={revealed}
-            onOpenBankGuide={onOpenBankGuide ? go(onOpenBankGuide, playMenuOpenSound) : undefined}
+            active={active}
             onOpenWall={go(onOpenWall ?? (() => setWallOpen(true)), playUiTapSound)}
             locked={launching}
             onTipOff={launchClassic}
@@ -732,8 +732,13 @@ export const TradeUpHome = memo(function TradeUpHome({
           onOpen={go(() => setDailyOpen(true), playMenuOpenSound)}
         />
       ) : null}
-      {active && revealed && adFree === false ? (
-        <NoAdsButton onReady={preloadNoAdsArt} onOpen={go(() => setNoAdsOpen(true), playMenuOpenSound)} />
+      {active && revealed ? (
+        <div className="home-tiles">
+          <ProButton accountId={isPermanent ? accountState.profile.user_id : null} />
+          {adFree === false ? (
+            <NoAdsButton onReady={preloadNoAdsArt} onOpen={go(() => setNoAdsOpen(true), playMenuOpenSound)} />
+          ) : null}
+        </div>
       ) : null}
       {noAdsOpen ? (
         <NoAdsScreen
@@ -765,6 +770,7 @@ export const TradeUpHome = memo(function TradeUpHome({
         onHeadToHead={onHeadToHead}
         onTrivia={onTrivia}
         onVoting={onVoting}
+        onBeatThePro={requestOpenBeatThePro}
       />
 
       <AccountProgressPrompt

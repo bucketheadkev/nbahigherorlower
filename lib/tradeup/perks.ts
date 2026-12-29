@@ -6,9 +6,14 @@ import {
   COINS_PERK_COST,
   MAX_PERK_ACTIVATIONS_PER_RUN,
   getXpCoins,
-  setXpCoins,
   spendXpCoins,
 } from '@/lib/tradeup/xp';
+import {
+  beginCoinSpend,
+  cancelCoinSpend,
+  settleCoinSpend,
+  type CoinSpend,
+} from '@/lib/tradeup/xp/storage';
 import {
   applyServerPerkInventory,
   chargeMatchPerkCoins,
@@ -69,8 +74,11 @@ export function canAffordPerk(idOrCost: PerkId | number = COINS_PERK_COST): bool
   return getXpCoins() >= idOrCost;
 }
 
-function applyClassicPerkWallet(res: { coinsBalance?: number; inventory?: unknown }): void {
-  if (typeof res.coinsBalance === 'number') setXpCoins(res.coinsBalance);
+function applyClassicPerkWallet(
+  spend: CoinSpend | null,
+  res: { coinsBalance?: number; inventory?: unknown },
+): void {
+  settleCoinSpend(spend, res.coinsBalance);
   if (res.inventory) applyServerPerkInventory(res.inventory);
 }
 
@@ -91,17 +99,20 @@ function perkBoostKind(id: PerkId): 'perk_double_draft' | 'perk_xray' | 'perk_pl
 export function purchasePerkActivation(
   idOrCost: PerkId | number = COINS_PERK_COST,
   clientRunId?: string | null,
+  prepaid?: CoinSpend | null,
 ): boolean {
   if (typeof idOrCost === 'string') {
     const run = typeof clientRunId === 'string' ? clientRunId.trim() : '';
     if (consumePerkCharge(idOrCost)) {
+      if (prepaid) cancelCoinSpend(prepaid);
       if (run) {
+        const spend = beginCoinSpend(0);
         void import('@/lib/tradeup/classicRunSession')
           .then(async (m) => {
             const res = await m.consumeClassicBoost(run, perkBoostKind(idOrCost));
-            applyClassicPerkWallet(res);
+            applyClassicPerkWallet(spend, res);
           })
-          .catch(() => {});
+          .catch(() => settleCoinSpend(spend));
       }
       return true;
     }
@@ -111,19 +122,25 @@ export function purchasePerkActivation(
         : `p${Date.now().toString(36)}`;
     // Drop the displayed balance now. Waiting for the server left the pill unchanged
     // until Classic submit or the 1v1 settle.
-    if (!spendXpCoins(COINS_PERK_COST, `perk_activate:${idOrCost}:${req}`, { mirror: false })) {
+    const spend = prepaid ?? beginCoinSpend(COINS_PERK_COST, `perk_activate:${idOrCost}:${req}`);
+    if (!spend) {
       return false;
     }
     if (run) {
       void import('@/lib/tradeup/classicRunSession')
         .then(async (m) => {
           const res = await m.consumeClassicBoost(run, perkBoostKind(idOrCost));
-          applyClassicPerkWallet(res);
+          if (res.noSession && spend.owner !== 'guest') {
+            // No Classic server session: charge the same price through the standalone perk debit.
+            await chargeMatchPerkCoins(idOrCost, req, spend);
+            return;
+          }
+          applyClassicPerkWallet(spend, res);
         })
-        .catch(() => {});
+        .catch(() => settleCoinSpend(spend));
       return true;
     }
-    void chargeMatchPerkCoins(idOrCost, req).catch(() => {});
+    void chargeMatchPerkCoins(idOrCost, req, spend).catch(() => settleCoinSpend(spend));
     return true;
   }
   return spendXpCoins(idOrCost, `perk_activate:generic:${Date.now()}`, { mirror: false });

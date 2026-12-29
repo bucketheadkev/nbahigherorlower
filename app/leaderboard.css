@@ -232,18 +232,21 @@
     0 0 0 1px rgba(120, 170, 240, 0.28);
 }
 
+.wb-metric {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .wb-help {
-  position: absolute;
-  top: 0.15rem;
-  right: 0.35rem;
-  z-index: 6;
-  width: 1.55rem;
-  height: 1.55rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: 50%;
   border: 1px solid var(--wb-line);
   background: rgba(18, 31, 60, 0.92);
-  color: rgba(220, 235, 255, 0.85);
-  font-size: 0.78rem;
+  color: rgba(220, 235, 255, 0.92);
+  font-size: 1rem;
   font-weight: 800;
   line-height: 1;
   cursor: pointer;

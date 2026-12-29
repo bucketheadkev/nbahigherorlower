@@ -1,6 +1,7 @@
 'use client';
 
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { nextCoinFlightId, sendCoinFlight } from '@/lib/tradeup/xp/coinFlight';
 
 /**
  * One canvas for every particle on the recap, reward and level-up stages. The loop runs only
@@ -45,6 +46,12 @@ export interface FxStream {
   /** scatter around the start, px */
   spread?: number;
   colors?: readonly string[];
+  /** Coin balance that counts up as each piece lands in it. */
+  target?: Element | null;
+  /** Hold placed on the target before the reward was credited. */
+  holdToken?: number | null;
+  /** Called as each piece reaches its destination. */
+  onArrive?: (landed: number, total: number) => void;
 }
 
 export interface FxHandle {
@@ -76,6 +83,8 @@ interface Piece {
   gravity: number;
   drag: number;
   path?: { x0: number; y0: number; cx: number; cy: number; x1: number; y1: number; shrink: number; inward: boolean };
+  /** Settles this piece when it lands or is removed early. */
+  land?: (cancelled?: boolean) => void;
 }
 
 const rand = (r: Range) => r[0] + Math.random() * (r[1] - r[0]);
@@ -120,7 +129,9 @@ export const FxCanvas = forwardRef<FxHandle, { className?: string; onReady?: () 
       window.removeEventListener('resize', fit);
       cancelAnimationFrame(raf.current);
       raf.current = 0;
+      const remaining = pieces.current;
       pieces.current = [];
+      remaining.forEach((p) => p.land?.(true));
     };
   }, []);
 
@@ -130,6 +141,9 @@ export const FxCanvas = forwardRef<FxHandle, { className?: string; onReady?: () 
       const g = el?.getContext('2d');
       if (!el || !g) {
         raf.current = 0;
+        const remaining = pieces.current;
+        pieces.current = [];
+        remaining.forEach((p) => p.land?.(true));
         return;
       }
       const dt = Math.min(0.034, Math.max(0.001, (now - last.current) / 1000));
@@ -141,7 +155,10 @@ export const FxCanvas = forwardRef<FxHandle, { className?: string; onReady?: () 
       const alive: Piece[] = [];
       for (const p of pieces.current) {
         p.age += dt;
-        if (p.age >= p.life) continue;
+        if (p.age >= p.life) {
+          p.land?.();
+          continue;
+        }
         alive.push(p);
         if (p.age < 0) continue;
         const t = p.age / p.life;
@@ -206,7 +223,9 @@ export const FxCanvas = forwardRef<FxHandle, { className?: string; onReady?: () 
     };
 
     const add = (list: Piece[]) => {
-      pieces.current = pieces.current.concat(list).slice(-MAX_PIECES);
+      const all = pieces.current.concat(list);
+      pieces.current = all.slice(-MAX_PIECES);
+      if (all.length > MAX_PIECES) all.slice(0, all.length - MAX_PIECES).forEach((p) => p.land?.(true));
       if (!raf.current) {
         last.current = performance.now();
         raf.current = requestAnimationFrame(frame);
@@ -292,7 +311,24 @@ export const FxCanvas = forwardRef<FxHandle, { className?: string; onReady?: () 
           }),
         );
       },
-      stream: ({ from, to, count, sprite, size, duration, stagger, arc = 60, spread = 30, colors = ['#ffffff'] }) => {
+      stream: ({ from, to, count, sprite, size, duration, stagger, arc = 60, spread = 30, colors = ['#ffffff'], target, holdToken, onArrive }) => {
+        const tracked = count > 0 && (target != null || onArrive != null);
+        const id = tracked ? nextCoinFlightId() : 0;
+        let landed = 0;
+        if (tracked && target) sendCoinFlight(target, { type: 'start', id, total: count, token: holdToken });
+        else if (target) sendCoinFlight(target, { type: 'release', token: holdToken ?? -1 });
+        const land = tracked
+          ? () => {
+              landed += 1;
+              if (landed >= count) {
+                if (target) sendCoinFlight(target, { type: 'end', id });
+                onArrive?.(count, count);
+              } else {
+                if (target) sendCoinFlight(target, { type: 'progress', id, landed });
+                onArrive?.(landed, count);
+              }
+            }
+          : undefined;
         add(
           Array.from({ length: count }, (_, i) => {
             const x = from.x + (Math.random() - 0.5) * spread * 2;
@@ -313,12 +349,15 @@ export const FxCanvas = forwardRef<FxHandle, { className?: string; onReady?: () 
               shrink: 0.5,
               inward: false,
             };
+            if (land) p.land = land;
             return p;
           }),
         );
       },
       clear: () => {
+        const remaining = pieces.current;
         pieces.current = [];
+        remaining.forEach((p) => p.land?.(true));
       },
     };
   }, []);

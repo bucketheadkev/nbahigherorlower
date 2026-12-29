@@ -80,23 +80,29 @@ export function performanceBonusXp(teamValue: number): number {
   return Math.round(ratio * XP_PERFORMANCE_BONUS_MAX);
 }
 
+/** 1B Run Pro earns this many times the XP in Classic, 1v1, and Trivia (the server applies the same). */
+export const XP_PRO_MULTIPLIER = 2;
+
 export interface ClassicXpBreakdown {
   completed: number;
   performance: number;
   billion: number;
+  /** Extra XP from the Pro multiplier; 0 without it. */
+  pro: number;
   total: number;
   coins: number;
 }
 
 /** Pure XP + base coin math for one completed Classic run (level-up coins applied in award). */
-export function calculateClassicRunRewards(teamValue: number): ClassicXpBreakdown {
+export function calculateClassicRunRewards(teamValue: number, multiplier = 1): ClassicXpBreakdown {
   const completed = XP_COMPLETED_RUN;
   const performance = performanceBonusXp(teamValue);
   const billion = teamValue >= BILLION_GOAL ? XP_BILLION_BONUS : 0;
-  const total = completed + performance + billion;
+  const pro = (completed + performance + billion) * (multiplier - 1);
+  const total = completed + performance + billion + pro;
   const coins =
     COINS_COMPLETED_RUN + (teamValue >= BILLION_GOAL ? COINS_BILLION_BONUS : 0);
-  return { completed, performance, billion, total, coins };
+  return { completed, performance, billion, pro, total, coins };
 }
 
 export interface LevelProgress {

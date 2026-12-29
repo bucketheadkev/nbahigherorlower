@@ -49,7 +49,7 @@ function practiceState(session: HalfCourtSession | null): HalfCourtState {
     participationStreak: 0,
     displayStreak: 1,
     nextPrize: halfCourtPrizeForStreak(1),
-    prizeLadder: [25e6, 35e6, 45e6, 55e6, 65e6],
+    prizeLadder: [1e6, 2e6, 3e6, 4e6, 5e6],
     freeAttemptRemaining: true,
     secondChanceRemaining: 0,
     secondChanceCoins: 100,

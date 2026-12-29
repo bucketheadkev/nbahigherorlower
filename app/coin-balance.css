@@ -1,6 +1,6 @@
 /* =========================================================
-   Coin balance (components/tradeup/xp/CoinBalance.tsx): one small pill, top right, on every
-   Classic and 1v1 screen. In the 1v1 draft the round clock owns that corner, so it sits on the court.
+   Coin balance (components/tradeup/xp/CoinBalance.tsx). During the Classic and 1v1 draft it sits
+   on the centre crest of the Jumbotron, above Team and Era.
    ========================================================= */
 
 .coin-bal {
@@ -45,7 +45,60 @@
   height: calc(var(--u) * 22) !important;
 }
 
-/* 1v1 draft: the round clock has the corner, so it sits on the open court under the opponent panel. */
+/* Draft Jumbotron crest: Home's coin pill, centred above Team and Era, without the + button. */
+.billion-shell--arena .cj--v7 .cj__logo.coin-bal--jumbotron {
+  --pill-h: clamp(26px, calc(var(--u) * 40), 40px);
+  position: absolute;
+  left: calc(var(--u) * 288);
+  top: max(4px, calc(var(--u) * 49 - var(--pill-h)));
+  z-index: 4;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 0;
+  max-width: none;
+  height: var(--pill-h);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--pill-h) * 0.15);
+  padding: 0 calc(var(--pill-h) * 0.36) 0 calc(var(--pill-h) * 0.2);
+  border: 0;
+  border-radius: 999px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(40, 90, 180, 0.22) 0%, transparent 70%),
+    #061b5f;
+  box-shadow:
+    inset 0 1px 0 rgba(170, 198, 255, 0.6),
+    inset 0 0 0 1px var(--cb-hair, rgba(170, 196, 255, 0.32)),
+    0 6px 14px rgba(0, 6, 55, 0.4);
+  font-family: "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", sans-serif;
+  font-size: max(14px, calc(var(--pill-h) * 0.45));
+  font-style: normal;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0;
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.billion-shell--arena .cj--v7 .coin-bal--jumbotron .gcoin {
+  flex: none;
+  width: calc(var(--pill-h) * 0.6) !important;
+  height: calc(var(--pill-h) * 0.6) !important;
+  margin: 0;
+  filter: none;
+}
+
+.billion-shell--arena .cj--v7 .coin-bal--jumbotron .coin-bal__n {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  padding-top: 0.08em;
+}
+
+/* 1v1 draft fallback when the Jumbotron is not on screen. */
 .billion-shell--turns .billion-top > .coin-bal {
   position: absolute;
   top: calc(var(--u) * 300);

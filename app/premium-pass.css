@@ -706,7 +706,8 @@ html body .h2h-hub.h2h-hub--v3::after {
   background: var(--pp-cb-deep);
 }
 
-.cr.cr--v7 .cr__bg {
+.cr.cr--v7 .cr__bg,
+.vx.vx-ev .cr__bg {
   background:
     linear-gradient(180deg, rgba(0, 57, 226, 0.5) 0%, rgba(0, 45, 200, 0.42) 46%, rgba(1, 27, 150, 0.36) 100%),
     url("/images/classic/arena-eval-v7.webp") no-repeat center bottom / cover,
@@ -714,7 +715,8 @@ html body .h2h-hub.h2h-hub--v3::after {
   background-blend-mode: screen, normal, normal;
 }
 
-.cr.cr--v7 .cr__bg::before {
+.cr.cr--v7 .cr__bg::before,
+.vx.vx-ev .cr__bg::before {
   background:
     radial-gradient(ellipse 92% 24% at 50% 15%, rgba(0, 10, 74, 0.5), rgba(0, 10, 74, 0) 85%),
     linear-gradient(
@@ -728,7 +730,8 @@ html body .h2h-hub.h2h-hub--v3::after {
 }
 
 @media (min-aspect-ratio: 580/1024) {
-  .cr.cr--v7 .cr__bg::after {
+  .cr.cr--v7 .cr__bg::after,
+  .vx.vx-ev .cr__bg::after {
     background: linear-gradient(
       90deg,
       var(--pp-cb-deep) calc(50vw - var(--bgw) / 2),

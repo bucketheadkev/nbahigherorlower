@@ -2,9 +2,9 @@
 
 import {
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type MouseEventHandler,
   type PointerEvent as ReactPointerEvent,
   type PointerEventHandler,
@@ -16,8 +16,10 @@ import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useBankBalance } from '@/hooks/useBankBalance';
 import { useLocale } from '@/hooks/useLocale';
 import { useProgression } from '@/hooks/useProgression';
-import { formatCash } from '@/lib/tradeup/bank';
+import { formatCash, readBankGainPreview } from '@/lib/tradeup/bank';
+import { playFinalTotalSettleSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
+import { holdInterruptions, interruptionsHeld } from '@/lib/tradeup/interruptions';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { bankMilestoneDef, type RewardDef } from '@/lib/tradeup/progression/config';
 import { PROGRESSION_PRESENT_EVENT } from '@/lib/tradeup/progression/state';
@@ -33,13 +35,29 @@ const TIP_DISTANCE = 64;
 const TIP_SPEED = 0.55;
 const TAP_SLOP = 8;
 
-/** Rail ticks at each $250M Bank milestone on the lifetime $1B track. */
+/** Marks on the bar above each $250M reward. */
 const RAIL_TICKS = [0.25, 0.5, 0.75] as const;
 const PRESENT_TIERS: Record<1 | 2 | 3, PresentTier> = {
   1: 'sapphire',
   2: 'epic',
   3: 'legendary',
 };
+
+/**
+ * The balance last left showing on Home. Outlives Home itself, which unmounts for every run, so
+ * whatever was earned in between can be shown going in.
+ */
+let lastShown: { owner: string; value: number } | null = null;
+let gainPreviewUsed = false;
+
+/** Home's entrance has to land before money is added to it. */
+const ENTRANCE_MS = 1900;
+const FIRST_SWEEP_MS = 3500;
+
+/** Nothing is covering Home: the dock hides for every sheet, guide and full-screen page. */
+function homeInView(): boolean {
+  return document.visibilityState === 'visible' && document.documentElement.dataset.hubDock === 'visible';
+}
 
 function bankMilestoneDone(index: number, claimed: Set<string>, baseline: number): boolean {
   return claimed.has(`bank:${index}`) || index <= baseline;
@@ -58,28 +76,13 @@ function bankMilestoneState(
   return 'locked';
 }
 
-function TrophyIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 16 16" width="11" height="11" aria-hidden>
-      <path d="M4.6 2.2h6.8v2.6a3.4 3.4 0 0 1-6.8 0V2.2Z" fill="currentColor" />
-      <path
-        d="M4.6 3.2H2.6v.7a2.2 2.2 0 0 0 2.2 2.2M11.4 3.2h2v.7a2.2 2.2 0 0 1-2.2 2.2"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-      />
-      <path d="M8 8.4v2.4M5.4 13.6h5.2l-.5-2.8H5.9Z" fill="currentColor" />
-    </svg>
-  );
-}
-
 interface HomeVaultProps {
   /** Splash is gone — counter + rail run once the hero has landed. */
   revealed?: boolean;
+  /** Home is the hub tab on screen. Earned money waits for it. */
+  active?: boolean;
   /** Blocks the ball while Home is already launching a run. */
   locked?: boolean;
-  onOpenBankGuide?: MouseEventHandler<HTMLButtonElement>;
   onOpenWall?: MouseEventHandler<HTMLButtonElement>;
   /** Ball was flicked upward — start a Classic run. */
   onTipOff?: () => void;
@@ -91,12 +94,12 @@ interface HomeVaultProps {
 
 /**
  * Home hero — the game ball on the centre circle. Tap to dribble, flick up to tip off a run.
- * Bank readout (amount + rail toward $1B) opens the Bank Money guide; Wall of Fame opens the wall preview.
+ * Bank readout (amount + rail toward $1B) and the Wall mark at its end both open the Wall of Fame.
  */
 export function HomeVault({
   revealed = true,
+  active = true,
   locked = false,
-  onOpenBankGuide,
   onOpenWall,
   onTipOff,
   onDribble,
@@ -120,13 +123,21 @@ export function HomeVault({
   )?.index ?? null;
 
   const rootRef = useRef<HTMLDivElement>(null);
-  const goalRef = useRef<HTMLSpanElement>(null);
-  const [goalWidth, setGoalWidth] = useState<number | null>(null);
   const [preview, setPreview] = useState<RewardDef | null>(null);
   const [pulseKey, setPulseKey] = useState<string | null>(null);
   const reachedRef = useRef<number | null>(null);
-  const countRef = useRef({ v: 0, p: 0 });
-  const swept = useRef(false);
+  const countRef = useRef({ v: 0 });
+  const owner = state.status === 'permanent' ? state.profile.user_id : 'guest';
+  const live = useRef({ owner, balance, active });
+  live.current = { owner, balance, active };
+  /** Money on its way in: the wait for a clear screen, then the animation. */
+  const gain = useRef<{ wait: gsap.core.Tween | null; play: gsap.core.Timeline | null; release: (() => void) | null }>({
+    wait: null,
+    play: null,
+    release: null,
+  });
+  const calmAt = useRef(0);
+  const hadBalance = useRef(false);
   const drag = useRef<{ id: number; y0: number; t0: number; y: number; t: number; vy: number } | null>(null);
   const flying = useRef(false);
   const lockedRef = useRef(locked);
@@ -138,57 +149,133 @@ export function HomeVault({
       const meter = root?.querySelector<HTMLElement>('.rh9-vault__meter');
       const value = root?.querySelector<HTMLElement>('.rh9-vault__value');
       const pctEl = root?.querySelector<HTMLElement>('.rh9-vault__pct');
-      const target = pending ? 0 : balance;
+      const plus = root?.querySelector<HTMLElement>('.rh9-vault__gain');
+      const flash = root?.querySelector<HTMLElement>('.rh9-vault__rail-flash');
       const count = countRef.current;
-      /* One driver for fill width, the riding % tag, and the count-up so they never drift. */
+      const g = gain.current;
+      const part = (v: number) => Math.min(1, Math.max(0, v / ROLLOVER_GOAL));
+      /* One driver for fill width, the % tag, and the count-up so they never drift. */
       const write = () => {
-        const p = Math.min(1, Math.max(0, count.p));
+        const p = part(count.v);
         meter?.style.setProperty('--p', String(p > 0.004 ? Math.max(p, 0.02) : 0));
         if (pctEl) pctEl.textContent = `${Math.round(p * 100)}%`;
-        if (value) value.textContent = pending ? '—' : formatCash(Math.round(count.v));
+        if (value) value.textContent = live.current.balance == null ? '—' : formatCash(Math.round(count.v));
+      };
+      const letGo = () => {
+        g.release?.();
+        g.release = null;
+      };
+      const show = (v: number) => {
+        gsap.killTweensOf(count);
+        count.v = v;
+        write();
       };
 
-      if (!revealed) {
-        count.v = 0;
-        count.p = 0;
-        write();
+      if (!revealed || pending) {
+        g.wait?.kill();
+        g.play?.kill();
+        g.wait = null;
+        g.play = null;
+        letGo();
+        if (plus) gsap.set(plus, { autoAlpha: 0 });
+        /* A balance that goes away means the account changed: the next one is not a gain. */
+        if (pending && hadBalance.current) lastShown = null;
+        hadBalance.current = false;
+        show(0);
         return;
       }
-      if (getPrefersReducedMotion() || pending) {
-        count.v = target;
-        count.p = fill;
-        write();
-        return;
+
+      const still = getPrefersReducedMotion();
+      const now = performance.now();
+      if (!hadBalance.current) {
+        hadBalance.current = true;
+        const preview = gainPreviewUsed ? 0 : readBankGainPreview();
+        if (preview > 0) {
+          gainPreviewUsed = true;
+          lastShown = { owner, value: Math.max(0, balance - preview) };
+        }
+        if (lastShown?.owner === owner) {
+          /* Back on Home: pick up from the balance that was here before. */
+          show(Math.min(lastShown.value, balance));
+          calmAt.current = now + (still ? 300 : ENTRANCE_MS);
+        } else {
+          lastShown = { owner, value: balance };
+          if (still) show(balance);
+          else {
+            calmAt.current = now + FIRST_SWEEP_MS;
+            gsap.to(count, { v: balance, duration: 2.1, delay: 1.3, ease: 'power3.inOut', onUpdate: write });
+          }
+          return;
+        }
       }
-      const first = !swept.current;
-      swept.current = true;
-      gsap.to(count, {
-        v: target,
-        p: fill,
-        duration: first ? 2.1 : 1,
-        delay: first ? 1.3 : 0,
-        ease: 'power3.inOut',
-        onUpdate: write,
-        overwrite: 'auto',
-      });
+
+      const pour = (from: number, to: number) => {
+        lastShown = { owner: live.current.owner, value: to };
+        if (plus) plus.textContent = `+${formatCash(to - from)}`;
+        const tl = gsap.timeline({
+          onComplete: () => {
+            g.play = null;
+            if (plus) plus.textContent = '';
+            letGo();
+            next();
+          },
+        });
+        g.play = tl;
+        const land = still ? 1.4 : 1.6;
+        tl.fromTo(plus ?? [], { autoAlpha: 0, y: still ? 0 : -8 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 0);
+        /* The slot ends at the box's top edge, so the amount slides into the box and out of sight. */
+        if (still) tl.to(plus ?? [], { autoAlpha: 0, duration: 0.2, ease: 'none' }, land - 0.2);
+        else tl.to(plus ?? [], { y: plus?.parentElement?.offsetHeight ?? 0, duration: 0.46, ease: 'power2.in' }, land - 0.46).set(plus ?? [], { autoAlpha: 0 }, land);
+        tl.add(() => {
+            playFinalTotalSettleSound();
+            hapticLight();
+          }, land - 0.06)
+          .to(count, { v: to, duration: still ? 0.01 : 1.35, ease: 'power3.out', onUpdate: write }, land - 0.08);
+        if (!still) {
+          tl.fromTo(value ?? [], { filter: 'brightness(1)' }, { filter: 'brightness(1.28)', duration: 0.22, ease: 'power2.out' }, land - 0.08)
+            .to(value ?? [], { filter: 'brightness(1)', duration: 1, ease: 'sine.inOut', clearProps: 'filter' }, land + 0.3)
+            .fromTo(flash ?? [], { opacity: 0 }, { opacity: 0.4, duration: 0.25, ease: 'power2.out' }, land - 0.08)
+            .to(flash ?? [], { opacity: 0, duration: 1, ease: 'sine.inOut' }, land + 0.3);
+        }
+      };
+
+      /* Settles Home on the latest balance: earned money is poured in, spent money just comes off. */
+      function next() {
+        g.wait?.kill();
+        g.wait = null;
+        const { balance: to, owner: who, active: onHome } = live.current;
+        if (g.play || to == null) return;
+        const from = lastShown?.owner === who ? lastShown.value : to;
+        if (to <= from) {
+          letGo();
+          lastShown = { owner: who, value: to };
+          if (still || Math.round(count.v) === to) show(to);
+          else gsap.to(count, { v: to, duration: 0.8, ease: 'power3.inOut', onUpdate: write, overwrite: true });
+          return;
+        }
+        /* Level-ups and other popups hold until the money is in, and the money waits for any already open. */
+        const clear = onHome && homeInView() && (g.release != null || !interruptionsHeld());
+        if (clear) g.release ??= holdInterruptions();
+        else letGo();
+        if (clear && performance.now() >= calmAt.current) pour(from, to);
+        else g.wait = gsap.delayedCall(0.15, next);
+      }
+      next();
     },
-    { scope: rootRef, dependencies: [revealed, pending, balance, fill] },
+    { scope: rootRef, dependencies: [revealed, pending, balance, owner] },
   );
 
-  useLayoutEffect(() => {
-    const goal = goalRef.current;
-    if (!goal) return;
-    const sync = () => {
-      const w = Math.round(goal.getBoundingClientRect().width);
-      if (w <= 0) return;
-      setGoalWidth(w);
-      const host = goal.closest('.rh9-vault__readout');
-      if (host instanceof HTMLElement) host.style.setProperty('--rh9-goal-w', `${w}px`);
+  useEffect(() => {
+    const g = gain.current;
+    return () => {
+      g.wait?.kill();
+      g.play?.kill();
+      g.wait = null;
+      g.play = null;
+      g.release?.();
+      g.release = null;
+      hadBalance.current = false;
     };
-    sync();
-    const observer = new ResizeObserver(sync);
-    observer.observe(goal);
-    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -363,43 +450,45 @@ export function HomeVault({
       </div>
 
       <div className="rh9-vault__readout">
+        <span className="rh9-vault__gain-slot">
+          <span className="rh9-vault__gain" role="status" />
+        </span>
         <button
           type="button"
           className="rh9-vault__bank rh9-press"
           aria-label={`${t('home.bankProgressLabel')}${pct != null ? ` · ${pct}%` : ''}`}
-          onClick={onOpenBankGuide}
-          onPointerDown={onPressIn}
-          onPointerUp={onPressOut}
-          onPointerLeave={onPressOut}
-          onPointerCancel={onPressOut}
+          onClick={onOpenWall}
         >
-          <span className="rh9-vault__label">{t('home.bankMoneyTitle')}</span>
-          <span className="rh9-vault__value">{pending ? '—' : formatCash(0)}</span>
-          <span className="rh9-vault__track" aria-hidden>
-            <span className="rh9-vault__meter">
-              {pending ? null : <span className="rh9-vault__pct">0%</span>}
-              <span className="rh9-vault__rail">
-                <span className="rh9-vault__rail-fill">
-                  <span className="rh9-vault__rail-head" />
-                </span>
-                {RAIL_TICKS.map((at) => (
-                  <span
-                    key={at}
-                    className={`rh9-vault__tick${!pending && fill >= at ? ' is-passed' : ''}`}
-                    style={{ left: `${at * 100}%` }}
-                  />
-                ))}
-              </span>
+          <span className="rh9-vault__sum">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="rh9-vault__cash" src="/images/home-v2/money.png" alt="" width={160} height={160} draggable={false} />
+            <span className="rh9-vault__label">{t('home.bankMoneyTitle')}</span>
+            <span
+              className="rh9-vault__value"
+              style={
+                {
+                  '--chars': pending ? 1 : formatCash(balance).length,
+                  '--label': t('home.bankMoneyTitle').length,
+                } as CSSProperties
+              }
+            >
+              {pending ? '—' : formatCash(0)}
             </span>
-            <span ref={goalRef} className={`rh9-vault__goal${!pending && fill >= 1 ? ' is-reached' : ''}`}>
-              <TrophyIcon className="rh9-vault__goal-icon" />
-              $1B
+          </span>
+          <span className="rh9-vault__meter" aria-hidden>
+            <span className="rh9-vault__pct">0%</span>
+            <span className="rh9-vault__rail">
+              <span className="rh9-vault__rail-fill">
+                <span className="rh9-vault__rail-flash" />
+              </span>
+              {RAIL_TICKS.map((at) => (
+                <span key={at} className={`rh9-vault__tick${fill >= at ? ' is-passed' : ''}`} style={{ left: `${at * 100}%` }} />
+              ))}
             </span>
           </span>
         </button>
-        {/* Same 1fr + auto grid as .rh9-vault__track so 25/50/75% lines up with rail ticks. */}
+        {/* Rewards under the bar, at 25 / 50 / 75% and the $1B end. */}
         <div className="rh9-vault__prizes">
-          <div className="rh9-vault__prize-rail">
             {milestones.slice(0, 3).map((def) => {
               const state = bankMilestoneState(
                 def,
@@ -426,24 +515,24 @@ export function HomeVault({
                   onPointerLeave={onPressOut}
                   onPointerCancel={onPressOut}
                 >
-                  <PresentIcon tier={PRESENT_TIERS[step]} className="rh9-vault__present" />
-                  {state === 'claimed' ? (
-                    <span className="rh9-vault__check" aria-hidden>
-                      <svg viewBox="0 0 12 12" width="10" height="10">
-                        <path d="M2.4 6.2 4.8 8.6 9.6 3.4" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </span>
-                  ) : null}
+                  <span className="rh9-vault__medal">
+                    <PresentIcon tier={PRESENT_TIERS[step]} className="rh9-vault__present" />
+                    {state === 'claimed' ? (
+                      <span className="rh9-vault__check" aria-hidden>
+                        <svg viewBox="0 0 12 12" width="10" height="10">
+                          <path d="M2.4 6.2 4.8 8.6 9.6 3.4" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </span>
+                    ) : null}
+                  </span>
                 </button>
               );
             })}
-          </div>
           <button
             type="button"
             className={`rh9-vault__prize rh9-vault__prize--wall${
               bankMilestoneDone(4, progression.claimed, progression.bankBaseline) ? ' is-claimed' : ''
             }${nextUnearned === 4 ? ' is-next' : ''}${pulseKey === 'bank:4' ? ' is-pulse' : ''}`}
-            style={goalWidth != null && goalWidth > 0 ? { width: goalWidth, minWidth: goalWidth, maxWidth: goalWidth } : undefined}
             aria-label={t('home.wallOfFame')}
             onClick={onOpenWall}
             onPointerDown={onPressIn}
@@ -451,14 +540,16 @@ export function HomeVault({
             onPointerLeave={onPressOut}
             onPointerCancel={onPressOut}
           >
-            <WallOfFameGlyph className="rh9-vault__wall" />
-            {bankMilestoneDone(4, progression.claimed, progression.bankBaseline) ? (
-              <span className="rh9-vault__check" aria-hidden>
-                <svg viewBox="0 0 12 12" width="10" height="10">
-                  <path d="M2.4 6.2 4.8 8.6 9.6 3.4" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </span>
-            ) : null}
+            <span className="rh9-vault__medal">
+              <WallOfFameGlyph className="rh9-vault__wall" />
+              {bankMilestoneDone(4, progression.claimed, progression.bankBaseline) ? (
+                <span className="rh9-vault__check" aria-hidden>
+                  <svg viewBox="0 0 12 12" width="10" height="10">
+                    <path d="M2.4 6.2 4.8 8.6 9.6 3.4" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
+              ) : null}
+            </span>
           </button>
         </div>
       </div>

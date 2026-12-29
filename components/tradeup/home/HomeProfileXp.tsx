@@ -34,9 +34,8 @@ export function HomeProfileXp({ progress, ready = 0 }: HomeProfileXpProps) {
         <motion.span
           className="rh4-pxp__fill"
           initial={false}
-          animate={{ scaleX: fill }}
+          animate={{ width: `${fill * 100}%` }}
           transition={reduce ? { duration: 0 } : { duration: 0.7, ease: [0.22, 0.9, 0.28, 1] }}
-          style={{ transformOrigin: 'left center' }}
         />
       </span>
       {ready > 0 ? <span className="rh4-pxp__dot" aria-hidden /> : null}

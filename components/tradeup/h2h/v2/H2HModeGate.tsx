@@ -16,6 +16,7 @@ import {
   flushQuickCloses,
   H2H_QUICK_ENTRY_FEE,
   H2H_QUICK_WIN_PAYOUT,
+  prepareQuickEntry,
   quickClosePending,
   readActiveQuickMatch,
 } from '@/lib/multiplayer/h2hQuickMatch';
@@ -97,6 +98,7 @@ export function H2HModeGate({ myName, onQuickMatch, onPlayFriend, onGetCoins, on
     }
     hapticSlam();
     playUiConfirmSound();
+    prepareQuickEntry();
     leave(onQuickMatch, true);
   };
 

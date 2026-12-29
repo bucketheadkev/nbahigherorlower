@@ -22,7 +22,7 @@
 import { isNativeApp } from '@/lib/platform/isNativeApp';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { shopProductById, type ShopCatalogProduct } from '@/lib/purchases/catalog';
-import { applyVerifiedPurchase, type VerifiedPurchaseResult } from '@/lib/purchases/entitlements';
+import { applyVerifiedPurchase, restorePurchases, type VerifiedPurchaseResult } from '@/lib/purchases/entitlements';
 
 export interface CoinProductConfig {
   productId: string;
@@ -42,6 +42,7 @@ interface IapStorePlugin {
   }>;
   unfinishedTransactions(): Promise<{ transactions: { transactionId: string; productId: string }[] }>;
   finish(options: { transactionId: string }): Promise<void>;
+  manageSubscriptions?(): Promise<void>;
 }
 
 function parseProductEnv(raw: string | undefined): CoinProductConfig[] {
@@ -109,19 +110,35 @@ export async function loadCoinProducts(): Promise<CoinProduct[]> {
 
 export type CoinPurchaseResult =
   | { ok: true; coins: number; reason?: undefined }
-  | { ok: false; reason: 'cancelled' | 'pending' | 'unavailable' | 'verify_failed' | 'error'; coins?: undefined };
+  /** `other_account`: this Apple purchase already belongs to a different 1B Run account. */
+  | {
+      ok: false;
+      reason: 'cancelled' | 'pending' | 'unavailable' | 'verify_failed' | 'other_account' | 'error';
+      coins?: undefined;
+    };
 
 interface VerifyResponse extends VerifiedPurchaseResult {
   ok?: boolean;
+  removeAdsLifetime?: boolean;
 }
 
-async function verify(transactionId: string): Promise<{ ok: boolean; grant?: VerifiedPurchaseResult }> {
+/** The function's own reason for refusing, when it gave one. */
+async function refusal(error: unknown): Promise<string> {
+  const response = (error as { context?: unknown }).context;
+  if (!(response instanceof Response)) return '';
+  const body = (await response.json().catch(() => null)) as { reason?: unknown } | null;
+  return typeof body?.reason === 'string' ? body.reason : '';
+}
+
+async function verify(
+  transactionId: string,
+): Promise<{ ok: boolean; otherAccount?: boolean; grant?: VerifiedPurchaseResult }> {
   try {
     const { data, error } = await getSupabaseBrowserClient().functions.invoke('iap-purchase', {
       body: { transactionId },
     });
     // Missing function / network / non-2xx → do not grant.
-    if (error) return { ok: false };
+    if (error) return { ok: false, otherAccount: /account_mismatch/.test(await refusal(error)) };
     const r = (data ?? {}) as VerifyResponse;
     if (r.ok !== true) return { ok: false };
     return {
@@ -129,7 +146,7 @@ async function verify(transactionId: string): Promise<{ ok: boolean; grant?: Ver
       grant: {
         productId: typeof r.productId === 'string' ? r.productId : undefined,
         coins: typeof r.coins === 'number' ? r.coins : 0,
-        removeAds: r.removeAds === true ? true : undefined,
+        removeAds: r.removeAdsLifetime === true ? true : undefined,
         premium: r.premium === true ? true : undefined,
         proActiveUntil: r.proActiveUntil !== undefined ? r.proActiveUntil : undefined,
       },
@@ -150,7 +167,7 @@ export async function buyProduct(productId: string, accountId: string): Promise<
 
     const checked = await verify(res.transactionId);
     // Leave unfinished on failure so StoreKit redelivers and sync can retry.
-    if (!checked.ok || !checked.grant) return { ok: false, reason: 'verify_failed' };
+    if (!checked.ok || !checked.grant) return { ok: false, reason: checked.otherAccount ? 'other_account' : 'verify_failed' };
 
     applyVerifiedPurchase(checked.grant);
     await store.finish({ transactionId: res.transactionId });
@@ -180,4 +197,40 @@ export async function syncPendingPurchases(): Promise<number> {
     console.error('[iap] pending sync failed', err);
   }
   return granted;
+}
+
+/**
+ * Restore Purchases: everything this Apple ID owns is verified again for the signed-in account,
+ * including purchases finished on another phone. The server ignores what it already recorded.
+ */
+export async function restoreOwnedPurchases(): Promise<'restored' | 'none' | 'other_account' | 'unavailable'> {
+  const store = await restorePurchases();
+  if (!store.ok) return 'unavailable';
+  let verified = await syncPendingPurchases();
+  let otherAccount = false;
+  let failed = false;
+  for (const transactionId of store.transactionIds) {
+    const checked = await verify(transactionId);
+    if (checked.ok && checked.grant) {
+      applyVerifiedPurchase(checked.grant);
+      verified += 1;
+    } else if (checked.otherAccount) otherAccount = true;
+    else failed = true;
+  }
+  if (verified > 0) return 'restored';
+  if (otherAccount) return 'other_account';
+  return failed ? 'unavailable' : 'none';
+}
+
+/** Opens Apple's subscription sheet. False where there isn't one. */
+export async function openSubscriptionSettings(): Promise<boolean> {
+  const store = plugin();
+  if (!store?.manageSubscriptions) return false;
+  try {
+    await store.manageSubscriptions();
+    return true;
+  } catch (err) {
+    console.error('[iap] manage subscriptions failed', err);
+    return false;
+  }
 }

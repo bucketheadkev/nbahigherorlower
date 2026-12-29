@@ -5,7 +5,19 @@
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { isPermanentAuthUser } from '@/lib/account/userKind';
-import { applyXpAward, setXpCoins, XP_CHANGED_EVENT } from '@/lib/tradeup/xp/storage';
+import {
+  applyXpAward,
+  deferCoinSync,
+  getCoinRevision,
+  hasInFlightCoinSpends,
+  setXpCoins,
+  XP_CHANGED_EVENT,
+} from '@/lib/tradeup/xp/storage';
+import {
+  finishServerCoinSpend,
+  isTransportCoinError,
+  reserveServerCoinSpend,
+} from '@/lib/tradeup/xp/serverSpend';
 import type { TriviaRunDifficulty } from './config';
 
 const MISSING = new Set(['PGRST202', '42883', '42P01']);
@@ -172,9 +184,21 @@ function errorCode(error: { code?: string; message?: string } | null): string {
   return msg || 'request_failed';
 }
 
-function applyBalance(bal: unknown): void {
+function applyBalance(bal: unknown, source?: unknown): void {
   const n = typeof bal === 'number' ? bal : Number(bal);
   if (!Number.isFinite(n)) return;
+  const revision =
+    source && typeof source === 'object' ? responseRevisions.get(source) : undefined;
+  if (hasInFlightCoinSpends()) {
+    deferCoinSync();
+    return;
+  }
+  if (revision !== undefined && revision !== getCoinRevision()) {
+    void import('@/lib/tradeup/xp/cloudCoins')
+      .then((m) => m.syncCloudCoinsIntoLocal())
+      .catch(() => {});
+    return;
+  }
   setXpCoins(Math.max(0, Math.floor(n)));
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event(XP_CHANGED_EVENT));
@@ -203,11 +227,15 @@ function isRunState(raw: unknown): raw is TriviaRunState {
   return Boolean(raw && typeof raw === 'object' && typeof (raw as { run_id?: unknown }).run_id === 'string');
 }
 
+const responseRevisions = new WeakMap<object, number>();
+
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<{ data: T } | Failure> {
+  const revision = getCoinRevision();
   if (!(await permanentUid())) return { ok: false, error: 'sign_in_required' };
   try {
     const { data, error } = await getSupabaseBrowserClient().rpc(fn, args);
     if (error) return { ok: false, error: errorCode(error) };
+    if (data && typeof data === 'object') responseRevisions.set(data, revision);
     return { data: data as T };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : 'request_failed' };
@@ -220,7 +248,7 @@ export async function fetchTriviaRunOverview(): Promise<{ ok: true; overview: Tr
   const res = await rpc<TriviaRunOverview>('trivia_run_overview');
   if ('ok' in res) return res;
   if (!res.data || typeof res.data !== 'object') return { ok: false, error: 'bad_payload' };
-  applyBalance(res.data.coin_balance);
+  applyBalance(res.data.coin_balance, res.data);
   return { ok: true, overview: res.data };
 }
 
@@ -245,7 +273,7 @@ export async function triviaRunAnswer(
   if ('ok' in res) return res;
   const result = res.data;
   if (!isRunState(result)) return { ok: false, error: 'bad_payload' };
-  if (result.coin_balance != null) applyBalance(result.coin_balance);
+  if (result.coin_balance != null) applyBalance(result.coin_balance, result);
   if (result.completed) applyServerXp(result.xp_ref, result.xp_granted);
   if (result.completed && (Number(result.bank_awarded) || 0) > 0 && typeof window !== 'undefined') {
     void import('@/lib/tradeup/bank').then(({ BANK_CHANGED_EVENT }) => {
@@ -258,15 +286,44 @@ export async function triviaRunAnswer(
 export async function triviaRunContinue(
   runId: string,
   method: 'coins' | 'ad',
+  cost = 0,
 ): Promise<TriviaRunContinueResult | Failure> {
-  const res = await rpc<TriviaRunContinueResult>('trivia_run_continue', {
-    p_run_id: runId,
-    p_method: method,
-  });
-  if ('ok' in res) return res;
+  const spend =
+    method === 'coins' && cost > 0
+      ? reserveServerCoinSpend(cost, `trivia_run_continue:${runId}`)
+      : null;
+  let res: Awaited<ReturnType<typeof rpc<TriviaRunContinueResult>>>;
+  try {
+    res = await rpc<TriviaRunContinueResult>('trivia_run_continue', {
+      p_run_id: runId,
+      p_method: method,
+    });
+  } catch (err) {
+    if (spend) finishServerCoinSpend(spend, { status: 'unknown' });
+    throw err;
+  }
+  if ('ok' in res) {
+    if (spend) {
+      finishServerCoinSpend(spend, {
+        status: isTransportCoinError(res.error) ? 'unknown' : 'failed',
+      });
+    }
+    return res;
+  }
   const result = res.data;
-  if (!isRunState(result)) return { ok: false, error: 'bad_payload' };
-  if (result.coin_balance != null) applyBalance(result.coin_balance);
+  if (!isRunState(result)) {
+    if (spend) finishServerCoinSpend(spend, { status: 'unknown' });
+    return { ok: false, error: 'bad_payload' };
+  }
+  if (spend) {
+    const balance = result.coin_balance != null ? Number(result.coin_balance) : undefined;
+    finishServerCoinSpend(spend, {
+      status: result.ok === false ? 'failed' : 'charged',
+      balance,
+    });
+  } else if (result.coin_balance != null) {
+    applyBalance(result.coin_balance, result);
+  }
   return result;
 }
 
@@ -319,7 +376,7 @@ export async function claimDailyLogin(): Promise<
   if ('ok' in res) return res;
   const row = res.data ?? {};
   const state = row.state as DailyEngagementState | undefined;
-  if (row.coin_balance != null) applyBalance(row.coin_balance);
+  if (row.coin_balance != null) applyBalance(row.coin_balance, row);
   if (!row.ok) return { ok: false, error: String(row.reason || 'claim_failed'), state };
   applyServerXp(row.xp_ref, row.xp_granted);
   // Server returned ok but minted 0 coins (ledger reject) — treat as failure so UI retries cleanly.
@@ -370,7 +427,7 @@ export async function claimDailyChallenge(
     if (row.state && Array.isArray((row.state as DailyEngagementState).challenges)) {
       state = row.state as DailyEngagementState;
     }
-    if (row.coin_balance != null) applyBalance(row.coin_balance);
+    if (row.coin_balance != null) applyBalance(row.coin_balance, row);
     if (!row.ok) {
       return { ok: false, error: String(row.reason || 'claim_failed'), state };
     }
@@ -420,7 +477,7 @@ export async function dailyTriviaAnswer(choiceIndex: number): Promise<DailyTrivi
     return { ok: false, correct: false, status: 'open', coins: 0, xp: 0, error: res.error };
   }
   const row = res.data ?? {};
-  if (row.coin_balance != null) applyBalance(row.coin_balance);
+  if (row.coin_balance != null) applyBalance(row.coin_balance, row);
   if (row.correct) applyServerXp(row.xp_ref, row.xp_granted);
   return {
     ok: Boolean(row.ok),

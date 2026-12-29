@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
 const navSrc = readFileSync(resolve('components/tradeup/MobileBottomNav.tsx'), 'utf8');
 const appSrc = readFileSync(resolve('components/tradeup/TradeUpApp.tsx'), 'utf8');
 
-const expectedOrder = ['runs', 'board', 'home', 'wall', 'shop'] as const;
+const expectedOrder = ['players', 'board', 'home', 'cups', 'shop'] as const;
 
 for (const id of expectedOrder) {
   assert.match(navSrc, new RegExp(`id: '${id}'`), `TABS declares ${id}`);
@@ -21,16 +21,16 @@ assert.match(navSrc, /onChangeRef\.current\(tab\)/, 'destination applied synchro
 assert.doesNotMatch(navSrc, /requestAnimationFrame\(\(\) => onChange/, 'no deferred onChange race');
 // Dock unmounts while splash/overlays own the screen; interactive remains a hard off-switch.
 
-assert.match(appSrc, /hubTab === 'board'[\s\S]*LeaderboardScreen/, 'board → Leaderboard');
+assert.match(appSrc, /hubTab === 'board'[\s\S]*LeaderboardHub/, 'board → Leaderboard and Wall of Fame');
 assert.match(appSrc, /hubTab === 'shop'[\s\S]*ShopScreen/, 'shop → Shop');
+assert.match(appSrc, /hubTab === 'players'[\s\S]*PlayerHubScreen/, 'players → Player Hub');
+assert.match(appSrc, /hubTab === 'cups'[\s\S]*CashCupsScreen/, 'cups → Cash Cups');
+assert.doesNotMatch(appSrc, /<RivalsScreen/, 'Rivals is out of the active game');
+assert.match(appSrc, /onOpenMyRuns=\{handleOpenMyRuns\}/, 'My Runs stays reachable from Profile');
 assert.match(appSrc, /hubTab === 'runs'[\s\S]*MyRunsScreen/, 'runs → My Runs');
-assert.match(appSrc, /hubTab === 'wall'[\s\S]*WallOfFamePage/, 'wall → Wall of Fame');
 
-const tabIndexBlock = navSrc.slice(navSrc.indexOf('TAB_INDEX'), navSrc.indexOf('parseTabId'));
-assert.match(tabIndexBlock, /runs:\s*0/);
-assert.match(tabIndexBlock, /board:\s*1/);
-assert.match(tabIndexBlock, /home:\s*2/);
-assert.match(tabIndexBlock, /wall:\s*3/);
-assert.match(tabIndexBlock, /shop:\s*4/);
+const tabs = navSrc.slice(navSrc.indexOf('const TABS'));
+const order = [...tabs.slice(0, tabs.indexOf('];')).matchAll(/id: '(\w+)'/g)].map((m) => m[1]);
+assert.deepEqual(order, [...expectedOrder], 'dock order');
 
 console.log('check-hub-nav-destinations: ok');

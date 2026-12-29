@@ -7,6 +7,8 @@
 import type { User } from '@supabase/supabase-js';
 import { COINS_PERK_COST, getActiveXpOwner, getXpCoins, spendXpCoins, setXpCoins } from '@/lib/tradeup/xp';
 import type { PerkId } from '@/lib/tradeup/perks';
+import { beginCoinSpend, cancelCoinSpend, settleCoinSpend, type CoinSpend } from '@/lib/tradeup/xp/storage';
+import { isTransportCoinError } from '@/lib/tradeup/xp/serverSpend';
 
 const KEY_BASE = 'oneb:perk-inventory:v1';
 const LEGACY_KEY = KEY_BASE;
@@ -169,15 +171,36 @@ function applyServerInventory(raw: unknown): void {
 
 async function applyServerBalance(
   supabase: Awaited<ReturnType<typeof import('@/lib/supabase/client').getSupabaseBrowserClient>>,
+  spend: CoinSpend | null = null,
 ): Promise<void> {
   const { data: bal, error } = await supabase.rpc('get_my_coin_balance');
   if (error) {
+    settleCoinSpend(spend);
     const { syncCloudCoinsIntoLocal } = await import('@/lib/tradeup/xp/cloudCoins');
     await syncCloudCoinsIntoLocal();
     return;
   }
   const n = Math.max(0, Math.floor(Number(bal) || 0));
-  setXpCoins(n);
+  if (spend) settleCoinSpend(spend, n);
+  else setXpCoins(n);
+}
+
+/** Return a refused purchase's coins, then reconcile with the server. */
+async function failShopSpend(
+  spend: CoinSpend | null,
+  error: { code?: string; message?: string } | null,
+  sync = true,
+): Promise<void> {
+  const uncertain = !error || (!error.code && isTransportCoinError(error.message));
+  if (uncertain) settleCoinSpend(spend);
+  else cancelCoinSpend(spend);
+  if (!sync && !uncertain) return;
+  try {
+    const { syncCloudCoinsIntoLocal } = await import('@/lib/tradeup/xp/cloudCoins');
+    await syncCloudCoinsIntoLocal();
+  } catch {
+    /* offline */
+  }
 }
 
 function buyLocalPack(id: PerkId, req: string): boolean {
@@ -240,6 +263,8 @@ export async function buyPerkPack(id: PerkId): Promise<boolean> {
   if (purchaseInFlight) return false;
   purchaseInFlight = true;
   const req = requestId();
+  const beforeCoins = getXpCoins();
+  let spend = getActiveXpOwner() !== 'guest' ? beginCoinSpend(price, `perk_pack:${id}:${req}`) : null;
 
   try {
     const { getSupabaseBrowserClient } = await import('@/lib/supabase/client');
@@ -253,16 +278,18 @@ export async function buyPerkPack(id: PerkId): Promise<boolean> {
       user = sessionData.session?.user ?? null;
     } catch {
       // No client / offline — guest local commit only.
+      cancelCoinSpend(spend);
       return buyLocalPack(id, req);
     }
 
     // Guest / anonymous: local-only, single spend + grant.
     if (!user || !isPermanentAuthUser(user)) {
+      cancelCoinSpend(spend);
       return buyLocalPack(id, req);
     }
 
     const beforeInv = read()[id] ?? 0;
-    const beforeCoins = getXpCoins();
+    if (!spend) spend = beginCoinSpend(price, `perk_pack:${id}:${req}`);
 
     const { data, error } = await supabase.rpc('coin_buy_perk_pack', {
       p_perk: id,
@@ -272,22 +299,21 @@ export async function buyPerkPack(id: PerkId): Promise<boolean> {
     if (error) {
       // Permanent accounts must not fake a cloud debit with local-only spend.
       if (isInsufficient(error)) {
-        const { syncCloudCoinsIntoLocal } = await import('@/lib/tradeup/xp/cloudCoins');
-        await syncCloudCoinsIntoLocal();
+        await failShopSpend(spend, error);
         return false;
       }
       if (isMissingRpc(error)) {
         console.warn('[perks] buy pack RPC missing');
+        await failShopSpend(spend, error, false);
         return false;
       }
       console.warn('[perks] buy pack', error.message);
-      const { syncCloudCoinsIntoLocal } = await import('@/lib/tradeup/xp/cloudCoins');
-      await syncCloudCoinsIntoLocal();
+      await failShopSpend(spend, error);
       return false;
     }
 
     applyServerInventory(data);
-    await applyServerBalance(supabase);
+    await applyServerBalance(supabase, spend);
 
     const afterInv = read()[id] ?? 0;
     const afterCoins = getXpCoins();
@@ -298,6 +324,7 @@ export async function buyPerkPack(id: PerkId): Promise<boolean> {
     return afterInv > beforeInv || afterCoins <= beforeCoins - price;
   } catch (err) {
     console.warn('[perks] buy pack failed', err);
+    settleCoinSpend(spend);
     try {
       const { syncCloudCoinsIntoLocal } = await import('@/lib/tradeup/xp/cloudCoins');
       await syncCloudCoinsIntoLocal();
@@ -306,6 +333,7 @@ export async function buyPerkPack(id: PerkId): Promise<boolean> {
     }
     return false;
   } finally {
+    settleCoinSpend(spend);
     purchaseInFlight = false;
   }
 }
@@ -322,7 +350,17 @@ export async function buySinglePerk(id: PerkId): Promise<SinglePerkResult> {
   if (purchaseInFlight) return 'failed';
   purchaseInFlight = true;
   const req = requestId();
+  const spend = beginCoinSpend(COINS_PERK_COST, `perk_single:${id}:${req}`);
   const buyLocal = (): SinglePerkResult => {
+    if (spend && spend.owner === getActiveXpOwner()) {
+      settleCoinSpend(spend);
+      addPerkCharges(id, 1);
+      return 'ok';
+    }
+    if (spend) {
+      settleCoinSpend(spend);
+      return 'failed';
+    }
     if (!spendXpCoins(COINS_PERK_COST, `perk_single:${id}:${req}`)) return 'insufficient';
     addPerkCharges(id, 1);
     return 'ok';
@@ -347,9 +385,11 @@ export async function buySinglePerk(id: PerkId): Promise<SinglePerkResult> {
     if (error) {
       // Coins a guest earned in Classic exist only on this device; those can still pay.
       if (!permanent && (isInsufficient(error) || isMissingRpc(error))) return buyLocal();
-      if (isMissingRpc(error)) return 'unavailable';
-      const { syncCloudCoinsIntoLocal } = await import('@/lib/tradeup/xp/cloudCoins');
-      await syncCloudCoinsIntoLocal();
+      if (isMissingRpc(error)) {
+        cancelCoinSpend(spend);
+        return 'unavailable';
+      }
+      await failShopSpend(spend, error);
       if (isInsufficient(error)) return 'insufficient';
       console.warn('[perks] buy single', error.message);
       return 'failed';
@@ -358,14 +398,19 @@ export async function buySinglePerk(id: PerkId): Promise<SinglePerkResult> {
     const row = (data ?? {}) as { balance?: number; inventory?: unknown };
     if (permanent) {
       applyServerInventory(row.inventory);
-      if (typeof row.balance === 'number') setXpCoins(row.balance);
+      settleCoinSpend(spend, typeof row.balance === 'number' ? row.balance : undefined);
       return 'ok';
     }
     return buyLocal();
   } catch (err) {
     console.warn('[perks] buy single failed', err);
+    settleCoinSpend(spend);
+    void import('@/lib/tradeup/xp/cloudCoins')
+      .then((m) => m.syncCloudCoinsIntoLocal())
+      .catch(() => {});
     return 'failed';
   } finally {
+    settleCoinSpend(spend);
     purchaseInFlight = false;
   }
 }
@@ -377,9 +422,16 @@ export async function buySinglePerk(id: PerkId): Promise<SinglePerkResult> {
  * Permanent accounts receive a charge from coin_buy_perk_single, then that charge
  * is consumed so the activation does not leave an unused perk behind.
  */
-export async function chargeMatchPerkCoins(id: PerkId, requestId: string): Promise<void> {
+export async function chargeMatchPerkCoins(
+  id: PerkId,
+  requestId: string,
+  spend: CoinSpend | null = null,
+): Promise<void> {
   const req = requestId.trim();
-  if (req.length < 8) return;
+  if (req.length < 8) {
+    settleCoinSpend(spend);
+    return;
+  }
   try {
     const { getSupabaseBrowserClient } = await import('@/lib/supabase/client');
     const { isPermanentAuthUser } = await import('@/lib/account/userKind');
@@ -396,6 +448,7 @@ export async function chargeMatchPerkCoins(id: PerkId, requestId: string): Promi
     const { data, error } = reply;
     if (error) {
       if (isMissingRpc(error)) return;
+      settleCoinSpend(spend);
       const { syncCloudCoinsIntoLocal } = await import('@/lib/tradeup/xp/cloudCoins');
       await syncCloudCoinsIntoLocal(permanent ? undefined : { absolute: true });
       if (!isInsufficient(error)) console.warn('[perks] match perk', error.message);
@@ -403,7 +456,7 @@ export async function chargeMatchPerkCoins(id: PerkId, requestId: string): Promi
     }
 
     const row = (data ?? {}) as { balance?: number; inventory?: unknown; granted?: boolean };
-    if (typeof row.balance === 'number') setXpCoins(row.balance);
+    settleCoinSpend(spend, typeof row.balance === 'number' ? row.balance : undefined);
     if (permanent && row.granted !== false) {
       // The debit RPC stores a charge. Hide it before the inventory sync can
       // put that unused perk back on the shelf.
@@ -412,6 +465,8 @@ export async function chargeMatchPerkCoins(id: PerkId, requestId: string): Promi
     }
   } catch (err) {
     console.warn('[perks] match perk failed', err);
+  } finally {
+    settleCoinSpend(spend);
   }
 }
 
@@ -421,6 +476,11 @@ export async function buyUltimatePerkBundle(): Promise<boolean> {
   if (purchaseInFlight) return false;
   purchaseInFlight = true;
   const req = requestId();
+  const beforeCoins = getXpCoins();
+  let spend =
+    getActiveXpOwner() !== 'guest'
+      ? beginCoinSpend(PERK_BUNDLE_PRICE, `perk_bundle:${req}`)
+      : null;
 
   try {
     const { getSupabaseBrowserClient } = await import('@/lib/supabase/client');
@@ -433,16 +493,18 @@ export async function buyUltimatePerkBundle(): Promise<boolean> {
       const { data: sessionData } = await supabase.auth.getSession();
       user = sessionData.session?.user ?? null;
     } catch {
+      cancelCoinSpend(spend);
       return buyLocalBundle(req);
     }
 
     if (!user || !isPermanentAuthUser(user)) {
+      cancelCoinSpend(spend);
       return buyLocalBundle(req);
     }
 
     const before = read();
-    const beforeCoins = getXpCoins();
     const beforeTotal = before.double_draft + before.xray + before.player_swap;
+    if (!spend) spend = beginCoinSpend(PERK_BUNDLE_PRICE, `perk_bundle:${req}`);
 
     const { data, error } = await supabase.rpc('coin_buy_perk_bundle', {
       p_request_id: req,
@@ -450,22 +512,21 @@ export async function buyUltimatePerkBundle(): Promise<boolean> {
 
     if (error) {
       if (isInsufficient(error)) {
-        const { syncCloudCoinsIntoLocal } = await import('@/lib/tradeup/xp/cloudCoins');
-        await syncCloudCoinsIntoLocal();
+        await failShopSpend(spend, error);
         return false;
       }
       if (isMissingRpc(error)) {
         console.warn('[perks] buy bundle RPC missing');
+        await failShopSpend(spend, error, false);
         return false;
       }
       console.warn('[perks] buy bundle', error.message);
-      const { syncCloudCoinsIntoLocal } = await import('@/lib/tradeup/xp/cloudCoins');
-      await syncCloudCoinsIntoLocal();
+      await failShopSpend(spend, error);
       return false;
     }
 
     applyServerInventory(data);
-    await applyServerBalance(supabase);
+    await applyServerBalance(supabase, spend);
 
     const after = read();
     const afterCoins = getXpCoins();
@@ -476,6 +537,7 @@ export async function buyUltimatePerkBundle(): Promise<boolean> {
     return afterTotal > beforeTotal || afterCoins <= beforeCoins - PERK_BUNDLE_PRICE;
   } catch (err) {
     console.warn('[perks] buy bundle failed', err);
+    settleCoinSpend(spend);
     try {
       const { syncCloudCoinsIntoLocal } = await import('@/lib/tradeup/xp/cloudCoins');
       await syncCloudCoinsIntoLocal();

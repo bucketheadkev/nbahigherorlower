@@ -235,6 +235,16 @@ export function readBankPreview(): number | null {
   }
 }
 
+/**
+ * Dev-only `?bankGain=<dollars>`: Home plays that amount going into the Bank once per load.
+ * Display only: the balance it lands on is the real one.
+ */
+export function readBankGainPreview(): number {
+  if (process.env.NODE_ENV === 'production' || typeof window === 'undefined') return 0;
+  const value = Number(new URLSearchParams(window.location.search).get('bankGain') ?? 0);
+  return Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
+}
+
 /** Fired whenever the balance may have changed. */
 export const BANK_CHANGED_EVENT = ACHIEVEMENT_UNLOCKED_EVENT;
 

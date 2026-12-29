@@ -13,6 +13,7 @@ interface HomeModesSheetProps {
   onHeadToHead: () => void;
   onTrivia?: () => void;
   onVoting?: () => void;
+  onBeatThePro?: () => void;
 }
 
 export function HomeModesSheet({
@@ -22,6 +23,7 @@ export function HomeModesSheet({
   onHeadToHead,
   onTrivia,
   onVoting,
+  onBeatThePro,
 }: HomeModesSheetProps) {
   const { t } = useLocale();
   const { resume, playUiBack } = useSound();
@@ -134,6 +136,23 @@ export function HomeModesSheet({
             </span>
             <Chevron />
           </button>
+          {onBeatThePro ? (
+            <button type="button" className="rh3-mode rh3-mode--btp" onClick={pick(onBeatThePro)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                className="rh3-mode__art"
+                src="/images/cups/card.webp"
+                alt=""
+                aria-hidden
+                decoding="async"
+                draggable={false}
+              />
+              <span className="rh3-mode__copy">
+                <strong>Beat the Pro</strong>
+              </span>
+              <Chevron />
+            </button>
+          ) : null}
           {onVoting ? (
             <button type="button" className="rh3-mode rh3-mode--vote" onClick={pick(onVoting)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}

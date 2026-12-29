@@ -278,7 +278,7 @@ export function H2HTurnMatchView({
             </h2>
             <p className="h2h-confirm__copy">
               {entryFee > 0
-                ? `Leaving now ends the match. Entry was ${entryFeeLabel(entryFee)} coins.`
+                ? `Leaving now ends the match. Your ${entryFeeLabel(entryFee)}-coin entry will not be returned.`
                 : 'Leaving now ends the match.'}
             </p>
             <div className="h2h-confirm__actions">

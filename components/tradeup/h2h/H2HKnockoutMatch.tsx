@@ -79,6 +79,7 @@ export function H2HKnockoutMatch({
   if (state.phase !== 'finished') {
     return (
       <H2HSoloStyleDraft
+        roomId={roomId}
         modeTitle="KNOCKOUT"
         myName={myName}
         opponentName={opponentName}

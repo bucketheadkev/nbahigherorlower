@@ -16,6 +16,15 @@ export function WebPhoneShell({ children }: { children: ReactNode }) {
     document.documentElement.classList.remove('web-phone-host');
     document.documentElement.classList.toggle('web-phone-app', !native);
     if (!native) applyFullMotionAttribute(true);
+    try {
+      if (window.localStorage.getItem('oneb_h2h_pending_rerolls_v1')) {
+        void import('@/lib/multiplayer/h2hRerollCoins')
+          .then((m) => m.flushPendingH2HRerolls())
+          .catch(() => undefined);
+      }
+    } catch {
+      /* Storage may be unavailable. */
+    }
   }, []);
 
   return <>{children}</>;

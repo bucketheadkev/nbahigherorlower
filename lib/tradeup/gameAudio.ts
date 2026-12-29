@@ -9,6 +9,7 @@
 
 import { AUDIO_DIAG_BUILD_ID, AUDIO_DIAG_ENABLED } from './audioDiagEnabled';
 import { getAudioSettings, setSfxMuted, setSfxVolume } from './audioSettings';
+import { gameAudioOutput, phoneAudioBoost } from './phoneAudioOutput';
 import { loadBundledSoundBytes } from './bundledSoundBytes';
 import { unlockH2HReactionAudio } from './h2hEmojiSound';
 import {
@@ -382,6 +383,10 @@ function wheelSpinGainValue(): number {
   return Math.min(1, Math.max(0, WHEEL_SPIN_VOLUME * masterScale()));
 }
 
+function wheelSpinElementVolume(): number {
+  return Math.min(1, wheelSpinGainValue() * phoneAudioBoost());
+}
+
 /* ---------- palette cue engine ---------- */
 
 const cueBuffers = new Map<SoundCue, AudioBuffer>();
@@ -406,7 +411,7 @@ function getSfxBus(audio: AudioContext): AudioNode {
   limiter.attack.value = 0.001;
   limiter.release.value = 0.1;
   bus.connect(limiter);
-  limiter.connect(audio.destination);
+  limiter.connect(gameAudioOutput(audio));
   sfxBus = bus;
   return bus;
 }
@@ -551,7 +556,7 @@ function startCueElement(cue: SoundCue, scale: number): void {
     el.preload = 'auto';
     cueElements.set(cue, el);
   }
-  el.volume = Math.min(1, cueGain(cue, scale));
+  el.volume = Math.min(1, cueGain(cue, scale) * phoneAudioBoost());
   try {
     if (el.readyState >= 1) el.currentTime = 0;
   } catch {
@@ -793,7 +798,7 @@ function ensureWheelElement(): HTMLAudioElement | null {
   el.preload = 'auto';
   el.loop = false;
   el.muted = false;
-  el.volume = wheelSpinGainValue();
+  el.volume = wheelSpinElementVolume();
   wheelEl = el;
   return el;
 }
@@ -947,7 +952,7 @@ export function syncAudioSettings(): void {
     wheelMediaGain.gain.value = wheelSpinGainValue();
   }
   if (wheelEl && !wheelMediaWired) {
-    wheelEl.volume = wheelSpinGainValue();
+    wheelEl.volume = wheelSpinElementVolume();
   }
   if (masterScale() <= 0) {
     liveVoices.slice().forEach((v) => v.stop(20));
@@ -1023,7 +1028,7 @@ function startWheelSpinBufferNow(buf: AudioBuffer, targetMs: number, token: numb
   stopWheelSpinBufferSource();
   const gain = audio.createGain();
   gain.gain.value = wheelSpinGainValue();
-  gain.connect(audio.destination);
+  gain.connect(gameAudioOutput(audio));
   wheelSpinGain = gain;
 
   const src = audio.createBufferSource();
@@ -1063,7 +1068,7 @@ function ensureWheelMediaGraph(audio: AudioContext, el: HTMLAudioElement): GainN
     const gain = audio.createGain();
     gain.gain.value = wheelSpinGainValue();
     src.connect(gain);
-    gain.connect(audio.destination);
+    gain.connect(gameAudioOutput(audio));
     wheelMediaGain = gain;
     wheelMediaWired = true;
     return gain;
@@ -1089,7 +1094,7 @@ function startElementWheelSpin(targetMs: number, token: number, opts?: { through
     // GainNode owns loudness — leave element at unity.
     el.volume = 1;
   } else {
-    el.volume = wheelSpinGainValue();
+    el.volume = wheelSpinElementVolume();
   }
 
   el.loop = false;
@@ -2250,7 +2255,7 @@ export async function audioDiagPlayGraph(
   if (route === 'bus') {
     gain.connect(getSfxBus(audio));
   } else {
-    gain.connect(audio.destination);
+    gain.connect(gameAudioOutput(audio));
   }
   const src = audio.createBufferSource();
   src.buffer = buf;

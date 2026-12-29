@@ -9,7 +9,14 @@
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { isAnonymousUser, isPermanentAuthUser } from '@/lib/account/userKind';
 import { ensureAnonymousSession } from '@/lib/supabase/auth';
-import { getXpProfile, setXpCoins, XP_CHANGED_EVENT } from './storage';
+import {
+  deferCoinSync,
+  getCoinRevision,
+  getXpProfile,
+  hasInFlightCoinSpends,
+  setXpCoins,
+  XP_CHANGED_EVENT,
+} from './storage';
 
 /** Last cloud balance applied for this user. */
 export const COIN_CLOUD_SYNCED_KEY = 'oneb_coin_cloud_synced_v1';
@@ -101,8 +108,26 @@ export async function syncCloudCoinsIntoLocal(opts?: { absolute?: boolean }): Pr
     const permanent = await permanentUserId();
     const userId = permanent ?? (await coinSessionUserId(false));
     if (!userId) return null;
+    try {
+      if (localStorage.getItem('oneb_h2h_pending_rerolls_v1')) {
+        const rerolls = await import('@/lib/multiplayer/h2hRerollCoins');
+        rerolls.restorePendingH2HRerolls();
+        void rerolls.flushPendingH2HRerolls();
+      }
+    } catch {
+      /* Saved reroll charges retry on reconnect. */
+    }
+    const revision = getCoinRevision();
     const cloud = await fetchCloudBalance();
     if (cloud == null) return null;
+    // A read that overlapped a spend may predate that debit. Read again afterwards.
+    if (hasInFlightCoinSpends()) {
+      deferCoinSync(opts?.absolute);
+      return getXpProfile().coins;
+    }
+    if (revision !== getCoinRevision()) {
+      return syncCloudCoinsIntoLocal(opts);
+    }
     // Guest classic rewards and rerolls are still local. A background sync may
     // raise the display to the server balance, but only an explicit 1v1 settle
     // replaces a higher local guest balance.
@@ -120,6 +145,7 @@ export async function claimWelcomeCoins(): Promise<number | null> {
   try {
     const userId = await coinSessionUserId(true);
     if (!userId) return null;
+    const revision = getCoinRevision();
     const { data, error } = await getSupabaseBrowserClient().rpc('coin_claim_welcome');
     if (error) {
       if (error.code && MISSING_RPC.has(error.code)) return null;
@@ -133,6 +159,11 @@ export async function claimWelcomeCoins(): Promise<number | null> {
       saveXpProfile({ ...profile, welcomeGranted: true });
     }
     const permanent = await permanentUserId();
+    if (hasInFlightCoinSpends()) {
+      deferCoinSync();
+      return getXpProfile().coins;
+    }
+    if (revision !== getCoinRevision()) return syncCloudCoinsIntoLocal();
     if (!permanent && getXpProfile().coins > bal) return getXpProfile().coins;
     return applyCloud(userId, bal);
   } catch {
@@ -147,18 +178,24 @@ export async function awardClassicRunCoins(clientRunId: string): Promise<number 
   try {
     const userId = await permanentUserId();
     if (!userId) return null;
+    const revision = getCoinRevision();
     const { data, error } = await getSupabaseBrowserClient().rpc('coin_award_classic_run', {
       p_client_run_id: ref,
     });
     if (error) {
       if (error.code && MISSING_RPC.has(error.code)) return null;
       if (/run_not_verified|duplicate|unique/i.test(error.message ?? '')) {
-        return fetchCloudBalance().then((b) => (b == null ? null : applyCloud(userId, b)));
+        return syncCloudCoinsIntoLocal();
       }
       console.warn('[coins] run award', error.message);
       return null;
     }
     const bal = Math.max(0, Math.floor(Number(data) || 0));
+    if (hasInFlightCoinSpends()) {
+      deferCoinSync();
+      return getXpProfile().coins;
+    }
+    if (revision !== getCoinRevision()) return syncCloudCoinsIntoLocal();
     return applyCloud(userId, bal);
   } catch {
     return null;
@@ -230,10 +267,8 @@ export function mirrorCoinSpend(amount: number, ref?: string): void {
         return;
       }
       if (ref.startsWith('reroll:')) {
-        // Gameplay spends are owned by classic_boost_reroll
-        // (called from the draft UI with stable action ids). Sync balance only.
-        const bal = await fetchCloudBalance();
-        if (bal != null) applyCloud(userId, bal);
+        // Server rerolls apply their own coins_balance. Reading the cloud here would
+        // restore the balance from before this reroll.
         return;
       }
       // Pack/bundle buys use coin_buy_perk_* — do not call spend_my_coins.

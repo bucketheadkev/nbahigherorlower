@@ -84,6 +84,19 @@ export function useAccountAuth(): {
     };
   }, []);
 
+  // Resume paid 1v1 reroll charges saved before a refresh or a lost connection.
+  useEffect(() => {
+    if (state.status === 'loading') return;
+    try {
+      if (!localStorage.getItem('oneb_h2h_pending_rerolls_v1')) return;
+    } catch {
+      return;
+    }
+    void import('@/lib/multiplayer/h2hRerollCoins')
+      .then((m) => m.flushPendingH2HRerolls())
+      .catch(() => undefined);
+  }, [state.status]);
+
   // Permanent accounts: sync coins + flush device trivia bank credits on login / focus.
   useEffect(() => {
     if (state.status !== 'permanent') return;

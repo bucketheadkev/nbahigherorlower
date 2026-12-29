@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
+import { usePro } from '@/lib/pro/store';
 import { useGameReducedMotion } from '@/hooks/useGameReducedMotion';
 import { useSound } from '@/hooks/useSound';
 import {
@@ -61,15 +62,13 @@ function errorCopy(code: string): string {
   return 'Couldn’t reach the vote server. Try again.';
 }
 
-interface Props {
-  onExit: () => void;
-}
-
-export function CommunityVotingScreen({ onExit }: Props) {
+/** Player Hub's Vote side. */
+export function CommunityVotingScreen() {
   const { state: account, setState: setAccount } = useAccountAuth();
   const signedIn = account.status === 'permanent';
+  const pro = usePro(account.status === 'permanent' ? account.profile.user_id : null).state?.active === true;
   const reduceMotion = useGameReducedMotion();
-  const { resume, playTap, playUiBack } = useSound();
+  const { resume, playTap } = useSound();
 
   const [results, setResults] = useState<Map<string, VoteResult>>(() => new Map());
   const [fresh, setFresh] = useState<Set<string>>(() => new Set());
@@ -272,43 +271,16 @@ export function CommunityVotingScreen({ onExit }: Props) {
 
   return (
     <div className={`cv${reduceMotion ? ' is-reduced' : ''}`}>
-      <div className="cv__plate" aria-hidden />
-
-      <header className="cv-top">
-        <button
-          type="button"
-          className="cv-top__back ui-tap"
-          aria-label="Back"
-          onClick={() => {
-            playUiBack();
-            onExit();
-          }}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <path d="M14.8 5.2 8 12l6.8 6.8" />
-          </svg>
-        </button>
-        <div className="cv-top__brand">
-          <span className="cv-top__eyebrow">1B RUN</span>
-          <strong className="cv-top__title">COMMUNITY VOTE</strong>
-        </div>
-        <ResetClock
-          resetsAt={rotation.eraResetsAtMs}
-          skew={clockSkew}
-          label="NEXT"
-          ariaLabel={`Next decade in`}
-          onRolled={onEraRolled}
-        />
-      </header>
-
-      <p className="cv-lede">
-        Today’s board is the <span>{activeEra}</span>. One decade every 24 hours.
-      </p>
-
       <div className="cv-era" aria-label={`Active decade ${activeEra}`}>
         <div className="cv-era__now">
-          <em>NOW</em>
           <strong>{activeEra}</strong>
+          <ResetClock
+            resetsAt={rotation.eraResetsAtMs}
+            skew={clockSkew}
+            label={`${rotation.nextEra} in`}
+            ariaLabel={`${rotation.nextEra} board in`}
+            onRolled={onEraRolled}
+          />
         </div>
         <ol className="cv-era__days">
           {COMMUNITY_VOTE_ERA_ORDER.map((era, i) => (
@@ -323,9 +295,6 @@ export function CommunityVotingScreen({ onExit }: Props) {
             </li>
           ))}
         </ol>
-        <p className="cv-era__next">
-          Next <b>{rotation.nextEra}</b> · one decade per day UTC, then the week repeats
-        </p>
       </div>
 
       <div className="cv-filters">
@@ -341,7 +310,7 @@ export function CommunityVotingScreen({ onExit }: Props) {
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            placeholder={`Search ${activeEra} players or teams`}
+            placeholder="Player or team"
             value={query}
             onChange={(e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
           />
@@ -353,7 +322,6 @@ export function CommunityVotingScreen({ onExit }: Props) {
             </button>
           ) : null}
         </label>
-        <div className="cv-selects">
           <TeamFilter
             value={team}
             options={teams}
@@ -363,10 +331,6 @@ export function CommunityVotingScreen({ onExit }: Props) {
             }}
             onToggle={playTap}
           />
-          <div className="cv-select cv-select--era is-locked" aria-label={`Decade locked to ${activeEra}`}>
-            <span className="cv-select__label">{activeEra}</span>
-          </div>
-        </div>
         <div className="cv-summary" aria-live="polite">
           <span>
             <b>{filtered.length}</b> {filtered.length === 1 ? 'card' : 'cards'}
@@ -396,7 +360,7 @@ export function CommunityVotingScreen({ onExit }: Props) {
         )}
         {limit < filtered.length ? <div ref={sentinelRef} className="cv-sentinel" aria-hidden /> : null}
         <p className="cv-foot">
-          One vote per card each week. Votes are final. Decades rotate every 24 hours (UTC), 1960s
+          One vote per card each week. Votes are final.{pro ? ' Each of yours counts as ten.' : ''} Decades rotate every 24 hours (UTC), 1960s
           through 2020s, then repeat.
         </p>
       </div>

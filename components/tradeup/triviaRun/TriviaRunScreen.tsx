@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useXpProfile } from '@/hooks/useXpProfile';
 import {
   fetchTriviaRunOverview,
   refreshAndBroadcastDailyEngagement,
@@ -50,6 +51,7 @@ import {
   hapticValueComplete,
 } from '@/lib/tradeup/haptics';
 import { RunCoinIcon } from '@/components/tradeup/xp/RunCoinIcon';
+import { playedXpMultiplier } from '@/lib/tradeup/xp/proBoost';
 
 /** Flip once rewarded ads have server-verified receipts; the server refuses ad continues until then. */
 const REWARDED_AD_CONTINUE_READY = false;
@@ -341,7 +343,11 @@ export function TriviaRunScreen({ onExit }: Props) {
     setBusy(true);
     setError(null);
     hapticTap();
-    const res = await triviaRunContinue(state.run_id, 'coins');
+    const res = await triviaRunContinue(
+      state.run_id,
+      'coins',
+      state.continue_coin_cost ?? overview?.continue_coin_cost ?? TRIVIA_RUN_CONTINUE_COST,
+    );
     setBusy(false);
     if (!('run_id' in res)) {
       setError(errorCopy(res.error));
@@ -438,7 +444,8 @@ export function TriviaRunScreen({ onExit }: Props) {
   const question = shown;
   const continuesLeft = Math.max(0, (state?.continues_max ?? TRIVIA_RUN_CONTINUES_MAX) - (state?.continues_used ?? 0));
   const continueCost = state?.continue_coin_cost ?? overview?.continue_coin_cost ?? TRIVIA_RUN_CONTINUE_COST;
-  const balance = overview?.coin_balance ?? null;
+  const { coins: liveCoins } = useXpProfile();
+  const balance = overview?.coin_balance != null ? liveCoins : null;
   const showBoard = phase === 'play' || phase === 'lock' || phase === 'reveal' || phase === 'continue';
   const heat = Math.min(1, step / TRIVIA_RUN_STEPS);
 
@@ -493,7 +500,7 @@ export function TriviaRunScreen({ onExit }: Props) {
               const info = overview?.difficulties?.[diff];
               const dayOpen = !overview || overview.runs_today < overview.daily_start_cap;
               const bank = TRIVIA_RUN_REWARD_BANK[diff];
-              const xp = dayOpen ? (info?.reward_xp ?? TRIVIA_RUN_REWARD_XP[diff]) : 0;
+              const xp = dayOpen ? (info?.reward_xp ?? TRIVIA_RUN_REWARD_XP[diff]) * playedXpMultiplier() : 0;
               const timer = info?.timer_seconds ?? TRIVIA_RUN_TIMER_SECONDS[diff];
               return (
                 <button

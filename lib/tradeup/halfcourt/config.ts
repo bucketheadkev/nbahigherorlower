@@ -1,11 +1,12 @@
 /** Client mirrors of server defaults (authoritative values come from halfcourt_state). */
 
+/** First five days. Each further consecutive day adds another $1M. */
 export const HALFCOURT_PRIZE_LADDER_USD = [
-  25_000_000, // day 1
-  35_000_000, // day 2
-  45_000_000, // day 3
-  55_000_000, // day 4
-  65_000_000, // day 5+
+  1_000_000, // day 1
+  2_000_000, // day 2
+  3_000_000, // day 3
+  4_000_000, // day 4
+  5_000_000, // day 5
 ] as const;
 
 export const HALFCOURT_SECOND_CHANCE_COINS_DEFAULT = 100;
@@ -50,9 +51,5 @@ export function classicBonusPrize(difficulty: ClassicBonusDifficulty): number {
 }
 
 export function halfCourtPrizeForStreak(streak: number): number {
-  if (streak <= 1) return HALFCOURT_PRIZE_LADDER_USD[0];
-  if (streak === 2) return HALFCOURT_PRIZE_LADDER_USD[1];
-  if (streak === 3) return HALFCOURT_PRIZE_LADDER_USD[2];
-  if (streak === 4) return HALFCOURT_PRIZE_LADDER_USD[3];
-  return HALFCOURT_PRIZE_LADDER_USD[4];
+  return Math.max(1, Math.floor(streak || 1)) * 1_000_000;
 }

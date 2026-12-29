@@ -4,6 +4,7 @@
  */
 
 import { calculateClassicRunRewards, XP_COMPLETED_RUN } from './config';
+import { playedXpMultiplier } from './proBoost';
 import {
   applyXpAward,
   getActiveXpOwner,
@@ -40,7 +41,7 @@ export function awardH2HMatchXp(
   outcome: 'win' | 'loss' | 'tie',
 ): H2HXpAwardResult {
   const ref = typeof matchRef === 'string' ? matchRef.trim() : '';
-  const xp = h2hMatchXpForOutcome(outcome);
+  const xp = h2hMatchXpForOutcome(outcome) * playedXpMultiplier();
   if (!ref) return { awarded: false, reason: 'invalid', xp: 0 };
   if (hasAwardedXpRunAlias(ref)) {
     return { awarded: false, reason: 'duplicate', xp };
@@ -92,7 +93,7 @@ export function awardClassicRunXp(runRef: string, teamValue: number): ClassicXpA
     return { awarded: false, reason: 'duplicate' };
   }
 
-  const breakdown = calculateClassicRunRewards(teamValue);
+  const breakdown = calculateClassicRunRewards(teamValue, playedXpMultiplier());
   if (breakdown.total <= 0) return { awarded: false, reason: 'empty', breakdown };
 
   const permanent = getActiveXpOwner() !== 'guest';

@@ -13,6 +13,12 @@ import {
   type HalfCourtState,
 } from './api';
 import { isHalfCourtShotEnabled } from './featureFlag';
+import { HALFCOURT_SECOND_CHANCE_COINS_DEFAULT } from './config';
+import {
+  finishServerCoinSpend,
+  isTransportCoinError,
+  reserveServerCoinSpend,
+} from '@/lib/tradeup/xp/serverSpend';
 import { halfCourtPower, halfCourtSample, halfCourtTargetCenter, type HalfCourtMeterParams } from './meter';
 import { isHalfCourtRewardedAdAvailable, watchHalfCourtRewardedAd } from './rewardedAd';
 
@@ -149,6 +155,7 @@ export function useHalfCourtShot(opts?: UseHalfCourtShotOptions): HalfCourtUiMod
   const [tick, setTick] = useState(0);
 
   const sessionRef = useRef<HalfCourtSession | null>(null);
+  const coinBeginRef = useRef(false);
   /**
    * Meter origin (performance.now at press). The arm request leaves at press, so the
    * server's arm clock starts ≈ one uplink later — and the resolve request reaches the
@@ -251,9 +258,33 @@ export function useHalfCourtShot(opts?: UseHalfCourtShotOptions): HalfCourtUiMod
   const beginWithKind = useCallback(
     async (kind: HalfCourtAttemptKind): Promise<boolean> => {
       if (!enabled || resolvingRef.current || armingRef.current || pressPerfRef.current != null) return false;
+      if (coinBeginRef.current) return false;
       setError(null);
       setConfirmedResult(null);
-      const res = await beginHalfCourtAttempt(kind);
+      let res: Awaited<ReturnType<typeof beginHalfCourtAttempt>>;
+      if (kind === 'coin') {
+        coinBeginRef.current = true;
+        const cost = state?.secondChanceCoins ?? HALFCOURT_SECOND_CHANCE_COINS_DEFAULT;
+        const spend = reserveServerCoinSpend(cost, 'halfcourt_second_chance');
+        try {
+          res = await beginHalfCourtAttempt(kind);
+        } catch (err) {
+          finishServerCoinSpend(spend, { status: 'unknown' });
+          throw err;
+        } finally {
+          coinBeginRef.current = false;
+        }
+        if (res.ok && res.session) {
+          finishServerCoinSpend(spend, { status: res.reused ? 'free' : 'charged' });
+        } else {
+          finishServerCoinSpend(
+            spend,
+            { status: isTransportCoinError(res.error) ? 'unknown' : 'failed' },
+          );
+        }
+      } else {
+        res = await beginHalfCourtAttempt(kind);
+      }
       if (!res.ok || !res.session) {
         setError(res.error ?? 'begin_failed');
         if (res.state) adoptState(res.state);
@@ -263,7 +294,7 @@ export function useHalfCourtShot(opts?: UseHalfCourtShotOptions): HalfCourtUiMod
       applyOpenSession(res.session, 'ready');
       return true;
     },
-    [adoptState, applyOpenSession, enabled],
+    [adoptState, applyOpenSession, enabled, state?.secondChanceCoins],
   );
 
   const beginFree = useCallback(() => beginWithKind('free'), [beginWithKind]);

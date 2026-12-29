@@ -69,13 +69,13 @@ assert.equal(xp.getXpCoins(), 100, 'no charge on insufficient');
 xp.saveXpProfile({ ...xp.getXpProfile(), coins: 3000 });
 assert.equal(await perks.buyUltimatePerkBundle(), true, 'guest buy bundle');
 assert.equal(xp.getXpCoins(), 0);
-assert.equal(perks.getPerkStock('double_draft'), 15);
-assert.equal(perks.getPerkStock('xray'), 15);
-assert.equal(perks.getPerkStock('player_swap'), 15);
+assert.equal(perks.getPerkStock('double_draft'), 25);
+assert.equal(perks.getPerkStock('xray'), 25);
+assert.equal(perks.getPerkStock('player_swap'), 25);
 
 // Double-buy while in-flight is blocked by module lock; sequential insufficient after spend
 assert.equal(await perks.buyUltimatePerkBundle(), false, 'reject second bundle with 0 coins');
-assert.equal(perks.getPerkStock('double_draft'), 15, 'no duplicate grant');
+assert.equal(perks.getPerkStock('double_draft'), 25, 'no duplicate grant');
 
 // --- Account isolation: guest inventory must not bleed into registered A ---
 const guestInv = { ...perks.getPerkInventory() };

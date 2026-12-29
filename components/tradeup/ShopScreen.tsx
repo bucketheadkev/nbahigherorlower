@@ -18,12 +18,13 @@ import {
   WATCH_AD_COINS,
   buyProduct,
   getShopEntitlements,
-  restorePurchases,
+  restoreOwnedPurchases,
   shopConfigured,
   syncPendingPurchases,
   type ShopCatalogProduct,
 } from '@/lib/purchases';
-import { playNavTickSound, warmUiTapSound } from '@/lib/tradeup/gameAudio';
+import { playMenuOpenSound, playNavTickSound, warmUiTapSound } from '@/lib/tradeup/gameAudio';
+import { requestOpenPro } from '@/lib/pro/open';
 import { hapticLight, hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
 import { ConfirmSpendSheet } from './ConfirmSpendSheet';
 import { PERK_DEFS, type PerkId } from '@/lib/tradeup/perks';
@@ -436,14 +437,21 @@ export const ShopScreen = memo(function ShopScreen({ active = true }: { active?:
     setMessage(null);
     setBusyId('restore');
     try {
-      const result = await restorePurchases();
-      if (result.ok) setMessage('Purchases restored.');
-      else setMessage('Restore unavailable until iOS StoreKit is connected.');
+      const result = accountId ? await restoreOwnedPurchases() : 'sign_in';
+      setMessage(
+        {
+          restored: 'Purchases restored.',
+          none: 'No earlier purchases found.',
+          other_account: 'Those purchases belong to a different 1B Run account.',
+          unavailable: 'Restore isn’t available right now.',
+          sign_in: 'Sign in to restore purchases.',
+        }[result],
+      );
     } finally {
       busyRef.current = false;
       setBusyId(null);
     }
-  }, []);
+  }, [accountId]);
 
   const confirmCopy =
     confirm === 'bundle'
@@ -486,6 +494,19 @@ export const ShopScreen = memo(function ShopScreen({ active = true }: { active?:
             onClick={onTabClick('perks')}
           >
             {t('shop.perks')}
+          </button>
+          <span className="shop-tabs__rule" aria-hidden />
+          <button
+            type="button"
+            className="shop-tabs__btn shop-tabs__btn--pro ui-tap"
+            aria-haspopup="dialog"
+            onClick={() => {
+              hapticLight();
+              playMenuOpenSound();
+              requestOpenPro();
+            }}
+          >
+            Pro
           </button>
         </div>
 

@@ -14,6 +14,7 @@ export const SHOP_ENTITLEMENTS_KEY = 'oneb_shop_entitlements_v1';
 export const ENTITLEMENTS_CHANGED_EVENT = 'oneb:entitlements-changed';
 
 export interface ShopEntitlements {
+  /** Bought for good. Ad removal that comes with Pro is not stored here: it ends with Pro. */
   removeAds: boolean;
   premium: boolean;
   /** ISO-8601 string or epoch ms; Pro is active while this is in the future. */
@@ -24,14 +25,15 @@ export interface VerifiedPurchaseResult {
   productId?: string;
   /** Coins the server authorized for this transaction (may be 0). */
   coins?: number;
+  /** Owned for good, never just because Pro is active. */
   removeAds?: boolean;
   premium?: boolean;
-  /** ISO or ms; clears Pro when null/omitted with no update. */
+  /** ISO or ms; null clears Pro, omitted leaves it alone. */
   proActiveUntil?: string | number | null;
 }
 
 export type RestorePurchasesResult =
-  | { ok: true }
+  | { ok: true; transactionIds: string[] }
   | { ok: false; reason: 'unavailable' | 'error' };
 
 const EMPTY: ShopEntitlements = {
@@ -131,6 +133,12 @@ function hasAdSdk(): boolean {
   return Boolean(plugins.OnebAds || plugins.AdMob || plugins.Ads);
 }
 
+/** The server's word on the membership, applied the moment any screen hears it. */
+export function mirrorProUntil(until: string | null): void {
+  const current = read();
+  if (current.proActiveUntil !== until) write({ ...current, proActiveUntil: until });
+}
+
 /**
  * Apply a server-verified purchase. Call only after `iap-purchase` (or equivalent)
  * returns ok — never from StoreKit success alone or catalog amounts.
@@ -169,11 +177,17 @@ export async function syncEntitlements(): Promise<boolean> {
   const before = writes;
   try {
     const { data, error } = await getSupabaseBrowserClient().rpc('get_my_entitlements');
-    const row = data as { remove_ads?: unknown; premium?: unknown; pro_active_until?: unknown } | null;
+    const row = data as {
+      remove_ads?: unknown;
+      remove_ads_lifetime?: unknown;
+      premium?: unknown;
+      pro_active_until?: unknown;
+    } | null;
     if (error || typeof row?.remove_ads !== 'boolean') return false;
     if (writes !== before) return true;
     const next: ShopEntitlements = {
-      removeAds: row.remove_ads,
+      // Before the Pro migration the server had one flag for both.
+      removeAds: typeof row.remove_ads_lifetime === 'boolean' ? row.remove_ads_lifetime : row.remove_ads && !row.pro_active_until,
       premium: row.premium === true,
       proActiveUntil: typeof row.pro_active_until === 'string' ? row.pro_active_until : null,
     };
@@ -190,8 +204,8 @@ interface IapRestorePlugin {
 }
 
 /**
- * Stub restore: invokes the native IAP plugin when present.
- * Does not invent entitlements — the plugin / subsequent sync must verify.
+ * Asks the App Store what this Apple ID owns. Nothing is granted here: every transaction it
+ * returns still has to be verified (restoreOwnedPurchases in coinPurchases.ts does both).
  */
 export async function restorePurchases(): Promise<RestorePurchasesResult> {
   if (typeof window === 'undefined') return { ok: false, reason: 'unavailable' };
@@ -206,8 +220,8 @@ export async function restorePurchases(): Promise<RestorePurchasesResult> {
         : null;
   if (!restoreFn) return { ok: false, reason: 'unavailable' };
   try {
-    await restoreFn();
-    return { ok: true };
+    const res = (await restoreFn()) as { transactions?: { transactionId: string }[] } | undefined;
+    return { ok: true, transactionIds: (res?.transactions ?? []).map((t) => t.transactionId) };
   } catch (err) {
     console.error('[iap] restore failed', err);
     return { ok: false, reason: 'error' };

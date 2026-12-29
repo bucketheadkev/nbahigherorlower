@@ -35,6 +35,7 @@ import {
 import { BarrelReel, REEL_NUDGE_CHANCE } from './BarrelReel';
 import { buildSpinStrip, type SpinStripItem } from './SpinReel';
 import { useLocale } from '@/hooks/useLocale';
+import { CoinBalance } from './xp/CoinBalance';
 
 export type { TicketRerollKind };
 export { uniqueTeams, erasForTeam, pickRerollPair, resolveRerollPair } from '@/lib/tradeup/rerollPair';
@@ -69,6 +70,8 @@ interface BallionTicketMachineProps {
   onReroll: (kind: TicketRerollKind) => void;
   /** `arena`: Classic's Jumbotron (two full-panel displays) and the court's SPIN button. */
   variant?: 'board' | 'arena';
+  /** Show the player's coin balance on the crest above Team and Era. */
+  showCoins?: boolean;
   /** Arena scoreboard: seats filled so far (0–5). */
   picks?: number;
   /** Arena scoreboard in 1V1: the opponent's seats filled and display name. */
@@ -143,6 +146,8 @@ function appendReelTail(items: SpinStripItem[], choices: SpinStripItem[]): SpinS
 const TEAM_SPIN_MS = WHEEL_SPIN_DURATION_MS;
 const ERA_SPIN_MS = WHEEL_SPIN_DURATION_MS;
 const TEAM_SPIN_MS_REDUCED = 80;
+/** Longest the reels wait for the server before landing on the local board. */
+const ROLL_WAIT_MS = 7000;
 const ERA_SPIN_MS_REDUCED = 80;
 
 function pickFairResult(pairs: SpinPair[]): SpinPair {
@@ -220,6 +225,7 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
   onResult,
   onReroll: _onReroll,
   variant = 'board',
+  showCoins = false,
   picks = 0,
   opponentPicks = null,
   opponentName = null,
@@ -245,6 +251,9 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
   const [nudgeSettle, setNudgeSettle] = useState(false);
 
   const reportedRef = useRef(false);
+  const rollSeqRef = useRef(0);
+  /** The roll still waiting on resolveRoll, or 0. */
+  const resolvingRef = useRef(0);
   const teamDoneRef = useRef(true);
   const eraDoneRef = useRef(true);
   const pendingRef = useRef<SpinPair | null>(null);
@@ -256,7 +265,7 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
   const eraMs = reduceMotion ? ERA_SPIN_MS_REDUCED : ERA_SPIN_MS;
 
   const tryFinish = useCallback(() => {
-    if (!teamDoneRef.current || !eraDoneRef.current) return;
+    if (!teamDoneRef.current || !eraDoneRef.current || resolvingRef.current) return;
     const pair = pendingRef.current;
     if (!pair || reportedRef.current) return;
     reportedRef.current = true;
@@ -357,17 +366,27 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
     onPrint();
 
     if (!resolveRoll) return;
-    void resolveRoll().then((pair) => {
-      if (!pair) return;
-      const same = pair.team.id === localPair.team.id && pair.era === localPair.era;
-      if (same) return;
+    // On a slow connection the reels hold their landing until the server's board is known.
+    const roll = (rollSeqRef.current += 1);
+    resolvingRef.current = roll;
+    const settle = (pair: SpinPair | null) => {
+      if (resolvingRef.current !== roll) return;
+      resolvingRef.current = 0;
+      window.clearTimeout(giveUp);
+      const same = !pair || (pair.team.id === localPair.team.id && pair.era === localPair.era);
+      if (same) {
+        tryFinish();
+        return;
+      }
       // Always resync the reels to the server pair. A late pendingRef-only swap used to
       // leave the jumbotron on the local team while offers loaded for the server team.
       if (!reportedRef.current) {
         beginSpin(pair, { team: true, era: true }, { playSound: false });
       }
-    });
-  }, [allPairs, beginSpin, mode, onPrint, resolveRoll, rollLocked, variant]);
+    };
+    const giveUp = window.setTimeout(() => settle(null), ROLL_WAIT_MS);
+    resolveRoll().then(settle, () => settle(null));
+  }, [allPairs, beginSpin, mode, onPrint, resolveRoll, rollLocked, tryFinish, variant]);
 
   const autoRollSeenRef = useRef(0);
   useEffect(() => {
@@ -498,9 +517,13 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
           <span className="cjs__sweep cjs__sweep--team" />
           <span className="cjs__sweep cjs__sweep--era" />
         </div>
-        <span className="cj__logo" aria-hidden>
-          {versus ? '1V1' : '1B RUN'}
-        </span>
+        {showCoins ? (
+          <CoinBalance className="cj__logo coin-bal--jumbotron" />
+        ) : (
+          <span className="cj__logo" aria-hidden>
+            {versus ? '1V1' : '1B RUN'}
+          </span>
+        )}
         <div className="cjs__count" aria-label={`${seated} of 5 drafted`}>
           {/* 1V1 keeps Team / Era clear — no VS wedge between the reels. */}
           <b>{versus ? 'YOU' : 'PICKS'}</b>
@@ -531,9 +554,23 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
             </span>
           </h2>
         ) : (
-          <h2 className="cj__headline cj__headline--ribbon" aria-label="Build a $1,000,000,000 team">
+          <h2 className="cj__headline cj__headline--ribbon" aria-label={goalCopy ?? 'Build a $1,000,000,000 team'}>
             <span aria-hidden>
-              Build a <span className="cj__headline-cash">$1,000,000,000</span> team
+              {goalCopy ? (
+                goalCopy.split(/(\$[\d,]+)/).map((part, i) =>
+                  i % 2 ? (
+                    <span key={i} className="cj__headline-cash">
+                      {part}
+                    </span>
+                  ) : (
+                    part
+                  ),
+                )
+              ) : (
+                <>
+                  Build a <span className="cj__headline-cash">$1,000,000,000</span> team
+                </>
+              )}
             </span>
           </h2>
         )}

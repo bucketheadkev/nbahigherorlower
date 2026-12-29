@@ -7,6 +7,9 @@
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { ensureAnonymousSession } from '@/lib/supabase/auth';
 import { claimWelcomeCoins, syncCloudCoinsIntoLocal } from '@/lib/tradeup/xp/cloudCoins';
+import { cancelCoinSpend, type CoinSpend } from '@/lib/tradeup/xp/storage';
+import { finishServerCoinSpend, reserveServerCoinSpend } from '@/lib/tradeup/xp/serverSpend';
+import { waitForH2HRerollCharges } from '@/lib/multiplayer/h2hRerollCoins';
 
 export const H2H_QUICK_ENTRY_FEE = 100;
 export const H2H_QUICK_WIN_PAYOUT = 200;
@@ -67,6 +70,21 @@ interface H2HQuickStartOptions {
 }
 
 let starting: Promise<H2HQuickStartResult> | null = null;
+let preparedEntry: { spend: CoinSpend | null; timer: ReturnType<typeof setTimeout> } | null = null;
+
+/** Show the entry fee as spent on the tap, before the lobby transition finishes. */
+export function prepareQuickEntry(): void {
+  if (starting || preparedEntry) return;
+  if (readActiveQuickMatch()) return;
+  const spend = reserveServerCoinSpend(H2H_QUICK_ENTRY_FEE, 'h2h_quick_entry');
+  const timer = setTimeout(() => {
+    if (preparedEntry?.timer === timer) {
+      preparedEntry = null;
+      cancelCoinSpend(spend);
+    }
+  }, 3000);
+  preparedEntry = { spend, timer };
+}
 
 /**
  * Enter a match. The server hands back an open match instead of charging twice, so every match the
@@ -75,10 +93,37 @@ let starting: Promise<H2HQuickStartResult> | null = null;
 export function h2hQuickStart(opts: H2HQuickStartOptions): Promise<H2HQuickStartResult> {
   if (starting) return starting;
   const before = leaving;
+  let spend: CoinSpend | null;
+  if (preparedEntry) {
+    clearTimeout(preparedEntry.timer);
+    spend = preparedEntry.spend;
+    preparedEntry = null;
+  } else {
+    spend = readActiveQuickMatch()
+      ? null
+      : reserveServerCoinSpend(H2H_QUICK_ENTRY_FEE, 'h2h_quick_entry');
+  }
+  const entry = spend;
   const run = (async () => {
-    await before;
-    await flushQuickCloses();
-    return requestStart(opts);
+    try {
+      await before;
+      await flushQuickCloses();
+      const res = await requestStart(opts);
+      if (typeof res.balance === 'number') {
+        finishServerCoinSpend(entry, { status: 'charged', balance: res.balance }, { absolute: true });
+      } else {
+        finishServerCoinSpend(entry, { status: res.resumed ? 'free' : 'charged' }, { absolute: true });
+      }
+      return res;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '';
+      const refused =
+        err instanceof QuickMatchRefusal ||
+        message === 'INSUFFICIENT_COINS' ||
+        message === 'UNAVAILABLE';
+      finishServerCoinSpend(entry, { status: refused ? 'failed' : 'unknown' }, { absolute: true });
+      throw err;
+    }
   })();
   starting = run;
   const done = () => {
@@ -127,6 +172,7 @@ export async function h2hQuickSettle(
   myTotal: number,
   aiTotal: number,
 ): Promise<H2HQuickSettleResult> {
+  await waitForH2HRerollCharges();
   const supabase = getSupabaseBrowserClient();
   const { data, error } = await supabase.rpc('h2h_quick_settle', {
     match_id: matchId,
@@ -139,6 +185,7 @@ export async function h2hQuickSettle(
 }
 
 export async function h2hQuickAbandon(matchId: string): Promise<void> {
+  await waitForH2HRerollCharges();
   const supabase = getSupabaseBrowserClient();
   const { error } = await supabase.rpc('h2h_quick_abandon', { match_id: matchId });
   if (error) throw rpcError(error);
@@ -152,6 +199,7 @@ export interface H2HQuickRefundResult {
 }
 
 export async function h2hQuickTechRefund(matchId: string): Promise<H2HQuickRefundResult> {
+  await waitForH2HRerollCharges();
   const supabase = getSupabaseBrowserClient();
   const { data, error } = await supabase.rpc('h2h_quick_tech_refund', { match_id: matchId });
   if (error) throw rpcError(error);

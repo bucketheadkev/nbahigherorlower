@@ -243,6 +243,7 @@ export type ClassicBoostKind =
 
 export type ClassicBoostResult = {
   boostsUsed: number | null;
+  noSession?: boolean;
   spin?: SpinPair | null;
   coinsBalance?: number;
   usedInventory?: boolean;
@@ -260,16 +261,21 @@ export async function consumeClassicBoost(
   kind: ClassicBoostKind,
 ): Promise<ClassicBoostResult> {
   const session = activeSessionId;
-  if (!session) return { boostsUsed: null };
+  if (!session) return { boostsUsed: null, noSession: true };
   try {
     if (!(await permanentReady())) return { boostsUsed: null };
     if (kind.startsWith('perk_')) {
       const perk = kind.replace(/^perk_/, '');
-      const { data, error } = await getSupabaseBrowserClient().rpc('classic_perk_activate', {
+      const perkAction = actionId(`perk_${perk}`);
+      const sendPerk = () => getSupabaseBrowserClient().rpc('classic_perk_activate', {
         p_session: session,
         p_perk: perk,
-        p_action_id: actionId(`perk_${perk}`),
+        p_action_id: perkAction,
       });
+      let reply = await sendPerk();
+      // The same action id returns the original result, so a lost reply never charges twice.
+      if (reply.error && !reply.error.code) reply = await sendPerk();
+      const { data, error } = reply;
       if (error) {
         if (error.code && MISSING_RPC.has(error.code)) return { boostsUsed: null };
         console.warn('[classic-session] perk', error.message);
@@ -283,11 +289,15 @@ export async function consumeClassicBoost(
         inventory: row.inventory,
       };
     }
-    const { data, error } = await getSupabaseBrowserClient().rpc('classic_boost_reroll', {
+    const rerollAction = actionId(kind);
+    const sendReroll = () => getSupabaseBrowserClient().rpc('classic_boost_reroll', {
       p_session: session,
       p_kind: kind,
-      p_action_id: actionId(kind),
+      p_action_id: rerollAction,
     });
+    let reply = await sendReroll();
+    if (reply.error && !reply.error.code) reply = await sendReroll();
+    const { data, error } = reply;
     if (error) {
       if (error.code && MISSING_RPC.has(error.code)) return { boostsUsed: null };
       console.warn('[classic-session] boost', error.message);

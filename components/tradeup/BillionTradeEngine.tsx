@@ -47,6 +47,7 @@ import {
   awardClassicRunXp,
   awardClassicRunCoins,
   calculateClassicRunRewards,
+  COINS_PERK_COST,
   COINS_REROLL_COST,
   getXpCoins,
   getXpProfile,
@@ -55,6 +56,15 @@ import {
   progressFromTotalXp,
   spendXpCoins,
 } from '@/lib/tradeup/xp';
+import {
+  beginCoinSpend,
+  cancelCoinSpend,
+  releaseLocalCoinSpends,
+  retainLocalCoinSpend,
+  settleCoinSpend,
+  type CoinSpend,
+} from '@/lib/tradeup/xp/storage';
+import { playedXpMultiplier } from '@/lib/tradeup/xp/proBoost';
 import { watchRewardedRerollAd } from '@/lib/tradeup/rewardedRerollAd';
 import {
   beginClassicRunSession,
@@ -76,6 +86,15 @@ import {
 } from '@/lib/tradeup/perks';
 import { getPerkStock } from '@/lib/tradeup/perkInventory';
 import { readH2HDraftMeta, writeH2HDraftMeta } from '@/lib/multiplayer/h2hDraftMeta';
+import {
+  forgetLegacyH2HRerollMatch,
+  isH2HServerRerollMatch,
+  legacyH2HRerollKey,
+  newLocalAIRerollKey,
+  purchaseH2HReroll,
+  startLegacyH2HRerollMatch,
+  syncH2HRerollCoins,
+} from '@/lib/multiplayer/h2hRerollCoins';
 import { ClassicPerksBar } from './perks/ClassicPerksBar';
 import { ConfirmSpendSheet } from './ConfirmSpendSheet';
 import { CoinBalance } from './xp/CoinBalance';
@@ -195,6 +214,8 @@ interface BillionTradeEngineProps {
   turnControl?: H2HTurnControl | null;
   /** Persist perk and reroll credits across a 1V1 refresh. */
   draftPersistKey?: string | null;
+  /** Legacy 1V1 room whose paid rerolls are charged on the server. */
+  h2hRerollRoomId?: string | null;
   /** The Circuit: this Classic run is the player's official league entry. */
   circuit?: CircuitRunConfig | null;
 }
@@ -207,6 +228,11 @@ export interface FranchiseDraftOptions {
   goal: string;
   /** Replaces the dock once all five are seated: value, earnings, and the lock button. */
   review: ReactNode;
+  /** Beat the Pro: the same drafting arena as Classic. */
+  arena?: boolean;
+  /** Beat the Pro: the free reroll the featured run took from this board, if it took one. */
+  reroll?: TicketRerollKind | null;
+  onReroll?: (kind: TicketRerollKind) => Promise<SpinPair | null>;
 }
 
 type RosterSlots = Record<Position, ValuedPlayer | null>;
@@ -308,6 +334,7 @@ export function BillionTradeEngine({
   onlineDraftError = null,
   turnControl = null,
   draftPersistKey = null,
+  h2hRerollRoomId = null,
   circuit = null,
   franchise = null,
 }: BillionTradeEngineProps) {
@@ -327,13 +354,13 @@ export function BillionTradeEngine({
   );
   /** A real Classic Run: Run Bonus, run records, achievements, Rollover. */
   const isClassicRun = !isH2H && !isSynced;
+  /** Classic and 1V1 draft in the arena: scoreboard, court, and a sheet docked below the court. */
+  const arenaLayout = isClassicRun || isOnline || Boolean(isFranchise && franchise?.arena);
   useEffect(() => {
-    if (isClassicRun || isOnline) preloadClassicArena();
-  }, [isClassicRun, isOnline]);
+    if (arenaLayout) preloadClassicArena();
+  }, [arenaLayout]);
   /** Classic Run draft chrome (vertical five + hub/pick) — also used for online 1v1. */
   const useClassicDraftChrome = !isH2H;
-  /** Classic and 1V1 draft in the arena: scoreboard, court, and a sheet docked below the court. */
-  const arenaLayout = isClassicRun || isOnline;
   const playerHandle = (h2hPlayerName ?? 'YOU').trim() || 'YOU';
   const oppLabel = (onlineOpponentName ?? 'OPPONENT').trim() || 'OPPONENT';
   const oppProgress = Math.max(0, Math.min(5, Math.round(onlineOpponentProgress)));
@@ -713,9 +740,13 @@ export function BillionTradeEngine({
     [filled],
   );
 
+  /** Server session of the run whose first spin is under way. That spin waits for it. */
+  const classicBeginRef = useRef<Promise<void> | null>(null);
   const handleTicketPrint = useCallback(() => {
     if (phase !== 'draft' || evalStartedRef.current) return;
     const startSpinUi = () => {
+      activeH2HRerollRef.current = null;
+      rejectedH2HRerollRef.current = null;
       resume();
       // Keep AudioContext warm on the Print gesture (shared Classic + 1V1 path).
       unlockGameAudio();
@@ -736,7 +767,7 @@ export function BillionTradeEngine({
     if (!runStarted && isClassicRun && !circuit) {
       setRunStarted(true);
       startSpinUi();
-      void beginClassicRunSession().then((serverId) => {
+      classicBeginRef.current = beginClassicRunSession().then((serverId) => {
         if (serverId) {
           // Module session is generation-gated inside beginClassicRunSession.
           runRefRef.current = serverId;
@@ -762,7 +793,17 @@ export function BillionTradeEngine({
     }
   }, []);
 
-  const handleTicketResult = useCallback((pair: SpinPair) => {
+  const handleTicketResult = useCallback((landed: SpinPair) => {
+    if (activeH2HRerollRef.current) activeH2HRerollRef.current.landed = true;
+    const rejected = rejectedH2HRerollRef.current;
+    rejectedH2HRerollRef.current = null;
+    if (rejected) setRestoredBoardRevision((n) => n + 1);
+    const pair =
+      rejected &&
+      rejected.target.team.id === landed.team.id &&
+      rejected.target.era === landed.era
+        ? rejected.baseline
+        : landed;
     unlockInteractions();
     releaseRerollLock();
     setSpunTeam(pair.team);
@@ -783,7 +824,17 @@ export function BillionTradeEngine({
     turnRef.current?.onSpun(pair);
   }, [commitTurnSpin, releaseRerollLock, turnMode, unlockInteractions]);
 
-  const handleHeaderRerollSettled = useCallback((pair: SpinPair) => {
+  const handleHeaderRerollSettled = useCallback((landed: SpinPair) => {
+    if (activeH2HRerollRef.current) activeH2HRerollRef.current.landed = true;
+    const rejected = rejectedH2HRerollRef.current;
+    rejectedH2HRerollRef.current = null;
+    if (rejected) setRestoredBoardRevision((n) => n + 1);
+    const pair =
+      rejected &&
+      rejected.target.team.id === landed.team.id &&
+      rejected.target.era === landed.era
+        ? rejected.baseline
+        : landed;
     setSpunTeam(pair.team);
     setSpunEra(pair.era);
     setHeaderReroll(null);
@@ -802,6 +853,9 @@ export function BillionTradeEngine({
 
   const resolveClassicRoll = useCallback(async (): Promise<SpinPair | null> => {
     if (!isClassicRun || circuit) return null;
+    // The first spin and the session start in the same tap. Without this wait the spin is local, the
+    // server refuses the first pick (no_spin) and the run is never verified.
+    await classicBeginRef.current;
     // Permanent + live session: server spin only. A local fallback leaves spin_team
     // null on the session so classic_pick_commit fails (no Bank / no Trivia path).
     if (account.status === 'permanent' && getActiveClassicRunId()) {
@@ -825,13 +879,65 @@ export function BillionTradeEngine({
     return { team, era };
   }, [account.status, circuit, isClassicRun]);
 
+  const localRerollSpendsRef = useRef<CoinSpend[]>([]);
+  useEffect(() => {
+    const spends = localRerollSpendsRef.current;
+    return () => {
+      releaseLocalCoinSpends(spends);
+      spends.length = 0;
+    };
+  }, []);
+
+  const [aiRerollKey] = useState(() =>
+    draftPersistKey?.startsWith('ai:') ? newLocalAIRerollKey() : null,
+  );
+  const h2hRerollMatch =
+    isOnline && h2hRerollRoomId
+      ? `legacy-pending:${h2hRerollRoomId}`
+      : isOnline && aiRerollKey
+        ? aiRerollKey
+        : isOnline && isH2HServerRerollMatch(draftPersistKey)
+          ? draftPersistKey
+          : null;
+
+  useEffect(() => {
+    if (!h2hRerollRoomId) return;
+    forgetLegacyH2HRerollMatch(h2hRerollRoomId);
+    startLegacyH2HRerollMatch(h2hRerollRoomId);
+    return () => forgetLegacyH2HRerollMatch(h2hRerollRoomId);
+  }, [h2hRerollRoomId]);
+
+  const rejectedH2HRerollRef = useRef<{ target: SpinPair; baseline: SpinPair } | null>(null);
+  const [restoredBoardRevision, setRestoredBoardRevision] = useState(0);
+  const activeH2HRerollRef = useRef<{
+    target: SpinPair;
+    baseline: SpinPair;
+    landed: boolean;
+    turnKey?: string;
+  } | null>(null);
+  const h2hBoardRef = useRef({ spunTeam, spunEra, phase });
+  h2hBoardRef.current = { spunTeam, spunEra, phase };
+  const h2hRerollChargedRef = useRef(false);
+  useEffect(() => {
+    return () => {
+      if (h2hRerollChargedRef.current) {
+        h2hRerollChargedRef.current = false;
+        void syncH2HRerollCoins();
+      }
+    };
+  }, []);
+
   const { coins: liveCoins } = useXpProfile();
   const paidRerollsRemaining = Math.max(0, MAX_PAID_REROLLS_PER_RUN - paidRerollsUsed);
   // Use hydrated liveCoins only — never read localStorage during render (SSR mismatch).
   const canPayReroll = liveCoins >= COINS_REROLL_COST;
   // Paid slots stay tappable without coins so Watch ad remains reachable.
-  const canRerollTeam = rerollsAllowed && (freeTeamLeft || paidRerollsRemaining > 0);
-  const canRerollEra = rerollsAllowed && (freeEraLeft || paidRerollsRemaining > 0);
+  const canRerollTeam = isFranchise
+    ? franchise?.reroll === 'team'
+    : rerollsAllowed && (freeTeamLeft || paidRerollsRemaining > 0);
+  const canRerollEra = isFranchise
+    ? franchise?.reroll === 'era'
+    : rerollsAllowed && (freeEraLeft || paidRerollsRemaining > 0);
 
   const rerollAxisLabel = useCallback(
     (freeLeft: boolean) => {
@@ -903,6 +1009,8 @@ export function BillionTradeEngine({
     const wasFree = kind === 'team' ? freeTeamLeftRef.current : freeEraLeftRef.current;
 
     const applyReroll = (next: SpinPair, serverPaid: boolean) => {
+      activeH2HRerollRef.current = null;
+      rejectedH2HRerollRef.current = null;
       const free = kind === 'team' ? freeTeamLeftRef.current : freeEraLeftRef.current;
       // Always consume a free reroll when used; only skip coin spend when the server paid or ad paid.
       if (free) {
@@ -917,13 +1025,82 @@ export function BillionTradeEngine({
         const nextPaid = paidRerollsUsedRef.current + 1;
         paidRerollsUsedRef.current = nextPaid;
         setPaidRerollsUsed(nextPaid);
-        if (!serverPaid && payWith !== 'ad') {
-          if (!spendXpCoins(COINS_REROLL_COST, `reroll:${kind}`)) {
+        if (!serverPaid && payWith !== 'ad' && h2hRerollMatch) {
+          const match = h2hRerollRoomId ? legacyH2HRerollKey(h2hRerollRoomId) : h2hRerollMatch;
+          const purchase = purchaseH2HReroll(match, kind, COINS_REROLL_COST);
+          if (!purchase) {
             setStatus(`Need ${COINS_REROLL_COST} coins to reroll.`);
             paidRerollsUsedRef.current = nextPaid - 1;
             setPaidRerollsUsed(nextPaid - 1);
             releaseRerollLock();
             return;
+          }
+          h2hRerollChargedRef.current = true;
+          const activeReroll = {
+            target: next,
+            baseline,
+            landed: false,
+            turnKey: turnRef.current?.turnKey,
+          };
+          activeH2HRerollRef.current = activeReroll;
+          void purchase.promise.then((result) => {
+            if (result.status !== 'rejected') return;
+            const paid = Math.max(0, paidRerollsUsedRef.current - 1);
+            const used = Math.max(0, rerollsUsedCountRef.current - 1);
+            paidRerollsUsedRef.current = paid;
+            rerollsUsedCountRef.current = used;
+            setPaidRerollsUsed(paid);
+            setRerollsUsedCount(used);
+            if (draftPersistKey) {
+              const meta = readH2HDraftMeta(draftPersistKey);
+              if (meta) {
+                writeH2HDraftMeta(draftPersistKey, {
+                  ...meta,
+                  paidRerollsUsed: Math.max(0, meta.paidRerollsUsed - 1),
+                  rerollsUsedCount: Math.max(0, meta.rerollsUsedCount - 1),
+                });
+              }
+            }
+            if (
+              activeH2HRerollRef.current === activeReroll &&
+              activeReroll.turnKey === turnRef.current?.turnKey &&
+              h2hBoardRef.current.phase === 'draft' &&
+              !evalStartedRef.current
+            ) {
+              if (!activeReroll.landed) {
+                rejectedH2HRerollRef.current = { target: next, baseline };
+              } else if (
+                !interactionLockRef.current &&
+                !lockInFlightRef.current &&
+                !pendingAssignRef.current &&
+                h2hBoardRef.current.spunTeam?.id === next.team.id &&
+                h2hBoardRef.current.spunEra === next.era
+              ) {
+                setSpunTeam(baseline.team);
+                setSpunEra(baseline.era);
+                setOffers([]);
+                setSelectedOfferId(null);
+                void commitTurnSpin(baseline).catch(() => undefined);
+              }
+            }
+            setStatus(
+              result.error === 'INSUFFICIENT_COINS'
+                ? `Need ${COINS_REROLL_COST} coins to reroll.`
+                : result.error === 'REROLL_LIMIT'
+                  ? `No paid rerolls left (${MAX_PAID_REROLLS_PER_RUN} max this run).`
+                  : 'Reroll purchase failed. Your coins were restored.',
+            );
+          });
+        } else if (!serverPaid && payWith !== 'ad') {
+          if (!spendXpCoins(COINS_REROLL_COST, `reroll:${kind}`, { mirror: false })) {
+            setStatus(`Need ${COINS_REROLL_COST} coins to reroll.`);
+            paidRerollsUsedRef.current = nextPaid - 1;
+            setPaidRerollsUsed(nextPaid - 1);
+            releaseRerollLock();
+            return;
+          }
+          if (!isClassicRun) {
+            localRerollSpendsRef.current.push(retainLocalCoinSpend(COINS_REROLL_COST));
           }
         }
       }
@@ -964,7 +1141,7 @@ export function BillionTradeEngine({
       );
     };
 
-    const hasServerRun = Boolean(getActiveClassicRunId());
+    const hasServerRun = !h2hRerollMatch && Boolean(getActiveClassicRunId());
     if (!localNext && !hasServerRun) {
       setStatus(
         kind === 'team'
@@ -974,6 +1151,14 @@ export function BillionTradeEngine({
       releaseRerollLock();
       return;
     }
+
+    // Show the deduction on the tap itself; the server only confirms it.
+    const serverRerollPaid = hasServerRun && !wasFree && payWith !== 'ad';
+    const rerollSpend = serverRerollPaid
+      ? beginCoinSpend(COINS_REROLL_COST, `reroll:${kind}`)
+      : hasServerRun
+        ? beginCoinSpend(0)
+        : null;
 
     // Start reels immediately with a local destination when we have one.
     if (localNext) {
@@ -986,6 +1171,9 @@ export function BillionTradeEngine({
           getActiveClassicRunId()!,
           kind === 'team' ? 'reroll_team' : 'reroll_era',
         );
+        if (server.spin || typeof server.coinsBalance === 'number') {
+          settleCoinSpend(rerollSpend, server.coinsBalance);
+        }
         if (server.spin) {
           if (!localNext) applyReroll(server.spin, true);
           else setRerollTarget(server.spin);
@@ -993,13 +1181,17 @@ export function BillionTradeEngine({
         }
         // RPC missing / failed — charge locally if this wasn't a free/ad reroll.
         if (localNext) {
-          if (!wasFree && payWith !== 'ad') {
-            if (!spendXpCoins(COINS_REROLL_COST, `reroll:${kind}`)) {
-              setStatus(`Need ${COINS_REROLL_COST} coins to reroll.`);
+          if (typeof server.coinsBalance !== 'number') {
+            settleCoinSpend(rerollSpend);
+            if (!wasFree && payWith !== 'ad' && !rerollSpend) {
+              if (!spendXpCoins(COINS_REROLL_COST, `reroll:${kind}`, { mirror: false })) {
+                setStatus(`Need ${COINS_REROLL_COST} coins to reroll.`);
+              }
             }
           }
           return;
         }
+        if (typeof server.coinsBalance !== 'number') cancelCoinSpend(rerollSpend);
       }
       if (!localNext) {
         setStatus(
@@ -1020,14 +1212,53 @@ export function BillionTradeEngine({
     lockInteractions,
     releaseRerollLock,
     useClassicDraftChrome,
+    isClassicRun,
+    h2hRerollMatch,
+    h2hRerollRoomId,
+    draftPersistKey,
+    commitTurnSpin,
     rerollsAllowed,
     spinSyncing,
     turnMode,
     turnControl?.turnRerollsUsed,
   ]);
 
+  /** Beat the Pro: the server says where this reroll lands, and it never costs anything. */
+  const rerollFranchiseBoard = useCallback(
+    async (kind: TicketRerollKind) => {
+      const ask = franchise?.onReroll;
+      if (!ask || franchise.reroll !== kind || !spunTeam || !spunEra) return;
+      if (rerollInFlightRef.current || interactionLockRef.current || slamPayload || pendingAssignRef.current) return;
+      rerollInFlightRef.current = true;
+      lockInteractions();
+      resume();
+      playRerollSound();
+      hapticTap();
+      const baseline: SpinPair = { team: spunTeam, era: spunEra };
+      const next = await ask(kind).catch(() => null);
+      if (!next) {
+        unlockInteractions();
+        releaseRerollLock();
+        return;
+      }
+      startWheelSpinSound(WHEEL_SPIN_DURATION_MS);
+      setRerollTarget(next);
+      setRerollFrom(baseline);
+      setSelectedOfferId(null);
+      setMovingFrom(null);
+      setOffers([]);
+      setBoothRerolling(true);
+      setBoothReroll(kind);
+    },
+    [franchise, lockInteractions, releaseRerollLock, resume, slamPayload, spunEra, spunTeam, unlockInteractions],
+  );
+
   const handleTicketReroll = useCallback(
     (kind: TicketRerollKind) => {
+      if (isFranchise) {
+        void rerollFranchiseBoard(kind);
+        return;
+      }
       const free = kind === 'team' ? freeTeamLeftRef.current : freeEraLeftRef.current;
       if (free) {
         rerollPayRef.current = 'coins';
@@ -1041,7 +1272,7 @@ export function BillionTradeEngine({
         copy: `${paidRerollsRemaining} paid reroll${paidRerollsRemaining === 1 ? '' : 's'} left this run.`,
       });
     },
-    [executeTicketReroll, paidRerollsRemaining],
+    [executeTicketReroll, isFranchise, paidRerollsRemaining, rerollFranchiseBoard],
   );
 
   // Load era board AFTER spin completes — never during reel frames.
@@ -1087,7 +1318,7 @@ export function BillionTradeEngine({
       cancelled = true;
       window.clearTimeout(t);
     };
-  }, [spunTeam, spunEra, ticketPrinting, rosteredNames]);
+  }, [spunTeam, spunEra, ticketPrinting, rosteredNames, restoredBoardRevision]);
 
   const availableOffers = useMemo(
     () =>
@@ -1112,6 +1343,8 @@ export function BillionTradeEngine({
   }, [offers, openPositions, selectedOfferId, slots, swapMode]);
 
   const resetTableForNextPick = useCallback(() => {
+    activeH2HRerollRef.current = null;
+    rejectedH2HRerollRef.current = null;
     unlockInteractions();
     setSheetDismissed(false);
     setSpunTeam(null);
@@ -1628,7 +1861,7 @@ export function BillionTradeEngine({
       // XP / coins credit here (idempotent on runRef). Presentation moves to Run Rewards.
       const coinsBefore = getXpCoins();
       const award = awardClassicRunXp(runRef, total);
-      const breakdown = award.breakdown ?? calculateClassicRunRewards(total);
+      const breakdown = award.breakdown ?? calculateClassicRunRewards(total, playedXpMultiplier());
       const profile = award.profile ?? getXpProfile();
       const endProgress = progressFromTotalXp(profile.totalXp);
       setRunRewards({
@@ -2093,6 +2326,11 @@ export function BillionTradeEngine({
             setStatus('Need 100 coins for that perk.');
             return;
           }
+          // Show the swap's cost immediately; the server charge still happens after the seat syncs.
+          const swapSpend =
+            syncReplace && getPerkStock('player_swap') <= 0
+              ? beginCoinSpend(COINS_PERK_COST, 'perk_activate:player_swap')
+              : null;
           const previous = occupant;
           const valued: ValuedPlayer & { era?: DecadeEra } = {
             ...selectedOffer,
@@ -2113,9 +2351,12 @@ export function BillionTradeEngine({
             syncedSlotSetRef.current.add(slot);
             const era = (spunEra ?? '2020s') as DecadeEra;
             const { selection, rawValue } = playerToH2HPick(valued, slot, era, spunTeam);
-            void syncReplace(slot as H2HPosition, selection, rawValue)
+            let swapPurchased = false;
+            const syncing = (async () => syncReplace(slot as H2HPosition, selection, rawValue))();
+            void syncing
               .then(() => {
-                if (!purchasePerkActivation('player_swap', null)) {
+                if (!purchasePerkActivation('player_swap', null, swapSpend)) {
+                  cancelCoinSpend(swapSpend);
                   const eraBack = (spunEra ?? '2020s') as DecadeEra;
                   const restored = playerToH2HPick(previous, slot, eraBack, null);
                   return syncReplace(slot as H2HPosition, restored.selection, restored.rawValue).then(() => {
@@ -2124,6 +2365,7 @@ export function BillionTradeEngine({
                     unlockInteractions();
                   });
                 }
+                swapPurchased = true;
                 const nextUsed = { ...usedPerksRef.current, player_swap: true };
                 usedPerksRef.current = nextUsed;
                 setUsedPerks(nextUsed);
@@ -2132,6 +2374,7 @@ export function BillionTradeEngine({
                 unlockInteractions();
               })
               .catch(() => {
+                if (!swapPurchased) cancelCoinSpend(swapSpend);
                 pendingLockSlotsRef.current.delete(slot);
                 setSlots((prev) => ({ ...prev, [slot]: previous }));
                 setStatus('Swap failed to sync — try again.');
@@ -2412,6 +2655,11 @@ export function BillionTradeEngine({
   const arenaDraft = arenaLayout && showDraft;
   const showReveal = phase === 'reveal';
   const lineupLocked = isSynced && deferOnlineReveal && filledCount >= 5 && !turnMode;
+  const coinsOnJumbotron =
+    arenaDraft &&
+    !isFranchise &&
+    !lineupLocked &&
+    (useClassicDraftChrome || !readyToDraft);
   /** Once five are seated, Franchise shows its own roster preview in place of the court. */
   const showHubCourt = useClassicDraftChrome ? !lineupLocked : !readyToDraft && !lineupLocked;
   /** Who is being placed right now: a moving seated player wins over the list pick. */
@@ -2537,7 +2785,7 @@ export function BillionTradeEngine({
             {openSlots === 0 ? '5/5' : `${5 - openSlots}/5`}
           </span>
         )}
-        {arenaDraft ? <CoinBalance /> : null}
+        {arenaDraft && !coinsOnJumbotron && !isFranchise ? <CoinBalance /> : null}
       </header>
 
       {turnMode && showDraft ? turnControl?.hud : null}
@@ -2620,6 +2868,9 @@ export function BillionTradeEngine({
           reduceMotion={reduceMotion}
           onBuildAnother={skipTriviaAndReplay}
           onHome={onExit}
+          submitRunId={
+            classicSubmitUi === 'ok' && (classicVerifiedValueRef.current ?? 0) >= BILLION_GOAL ? runRefRef.current : null
+          }
         />
       ) : null}
 
@@ -2720,6 +2971,7 @@ export function BillionTradeEngine({
                   onResult={handleTicketResult}
                   onReroll={handleTicketReroll}
                   variant={arenaDraft ? 'arena' : 'board'}
+                  showCoins={coinsOnJumbotron}
                   picks={filledCount}
                   opponentPicks={isOnline ? oppProgress : null}
                   opponentName={isOnline ? oppLabel : null}
@@ -3052,8 +3304,8 @@ export function BillionTradeEngine({
                     selectedId={selectedOfferId}
                     canRerollTeam={canRerollTeam && !evalStartedRef.current}
                     canRerollEra={canRerollEra && !evalStartedRef.current}
-                    teamRerollLabel={rerollAxisLabel(freeTeamLeft)}
-                    eraRerollLabel={rerollAxisLabel(freeEraLeft)}
+                    teamRerollLabel={isFranchise ? 'FREE' : rerollAxisLabel(freeTeamLeft)}
+                    eraRerollLabel={isFranchise ? 'FREE' : rerollAxisLabel(freeEraLeft)}
                     showValues={xrayActive}
                     rerollsOff={!rerollsAllowed}
                     interactionLocked={pickInteractionLocked || Boolean(slamPayload)}

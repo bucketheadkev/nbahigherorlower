@@ -421,6 +421,7 @@ export function H2HMatchScreen({ roomId, userId, onLeft }: H2HMatchScreenProps) 
   // Classic / Bounty: solo-style spin draft for all five, then results.
   return (
     <H2HSoloStyleDraft
+      roomId={roomId}
       modeTitle={modeMeta.title}
       myName={myName}
       opponentName={opponentName}

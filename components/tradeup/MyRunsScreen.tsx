@@ -9,8 +9,11 @@ import type { BillionRun } from '@/lib/tradeup/billionRuns';
 import { formatCash } from '@/lib/tradeup/bank';
 import { CLASSIC_PROGRESS_EVENT } from '@/lib/tradeup/storage';
 import { teamRowStyle } from '@/lib/tradeup/teamColors';
-import { playWallTapSound } from '@/lib/tradeup/gameAudio';
+import { playUiBackSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight } from '@/lib/tradeup/haptics';
+import { useAccountAuth } from '@/hooks/useAccountAuth';
+import { RunSubmission } from './pro/RunSubmission';
+
 type SortMode = 'newest' | 'highest';
 
 const COPY = {
@@ -51,9 +54,11 @@ function formatRolloverShort(amount: number): string {
 }
 
 /** Hub tab — only the account's Classic runs that reached $1B or more. */
-export const MyRunsScreen = memo(function MyRunsScreen() {
+export const MyRunsScreen = memo(function MyRunsScreen({ onBack }: { onBack: () => void }) {
   const { locale, t } = useLocale();
   const es = locale === 'es';
+  const { state: account } = useAccountAuth();
+  const accountId = account.status === 'permanent' ? account.profile.user_id : null;
   const [runs, setRuns] = useState<BillionRun[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -108,6 +113,20 @@ export const MyRunsScreen = memo(function MyRunsScreen() {
   return (
     <div className="tradeup-shell tradeup-shell--home tradeup-shell--hub oneb-hub myruns wb-screen">
       <header className="oneb-hub__header myruns-head">
+        <button
+          type="button"
+          className="myruns-head__back"
+          onClick={() => {
+            playUiBackSound();
+            hapticLight();
+            onBack();
+          }}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d="m14.5 5.5-6.5 6.5 6.5 6.5" />
+          </svg>
+          {t('nav.home')}
+        </button>
         <p className="myruns-head__eyebrow">{t('runs.eyebrow')}</p>
         <h1 className="myruns-head__title">{t('runs.title')}</h1>
         <div className="myruns-stats">
@@ -212,6 +231,7 @@ export const MyRunsScreen = memo(function MyRunsScreen() {
                   </button>
 
                   {open ? (
+                    <>
                     <ul className="run-ledger__players myrun__players">
                       {run.players.map((player) => (
                         <li
@@ -231,6 +251,8 @@ export const MyRunsScreen = memo(function MyRunsScreen() {
                         </li>
                       ))}
                     </ul>
+                    {account.status !== 'loading' ? <RunSubmission runId={run.id} accountId={accountId} /> : null}
+                    </>
                   ) : (
                     <span className="myrun__roster" aria-hidden>
                       {run.players.map((player) => (

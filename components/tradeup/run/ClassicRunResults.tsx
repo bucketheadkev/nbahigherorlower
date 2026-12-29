@@ -37,7 +37,7 @@ import { shareClassicLineup } from '@/lib/tradeup/shareClassicLineup';
 import { LINEUP_POSITIONS } from '@/lib/tradeup/startingLineup';
 import { contrastOnPrimary, getTeamColors, teamPrimaryShades } from '@/lib/tradeup/teamColors';
 import type { Position } from '@/lib/tradeup/types';
-import { calculateClassicRunRewards } from '@/lib/tradeup/xp/config';
+import { calculateClassicRunRewards, XP_PRO_MULTIPLIER } from '@/lib/tradeup/xp/config';
 import { getXpCoins } from '@/lib/tradeup/xp';
 import type { XpGain } from '@/lib/tradeup/xp/gain';
 import { HomeRisingBubbles } from '../home/HomeRisingBubbles';
@@ -213,12 +213,15 @@ export function ClassicRunResults({
   /** Presentation only — shown when it matches what was actually credited. */
   const xpParts = useMemo(() => {
     if (!xpGain || xpGain.gained <= 0) return undefined;
-    const b = calculateClassicRunRewards(teamValue);
-    if (b.total !== xpGain.gained) return undefined;
+    const b = [1, XP_PRO_MULTIPLIER]
+      .map((m) => calculateClassicRunRewards(teamValue, m))
+      .find((r) => r.total === xpGain.gained);
+    if (!b) return undefined;
     return [
       { label: 'Run', xp: b.completed },
       ...(b.performance > 0 ? [{ label: 'Team value', xp: b.performance }] : []),
       ...(b.billion > 0 ? [{ label: '$1B', xp: b.billion }] : []),
+      ...(b.pro > 0 ? [{ label: 'Pro ×2', xp: b.pro }] : []),
     ];
   }, [teamValue, xpGain]);
   const bankAdd = Math.max(0, Math.round(bankRollover));
@@ -400,6 +403,7 @@ export function ClassicRunResults({
         fx.current.stream({
           from: fx.current.point(from),
           to: fx.current.point(to, 0.14, 0.5),
+          target: to,
           count: 12,
           sprite: 'coin',
           size: 26,

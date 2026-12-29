@@ -6,8 +6,8 @@
  */
 
 import { REMOVE_ADS_PRODUCT } from './catalog';
-import { buyProduct, loadCoinProducts, shopConfigured, syncPendingPurchases } from './coinPurchases';
-import { hasAdFreeAccess, hasPremium, hasProActive, hasRemoveAds, restorePurchases, syncEntitlements } from './entitlements';
+import { buyProduct, loadCoinProducts, restoreOwnedPurchases, shopConfigured, syncPendingPurchases } from './coinPurchases';
+import { hasAdFreeAccess, hasPremium, hasRemoveAds, syncEntitlements } from './entitlements';
 
 export type RemoveAdsResult =
   | 'unlocked'
@@ -23,9 +23,9 @@ export type RemoveAdsResult =
 
 export type RestoreRemoveAdsResult = 'unlocked' | 'membership' | 'none' | 'unavailable';
 
-/** Owned for good. The server also reports remove_ads during a Pro period, and that one ends. */
+/** Owned for good, with or without a membership. */
 export function ownsNoAds(): boolean {
-  return hasPremium() || (hasRemoveAds() && !hasProActive());
+  return hasPremium() || hasRemoveAds();
 }
 
 let inFlight: Promise<RemoveAdsResult> | null = null;
@@ -62,13 +62,12 @@ async function run(accountId: string): Promise<RemoveAdsResult> {
     unconfirmed = true;
     return 'unconfirmed';
   }
-  return res.reason === 'error' ? 'failed' : res.reason;
+  return res.reason === 'error' || res.reason === 'other_account' ? 'failed' : res.reason;
 }
 
 /** Needs a signed-in account: that is what the purchase is recorded against. */
 export async function restoreRemoveAds(): Promise<RestoreRemoveAdsResult> {
-  const store = await restorePurchases();
-  if (store.ok) await syncPendingPurchases();
+  await restoreOwnedPurchases();
   const synced = await syncEntitlements();
   if (ownsNoAds()) return 'unlocked';
   if (hasAdFreeAccess()) return 'membership';

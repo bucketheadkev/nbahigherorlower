@@ -44,7 +44,7 @@ interface AccountProfileScreenProps {
   onClose: () => void;
   onAccount: () => void;
   onOpenRewards: () => void;
-  /** When Franchise replaces the My Runs tab, keep full history reachable from Home. */
+  /** Full run history lives here now that Rivals has the tab. */
   onOpenMyRuns?: () => void;
 }
 
@@ -352,17 +352,7 @@ export function AccountProfileScreen({
           {onOpenMyRuns ? (
             <button
               type="button"
-              className="ap__link ui-tap"
-              style={{
-                margin: '0 0 10px',
-                padding: 0,
-                border: 0,
-                background: 'none',
-                color: 'inherit',
-                font: 'inherit',
-                textDecoration: 'underline',
-                cursor: 'pointer',
-              }}
+              className="ap-allruns ui-tap"
               onClick={() => {
                 playUiTapSound();
                 hapticLight();
@@ -371,6 +361,9 @@ export function AccountProfileScreen({
               }}
             >
               {t('profile.viewAllRuns')}
+              <svg viewBox="0 0 24 24" aria-hidden>
+                <path d="m9.5 5.5 6.5 6.5-6.5 6.5" />
+              </svg>
             </button>
           ) : null}
 

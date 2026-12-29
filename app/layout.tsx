@@ -61,7 +61,13 @@ import './coin-balance.css';
 import './progression-stage.css';
 import './h2h-arena.css';
 import './no-ads.css';
+import './home-tiles.css';
+import './pro.css';
+import './beat-the-pro.css';
+import './player-hub.css';
+import './cash-cups.css';
 import './game-guide.css';
+import './rivals.css';
 
 export const metadata: Metadata = {
   title: '1B Run',

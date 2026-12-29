@@ -33,10 +33,11 @@ import { AudioDiagSlot } from './dev/audioDiagSlot';
 import { ProgressionPreview } from './dev/ProgressionPreview';
 import { RunResultsPreview } from './dev/RunResultsPreview';
 import type { CircuitRunConfig } from '@/lib/account/circuitCloud';
-import { LeaderboardScreen } from './LeaderboardScreen';
+import { CashCupsScreen, type BtpStart } from './cups/CashCupsScreen';
+import { LeaderboardHub, type BoardSection } from './LeaderboardHub';
 import { MyRunsScreen } from './MyRunsScreen';
 import { FranchiseScreen } from './FranchiseScreen';
-import { WallOfFamePage } from './WallOfFameScreen';
+import { PlayerHubScreen, type PlayerHubSection } from './playerhub/PlayerHubScreen';
 import { MobileBottomNav, type HubTab } from './MobileBottomNav';
 import { HomeHubChromeHost } from './home/HomeHubChromeHost';
 import { ShopScreen } from './ShopScreen';
@@ -47,6 +48,15 @@ import { TradeUpLoading } from './TradeUpLoading';
 import { isFranchiseTycoonUiEnabled } from '@/lib/tradeup/tycoon/featureFlag';
 import { OPEN_COMMUNITY_VOTE_EVENT } from '@/lib/tradeup/openCommunityVote';
 import { OPEN_SHOP_EVENT } from '@/lib/tradeup/openShop';
+import {
+  OPEN_BTP_EVENT,
+  OPEN_MY_RUNS_EVENT,
+  OPEN_PRO_EVENT,
+  OPEN_REQUEST_EVENT,
+  OPEN_SUBMIT_EVENT,
+} from '@/lib/pro/open';
+import { ProScreen } from './pro/ProScreen';
+import { RunSubmitSheet } from './pro/RunSubmitSheet';
 
 const BillionTradeEngine = dynamic(
   () => import('./BillionTradeEngine').then((mod) => ({ default: mod.BillionTradeEngine })),
@@ -58,18 +68,15 @@ const HeadToHeadFlow = dynamic(
   { loading: () => <TradeUpLoading /> },
 );
 
-type Screen = 'hub' | 'engine' | 'h2h' | 'trivia' | 'voting';
+type Screen = 'hub' | 'engine' | 'h2h' | 'trivia' | 'btp';
 
 const TriviaRunScreen = dynamic(
   () => import('./triviaRun/TriviaRunScreen').then((mod) => ({ default: mod.TriviaRunScreen })),
   { loading: () => <TradeUpLoading /> },
 );
 
-const CommunityVotingScreen = dynamic(
-  () =>
-    import('./communityVoting/CommunityVotingScreen').then((mod) => ({
-      default: mod.CommunityVotingScreen,
-    })),
+const BeatTheProScreen = dynamic(
+  () => import('./pro/BeatTheProScreen').then((mod) => ({ default: mod.BeatTheProScreen })),
   { loading: () => <TradeUpLoading /> },
 );
 
@@ -85,6 +92,8 @@ const HOME_ART = [
   '/images/home-v2/money.png',
   '/images/trivia/mode-card.jpg',
   '/images/vote/mode.jpg',
+  '/images/cups/card.webp',
+  '/images/pro/emblem-sm.webp',
 ];
 
 /** Survives Strict Mode remounts — intro plays once per page load. */
@@ -114,9 +123,15 @@ export function TradeUpApp() {
   const reduceMotion = useGameReducedMotion();
   const [screen, setScreen] = useState<Screen>('hub');
   const [hubTab, setHubTab] = useState<HubTab>('home');
-  /** My Runs / Wall of Fame / Franchise mount on first visit, then stay laid out like the other panes. */
+  /** Player Hub / Cash Cups / My Runs / Franchise mount on first visit, then stay laid out like the other panes. */
+  const [visitedPlayers, setVisitedPlayers] = useState(false);
+  const [visitedCups, setVisitedCups] = useState(false);
   const [visitedRuns, setVisitedRuns] = useState(false);
-  const [visitedWall, setVisitedWall] = useState(false);
+  const [boardSection, setBoardSection] = useState<BoardSection>('board');
+  const [playerSection, setPlayerSection] = useState<PlayerHubSection>(COMMUNITY_VOTING_ENABLED ? 'vote' : 'request');
+  /** The Beat the Pro attempt Cash Cups just opened, and what to tell the player when they come back. */
+  const [btpStart, setBtpStart] = useState<BtpStart | null>(null);
+  const [cupsNote, setCupsNote] = useState<string | null>(null);
   const [visitedFranchise, setVisitedFranchise] = useState(false);
   const franchiseUi = isFranchiseTycoonUiEnabled();
   const [engineKey, setEngineKey] = useState(0);
@@ -137,6 +152,13 @@ export function TradeUpApp() {
   const [pendingH2HJoinCode, setPendingH2HJoinCode] = useState<string | null>(null);
   const [invalidInvite, setInvalidInvite] = useState<string | null>(null);
   const [openGuide, setOpenGuide] = useState<GuideId | null>(null);
+  /** Membership offer / dashboard, over whatever hub tab asked for it. */
+  const [proOpen, setProOpen] = useState(false);
+  /** The offer opened from a lineup the player wants to submit. */
+  const [proForRun, setProForRun] = useState(false);
+  const [submit, setSubmit] = useState<{ runId: string | null } | null>(null);
+  /** Which of the two is in front: the offer opens over the sheet, the dashboard opens the sheet over itself. */
+  const [submitOnTop, setSubmitOnTop] = useState(false);
 
   useH2HInviteLink((code) => {
     setPendingH2HJoinCode(code);
@@ -246,11 +268,6 @@ export function TradeUpApp() {
     setScreen('trivia');
   }, []);
 
-  const handleVoting = useCallback(() => {
-    setOpenGuide(null);
-    setScreen('voting');
-  }, []);
-
   const handleExit = useCallback(() => {
     setCircuitRun(null);
     clearPendingH2HJoinCode();
@@ -336,20 +353,48 @@ export function TradeUpApp() {
 
   const handleHubChange = useCallback((tab: HubTab) => {
     if (tab !== 'home') setPanesReady(true);
+    if (tab === 'players') setVisitedPlayers(true);
+    if (tab === 'cups') setVisitedCups(true);
     if (tab === 'runs') setVisitedRuns(true);
-    if (tab === 'wall') setVisitedWall(true);
     if (tab === 'franchise') setVisitedFranchise(true);
     setOpenGuide(null);
+    setCupsNote(null);
     setHubTab(tab);
     setScreen('hub');
   }, []);
+  /** Leaderboard always opens on the ranking from the dock; the Bank bar opens it on the Wall. */
+  const handleDock = useCallback(
+    (tab: HubTab) => {
+      if (tab === 'board') setBoardSection('board');
+      handleHubChange(tab);
+    },
+    [handleHubChange],
+  );
 
   const handleOpenShop = useCallback(() => handleHubChange('shop'), [handleHubChange]);
-  const handleOpenWall = useCallback(() => handleHubChange('wall'), [handleHubChange]);
+  const handleOpenWall = useCallback(() => {
+    setBoardSection('wall');
+    handleHubChange('board');
+  }, [handleHubChange]);
+  const handleOpenPlayers = useCallback(
+    (section: PlayerHubSection) => {
+      setPlayerSection(section);
+      handleHubChange('players');
+    },
+    [handleHubChange],
+  );
+  const handleVoting = useCallback(() => handleOpenPlayers('vote'), [handleOpenPlayers]);
+  const handleOpenCups = useCallback(() => handleHubChange('cups'), [handleHubChange]);
+  const handleOpenHome = useCallback(() => handleHubChange('home'), [handleHubChange]);
   const handleOpenMyRuns = useCallback(() => handleHubChange('runs'), [handleHubChange]);
-  const handleOpenBankGuide = useCallback(() => {
-    setOpenGuide('bank-money');
-  }, []);
+  const handleBtpExit = useCallback(
+    (note: string | null) => {
+      handleOpenCups();
+      setCupsNote(note);
+      setBtpStart(null);
+    },
+    [handleOpenCups],
+  );
 
   useEffect(() => {
     const onShop = () => handleOpenShop();
@@ -361,6 +406,37 @@ export function TradeUpApp() {
     window.addEventListener(OPEN_COMMUNITY_VOTE_EVENT, handleVoting);
     return () => window.removeEventListener(OPEN_COMMUNITY_VOTE_EVENT, handleVoting);
   }, [handleVoting]);
+
+  useEffect(() => {
+    const onPro = (e: Event) => {
+      setProForRun((e as CustomEvent<unknown>).detail === 'run');
+      setSubmitOnTop(false);
+      setProOpen(true);
+    };
+    const onSubmit = (e: Event) => {
+      setSubmitOnTop(true);
+      setSubmit({ runId: (e as CustomEvent<string | null>).detail ?? null });
+    };
+    const leaveTo = (go: () => void) => () => {
+      setProOpen(false);
+      setSubmit(null);
+      go();
+    };
+    const onCups = leaveTo(handleOpenCups);
+    const onRuns = leaveTo(handleOpenMyRuns);
+    const onRequest = leaveTo(() => handleOpenPlayers('request'));
+    const pairs: [string, (e: Event) => void][] = [
+      [OPEN_PRO_EVENT, onPro],
+      [OPEN_SUBMIT_EVENT, onSubmit],
+      [OPEN_BTP_EVENT, onCups],
+      [OPEN_MY_RUNS_EVENT, onRuns],
+      [OPEN_REQUEST_EVENT, onRequest],
+    ];
+    for (const [name, fn] of pairs) window.addEventListener(name, fn);
+    return () => {
+      for (const [name, fn] of pairs) window.removeEventListener(name, fn);
+    };
+  }, [handleOpenCups, handleOpenMyRuns, handleOpenPlayers]);
 
   useEffect(() => {
     if (screen !== 'hub') setOpenGuide(null);
@@ -391,6 +467,8 @@ export function TradeUpApp() {
       '.hof-overlay',
       '.ap[role="dialog"]',
       '.pp[role="dialog"]',
+      '.pm[role="dialog"]',
+      '.rs[role="dialog"]',
       '.gg',
     ].join(',');
 
@@ -463,8 +541,8 @@ export function TradeUpApp() {
         />
       ) : screen === 'trivia' ? (
         <TriviaRunScreen onExit={handleExit} />
-      ) : screen === 'voting' ? (
-        <CommunityVotingScreen onExit={handleExit} />
+      ) : screen === 'btp' && btpStart ? (
+        <BeatTheProScreen start={btpStart} onExit={handleBtpExit} />
       ) : (
         <div className="hub-shell" data-hub-tab={hubTab}>
           {/* Keep hub panes laid out — display:none on Shop killed the glider animation. */}
@@ -477,9 +555,8 @@ export function TradeUpApp() {
               onHeadToHead={handleHeadToHead}
               onTrivia={handleTrivia}
               onVoting={COMMUNITY_VOTING_ENABLED ? handleVoting : undefined}
-              onOpenBankGuide={handleOpenBankGuide}
               onOpenWall={handleOpenWall}
-              allowAccountPrompt={!showSplash && panesReady && !showGuide && !openGuide && hubTab === 'home'}
+              allowAccountPrompt={!showSplash && panesReady && !showGuide && !openGuide && !proOpen && !submit && hubTab === 'home'}
               active={hubTab === 'home'}
               revealed={homeRevealed}
               brandHeld={splashHandoff}
@@ -493,7 +570,7 @@ export function TradeUpApp() {
                 className={`hub-pane${hubTab === 'board' ? ' is-active' : ''}`}
                 aria-hidden={hubTab !== 'board'}
               >
-                <LeaderboardScreen />
+                <LeaderboardHub active={hubTab === 'board'} section={boardSection} onSection={setBoardSection} />
               </div>
               <div
                 className={`hub-pane${hubTab === 'shop' ? ' is-active' : ''}`}
@@ -501,12 +578,36 @@ export function TradeUpApp() {
               >
                 <ShopScreen active={hubTab === 'shop'} />
               </div>
+              {visitedPlayers ? (
+                <div
+                  className={`hub-pane${hubTab === 'players' ? ' is-active' : ''}`}
+                  aria-hidden={hubTab !== 'players'}
+                >
+                  <PlayerHubScreen active={hubTab === 'players'} section={playerSection} onSection={setPlayerSection} />
+                </div>
+              ) : null}
+              {visitedCups ? (
+                <div
+                  className={`hub-pane${hubTab === 'cups' ? ' is-active' : ''}`}
+                  aria-hidden={hubTab !== 'cups'}
+                >
+                  <CashCupsScreen
+                    active={hubTab === 'cups'}
+                    note={cupsNote}
+                    onPlay={(start) => {
+                      setCupsNote(null);
+                      setBtpStart(start);
+                      setScreen('btp');
+                    }}
+                  />
+                </div>
+              ) : null}
               {visitedRuns ? (
                 <div
                   className={`hub-pane${hubTab === 'runs' ? ' is-active' : ''}`}
                   aria-hidden={hubTab !== 'runs'}
                 >
-                  <MyRunsScreen />
+                  <MyRunsScreen onBack={handleOpenHome} />
                 </div>
               ) : null}
               {franchiseUi && visitedFranchise ? (
@@ -517,27 +618,19 @@ export function TradeUpApp() {
                   <FranchiseScreen active={hubTab === 'franchise'} />
                 </div>
               ) : null}
-              {visitedWall ? (
-                <div
-                  className={`hub-pane${hubTab === 'wall' ? ' is-active' : ''}`}
-                  aria-hidden={hubTab !== 'wall'}
-                >
-                  <WallOfFamePage active={hubTab === 'wall'} />
-                </div>
-              ) : null}
               {hubTab === 'rank' ? <RankScreen /> : null}
             </>
           ) : null}
         </div>
       )}
 
-      {/* Shared top chrome — hidden on Franchise + Wall of Fame to reclaim vertical space. */}
+      {/* Shared top chrome — hidden on Player Hub, Cash Cups + Franchise to reclaim vertical space. */}
       {screen === 'hub' &&
       homeRevealed &&
-      (hubTab === 'home' || hubTab === 'board' || hubTab === 'shop' || hubTab === 'runs') ? (
+      (hubTab === 'home' || hubTab === 'board' || hubTab === 'shop') ? (
         <HomeHubChromeHost
           onOpenShop={handleOpenShop}
-          onOpenMyRuns={franchiseUi ? handleOpenMyRuns : undefined}
+          onOpenMyRuns={handleOpenMyRuns}
         />
       ) : null}
 
@@ -552,7 +645,7 @@ export function TradeUpApp() {
 
       {dockVisible ? (
         <div className="oneb-tabbar-host" data-hub-dock-host="visible">
-          <MobileBottomNav active={hubTab} onChange={handleHubChange} />
+          <MobileBottomNav active={hubTab} onChange={handleDock} />
         </div>
       ) : null}
 
@@ -560,8 +653,11 @@ export function TradeUpApp() {
         ? createPortal(<GameGuide initial={openGuide} onBack={() => setOpenGuide(null)} />, document.body)
         : null}
 
-      <EarningsSummaryHost enabled={screen === 'hub' && !showSplash && !showGuide && !openGuide && !invalidInvite} />
-      <ProgressionHost enabled={screen === 'hub' && !showSplash && !showGuide && !openGuide && !invalidInvite} />
+      {proOpen ? <ProScreen forRun={proForRun} onClose={() => setProOpen(false)} /> : null}
+      {submit ? <RunSubmitSheet key={submit.runId ?? 'pick'} runId={submit.runId} covered={proOpen && !submitOnTop} onClose={() => setSubmit(null)} /> : null}
+
+      <EarningsSummaryHost enabled={screen === 'hub' && !showSplash && !showGuide && !openGuide && !proOpen && !submit && !invalidInvite} />
+      <ProgressionHost enabled={screen === 'hub' && !showSplash && !showGuide && !openGuide && !proOpen && !submit && !invalidInvite} />
       {/* Rank progression removed from the product — keep host mounted off. */}
       <RankRewardHost enabled={false} />
       {/* XP/reward animation: hub only — awards still queue during Classic; never over results. */}
@@ -570,14 +666,16 @@ export function TradeUpApp() {
           !showSplash &&
           !showGuide &&
           !openGuide &&
+          !proOpen &&
+          !submit &&
           !invalidInvite &&
           screen !== 'engine' &&
           screen !== 'h2h' &&
           screen !== 'trivia' &&
-          screen !== 'voting'
+          screen !== 'btp'
         }
         armWithoutSignal={screen === 'hub'}
-        inRun={screen === 'engine' || screen === 'h2h' || screen === 'trivia'}
+        inRun={screen === 'engine' || screen === 'h2h' || screen === 'trivia' || screen === 'btp'}
       />
       <ProgressionPreview />
       <RunResultsPreview />

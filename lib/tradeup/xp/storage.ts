@@ -262,6 +262,7 @@ export function spendXpCoins(amount: number, ref?: string, opts?: { mirror?: boo
   if (cost <= 0) return true;
   const profile = getXpProfile();
   if (profile.coins < cost) return false;
+  coinRevision += 1;
   saveXpProfile({ ...profile, coins: profile.coins - cost });
   // Permanent accounts: mirror to cloud so web ↔ app stay aligned.
   // Perk activations apply the server balance themselves, so a sync here would
@@ -285,9 +286,120 @@ export function grantXpCoins(amount: number, _ref?: string, _kind: 'run_award' |
   return gain;
 }
 
+export interface CoinSpend {
+  owner: string;
+  amount: number;
+  /** True until the server answers. Local-only rerolls stay recorded for the current game. */
+  inFlight: boolean;
+}
+
+const coinSpends = new Set<CoinSpend>();
+let coinRevision = 0;
+let deferredCoinSync: { absolute: boolean } | null = null;
+
+export function getCoinRevision(): number {
+  return coinRevision;
+}
+
+function outstandingCoins(): number {
+  const owner = readOwner();
+  let total = 0;
+  for (const spend of coinSpends) {
+    if (spend.owner === owner) total += spend.amount;
+  }
+  return total;
+}
+
+export function hasInFlightCoinSpends(): boolean {
+  const owner = readOwner();
+  for (const spend of coinSpends) {
+    if (spend.owner === owner && spend.inFlight) return true;
+  }
+  return false;
+}
+
+/** Remember a background read that was skipped, and run it once pending spends finish. */
+export function deferCoinSync(absolute = false): void {
+  deferredCoinSync = { absolute: absolute || Boolean(deferredCoinSync?.absolute) };
+}
+
+function runDeferredCoinSync(): void {
+  if (!deferredCoinSync || hasInFlightCoinSpends()) return;
+  const deferred = deferredCoinSync;
+  deferredCoinSync = null;
+  void import('./cloudCoins')
+    .then((mod) => mod.syncCloudCoinsIntoLocal(deferred.absolute ? { absolute: true } : undefined))
+    .catch(() => {});
+}
+
+/** Deduct on screen now; the server charge is reconciled by settleCoinSpend. */
+export function beginCoinSpend(amount: number, ref?: string): CoinSpend | null {
+  const cost = Math.max(0, Math.floor(amount));
+  if (cost > 0 && !spendXpCoins(cost, ref, { mirror: false })) return null;
+  const spend: CoinSpend = { owner: readOwner(), amount: cost, inFlight: true };
+  coinSpends.add(spend);
+  coinRevision += 1;
+  return spend;
+}
+
+/** Restore a deduction saved before a refresh. The local profile already excludes these coins. */
+export function restoreCoinSpend(owner: string, amount: number): CoinSpend {
+  const spend: CoinSpend = { owner, amount: Math.max(0, Math.floor(amount)), inFlight: true };
+  coinSpends.add(spend);
+  coinRevision += 1;
+  return spend;
+}
+
+/** Apply the server's balance after this spend, keeping any other outstanding spends deducted. */
+export function settleCoinSpend(spend: CoinSpend | null, balance?: number): void {
+  if (spend) {
+    if (!coinSpends.delete(spend)) return;
+    coinRevision += 1;
+    if (spend.owner !== readOwner()) {
+      runDeferredCoinSync();
+      return;
+    }
+  }
+  if (typeof balance === 'number') setXpCoins(balance);
+  runDeferredCoinSync();
+}
+
+/** Give back a deduction whose action never happened. */
+export function cancelCoinSpend(spend: CoinSpend | null): void {
+  if (!spend || !coinSpends.delete(spend)) return;
+  coinRevision += 1;
+  if (spend.owner === readOwner() && spend.amount > 0) {
+    grantXpCoins(spend.amount);
+  }
+  runDeferredCoinSync();
+}
+
+/**
+ * 1v1 rerolls are deducted on the device only. Keep that deduction visible when a
+ * server balance arrives during the same game.
+ */
+export function retainLocalCoinSpend(amount: number): CoinSpend {
+  const spend: CoinSpend = { owner: readOwner(), amount: Math.max(0, Math.floor(amount)), inFlight: false };
+  coinSpends.add(spend);
+  coinRevision += 1;
+  return spend;
+}
+
+export function releaseLocalCoinSpends(spends: CoinSpend[]): void {
+  for (const spend of spends) coinSpends.delete(spend);
+}
+
 /** Replace local coin cache (cloud sync). */
+let coinBalanceWrites = 0;
+
+/** Changes whenever a server balance or a spend updates the coin cache. */
+export function getCoinBalanceVersion(): string {
+  return `${coinRevision}:${coinBalanceWrites}`;
+}
+
 export function setXpCoins(balance: number): void {
-  const next = Math.max(0, Math.floor(balance));
+  coinBalanceWrites += 1;
+  const next = Math.max(0, Math.floor(balance) - outstandingCoins());
   const profile = getXpProfile();
   if (profile.coins === next) return;
   saveXpProfile({ ...profile, coins: next });

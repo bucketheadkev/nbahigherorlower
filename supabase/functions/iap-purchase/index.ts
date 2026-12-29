@@ -6,13 +6,17 @@
 //     IAP_APPLE_ENVIRONMENT=Sandbox \
 //     APPLE_ISSUER_ID=… APPLE_KEY_ID=… APPLE_BUNDLE_ID=… \
 //     APPLE_PRIVATE_KEY="$(cat AuthKey_XXXX.p8)"
+//   Production only, optional: IAP_SANDBOX_USER_IDS=<uuid,uuid> lets those accounts (App Review's
+//   demo login) buy with the sandbox App Store. Everyone else is limited to the configured one.
 //
 // Guarantees:
 //   • Explicit IAP_APPLE_ENVIRONMENT (Sandbox|Production); host + payload must match.
 //   • Apple JWS verified via x5c certificate chain (transactions + notifications).
 //   • appAccountToken must match the authenticated permanent user.
 //   • Coins/entitlements only via service-role RPCs (catalog amounts).
-//   • Renew / expire / refund / revoke / restore handled; no fabricated subscription expiry.
+//   • Renew / expire / grace / refund / revoke / restore handled; no fabricated subscription expiry.
+//   • A notification is only a hint about which transaction changed. Everything acted on is read
+//     back from Apple, so a forged notification can neither grant nor remove anything.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import {
@@ -159,10 +163,106 @@ async function fetchTransaction(transactionId: string, appleEnv: AppleEnv): Prom
   return tx;
 }
 
+interface AppleRenewalInfo {
+  autoRenewStatus?: number;
+  gracePeriodExpiresDate?: number;
+}
+
+interface AppleSubscription {
+  tx: AppleTransaction;
+  status: 'active' | 'expired' | 'billing_retry' | 'grace' | 'revoked';
+  autoRenew: boolean;
+  graceUntil: string | null;
+}
+
+const SUBSCRIPTION_STATUS = {
+  1: 'active',
+  2: 'expired',
+  3: 'billing_retry',
+  4: 'grace',
+  5: 'revoked',
+} as const;
+
+/** Apple's current view of one subscription: its latest transaction and renewal state. */
+async function fetchSubscription(originalId: string, appleEnv: AppleEnv): Promise<AppleSubscription | null> {
+  if (!/^\d{1,30}$/.test(originalId)) return null;
+  const bundleId = env('APPLE_BUNDLE_ID');
+  const res = await fetch(`${APPLE_HOSTS[appleEnv]}/inApps/v1/subscriptions/${originalId}`, {
+    headers: { authorization: `Bearer ${await appleToken(bundleId)}` },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`apple ${res.status}`);
+  const body = (await res.json()) as {
+    data?: {
+      lastTransactions?: {
+        originalTransactionId: string;
+        status: number;
+        signedTransactionInfo: string;
+        signedRenewalInfo: string;
+      }[];
+    }[];
+  };
+  const last = (body.data ?? [])
+    .flatMap((group) => group.lastTransactions ?? [])
+    .find((item) => item.originalTransactionId === originalId);
+  if (!last) return null;
+  const tx = await verifyAppleJws<AppleTransaction>(last.signedTransactionInfo);
+  if (tx.bundleId !== bundleId) throw new Error('wrong_app');
+  if (tx.environment !== appleEnv) throw new Error('environment_mismatch');
+  const renewal = await verifyAppleJws<AppleRenewalInfo>(last.signedRenewalInfo);
+  const status = SUBSCRIPTION_STATUS[last.status as keyof typeof SUBSCRIPTION_STATUS];
+  if (!status) throw new Error('unknown_subscription_status');
+  return {
+    tx,
+    status,
+    autoRenew: renewal.autoRenewStatus === 1,
+    graceUntil: renewal.gracePeriodExpiresDate ? new Date(renewal.gracePeriodExpiresDate).toISOString() : null,
+  };
+}
+
+const isSubscription = (tx: AppleTransaction) => /auto.?renewable/i.test(tx.type);
+
 function expiresIso(tx: AppleTransaction): string | null {
   return typeof tx.expiresDate === 'number' && tx.expiresDate > 0
     ? new Date(tx.expiresDate).toISOString()
     : null;
+}
+
+type Db = ReturnType<typeof admin>;
+type Row = Record<string, unknown>;
+
+async function record(db: Db, userId: string, tx: AppleTransaction): Promise<Row> {
+  const { data, error } = await db.rpc('coin_grant_iap', {
+    p_user: userId,
+    p_transaction_id: tx.transactionId,
+    p_product_id: tx.productId,
+    p_original_transaction_id: tx.originalTransactionId ?? null,
+    p_environment: tx.environment,
+    p_expires_at: expiresIso(tx),
+  });
+  if (error) throw new Error(error.message);
+  return (data ?? {}) as Row;
+}
+
+async function revoke(db: Db, transactionId: string): Promise<void> {
+  const { error } = await db.rpc('iap_revoke_transaction', { p_transaction_id: transactionId });
+  if (error) throw new Error(error.message);
+}
+
+/** Brings one subscription in line with Apple: latest period, auto-renew, grace, expiry, refund. */
+async function syncSubscription(db: Db, userId: string, sub: AppleSubscription): Promise<Row> {
+  let row: Row = {};
+  // A refunded period is never recorded as a purchase, only taken back.
+  if (sub.tx.revocationDate) await revoke(db, sub.tx.transactionId);
+  else row = await record(db, userId, sub.tx);
+  const { data, error } = await db.rpc('iap_sync_subscription', {
+    p_original_transaction_id: sub.tx.originalTransactionId ?? sub.tx.transactionId,
+    p_auto_renew: sub.autoRenew,
+    p_status: sub.status,
+    p_grace_until: sub.graceUntil,
+  });
+  if (error) throw new Error(error.message);
+  return { ...row, ...((data ?? {}) as Row) };
 }
 
 async function grant(req: Request, body: { transactionId?: string }) {
@@ -179,12 +279,15 @@ async function grant(req: Request, body: { transactionId?: string }) {
   let tx: AppleTransaction | null;
   try {
     tx = await fetchTransaction(transactionId, appleEnv);
+    if (!tx && appleEnv === 'Production') {
+      const testers = (Deno.env.get('IAP_SANDBOX_USER_IDS') ?? '').toLowerCase().split(/[\s,]+/);
+      if (testers.includes(user.id.toLowerCase())) tx = await fetchTransaction(transactionId, 'Sandbox');
+    }
   } catch (e) {
     const reason = e instanceof Error ? e.message : 'apple_verify_failed';
     return json(400, { ok: false, reason });
   }
   if (!tx) return json(404, { ok: false, reason: 'unknown_transaction' });
-  if (tx.revocationDate) return json(400, { ok: false, reason: 'revoked' });
   if ((tx.appAccountToken ?? '').toLowerCase() !== user.id.toLowerCase()) {
     return json(403, { ok: false, reason: 'account_mismatch' });
   }
@@ -198,172 +301,102 @@ async function grant(req: Request, body: { transactionId?: string }) {
   if (catErr || !catalog) return json(400, { ok: false, reason: 'unknown_product' });
 
   const billing = String(catalog.billing);
-  if (billing === 'consumable' && tx.type !== 'Consumable') {
-    return json(400, { ok: false, reason: 'type_mismatch' });
-  }
-  if (billing === 'non_consumable' && !/non[-_]?consumable/i.test(tx.type)) {
-    return json(400, { ok: false, reason: 'type_mismatch' });
-  }
-  if (billing === 'subscription' && !/auto.?renewable|subscription/i.test(tx.type)) {
-    return json(400, { ok: false, reason: 'type_mismatch' });
+  const typeOk =
+    billing === 'consumable'
+      ? tx.type === 'Consumable'
+      : billing === 'non_consumable'
+        ? /non[-_]?consumable/i.test(tx.type)
+        : isSubscription(tx);
+  if (!typeOk) return json(400, { ok: false, reason: 'type_mismatch' });
+
+  let row: Row;
+  try {
+    if (tx.revocationDate) {
+      await revoke(db, tx.transactionId);
+      if (billing !== 'subscription') return json(400, { ok: false, reason: 'revoked' });
+    }
+    if (billing === 'subscription') {
+      if (!expiresIso(tx)) return json(400, { ok: false, reason: 'subscription_expires_required' });
+      // The transaction in hand is recorded even if it isn't the newest: a restore can be old.
+      const own = tx.revocationDate ? {} : await record(db, user.id, tx);
+      const sub = await fetchSubscription(tx.originalTransactionId ?? tx.transactionId, tx.environment);
+      const latest = sub ? await syncSubscription(db, user.id, sub) : {};
+      row = { ...own, ...latest, granted: Number(own.granted ?? 0) + (sub?.tx.transactionId === tx.transactionId ? 0 : Number(latest.granted ?? 0)) };
+      row.welcome_coins = Math.max(Number(own.welcome_coins ?? 0), Number(latest.welcome_coins ?? 0));
+    } else {
+      row = await record(db, user.id, tx);
+    }
+  } catch (e) {
+    return json(400, { ok: false, reason: e instanceof Error ? e.message : 'grant_failed' });
   }
 
-  const expiresAt = expiresIso(tx);
-  if (billing === 'subscription' && !expiresAt) {
-    return json(400, { ok: false, reason: 'subscription_expires_required' });
-  }
-
-  const { data, error } = await db.rpc('coin_grant_iap', {
-    p_user: user.id,
-    p_transaction_id: tx.transactionId,
-    p_product_id: tx.productId,
-    p_original_transaction_id: tx.originalTransactionId ?? null,
-    p_environment: appleEnv,
-    p_expires_at: expiresAt,
-  });
-  if (error) return json(400, { ok: false, reason: error.message });
-
-  const row = (data ?? {}) as Record<string, unknown>;
   return json(200, {
     ok: true,
-    environment: appleEnv,
+    environment: tx.environment,
     productId: tx.productId,
-    coins: typeof row.granted === 'number' ? row.granted : Number(catalog.coins) || 0,
+    // What this request added. A repeat of a recorded purchase adds nothing.
+    coins: Number(row.granted ?? 0),
+    welcomeCoins: Number(row.welcome_coins ?? 0),
     removeAds: row.remove_ads === true,
+    removeAdsLifetime: row.remove_ads_lifetime === true,
     premium: row.premium === true,
     proActive: row.pro_active === true,
-    proActiveUntil: typeof row.pro_active_until === 'string' ? row.pro_active_until : expiresAt ?? undefined,
+    proActiveUntil: typeof row.pro_active_until === 'string' ? row.pro_active_until : null,
     balance: row.coins_balance ?? null,
     duplicate: row.duplicate === true,
     status: row.status ?? 'granted',
   });
 }
 
+/** Who a subscription belongs to: the account that recorded it, else the one it was bought with. */
+async function subscriptionOwner(db: Db, tx: AppleTransaction): Promise<string | null> {
+  const { data: known, error } = await db
+    .from('iap_subscriptions')
+    .select('user_id')
+    .eq('original_transaction_id', tx.originalTransactionId ?? tx.transactionId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (known?.user_id) return known.user_id as string;
+  if (!tx.appAccountToken) return null;
+  const { data } = await db.auth.admin.getUserById(tx.appAccountToken.toLowerCase());
+  return data?.user && !data.user.is_anonymous ? data.user.id : null;
+}
+
 async function notification(body: { signedPayload: string }) {
   const appleEnv = configuredAppleEnv();
-  let note: {
-    notificationType?: string;
-    subtype?: string;
-    data?: {
-      bundleId?: string;
-      environment?: string;
-      signedTransactionInfo?: string;
-    };
-  };
+  let claimed: AppleTransaction;
   try {
-    note = await verifyAppleJws(body.signedPayload);
+    const note = await verifyAppleJws<{
+      notificationType?: string;
+      data?: { bundleId?: string; environment?: string; signedTransactionInfo?: string };
+    }>(body.signedPayload);
+    if (note.data?.bundleId && note.data.bundleId !== env('APPLE_BUNDLE_ID')) {
+      return json(400, { ok: false, reason: 'wrong_app' });
+    }
+    if (note.data?.environment && note.data.environment !== appleEnv) {
+      return json(400, { ok: false, reason: 'environment_mismatch' });
+    }
+    if (!note.data?.signedTransactionInfo) return json(200, { ok: true, ignored: true, reason: 'no_transaction' });
+    claimed = await verifyAppleJws<AppleTransaction>(note.data.signedTransactionInfo);
   } catch (e) {
     console.error('[iap-purchase] notification jws', e);
     return json(400, { ok: false, reason: 'invalid_notification' });
   }
 
-  if (note.data?.bundleId && note.data.bundleId !== env('APPLE_BUNDLE_ID')) {
-    return json(400, { ok: false, reason: 'wrong_app' });
-  }
-  if (note.data?.environment && note.data.environment !== appleEnv) {
-    return json(400, { ok: false, reason: 'environment_mismatch' });
-  }
-
-  const type = String(note.notificationType ?? '');
-  const signedTx = note.data?.signedTransactionInfo;
-  if (!signedTx) return json(200, { ok: true, ignored: true, reason: 'no_transaction' });
-
-  let claimed: AppleTransaction;
-  try {
-    claimed = await verifyAppleJws<AppleTransaction>(signedTx);
-    if (claimed.environment !== appleEnv) {
-      return json(400, { ok: false, reason: 'environment_mismatch' });
-    }
-  } catch (e) {
-    console.error('[iap-purchase] signedTransactionInfo', e);
-    return json(400, { ok: false, reason: 'invalid_transaction_jws' });
-  }
-
-  // Re-fetch from Apple (configured env only) for authoritative revocation/expiry.
+  // From here on only what Apple's server says counts. A failure returns 500 and Apple retries.
   const tx = await fetchTransaction(claimed.transactionId, appleEnv);
   if (!tx) return json(200, { ok: true, ignored: true, reason: 'unknown_transaction' });
 
   const db = admin();
+  if (tx.revocationDate) await revoke(db, tx.transactionId);
+  if (!isSubscription(tx)) return json(200, { ok: true, revoked: Boolean(tx.revocationDate) });
 
-  // Refund / revoke → clawback + recompute
-  if (type === 'REFUND' || type === 'REVOKE' || tx.revocationDate) {
-    const { data, error } = await db.rpc('iap_revoke_transaction', {
-      p_transaction_id: tx.transactionId,
-    });
-    if (error) {
-      console.error('[iap-purchase] revoke failed', error.message);
-      return json(500, { ok: false, reason: 'revoke_failed' });
-    }
-    return json(200, { ok: true, revoked: tx.transactionId, result: data ?? null });
-  }
-
-  // Renewals / initial subscribe: grant if still valid (idempotent on transaction id).
-  if (
-    type === 'DID_RENEW' ||
-    type === 'SUBSCRIBED' ||
-    type === 'DID_CHANGE_RENEWAL_STATUS' ||
-    type === 'OFFER_REDEEMED'
-  ) {
-    if (tx.revocationDate) return json(200, { ok: true, ignored: true });
-    const expiresAt = expiresIso(tx);
-    if (!expiresAt) {
-      return json(400, { ok: false, reason: 'subscription_expires_required' });
-    }
-    // Notification path has no user JWT — resolve owner from prior original_transaction_id.
-    const { data: prior } = await db
-      .from('iap_transactions')
-      .select('user_id')
-      .eq('original_transaction_id', tx.originalTransactionId ?? tx.transactionId)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    const { data: byTx } = prior?.user_id
-      ? { data: prior }
-      : await db
-          .from('iap_transactions')
-          .select('user_id')
-          .eq('transaction_id', tx.originalTransactionId ?? tx.transactionId)
-          .maybeSingle();
-    const userId = prior?.user_id ?? byTx?.user_id;
-    if (!userId) {
-      // Cannot attribute renewal without prior purchase linkage.
-      return json(200, { ok: true, ignored: true, reason: 'unknown_subscriber' });
-    }
-    const { data, error } = await db.rpc('coin_grant_iap', {
-      p_user: userId,
-      p_transaction_id: tx.transactionId,
-      p_product_id: tx.productId,
-      p_original_transaction_id: tx.originalTransactionId ?? null,
-      p_environment: appleEnv,
-      p_expires_at: expiresAt,
-    });
-    if (error) return json(500, { ok: false, reason: error.message });
-    return json(200, { ok: true, renewed: tx.transactionId, result: data ?? null });
-  }
-
-  // Expiry / grace end → recompute entitlements for owner (preserve other grants).
-  if (type === 'EXPIRED' || type === 'GRACE_PERIOD_EXPIRED' || type === 'DID_FAIL_TO_RENEW') {
-    const { data: row } = await db
-      .from('iap_transactions')
-      .select('user_id')
-      .eq('transaction_id', tx.transactionId)
-      .maybeSingle();
-    if (row?.user_id) {
-      // Mark this tx expired by setting expires_at to now if still in future (no fabricated dates).
-      if (tx.expiresDate) {
-        await db
-          .from('iap_transactions')
-          .update({ expires_at: new Date(tx.expiresDate).toISOString(), updated_at: new Date().toISOString() })
-          .eq('transaction_id', tx.transactionId)
-          .eq('status', 'granted');
-      }
-      const { data } = await db.rpc('_iap_recompute_entitlements', { p_user: row.user_id });
-      return json(200, { ok: true, expired: tx.transactionId, entitlements: data ?? null });
-    }
-    return json(200, { ok: true, ignored: true });
-  }
-
-  return json(200, { ok: true, ignored: true, notificationType: type });
+  const sub = await fetchSubscription(tx.originalTransactionId ?? tx.transactionId, appleEnv);
+  if (!sub) return json(200, { ok: true, ignored: true, reason: 'unknown_subscription' });
+  const owner = await subscriptionOwner(db, sub.tx);
+  if (!owner) return json(200, { ok: true, ignored: true, reason: 'unknown_subscriber' });
+  await syncSubscription(db, owner, sub);
+  return json(200, { ok: true, status: sub.status });
 }
 
 Deno.serve(async (req) => {

@@ -450,9 +450,15 @@ html[data-platform="native"] .rh5-fx__subtitle {
 
 .rh5-top .rh4-pxp__fill {
   position: absolute;
-  inset: 0;
+  display: block;
+  top: 0;
+  bottom: -1px;
+  left: 0;
+  right: auto;
   width: 100%;
-  border-radius: inherit;
+  height: auto;
+  /* The track clips the outer rounded ends; the fill spans its full height. */
+  border-radius: 0;
   background: linear-gradient(90deg, #ffc040 0%, #ff8a12 55%, #ffe08a 100%);
 }
 

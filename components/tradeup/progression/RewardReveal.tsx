@@ -239,12 +239,20 @@ export function RewardReveal({ def, position, total, onClaim, onNext, onLater }:
       const start = 0.16 + pi * 0.22;
       const dest = root.current?.querySelector(`.prr__dest.is-${part.kind} .prr__dest-icon`);
       const target = fx.current?.point(dest);
+      const coinStart = from.coins ?? 0;
+      const coinEnd = part.kind === 'coins' ? (toFor(part) ?? coinStart) : coinStart;
+      const syncedCoins = part.kind === 'coins' && !!source && !!target && !!fx.current;
       if (source && target) {
         const pieces = 6 + tier * 3;
         fx.current?.stream({
           from: source,
           to: target,
           count: pieces,
+          onArrive: syncedCoins
+            ? (landed, count) => {
+                writeBalance('coins', Math.round(coinStart + ((coinEnd - coinStart) * landed) / count));
+              }
+            : undefined,
           sprite: SPRITE[part.kind],
           size: part.kind === 'bank' ? 40 : 30,
           duration: travel + start,
@@ -264,7 +272,7 @@ export function RewardReveal({ def, position, total, onClaim, onNext, onLater }:
           duration: run,
           ease: 'power1.inOut',
           onUpdate: () => {
-            writeBalance(part.kind, Math.round(v.n));
+            if (!syncedCoins) writeBalance(part.kind, Math.round(v.n));
             const step = Math.floor(((v.n - startN) / Math.max(1, to - startN)) * 10);
             if (step !== lastTick) {
               lastTick = step;
@@ -281,7 +289,7 @@ export function RewardReveal({ def, position, total, onClaim, onNext, onLater }:
         )
         .set(q(`.prr__dest.is-${part.kind}`), { scale: 1 })
         .add(() => {
-          writeBalance(part.kind, to);
+          if (!syncedCoins) writeBalance(part.kind, to);
           root.current?.querySelector(`.prr__dest.is-${part.kind}`)?.classList.add('is-in');
           hapticSuccess();
           if (target) {

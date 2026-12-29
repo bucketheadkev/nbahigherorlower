@@ -261,7 +261,7 @@ function HalfCourtShotScene({
   const shootPanelRef = useRef<HTMLDivElement>(null);
 
   const getSnapRef = useRef<() => HalfCourtMeterSnapshot | null>(() => null);
-  type HudValues = { prize: number; streak: number; made: boolean };
+  type HudValues = { prize: number; streak: number; made: boolean; day?: number };
   const [hudFreeze, setHudFreeze] = useState<HudValues | null>(null);
   const hudLiveRef = useRef<HudValues>({ prize: 0, streak: 0, made: false });
 
@@ -717,15 +717,20 @@ function HalfCourtShotScene({
       ? halfCourtPrizeForStreak(hc.displayStreak)
       : hc.openSession?.prizeAmount ?? state?.nextPrize ?? halfCourtPrizeForStreak(hc.streak + 1);
   // The confirmed state lands mid-flight; hold the HUD until the ball tells the story.
-  const hud = hudFreeze ?? { prize: liveTodayPrize, streak: hc.displayStreak, made: hc.madeToday };
+  const liveDay = practice ? 1 : shotToday ? Math.max(1, hc.displayStreak) : Math.max(1, hc.streak + 1);
+  const liveHud: HudValues = { prize: liveTodayPrize, streak: hc.displayStreak, made: hc.madeToday, day: liveDay };
+  const hud = hudFreeze ?? liveHud;
   const todayPrize = hud.prize;
-  const ladderIndex = Math.max(
-    0,
-    HALFCOURT_PRIZE_LADDER_USD.findIndex((v) => v === todayPrize),
-  );
-  const tomorrowPrize = HALFCOURT_PRIZE_LADDER_USD[Math.min(HALFCOURT_PRIZE_LADDER_USD.length - 1, ladderIndex + 1)];
+  const ladderIndex = Math.max(1, hud.day ?? liveDay) - 1;
+  // Keep five days visible, moving the window forward as the streak grows.
+  const ladderStart = Math.max(0, ladderIndex - 2);
+  const ladderSteps = HALFCOURT_PRIZE_LADDER_USD.map((_, i) => {
+    const index = ladderStart + i;
+    return { index, prize: halfCourtPrizeForStreak(index + 1) };
+  });
+  const tomorrowPrize = halfCourtPrizeForStreak(ladderIndex + 2);
   const streakShown = hud.streak;
-  hudLiveRef.current = { prize: liveTodayPrize, streak: hc.displayStreak, made: hc.madeToday };
+  hudLiveRef.current = liveHud;
 
   let view: View;
   if (!hc.enabled) view = 'unavailable';
@@ -1003,12 +1008,12 @@ function HalfCourtShotScene({
             </div>
 
             <ol className="hc-ladder" aria-label="Streak prizes">
-              {HALFCOURT_PRIZE_LADDER_USD.map((v, i) => (
+              {ladderSteps.map(({ index: i, prize: v }) => (
                 <li
-                  key={v}
+                  key={i}
                   className={`hc-ladder__step${i < ladderIndex ? ' is-past' : ''}${i === ladderIndex ? ' is-now' : ''}`}
                 >
-                  <span className="hc-ladder__day">{i === 4 ? 'Day 5+' : `Day ${i + 1}`}</span>
+                  <span className="hc-ladder__day">{`Day ${i + 1}`}</span>
                   <span className="hc-ladder__amt">{formatPrize(v)}</span>
                 </li>
               ))}
@@ -1149,6 +1154,11 @@ function HalfCourtShotScene({
             <span className="hc-result__streak">
               <Flame lit /> Streak safe · Day {Math.max(1, hc.displayStreak)}
             </span>
+            {showRetry ? (
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
+                <CoinBalance />
+              </div>
+            ) : null}
             {showRetry ? (
               <button
                 type="button"

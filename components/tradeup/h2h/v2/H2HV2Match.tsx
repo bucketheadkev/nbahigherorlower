@@ -22,6 +22,7 @@ import {
   type H2HBankRewardStatus,
 } from '@/lib/multiplayer/h2hBankReward';
 import { syncCloudCoinsIntoLocal } from '@/lib/tradeup/xp/cloudCoins';
+import { syncH2HRerollCoins } from '@/lib/multiplayer/h2hRerollCoins';
 import { awardH2HMatchXp } from '@/lib/tradeup/xp';
 import { h2hXpGain, type XpGain } from '@/lib/tradeup/xp/gain';
 import type { SpinPair } from '@/lib/tradeup/billionDollar';
@@ -82,6 +83,12 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
     coinsSynced.current = key;
     void syncCloudCoinsIntoLocal();
   }, [finished, roomId, v2]);
+
+  const rerollSyncSeq = v2?.match_seq;
+  useEffect(() => {
+    if (!finished || rerollSyncSeq === undefined) return;
+    void syncH2HRerollCoins();
+  }, [finished, roomId, rerollSyncSeq]);
 
   useEffect(() => {
     if (!v2 || !finished) return;

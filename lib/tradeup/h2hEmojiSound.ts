@@ -10,6 +10,7 @@
  */
 
 import { getAudioSettings } from './audioSettings';
+import { gameAudioOutput } from './phoneAudioOutput';
 import { GLOBAL_SFX_GAIN } from './soundPalette';
 
 const STALE_MS = 400;
@@ -106,7 +107,7 @@ function getReactionCtx(): AudioContext | null {
     if (!AC) return null;
     reactionCtx = new AC();
     reactionMaster = reactionCtx.createGain();
-    reactionMaster.connect(reactionCtx.destination);
+    reactionMaster.connect(gameAudioOutput(reactionCtx));
     h2hAudioLog('context created', { state: reactionCtx.state });
   }
   if (reactionMaster) reactionMaster.gain.value = sfxScale();

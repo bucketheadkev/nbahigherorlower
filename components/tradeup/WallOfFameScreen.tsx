@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
@@ -181,7 +182,7 @@ export function WallOfFameScreen({ open, onClose, ...rest }: WallOfFameScreenPro
   );
 }
 
-export const WallOfFamePage = memo(function WallOfFamePage({ active = true }: { active?: boolean }) {
+export const WallOfFamePage = memo(function WallOfFamePage({ active = true, tabs }: { active?: boolean; tabs?: ReactNode }) {
   const { state, setState } = useAccountAuth();
   const bank = useBankBalance(state.status) ?? 0;
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -189,6 +190,7 @@ export const WallOfFamePage = memo(function WallOfFamePage({ active = true }: { 
   const username = permanent ? state.profile.username : null;
   return (
     <div className={`tradeup-shell tradeup-shell--home tradeup-shell--hub oneb-hub wb-screen wfp ${signatureFont.variable}`}>
+      {tabs ? <div className="wfp__tabs">{tabs}</div> : null}
       {state.status === 'loading' ? null : (
         <HallOfFame
           key={`${state.status}:${username ?? ''}`}

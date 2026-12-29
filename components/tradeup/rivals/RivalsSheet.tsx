@@ -1,0 +1,210 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { cash, lastPaidPlace, odds, ordinal, type RivalsPlayer, type RivalsResult, type RivalsReward, type RivalsRules } from '@/lib/rivals/store';
+import { playUiBackSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
+import { hapticLight } from '@/lib/tradeup/haptics';
+import { RunCoinIcon } from '../xp/RunCoinIcon';
+
+export type RivalsTab = 'rewards' | 'rules' | 'results';
+const TABS: { id: RivalsTab; label: string }[] = [
+  { id: 'rewards', label: 'Rewards' },
+  { id: 'rules', label: 'Rules' },
+  { id: 'results', label: 'Results' },
+];
+
+export function rivalsDate(day: string): string {
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+}
+
+const places = (r: { from: number; to: number }) => (r.from === r.to ? ordinal(r.from) : `${ordinal(r.from)} to ${ordinal(r.to)}`);
+
+function Prize({ r, here }: { r: RivalsReward; here: boolean }) {
+  const rolled = r.bank.length > 1;
+  return (
+    <li className={`rvs-prize is-p${r.from}${here ? ' is-here' : ''}${rolled ? '' : ' is-flat'}`}>
+      <header>
+        <h3>{places(r)}</h3>
+        {here ? <em>You’re here</em> : null}
+        {rolled ? null : (
+          <p>
+            <b>{cash(r.bank[0]!.amount)}</b>
+            <span>Guaranteed</span>
+          </p>
+        )}
+      </header>
+      {rolled ? (
+        <ul>
+          {r.bank.map((b) => (
+            <li key={b.amount}>
+              <b>{cash(b.amount)}</b>
+              <span className="rvs-bar" aria-hidden>
+                <i style={{ width: `${b.bps / 100}%` }} />
+              </span>
+              <span>{odds(b.bps)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {r.coins ? (
+        <p className="rvs-coins">
+          <RunCoinIcon size={24} glint={false} />
+          <span>
+            <b>Bonus roll: {r.coins.amount.toLocaleString('en-US')} coins</b>
+            On top of your Bank prize
+          </span>
+          <span>{odds(r.coins.bps)}</span>
+        </p>
+      ) : null}
+    </li>
+  );
+}
+
+/** Every placement, prize and chance, straight from the numbers the server will roll with. */
+export function RivalsSheet({
+  tab,
+  onTab,
+  rules,
+  me,
+  results,
+  onClose,
+}: {
+  tab: RivalsTab;
+  onTab: (tab: RivalsTab) => void;
+  rules: RivalsRules;
+  me: RivalsPlayer | null;
+  results: RivalsResult[];
+  onClose: () => void;
+}) {
+  const root = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const paid = lastPaidPlace(rules.rewards);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  const close = () => {
+    hapticLight();
+    playUiBackSound();
+    closeRef.current();
+  };
+
+  useEffect(() => {
+    const back = document.activeElement as HTMLElement | null;
+    root.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      back?.focus?.({ preventScroll: true });
+    };
+  }, []);
+
+  return createPortal(
+    <div ref={root} className="rvs" role="dialog" aria-modal="true" aria-label="Rivals rewards and rules" tabIndex={-1}>
+      <header className="rvs-top">
+        <h2>Rivals</h2>
+        <button type="button" onClick={close} aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </header>
+      <div className="rvs-tabs" role="tablist" aria-label="Rivals details" style={{ ['--i' as string]: TABS.findIndex((t) => t.id === tab) }}>
+        <span aria-hidden />
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => {
+              if (tab === t.id) return;
+              hapticLight();
+              playWallTapSound();
+              body.current?.scrollTo(0, 0);
+              onTab(t.id);
+            }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="rvs-body" ref={body} role="tabpanel" key={tab}>
+        {tab === 'rewards' ? (
+          <>
+            <p className="rvs-lead">Finish in the top {paid} when the clock hits zero. Your prize goes straight to your Bank, even if you’re offline.</p>
+            <ul className="rvs-prizes">
+              {rules.rewards.map((r) => (
+                <Prize key={r.from} r={r} here={Boolean(me && me.earned > 0 && me.rank >= r.from && me.rank <= r.to)} />
+              ))}
+              {paid < rules.group_size ? (
+                <li className="rvs-prize is-none">
+                  <header>
+                    <h3>{places({ from: paid + 1, to: rules.group_size })}</h3>
+                    <p>
+                      <span>No reward</span>
+                    </p>
+                  </header>
+                </li>
+              ) : null}
+            </ul>
+            <p className="rvs-note">You need to earn eligible Bank Money that day to win a prize. The percentages are the chance of each prize for that place.</p>
+          </>
+        ) : tab === 'rules' ? (
+          <div className="rvs-rules">
+            <section>
+              <h3>The race</h3>
+              <p>Each day you’re placed in a group of {rules.group_size}. Everyone starts at $0, and the most eligible Bank Money earned wins. There’s no entry fee and nothing to sign up for.</p>
+              <p>A new race starts every day at 2 AM Pacific. Spending never lowers your total, and your Bank balance isn’t touched.</p>
+            </section>
+            <section>
+              <h3>What counts</h3>
+              <ul className="is-yes">
+                {rules.counts.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+              <h4>Doesn’t count</h4>
+              <ul className="is-no">
+                {rules.not_counted.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+            </section>
+            <section>
+              <h3>Ties</h3>
+              <p>If two players finish on the same total, the one who reached it first places higher.</p>
+            </section>
+            <section>
+              <h3>Your group</h3>
+              <p>Rivals is new, so open spots are filled by simulated competitors. Each follows its own earning schedule for the day, and your score never affects it. More real players will join groups over time.</p>
+            </section>
+          </div>
+        ) : results.length === 0 ? (
+          <p className="rvs-empty">Your finishes will show up here after your first full day.</p>
+        ) : (
+          <ul className="rvs-results">
+            {results.map((r) => (
+              <li key={r.day} className={r.bank > 0 ? 'is-paid' : ''}>
+                <b>{ordinal(r.rank)}</b>
+                <span>
+                  {rivalsDate(r.day)}
+                  <small>{cash(r.earned)} earned</small>
+                </span>
+                <span>
+                  {r.bank > 0 ? `+${cash(r.bank)}` : 'No prize'}
+                  {r.coins > 0 ? <small>+{r.coins.toLocaleString('en-US')} coins</small> : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+}

@@ -358,175 +358,177 @@
   will-change: transform;
 }
 
-/* ---------- Bank readout ---------- */
+/* ---------- Bank Money ---------- */
 
+.rh9-vault {
+  --rh9-bank-green: #35dd8d;
+}
+
+/* The plate. Same width as PLAY + MODES so the lower half of Home reads as one column.
+   Four bands, none touching: title + amount, % tag, bar, rewards. */
 .rh9-vault__readout {
+  --bank-pad: 0.9rem;
+  --bank-gifts: 1.95rem;
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: min(100%, 22rem, max(19.75rem, 80vw));
-  margin-top: clamp(1.1rem, 3vh, 1.8rem);
-  padding: 0.2rem 0;
-  pointer-events: auto;
-  isolation: isolate;
-}
-
-.rh9-vault__bank {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  padding: 0;
+  flex: none;
+  width: min(calc(100% - 0.4rem), 23rem);
+  margin-top: clamp(1rem, 3vh, 1.9rem);
+  container-type: inline-size;
+  border-radius: 1rem;
+  background: linear-gradient(180deg, #0c2a7e 0%, #061a52 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(190, 212, 255, 0.4),
+    inset 0 0 0 1px rgba(140, 174, 255, 0.16),
+    0 8px 20px rgba(0, 4, 30, 0.4);
   pointer-events: auto;
 }
 
-/* Spotlight falloff under the type so court lines don't slice through it. */
-.rh9-vault__readout::before {
-  content: "";
+/* Money just earned: appears above the box, then slides into it through the top edge. GSAP owns it. */
+.rh9-vault__gain-slot {
   position: absolute;
-  inset: -1.2rem -2.4rem -0.9rem;
-  z-index: -1;
-  background: radial-gradient(
-    closest-side,
-    rgba(2, 12, 74, 0.9) 0%,
-    rgba(2, 12, 74, 0.82) 50%,
-    rgba(2, 12, 74, 0.45) 76%,
-    rgba(2, 12, 74, 0) 100%
-  );
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  display: block;
+  height: 2.2rem;
+  padding-top: 0.3rem;
+  overflow: hidden;
   pointer-events: none;
 }
 
-.rh9-vault__label {
+.rh9-vault__gain {
+  display: block;
   font-family: var(--rh7-display);
-  font-size: clamp(0.98rem, 4.4vw, 1.14rem);
+  font-size: 1.55rem;
   font-weight: 900;
   font-style: italic;
-  letter-spacing: 0.2em;
-  padding-left: 0.2em;
   line-height: 1;
-  text-transform: uppercase;
-  color: #ffffff;
-  text-shadow:
-    0 2px 0 rgba(0, 10, 80, 0.75),
-    0 3px 10px rgba(0, 6, 55, 0.45);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #5ff0ab;
+  text-shadow: 0 2px 6px rgba(0, 6, 40, 0.75);
+  opacity: 0;
+  visibility: hidden;
+}
+
+.rh9-vault__bank {
+  display: block;
+  width: 100%;
+  padding: 0.6rem var(--bank-pad) var(--bank-gifts);
+  border-radius: inherit;
+  pointer-events: auto;
+}
+
+.rh9-vault__bank:active {
+  background: rgba(150, 184, 255, 0.07);
+}
+
+.rh9-vault__sum {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 1.8rem;
+}
+
+.rh9-vault__cash {
+  flex: none;
+  width: 1.8rem;
+  height: 1.8rem;
+  object-fit: contain;
+}
+
+.rh9-vault__label {
+  font: 700 0.84rem/1 var(--rh7-ui);
+  color: rgba(220, 231, 255, 0.9);
   white-space: nowrap;
 }
 
 .rh9-vault__value {
-  position: relative;
-  z-index: 0;
-  isolation: isolate;
-  margin-top: 0.3rem;
+  margin-left: auto;
   font-family: var(--rh7-display);
-  font-size: clamp(2.45rem, 11.6vw, 3.05rem);
+  /* Full size for normal balances; longer ones shrink to the room left beside the title. */
+  font-size: min(1.65rem, calc((100cqw - 4.7rem - var(--label, 10) * 0.46rem) / (var(--chars, 12) * 0.62)));
   font-weight: 900;
   font-style: italic;
   line-height: 1;
-  letter-spacing: 0.005em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--rh9-bank-green);
-  text-shadow:
-    0 0.025em 0 #7aefb0,
-    0 0.05em 0 #12a858,
-    0 0.075em 0 #0c8a48,
-    0 0.1em 0 #087039,
-    0 0.125em 0 #05542a,
-    0 0.2em 0.35em rgba(0, 6, 55, 0.55),
-    0 0 0.55em rgba(32, 210, 120, 0.26);
-}
-
-/* Bare money halo — sits under the cash amount only, barely breathes. */
-.rh9-vault__value::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 55%;
-  z-index: -1;
-  width: 108%;
-  height: 1.05em;
-  transform: translate3d(-50%, -50%, 0);
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    rgba(41, 228, 144, 0.28) 0%,
-    rgba(20, 180, 100, 0.1) 48%,
-    transparent 72%
-  );
-  opacity: 0.4;
-  pointer-events: none;
-  animation: rh9-money-glow 5.8s ease-in-out infinite;
-}
-
-@keyframes rh9-money-glow {
-  0%,
-  100% {
-    opacity: 0.28;
-    transform: translate3d(-50%, -50%, 0) scale(0.96);
-  }
-  50% {
-    opacity: 0.55;
-    transform: translate3d(-50%, -50%, 0) scale(1.05);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-full-motion]) .rh9-vault__value::before {
-    animation: none;
-    opacity: 0.35;
-  }
 }
 
 .rh9-vault.is-pending .rh9-vault__value {
   color: rgba(222, 233, 255, 0.7);
-  text-shadow: none;
-}
-
-.rh9-vault.is-pending .rh9-vault__value::before {
-  display: none;
-}
-
-.rh9-vault {
-  --rh9-bank-green: #1bc86e;
-  --rh9-bank-green-hi: #4ae08c;
-  --rh9-bank-green-lo: #0a8a48;
-  --rh9-gold: #ffcf5a;
-}
-
-/* Bar row: meter (with riding % tag) + the $1B goal cap.
-   Same grid as .rh9-vault__prizes so presents share the meter column width. */
-.rh9-vault__track {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: flex-end;
-  gap: 0.4rem;
-  width: 100%;
-  margin-top: 0.55rem;
 }
 
 .rh9-vault__meter {
   --p: 0;
   position: relative;
-  flex: 1 1 auto;
-  min-width: 0;
-  padding-top: 1.32rem;
+  display: block;
+  margin-top: 0.4rem;
+  padding-top: 1.3rem;
+}
+
+/* % tag standing on the bar, over the end of the fill. */
+.rh9-vault__pct {
+  position: absolute;
+  top: 0;
+  left: clamp(1.05rem, calc(var(--p) * 100%), calc(100% - 1.3rem));
+  display: grid;
+  place-items: center;
+  min-width: 2.1rem;
+  height: 1.02rem;
+  padding: 0 0.34rem;
+  border-radius: 0.32rem;
+  transform: translateX(-50%);
+  font-family: var(--rh7-display);
+  font-size: 0.72rem;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  background: #12a45b;
+}
+
+.rh9-vault__pct::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 1px);
+  margin-left: -0.24rem;
+  border: 0.24rem solid transparent;
+  border-top-color: #12a45b;
+  border-bottom-width: 0;
+}
+
+.rh9-vault.is-pending .rh9-vault__pct {
+  visibility: hidden;
 }
 
 .rh9-vault__rail {
   position: relative;
   display: block;
-  width: 100%;
-  height: 0.86rem;
+  height: 0.6rem;
   border-radius: 999px;
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(0, 5, 34, 0.94) 0%, rgba(1, 12, 64, 0.9) 100%);
+  background: #020a2a;
   box-shadow:
-    inset 0 2px 3px rgba(0, 3, 30, 0.85),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
-    0 0 0 1px rgba(0, 6, 55, 0.65),
-    0 1px 0 rgba(255, 255, 255, 0.08);
+    inset 0 1px 2px rgba(0, 1, 16, 0.9),
+    0 0 0 1px rgba(120, 156, 246, 0.22);
+}
+
+.rh9-vault__tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  margin-left: -0.75px;
+  background: rgba(150, 180, 255, 0.34);
+}
+
+.rh9-vault__tick.is-passed {
+  background: rgba(2, 40, 24, 0.4);
 }
 
 .rh9-vault__rail-fill {
@@ -534,246 +536,163 @@
   inset: 0;
   border-radius: inherit;
   overflow: hidden;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(0, 40, 18, 0.28) 100%),
-    linear-gradient(90deg, #0a7a40 0%, #14b85e 48%, #28d878 82%, #6aefaa 100%);
-  box-shadow: inset -1px 0 0 rgba(180, 255, 210, 0.6);
+  background: linear-gradient(180deg, #4fe6a0 0%, #22c578 45%, #14a860 100%);
   transform: translate3d(calc((var(--p) - 1) * 100%), 0, 0);
   will-change: transform;
 }
 
-/* Slow, soft light sweep — calm, not busy. */
+.rh9-vault__rail-flash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(226, 255, 240, 0.25), #e2fff0);
+  opacity: 0;
+}
+
+/* The only idle motion: one faint light crossing the money, then a long rest. */
 .rh9-vault__rail-fill::after {
   content: "";
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
-  width: 38%;
-  background: linear-gradient(90deg, transparent, rgba(220, 255, 236, 0.32), transparent);
-  animation: rh9-rail-sheen 4.6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  width: 46%;
+  background: linear-gradient(90deg, transparent, rgba(226, 255, 240, 0.2), transparent);
+  animation: rh9-rail-sheen 9s ease-in-out infinite;
   will-change: transform;
   pointer-events: none;
 }
 
-/* Leading-edge glow that breathes at the fill head. */
-.rh9-vault__rail-head {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 1.1rem;
-  border-radius: inherit;
-  background: radial-gradient(closest-side at 80% 50%, rgba(200, 255, 222, 0.75), rgba(63, 216, 132, 0) 100%);
-  animation: rh9-rail-breathe 2.6s ease-in-out infinite;
-  pointer-events: none;
-}
-
-.rh9-vault:not(.has-fill) .rh9-vault__rail-head {
-  display: none;
-}
-
 @keyframes rh9-rail-sheen {
   0%,
-  30% {
-    transform: translate3d(-140%, 0, 0);
+  45% {
+    transform: translate3d(-110%, 0, 0);
   }
   100% {
-    transform: translate3d(300%, 0, 0);
+    transform: translate3d(230%, 0, 0);
   }
 }
 
-@keyframes rh9-rail-breathe {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.rh9-vault__tick {
-  position: absolute;
-  top: 26%;
-  bottom: 26%;
-  width: 2px;
-  margin-left: -1px;
-  border-radius: 1px;
-  background: rgba(150, 180, 255, 0.28);
-  pointer-events: none;
-}
-
-.rh9-vault__tick.is-passed {
-  background: rgba(0, 40, 18, 0.45);
-}
-
-/* Completion % — a solid tag riding the fill head. */
-.rh9-vault__pct {
-  position: absolute;
-  top: 0;
-  left: clamp(1.15rem, calc(var(--p) * 100%), calc(100% - 1.15rem));
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  min-width: 2.3rem;
-  height: 1.05rem;
-  padding: 0 0.38rem;
-  border-radius: 0.36rem;
-  transform: translateX(-50%);
-  box-sizing: border-box;
-  font-family: var(--rh7-display);
-  font-size: 0.72rem;
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  color: #ffffff;
-  background: linear-gradient(180deg, #1bc86e 0%, #0c9a4e 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 0 0 1px rgba(0, 40, 18, 0.5),
-    0 3px 8px rgba(0, 6, 55, 0.5);
-  text-shadow: 0 1px 0 rgba(0, 40, 18, 0.65);
-  pointer-events: none;
-}
-
-.rh9-vault__pct::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -0.2rem;
-  width: 0.4rem;
-  height: 0.4rem;
-  margin-left: -0.2rem;
-  background: #0c9a4e;
-  transform: rotate(45deg);
-  box-shadow: 1px 1px 0 rgba(0, 40, 18, 0.5);
-  z-index: -1;
-}
-
-/* $1B finish cap at the end of the bar — the goal, always in view. */
-.rh9-vault__goal {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.18rem;
-  flex: none;
-  height: 1.3rem;
-  margin-bottom: -0.22rem;
-  padding: 0 0.48rem 0 0.4rem;
-  border-radius: 999px;
-  font-family: var(--rh7-display);
-  font-size: 0.82rem;
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  color: #3a2300;
-  background: linear-gradient(180deg, #fff0bd 0%, #ffcf5a 45%, #e3a228 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    0 0 0 1px rgba(110, 60, 0, 0.45),
-    0 3px 10px rgba(0, 6, 55, 0.45),
-    0 0 12px rgba(255, 200, 80, 0.22);
-}
-
-.rh9-vault__goal-icon {
-  width: 0.72rem;
-  height: 0.72rem;
-}
-
-.rh9-vault__goal.is-reached {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    0 0 0 1px rgba(110, 60, 0, 0.45),
-    0 0 16px rgba(255, 207, 90, 0.6);
-}
-
-/* ---------- Milestone rewards (under the bar) ---------- */
-/* Present SVG has ~16/48 transparent top pad — pull up so visible art sits ~3–5px under the rail. */
+/* ---------- Milestone rewards, in a row under the bar ---------- */
 
 .rh9-vault__prizes {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: flex-start;
-  gap: 0.4rem;
-  width: 100%;
-  margin-top: 0;
-  overflow: visible;
+  position: absolute;
+  left: var(--bank-pad);
+  right: var(--bank-pad);
+  bottom: 0;
+  height: var(--bank-gifts);
+  pointer-events: none;
 }
 
-.rh9-vault__prize-rail {
-  position: relative;
-  min-width: 0;
-  height: 2.2rem;
-  overflow: visible;
-}
-
+/* Touch target is larger than the art. Placed with margins because GSAP owns the transform. */
 .rh9-vault__prize {
   position: absolute;
-  /* Negative top cancels PresentIcon transparent pad (~16/48); ~3–5px under the rail. */
-  top: -0.62rem;
-  display: grid;
-  place-items: center;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
   width: 2.75rem;
-  height: 2.2rem;
-  margin: 0;
-  padding: 0;
+  height: 2.5rem;
+  margin: 0 0 0 -1.375rem;
+  padding: 0 0 0.42rem;
   border: 0;
   background: transparent;
-  transform: translateX(-50%);
   cursor: pointer;
+  pointer-events: auto;
+  transition: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-.rh9-vault__prize--wall {
+.rh9-vault__medal {
   position: relative;
-  left: auto;
-  /* No present-SVG top pad — sit just under the $1B chip (tight gap, not touching). */
-  top: 0.32rem;
-  /* Match $1B goal chip width (set via --rh9-goal-w from HomeVault). Overrides .rh9-vault__prize width. */
-  width: var(--rh9-goal-w, 3.55rem);
-  height: 1.65rem;
-  transform: none;
-  color: #ffd56a;
-  filter: drop-shadow(0 0 8px rgba(255, 200, 80, 0.45));
-  box-sizing: border-box;
+  display: block;
+  width: 1.2rem;
+  height: 1.2rem;
 }
 
+/* The art only fills the lower two thirds of its frame: drawn larger, pinned to the bottom. */
 .rh9-vault__present {
-  width: 1.9rem;
-  height: 1.9rem;
+  position: absolute;
+  left: 50%;
+  bottom: -0.24rem;
+  width: 1.8rem;
+  height: 1.8rem;
+  margin-left: -0.9rem;
   overflow: visible;
+}
+
+.rh9-vault__present .rh9-gift__spark {
+  animation: none;
+  opacity: 0.7;
+}
+
+/* Flush with the end of the bar. */
+.rh9-vault__prize--wall {
+  right: 0;
+  justify-content: flex-end;
+  margin: 0;
+  color: #ffd05e;
+}
+
+.rh9-vault__prize--wall.is-claimed .rh9-vault__medal {
+  margin-right: 0.95rem;
 }
 
 .rh9-vault__wall {
-  width: 1.4rem;
-  height: 1.4rem;
+  display: block;
+  width: 1.2rem;
+  height: 1.2rem;
   overflow: visible;
 }
 
-.rh9-vault__prize.is-next .rh9-vault__present,
-.rh9-vault__prize.is-next .rh9-vault__wall {
-  animation: rh9-prize-breathe 2.4s ease-in-out infinite;
+.rh9-vault__prize.is-pulse .rh9-vault__medal {
+  animation: rh9-prize-pulse 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.rh9-vault__prize.is-pulse .rh9-vault__present,
-.rh9-vault__prize.is-pulse .rh9-vault__wall {
+/* Beside the reward, never on it. */
+.rh9-vault__check {
+  position: absolute;
+  left: calc(100% + 0.2rem);
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 0.74rem;
+  height: 0.74rem;
+  margin-top: -0.37rem;
+  border-radius: 50%;
+  background: #14a860;
+}
+
+.rh9-vault__check svg {
+  width: 0.56rem;
+  height: 0.56rem;
+}
+
+.rh9-gift__spark {
+  animation: none;
+  opacity: 0.7;
+}
+
+.rh9-vault__wall {
+  width: 1.2rem;
+  height: 1.2rem;
+  overflow: visible;
+}
+
+.rh9-vault__prize.is-pulse .rh9-vault__medal {
   animation: rh9-prize-pulse 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .rh9-vault__check {
   position: absolute;
-  right: 0.28rem;
-  bottom: 0.02rem;
+  right: -0.2rem;
+  bottom: -0.14rem;
   display: grid;
   place-items: center;
-  width: 0.82rem;
-  height: 0.82rem;
+  width: 0.84rem;
+  height: 0.84rem;
   border-radius: 50%;
-  background: linear-gradient(180deg, #4ae08c 0%, #129a52 100%);
-  box-shadow: 0 0 0 1.5px rgba(0, 20, 10, 0.55);
+  background: #17b566;
+  box-shadow: 0 0 0 1.5px #04123b;
 }
 
 .rh9-gift__spark {
@@ -781,25 +700,13 @@
   animation: rh9-gift-spark 5.6s ease-in-out infinite;
 }
 
-@keyframes rh9-prize-breathe {
+@keyframes rh9-prize-pulse {
   0%,
   100% {
     transform: scale(1);
   }
-  50% {
-    transform: scale(1.06);
-  }
-}
-
-@keyframes rh9-prize-pulse {
-  0% {
-    transform: scale(1);
-  }
   40% {
-    transform: scale(1.16);
-  }
-  100% {
-    transform: scale(1);
+    transform: scale(1.1);
   }
 }
 
@@ -818,18 +725,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-full-motion]) .rh9-vault__prize.is-next .rh9-vault__present,
-  html:not([data-full-motion]) .rh9-vault__prize.is-next .rh9-vault__wall,
-  html:not([data-full-motion]) .rh9-vault__prize.is-pulse .rh9-vault__present,
-  html:not([data-full-motion]) .rh9-vault__prize.is-pulse .rh9-vault__wall,
+  html:not([data-full-motion]) .rh9-vault__prize.is-pulse .rh9-vault__medal,
   html:not([data-full-motion]) .rh9-gift__spark {
     animation: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-full-motion]) .rh9-vault__rail-fill::after,
-  html:not([data-full-motion]) .rh9-vault__rail-head {
+  html:not([data-full-motion]) .rh9-vault__rail-fill::after {
     animation: none;
   }
 
@@ -1057,27 +960,7 @@ html:not([data-full-motion]) .rh9-play-veil.is-on {
   }
 
   .rh9-vault__readout {
-    margin-top: 0.9rem;
-  }
-
-  .rh9-vault__label {
-    font-size: 0.9rem;
-  }
-
-  .rh9-vault__value {
-    font-size: clamp(2rem, 9.6vw, 2.45rem);
-  }
-
-  .rh9-vault__rail {
-    height: 0.78rem;
-  }
-
-  .rh9-vault__track {
-    margin-top: 0.4rem;
-  }
-
-  .rh9-vault__prizes {
-    margin-top: 0;
+    margin-top: 1.1rem;
   }
 
   .rh9-actions {
@@ -1094,5 +977,41 @@ html:not([data-full-motion]) .rh9-play-veil.is-on {
 
   .rh9-cta--modes .rh9-cta__label {
     font-size: clamp(1.18rem, 5.2vw, 1.38rem);
+  }
+}
+
+/* The wordmark stands between Daily and PRO. iPhone's condensed face clears both at full size;
+   the wider faces elsewhere are sized to the gap. */
+@supports not (-webkit-touch-callout: none) {
+  /* Room for the slant of the last letter. */
+  .rh9-logo__mask:last-child {
+    padding-right: 0.14em;
+    margin-right: -0.11em;
+  }
+
+  .rh9-logo {
+    font-size: min(clamp(3.1rem, 15.5vw, 4.3rem), calc((100vw - 10.7rem) / 4.3));
+  }
+
+  .rh9-tagline__chase {
+    font-size: min(1rem, 3.4vw);
+  }
+
+  .rh9-tagline__amt {
+    font-size: min(1.36rem, 4.8vw);
+  }
+
+  @media (max-height: 740px) {
+    .rh9-logo {
+      font-size: min(clamp(2.7rem, 13vw, 3.4rem), calc((100vw - 10.7rem) / 4.3));
+    }
+
+    .rh9-tagline__chase {
+      font-size: min(1rem, 3.3vw);
+    }
+
+    .rh9-tagline__amt {
+      font-size: min(1.36rem, 4.6vw);
+    }
   }
 }

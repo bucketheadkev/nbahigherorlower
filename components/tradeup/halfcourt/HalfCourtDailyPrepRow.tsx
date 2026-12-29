@@ -5,7 +5,6 @@
 import { useState, type ReactNode } from 'react';
 import {
   HALFCOURT_PAID_RETRIES_MAX,
-  HALFCOURT_PRIZE_LADDER_USD,
   HALFCOURT_SECOND_CHANCE_COINS_DEFAULT,
   halfCourtPrizeForStreak,
   isHalfCourtPracticeEnabled,
@@ -38,8 +37,8 @@ export function HalfCourtDailyPrepRow() {
 
   const shotToday = hc.lastResult != null;
   const prize = shotToday ? halfCourtPrizeForStreak(hc.displayStreak) : hc.todaysPrize;
-  const step = Math.max(0, HALFCOURT_PRIZE_LADDER_USD.findIndex((v) => v === prize));
-  const tomorrow = HALFCOURT_PRIZE_LADDER_USD[Math.min(HALFCOURT_PRIZE_LADDER_USD.length - 1, step + 1)];
+  const day = shotToday ? Math.max(1, hc.displayStreak) : Math.max(1, hc.streak + 1);
+  const tomorrow = halfCourtPrizeForStreak(day + 1);
   const canShoot = !hc.madeToday && (hc.freeAttemptsRemaining > 0 || Boolean(hc.openSession));
   const canSecond = !hc.madeToday && hc.lastResult === 'miss' && hc.secondChanceRemaining > 0 && !hc.openSession;
   const retryCost = hc.secondChanceCoins || HALFCOURT_SECOND_CHANCE_COINS_DEFAULT;

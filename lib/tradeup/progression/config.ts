@@ -3,7 +3,7 @@
  * Profile icon ids remain only so stored historical data can still be read.
  * Active rewards no longer issue or display profile icons.
  * Server copy (authoritative for signed-in players):
- * supabase/migrations/20261218_2_level_bank_coin_rebalance.sql — keep both in sync.
+ * supabase/migrations/20261228_3_reduce_level_rewards.sql — keep both in sync.
  */
 
 export type ProfileIconId = 'chrome' | 'gold' | 'emerald' | 'inferno' | 'diamond' | 'crown';
@@ -51,19 +51,19 @@ export interface LevelRewardDef {
 /** Former icon-unlock levels stay major celebrations without granting an icon. */
 const MAJOR_LEVELS = new Set([10, 20, 30, 40, 50]);
 
-/** Coin steps total 1,550. Bank money steps unchanged. Keep in sync with progression_level_reward SQL. */
+/** Coin steps total 460. Keep in sync with progression_level_reward SQL. */
 export const LEVEL_REWARDS: readonly LevelRewardDef[] = [
-  { level: 3, coins: 100, bank: 0, icon: null },
-  { level: 5, coins: 0, bank: 5_000_000, icon: null },
-  { level: 7, coins: 150, bank: 0, icon: null },
-  { level: 10, coins: 100, bank: 0, icon: null },
-  { level: 15, coins: 0, bank: 10_000_000, icon: null },
-  { level: 20, coins: 200, bank: 0, icon: null },
-  { level: 25, coins: 100, bank: 0, icon: null },
-  { level: 30, coins: 0, bank: 15_000_000, icon: null },
-  { level: 35, coins: 200, bank: 0, icon: null },
-  { level: 40, coins: 300, bank: 0, icon: null },
-  { level: 45, coins: 0, bank: 20_000_000, icon: null },
+  { level: 3, coins: 5, bank: 0, icon: null },
+  { level: 5, coins: 0, bank: 1_000_000, icon: null },
+  { level: 7, coins: 10, bank: 0, icon: null },
+  { level: 10, coins: 10, bank: 0, icon: null },
+  { level: 15, coins: 0, bank: 2_000_000, icon: null },
+  { level: 20, coins: 10, bank: 0, icon: null },
+  { level: 25, coins: 5, bank: 0, icon: null },
+  { level: 30, coins: 0, bank: 3_000_000, icon: null },
+  { level: 35, coins: 10, bank: 0, icon: null },
+  { level: 40, coins: 10, bank: 0, icon: null },
+  { level: 45, coins: 0, bank: 5_000_000, icon: null },
   { level: 50, coins: 400, bank: 0, icon: null },
 ];
 

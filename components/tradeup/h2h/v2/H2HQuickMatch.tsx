@@ -277,10 +277,8 @@ export function H2HQuickMatch({
         if (res.entry_fee > 0 && res.pot > 0) setStake({ entry: res.entry_fee, pot: res.pot });
         setMatchId(res.match_id);
         writeActiveQuickMatch(res.match_id);
-        if (typeof res.balance === 'number') {
-          const { setXpCoins } = await import('@/lib/tradeup/xp/storage');
-          setXpCoins(res.balance);
-        } else {
+        // h2hQuickStart already applied the entry fee and the server balance.
+        if (typeof res.balance !== 'number') {
           await syncCloudCoinsIntoLocal({ absolute: true });
         }
         setBooting(false);
@@ -706,6 +704,14 @@ export function H2HQuickMatch({
     onReturnLobby();
   }, [onReturnLobby]);
 
+  // Confirming a forfeit ends the paid match without returning the entry, even before the first spin.
+  const handleForfeit = useCallback(() => {
+    const id = matchIdRef.current;
+    left.current = true;
+    if (id && !settledRef.current) void closeQuickMatch(id, 'abandon');
+    onReturnLobby();
+  }, [onReturnLobby]);
+
   const handleCancelSearch = useCallback(() => {
     // Backing out of the way back into a half-played draft keeps it: it is not a forfeit.
     if (gameplayStarted.current) onReturnLobby();
@@ -838,7 +844,7 @@ export function H2HQuickMatch({
           onMove={onMove}
           onSpun={onSpun}
           onActivateDoubleDraft={onActivateDoubleDraft}
-          onExit={handleExit}
+          onExit={handleForfeit}
           skipVersusIntro
         />
       ) : null}

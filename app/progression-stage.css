@@ -397,6 +397,12 @@
   justify-content: center;
 }
 
+/* The submit row takes a line, so the stack gives one up. */
+.rcp:has(.rcp__submit) .rcp__art {
+  --bw: clamp(38px, 7.6vh, 76px);
+  min-height: 4rem;
+}
+
 .rcp__pile {
   position: relative;
   display: block;
