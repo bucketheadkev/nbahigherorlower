@@ -1,5 +1,5 @@
 /* =========================================================
-   Home's corner tiles: Daily on the left, Pro and No Ads on the right.
+   Home's corner tiles: Daily on the left, Pro on the right with the No Ads emblem (no-ads.css) under it.
    One size, one navy face, one metallic-blue edge. The same edge is used
    by the Pro, Player Hub and Cash Cups panels (--steel-edge).
    ========================================================= */
@@ -61,10 +61,6 @@
   gap: 0.6rem;
 }
 
-.home-tiles .home-tile + .home-tile {
-  animation-delay: 0.68s;
-}
-
 .home-tile__icon {
   display: grid;
   place-items: center;
@@ -76,20 +72,14 @@
   height: 2.1rem;
 }
 
-.home-tile__icon--noads {
-  width: 2.4rem;
-  height: 2.1rem;
-  align-content: center;
-}
-
 /* The No Ads mark without its own tile, wherever it already sits on a navy panel. */
-:is(.home-tile, .po-more, .pm-active) .noads-mark {
+:is(.po-list, .pm-active) .noads-mark {
   overflow: visible;
   background: none;
   box-shadow: none;
 }
 
-:is(.home-tile, .po-more, .pm-active) .noads-mark__ban {
+:is(.po-list, .pm-active) .noads-mark__ban {
   inset: 3%;
 }
 
@@ -103,39 +93,16 @@
   white-space: nowrap;
 }
 
-/* The emblem already says PRO, so it takes the whole tile. */
+/* The lettering is the whole tile. */
 .home-tile--pro {
   grid-template-rows: 1fr;
   padding: 0;
 }
 
-.home-tile__emblem {
-  position: relative;
+.home-tile__pro {
   display: block;
-  width: 3.5rem;
-}
-
-.home-tile__emblem img {
-  display: block;
-  width: 100%;
+  width: 2.95rem;
   height: auto;
-  filter: drop-shadow(0 3px 4px rgba(0, 4, 30, 0.6));
-}
-
-.home-tile__emblem i {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(112deg, transparent 38%, rgba(232, 242, 255, 0.9) 50%, transparent 62%);
-  -webkit-mask: url('/images/pro/emblem-sm.webp') center / 100% 100% no-repeat;
-  mask: url('/images/pro/emblem-sm.webp') center / 100% 100% no-repeat;
-  background-size: 260% 100%;
-  background-position: 130% 0;
-  animation: tile-sheen 7s 2.2s ease-in-out infinite;
-}
-
-@keyframes tile-sheen {
-  0% { background-position: 130% 0; }
-  16%, 100% { background-position: -60% 0; }
 }
 
 .home-tile__dot {
@@ -151,7 +118,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-full-motion]) :is(.home-tile, .home-tile__emblem i, .home-tile__dot) {
+  html:not([data-full-motion]) :is(.home-tile, .home-tile__dot) {
     animation: none;
   }
 }

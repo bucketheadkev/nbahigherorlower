@@ -5,7 +5,8 @@ import { usePro } from '@/lib/pro/store';
 import { requestOpenPro } from '@/lib/pro/open';
 import { playMenuOpenSound } from '@/lib/tradeup/gameAudio';
 import { hapticTap } from '@/lib/tradeup/haptics';
-import { preloadProArt, PRO_ART } from './art';
+import { preloadProArt } from './art';
+import { ProWord } from './ProWord';
 
 /** Home's Pro tile. The dot means member coins are waiting. */
 export function ProButton({ accountId }: { accountId: string | null }) {
@@ -28,11 +29,7 @@ export function ProButton({ accountId }: { accountId: string | null }) {
       }}
       aria-label={state?.active ? 'Your 1B Run Pro membership' : '1B Run Pro membership'}
     >
-      <span className="home-tile__emblem" aria-hidden>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={PRO_ART.emblemSmall} alt="" width={200} height={156} draggable={false} />
-        <i />
-      </span>
+      <ProWord id="pro-home-" className="home-tile__pro" />
       {waiting ? <span className="home-tile__dot" aria-hidden /> : null}
     </button>
   );

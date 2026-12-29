@@ -24,10 +24,11 @@ import { SettingsLegalPage } from '../SettingsLegalPage';
 import { FxCanvas, type FxHandle } from '../progression/stage/FxCanvas';
 import { holdCoinBalance, releaseCoinBalance } from '@/lib/tradeup/xp/coinFlight';
 import { CoinBalance } from '../xp/CoinBalance';
-import { PRO_ART, STEEL } from './art';
+import { GOLD, PRO_ART } from './art';
 import { ProDashboard } from './ProDashboard';
 import { ProDevTools } from './ProDevTools';
 import { ProOffer } from './ProOffer';
+import { ProWord } from './ProWord';
 
 gsap.registerPlugin(useGSAP);
 
@@ -191,7 +192,7 @@ export function ProScreen({ forRun = false, onClose }: { forRun?: boolean; onClo
     { scope: root, dependencies: [member], revertOnUpdate: true },
   );
 
-  // Joined: the emblem draws the light in and strikes.
+  // Joined: the gold lettering draws the light in and strikes.
   useGSAP(
     () => {
       if (!joined) return;
@@ -208,14 +209,14 @@ export function ProScreen({ forRun = false, onClose }: { forRun?: boolean; onClo
         .timeline({ defaults: { ease: 'power3.out' } })
         .add(() => {
           const at = fx.current?.point(emblem);
-          if (at) fx.current?.gather({ at, radius: 200, count: 34, duration: hit, colors: STEEL });
+          if (at) fx.current?.gather({ at, radius: 200, count: 34, duration: hit, colors: GOLD });
         }, 0)
         .to('.pm-emblem', { scale: 0.88, duration: hit, ease: 'power2.in', overwrite: true, y: 0, opacity: 1 }, 0)
         .add(() => {
           hapticSlam();
           playRewardClaimSound('icon');
           const at = fx.current?.point(emblem);
-          if (at) fx.current?.burst({ at, count: 48, colors: STEEL, speed: [260, 760], gravity: 300, life: [0.6, 1.2] });
+          if (at) fx.current?.burst({ at, count: 48, colors: GOLD, speed: [260, 760], gravity: 300, life: [0.6, 1.2] });
         }, hit)
         .to('.pm-emblem', { scale: 1.08, duration: 0.18, ease: 'power4.out' }, hit)
         .to('.pm-emblem', { scale: 1, duration: 0.6, ease: 'power2.out' }, hit + 0.18)
@@ -291,12 +292,10 @@ export function ProScreen({ forRun = false, onClose }: { forRun?: boolean; onClo
         <div className="pm-scroll">
           <header className="pm-hero">
             <h1>
-              <span className="pm-word">1B Run</span>
+              <span className="pm-word">1B RUN</span>
               <span className="pm-emblem">
                 <span className="pm-emblem__glow" aria-hidden />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={PRO_ART.emblem} alt="Pro" width={720} height={561} draggable={false} />
-                <i aria-hidden />
+                <ProWord id="pro-screen-" />
               </span>
             </h1>
             {status ? <p className={state?.in_grace ? 'is-warn' : ''}>{status}</p> : null}
@@ -345,6 +344,7 @@ export function ProScreen({ forRun = false, onClose }: { forRun?: boolean; onClo
               ) : (
                 <>
                   <span className="pm-cta__go">Unlock Pro</span>
+                  <i className="pm-cta__rule" aria-hidden />
                   <span className="pm-cta__price">
                     <b>{price}</b>/month
                   </span>

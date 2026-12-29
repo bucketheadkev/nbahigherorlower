@@ -9,11 +9,14 @@ export const PRO_ART = {
   cup: '/images/cups/cup.webp',
   cupSmall: '/images/cups/cup-sm.webp',
   cupHero: '/images/cups/hero.webp',
-  coins: '/images/shop/tier-1200.webp',
+  welcome: '/images/shop/tier-2600.webp',
   coin: '/images/coins/coin@2x.webp',
 } as const;
 
-/** Sparks off the emblem: silver and electric blue. */
+/** Sparks off the gold lettering. */
+export const GOLD = ['#ffffff', '#fff0bd', '#ffd05e', '#f0a92a'] as const;
+
+/** Sparks off a win: silver and electric blue. */
 export const STEEL = ['#ffffff', '#cfe2ff', '#6fb4ff', '#1a7dff'] as const;
 
 export function preloadProArt(): void {

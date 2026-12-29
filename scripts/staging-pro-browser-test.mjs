@@ -415,7 +415,7 @@ try {
   // --- Guest ----------------------------------------------------------------
   let page = await openAs(null);
   const box = (sel) => page.locator(sel).first().boundingBox();
-  const [daily, pro, noAds] = [await box('.home-tile--daily'), await box('.home-tile--pro'), await box('.home-tile[aria-label="No Ads"]')];
+  const [daily, pro, noAds] = [await box('.home-tile--daily'), await box('.home-tile--pro'), await box('.noads-entry')];
   for (const b of [pro, noAds]) assert.deepEqual([b.width, b.height].map(Math.round), [daily.width, daily.height].map(Math.round), 'matching tiles');
   assert.ok(Math.abs(pro.y - daily.y) < 1 && pro.x > daily.x + 150, 'Daily left, Pro right');
   assert.ok(Math.abs(noAds.x - pro.x) < 1 && noAds.y >= pro.y + pro.height, 'No Ads directly below Pro');
@@ -563,7 +563,7 @@ try {
   await shot(page, '15-collected');
   await closePro(page);
   await tab(page, 'home');
-  assert.equal(await page.locator('.home-tile[aria-label="No Ads"]').count(), 0, 'No Ads leaves Home while subscribed');
+  assert.equal(await page.locator('.noads-entry').count(), 0, 'No Ads leaves Home while subscribed');
   assert.match(await page.locator('body').innerText(), new RegExp((before + 1100).toLocaleString('en-US')));
   await shot(page, '16-home-member');
   pass('100 daily coins, reset countdown, No Ads hidden, Home balance in step');
@@ -715,7 +715,7 @@ try {
   await sleep(700);
   assert.equal(await page.locator('.pm-daily').count(), 0);
   await closePro(page);
-  await page.locator('.home-tile[aria-label="No Ads"]').waitFor();
+  await page.locator('.noads-entry').waitFor();
   await tab(page, 'players', '.ph-power');
   assert.equal(await page.locator('.ph-power.is-on').count(), 0, 'votes count once again');
   pass('an undefeated run pays $100M once; expiry returns the offer, No Ads and one vote');

@@ -3,7 +3,7 @@
 import { useEffect, type MouseEvent as ReactMouseEvent } from 'react';
 import { NoAdsMark } from './NoAdsMark';
 
-/** Home's No Ads tile, under Pro. Home renders it only for players who still see forced ads. */
+/** Home's No Ads emblem, under Pro. Home renders it only for players who still see forced ads. */
 export function NoAdsButton({
   onOpen,
   onReady,
@@ -18,11 +18,11 @@ export function NoAdsButton({
   }, [onReady]);
 
   return (
-    <button type="button" className="home-tile ui-tap" onClick={onOpen} aria-label="No Ads">
-      <span className="home-tile__icon home-tile__icon--noads" aria-hidden>
+    <button type="button" className="noads-entry" onClick={onOpen} aria-label="No Ads">
+      <span className="noads-entry__float" aria-hidden>
         <NoAdsMark />
+        <span className="noads-entry__sheen" />
       </span>
-      <span className="home-tile__label">No Ads</span>
     </button>
   );
 }

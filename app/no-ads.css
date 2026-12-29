@@ -1,11 +1,43 @@
 /* =========================================================
-   No Ads: the mark and the full-screen permanent upgrade. Home's tile is in home-tiles.css.
+   No Ads: Home's emblem and the full-screen permanent upgrade.
    Art is built by scripts/build-noads-art.mjs. GSAP owns transforms and
    opacity on the screen's layers; CSS animation stays on the sheen, beams and dust.
    Gold here means ownership, as on trophies and coins.
    ========================================================= */
 
-/* ---------- The mark ---------- */
+/* ---------- Home emblem ---------- */
+
+/* Sits under Pro in Home's right-hand column, which places it. */
+.noads-entry {
+  position: relative;
+  width: 3.9rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  animation: noads-in 0.5s 0.9s ease-out both;
+}
+
+.noads-entry__float {
+  position: relative;
+  display: block;
+  animation: noads-float 5.4s ease-in-out infinite;
+  transition: scale 0.16s cubic-bezier(0.2, 0, 0.2, 1);
+}
+
+.noads-entry:active .noads-entry__float {
+  scale: 0.9;
+  transition-duration: 0.06s;
+}
+
+.noads-entry:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+  border-radius: 14px;
+}
 
 /* Same mark as the Starter Bundle: rounded navy tile, italic ADS, red prohibition.
    The ring is smaller than the Shop's so ADS still reads at Home size. */
@@ -57,6 +89,11 @@
   transform: rotate(-42deg);
 }
 
+.noads-entry__float .noads-mark {
+  filter: drop-shadow(0 7px 9px rgba(0, 3, 20, 0.55));
+}
+
+.noads-entry__sheen,
 .noads-emblem__light {
   position: absolute;
   inset: 0;
@@ -65,6 +102,7 @@
   border-radius: 24%;
 }
 
+.noads-entry__sheen::before,
 .noads-sheen {
   content: "";
   position: absolute;
@@ -72,6 +110,15 @@
   background: linear-gradient(108deg, transparent 38%, rgba(255, 255, 255, 0.5) 50%, transparent 62%);
   transform: translateX(-110%);
   animation: noads-sheen 7.5s 2.4s ease-in-out infinite;
+}
+
+@keyframes noads-in {
+  from { opacity: 0; }
+}
+
+@keyframes noads-float {
+  0%, 100% { transform: translateY(2px); }
+  50% { transform: translateY(-3px); }
 }
 
 @keyframes noads-sheen {
@@ -531,7 +578,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-full-motion]) :is(.noads-sheen),
+  html:not([data-full-motion]) :is(.noads-entry, .noads-entry__float, .noads-entry__sheen::before, .noads-sheen),
   html:not([data-full-motion]) :is(.noads-sheen, .noads-dust i, .noads-cta::after) {
     animation: none;
   }
