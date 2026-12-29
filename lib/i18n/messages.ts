@@ -93,6 +93,7 @@ export type MessageKey =
   | 'home.bankGoal'
   | 'home.bankWallHint'
   | 'home.bankProgressLabel'
+  | 'home.bankGoalLabel'
   | 'home.bankClose'
   | 'home.bankExplainTitle'
   | 'home.bankExplainCopy'
@@ -367,6 +368,7 @@ const EN: Record<MessageKey, string> = {
   'home.bankGoal': 'Progress to $1 Billion',
   'home.bankWallHint': 'Hit $1B → public Wall of Fame. Tap to view.',
   'home.bankProgressLabel': 'Bank Money toward $1 billion. Open Wall of Fame',
+  'home.bankGoalLabel': 'Goal',
   'home.bankClose': 'Close',
   'home.bankExplainTitle': 'Bank Money',
   'home.bankExplainCopy':
@@ -669,6 +671,7 @@ const ES: Record<MessageKey, string> = {
   'home.bankGoal': 'Progreso a $1 mil millones',
   'home.bankWallHint': 'Llega a $1B → Muro de la Fama público. Toca para ver.',
   'home.bankProgressLabel': 'Tu Banco hacia $1B. Abrir el Muro de la Fama',
+  'home.bankGoalLabel': 'Meta',
   'home.bankClose': 'Cerrar',
   'home.bankExplainTitle': 'Dinero del Banco',
   'home.bankExplainCopy':
