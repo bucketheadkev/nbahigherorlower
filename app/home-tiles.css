@@ -18,6 +18,8 @@
   gap: 0.1rem;
   width: 3.9rem;
   height: 3.9rem;
+  /* The retired MODES cards shared this class name and were much taller. */
+  min-height: 0;
   padding: 0.36rem 0 0.4rem;
   border: 2px solid transparent;
   border-radius: 1.05rem;

@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -35,8 +36,6 @@ const TIP_DISTANCE = 64;
 const TIP_SPEED = 0.55;
 const TAP_SLOP = 8;
 
-/** Marks on the bar above each $250M reward. */
-const RAIL_TICKS = [0.25, 0.5, 0.75] as const;
 const PRESENT_TIERS: Record<1 | 2 | 3, PresentTier> = {
   1: 'sapphire',
   2: 'epic',
@@ -53,6 +52,64 @@ let gainPreviewUsed = false;
 /** Home's entrance has to land before money is added to it. */
 const ENTRANCE_MS = 1900;
 const FIRST_SWEEP_MS = 3500;
+
+/** Room kept between the % and a reward, and between the % and the end of the fill (px). */
+const PCT_CLEAR = 3;
+const PCT_INSET = 6;
+
+/** The bar as laid out: its width, the stretches no reward stands on, and the % width at 1–3 digits. */
+interface RailLayout {
+  width: number;
+  gaps: { from: number; to: number }[];
+  pct: number[];
+}
+
+/** Three digits are set slightly smaller, to fit beside the last check. */
+function writePct(el: HTMLElement, text: string): void {
+  el.textContent = text;
+  el.classList.toggle('is-full', text.length > 3);
+}
+
+/** Layout offsets, not on-screen boxes, so Home's entrance animation can't skew them. */
+function measureRail(root: HTMLElement | null): RailLayout | null {
+  const width = root?.querySelector<HTMLElement>('.rh9-vault__rail')?.offsetWidth ?? 0;
+  const pctEl = root?.querySelector<HTMLElement>('.rh9-vault__pct');
+  if (!root || !pctEl || !width) return null;
+  const gaps: RailLayout['gaps'] = [];
+  let from = PCT_INSET;
+  for (const prize of root.querySelectorAll<HTMLElement>('.rh9-vault__prize')) {
+    const medal = prize.querySelector<HTMLElement>('.rh9-vault__medal');
+    if (!medal) continue;
+    const check = medal.querySelector<HTMLElement>('.rh9-vault__check');
+    const left = prize.offsetLeft + medal.offsetLeft;
+    const checkLeft = check ? left + check.offsetLeft : left;
+    gaps.push({ from, to: Math.min(width - PCT_INSET, Math.min(left, checkLeft) - PCT_CLEAR) });
+    from = Math.max(left + medal.offsetWidth, check ? checkLeft + check.offsetWidth : 0) + PCT_CLEAR;
+  }
+  const shown = pctEl.textContent;
+  const pct = ['0%', '00%', '100%'].map((text) => {
+    writePct(pctEl, text);
+    return pctEl.offsetWidth;
+  });
+  writePct(pctEl, shown ?? '');
+  return { width, gaps, pct };
+}
+
+/** Left edge for the %: in the fill, as near its end as the rewards allow; just past it while the fill is short. */
+function pctLeft({ width, gaps, pct }: RailLayout, part: number, digits: number): number {
+  const end = part * width;
+  const size = pct[digits - 1] ?? pct[pct.length - 1];
+  for (let i = gaps.length - 1; i >= 0; i -= 1) {
+    const left = Math.min(gaps[i].to, end - PCT_INSET) - size;
+    if (left >= gaps[i].from) return Math.round(left);
+  }
+  const past = Math.max(gaps[0].from, end + PCT_INSET);
+  if (past + size <= gaps[0].to) return Math.round(past);
+  /* Tight before the first reward: wholly on the green or wholly off it, whichever has more room. */
+  const on = Math.max(PCT_CLEAR, end - size - PCT_CLEAR);
+  const off = gaps[0].to + 1 - size;
+  return Math.round(end - (on + size) >= off - end ? on : off);
+}
 
 /** Nothing is covering Home: the dock hides for every sheet, guide and full-screen page. */
 function homeInView(): boolean {
@@ -138,6 +195,9 @@ export function HomeVault({
   });
   const calmAt = useRef(0);
   const hadBalance = useRef(false);
+  const rail = useRef<RailLayout | null>(null);
+  /** Re-places the % after the bar or its rewards change. */
+  const redraw = useRef<(() => void) | null>(null);
   const drag = useRef<{ id: number; y0: number; t0: number; y: number; t: number; vy: number } | null>(null);
   const flying = useRef(false);
   const lockedRef = useRef(locked);
@@ -157,10 +217,16 @@ export function HomeVault({
       /* One driver for fill width, the % tag, and the count-up so they never drift. */
       const write = () => {
         const p = part(count.v);
-        meter?.style.setProperty('--p', String(p > 0.004 ? Math.max(p, 0.02) : 0));
-        if (pctEl) pctEl.textContent = `${Math.round(p * 100)}%`;
+        const filled = p > 0.004 ? Math.max(p, 0.02) : 0;
+        meter?.style.setProperty('--p', String(filled));
+        if (pctEl) {
+          const text = `${Math.round(p * 100)}%`;
+          writePct(pctEl, text);
+          if (rail.current) pctEl.style.transform = `translateX(${pctLeft(rail.current, filled, text.length - 1)}px)`;
+        }
         if (value) value.textContent = live.current.balance == null ? '—' : formatCash(Math.round(count.v));
       };
+      redraw.current = write;
       const letGo = () => {
         g.release?.();
         g.release = null;
@@ -264,6 +330,20 @@ export function HomeVault({
     },
     { scope: rootRef, dependencies: [revealed, pending, balance, owner] },
   );
+
+  const checks = milestones.map((def) => (bankMilestoneDone(def.index, progression.claimed, progression.bankBaseline) ? 1 : 0)).join('');
+  useLayoutEffect(() => {
+    const bar = rootRef.current?.querySelector('.rh9-vault__rail');
+    if (!bar) return;
+    const measure = () => {
+      rail.current = measureRail(rootRef.current) ?? rail.current;
+      redraw.current?.();
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [checks]);
 
   useEffect(() => {
     const g = gain.current;
@@ -419,7 +499,7 @@ export function HomeVault({
   };
 
   return (
-    <div ref={rootRef} className={`rh9-vault${hasFill ? ' has-fill' : ''}${pending ? ' is-pending' : ''}`}>
+    <div ref={rootRef} className={`rh9-vault${hasFill ? ' has-fill' : ''}${pending ? ' is-pending' : ''}${revealed && active ? ' is-live' : ''}`}>
       <div className="rh9-vault__dial">
         <span className="rh9-vault__pool" aria-hidden>
           <span className="rh9-vault__shadow" />
@@ -450,6 +530,14 @@ export function HomeVault({
       </div>
 
       <div className="rh9-vault__readout">
+        <span className="rh9-vault__glass" aria-hidden>
+          <span className="rh9-vault__glow rh9-vault__glow--rim" />
+          <span className="rh9-vault__plate">
+            <span className="rh9-vault__glow rh9-vault__glow--blue" />
+            <span className="rh9-vault__glow rh9-vault__glow--teal" />
+            <span className="rh9-vault__glow rh9-vault__glow--emerald" />
+          </span>
+        </span>
         <span className="rh9-vault__gain-slot">
           <span className="rh9-vault__gain" role="status" />
         </span>
@@ -476,18 +564,15 @@ export function HomeVault({
             </span>
           </span>
           <span className="rh9-vault__meter" aria-hidden>
-            <span className="rh9-vault__pct">0%</span>
             <span className="rh9-vault__rail">
               <span className="rh9-vault__rail-fill">
                 <span className="rh9-vault__rail-flash" />
               </span>
-              {RAIL_TICKS.map((at) => (
-                <span key={at} className={`rh9-vault__tick${fill >= at ? ' is-passed' : ''}`} style={{ left: `${at * 100}%` }} />
-              ))}
             </span>
+            <span className="rh9-vault__pct">0%</span>
           </span>
         </button>
-        {/* Rewards under the bar, at 25 / 50 / 75% and the $1B end. */}
+        {/* Rewards on the bar, at 25 / 50 / 75% and the $1B end. */}
         <div className="rh9-vault__prizes">
             {milestones.slice(0, 3).map((def) => {
               const state = bankMilestoneState(

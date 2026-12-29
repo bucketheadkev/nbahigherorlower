@@ -88,10 +88,6 @@ html[data-platform='web'] textarea:focus-visible {
     max-width: 100%;
   }
 
-  html[data-platform='web'] .home-tile {
-    min-height: 13.5rem;
-  }
-
 }
 
 /*
