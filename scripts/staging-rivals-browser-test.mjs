@@ -90,7 +90,7 @@ async function finishedDay(u, daysAgo, place, coins = null) {
   await db.query('BEGIN');
   // Counts back from before any recent day that was cut short by hand for phone testing.
   const d = await one(`SELECT (coalesce((SELECT min(day) FROM rivals_days WHERE day >= _rivals_day_of(now()) - 30 AND day < _rivals_day_of(now())
-    AND (starts_at <> _rivals_start_of(day) OR ends_at <> _rivals_start_of(day + 1))), _rivals_day_of(now())) - $1::int)::text AS day`, [daysAgo]);
+    AND ends_at - starts_at < interval '23 hours'), _rivals_day_of(now())) - $1::int)::text AS day`, [daysAgo]);
   await db.query(`INSERT INTO rivals_days (day, starts_at, ends_at, config, settled_at)
     SELECT $1::date, _rivals_start_of($1), _rivals_start_of($1::date + 1), config, NULL FROM rivals_config ON CONFLICT (day) DO UPDATE SET settled_at = NULL, config = excluded.config`, [d.day]);
   const before = (await one('SELECT config FROM rivals_config')).config;
