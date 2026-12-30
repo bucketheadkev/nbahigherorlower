@@ -22,6 +22,7 @@ import {
 } from '@/lib/tradeup/gameAudio';
 import { hapticHeavy, hapticLight, hapticMedium, hapticSlam, hapticSuccess } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
+import { collectProgressionRewards } from '@/lib/tradeup/progression/state';
 import { deferCoinSync, raiseXpTotal, setXpCoins } from '@/lib/tradeup/xp/storage';
 import { progressFromTotalXp } from '@/lib/tradeup/xp/config';
 import { FxCanvas, type FxHandle } from '../progression/stage/FxCanvas';
@@ -47,6 +48,25 @@ const COLORS: Record<Kind, string[]> = { bank: GREEN, xp: COBALT, coins: GOLD };
 const whole = (n: number) => Math.round(n).toLocaleString('en-US');
 const WRITE: Record<Kind, (n: number) => string> = { bank: formatCash, xp: whole, coins: whole };
 const GAIN: Record<Kind, (n: number) => string> = { bank: (n) => `+${cash(n)}`, xp: (n) => `+${whole(n)} XP`, coins: (n) => `+${whole(n)}` };
+
+/** Counts up in the unit the prize ends in, so the figure keeps one shape all the way. */
+function counter(kind: Kind, total: number): (n: number) => string {
+  if (kind !== 'bank') return GAIN[kind];
+  const [unit, name] = total >= 1e9 ? [1e9, 'B'] : total >= 1e6 ? [1e6, 'M'] : total >= 1e3 ? [1e3, 'K'] : [1, ''];
+  const digits = cash(total).split('.')[1]?.replace(/D/g, '').length ?? 0;
+  const scale = 10 ** digits;
+  return (n) => (n >= total ? GAIN.bank(total) : `+$${(Math.floor((n / unit) * scale) / scale).toFixed(digits)}${name}`);
+}
+
+/** Holds a counting figure at its widest, so nothing beside it shifts. */
+function hold(el: HTMLElement | null | undefined, widest: string): void {
+  if (!el) return;
+  const was = el.textContent;
+  el.style.minWidth = '';
+  el.textContent = widest;
+  el.style.minWidth = `${el.offsetWidth}px`;
+  el.textContent = was;
+}
 
 interface RivalsClaimProps {
   race: RivalsWaiting;
@@ -82,6 +102,8 @@ export function RivalsClaim({ race, more, claim, preview = false, onNext, onLate
     if (alive.current) setPhaseState(p);
   };
   const [paid, setPaid] = useState<RivalsClaimed | null>(null);
+  /** The Rivals prize itself had the rare coin bonus. Level-up coins arrive without that reveal. */
+  const bonus = useRef(false);
 
   useEffect(() => {
     alive.current = true;
@@ -200,7 +222,29 @@ export function RivalsClaim({ race, more, claim, preview = false, onNext, onLate
         // Holds the shake for as long as the server takes.
         .to(body, { keyframes: { x: [0, -3, 3, -2, 2, 0] }, duration: 0.16, ease: 'none', repeat: -1 }, 0.1);
     }
-    void Promise.all([claim(), new Promise((r) => window.setTimeout(r, reduce ? 0 : 600))]).then(([res]) => {
+    const collect = async () => {
+      const res = await claim();
+      if (!res) return null;
+      bonus.current = res.coins > 0;
+      if (preview) return res;
+      // Already paid: the rest of the app may show it as soon as this closes, however it closes.
+      applyAuthoritativeServerBankBalance(Number(res.bank_balance));
+      setXpCoins(Number(res.coin_balance));
+      if (res.coins > 0) deferCoinSync(true);
+      raiseXpTotal(Number(res.xp_total));
+      // Level-up and milestone rewards come out of the same case, on this same screen.
+      const extra = await collectProgressionRewards().catch(() => null);
+      if (!extra || extra.bankBalance == null || extra.coinBalance == null) return res;
+      applyAuthoritativeServerBankBalance(extra.bankBalance);
+      return {
+        ...res,
+        bank: Number(res.bank) + extra.bank,
+        coins: Number(res.coins) + extra.coins,
+        bank_balance: extra.bankBalance,
+        coin_balance: extra.coinBalance,
+      };
+    };
+    void Promise.all([collect(), new Promise((r) => window.setTimeout(r, reduce ? 0 : 600))]).then(([res]) => {
       charge?.kill();
       if (!alive.current) return;
       if (!res) {
@@ -211,13 +255,6 @@ export function RivalsClaim({ race, more, claim, preview = false, onNext, onLate
           gsap.to(q('.rc-glow'), { opacity: 0.6, scale: 1, duration: 0.3 });
         }
         return;
-      }
-      if (!preview) {
-        // Already paid: the rest of the app may show it as soon as this closes, however it closes.
-        applyAuthoritativeServerBankBalance(Number(res.bank_balance));
-        setXpCoins(Number(res.coin_balance));
-        if (res.coins > 0) deferCoinSync(true);
-        raiseXpTotal(Number(res.xp_total));
       }
       setPaid(res);
       setPhase('reveal');
@@ -265,12 +302,14 @@ export function RivalsClaim({ race, more, claim, preview = false, onNext, onLate
         if (!row) return;
         const text = row.querySelector<HTMLElement>('strong');
         const icon = row.querySelector('.rc-loot__icon');
-        const rare = kind === 'coins';
+        const rare = kind === 'coins' && bonus.current;
         // From the mouth of the case, up to centre stage, then into its own line.
         const from = mouth - (rest.get(kind) ?? 0);
         // As large as the screen allows, so a long amount never touches the edges.
         const grow = Math.min(rare ? 1.5 : 1.24, (window.innerWidth - 32) / row.offsetWidth);
-        if (text) text.textContent = GAIN[kind](0);
+        const count = counter(kind, paid[kind]);
+        hold(text, GAIN[kind](paid[kind]));
+        if (text) text.textContent = count(0);
         const stage = window.innerHeight * (rare ? 0.35 : 0.31) - (rest.get(kind) ?? 0);
         if (rare) {
           // The room goes dark, the case stirs again, and then everything turns gold.
@@ -297,9 +336,9 @@ export function RivalsClaim({ race, more, claim, preview = false, onNext, onLate
             .fromTo(q('.rc-bonus'), { scale: 2.1, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: 'back.out(1.6)' }, 'gold+=0.2')
             .fromTo(row, { y: from, scale: 0.2, opacity: 0 }, { y: stage, scale: grow, opacity: 1, duration: 0.7, ease: 'back.out(1.5)' }, 'gold');
         } else {
-          t.fromTo(row, { y: from, scale: 0.2, opacity: 0 }, { y: stage, scale: grow, opacity: 1, duration: 0.5, ease: 'back.out(1.7)' }, kind === 'bank' ? 0.5 : '>0.12').add(() => {
-            if (kind === 'bank') playRewardClaimSound('bank');
-            else playXpLevelPing();
+          t.fromTo(row, { y: from, scale: 0.2, opacity: 0 }, { y: stage, scale: grow, opacity: 1, duration: 0.5, ease: 'back.out(1.7)' }, kind === kinds[0] ? 0.5 : '>0.12').add(() => {
+            if (kind === 'xp') playXpLevelPing();
+            else playRewardClaimSound(kind);
             hapticMedium();
             spark(icon, 26, COLORS[kind], [160, 480]);
           }, '<0.12');
@@ -315,7 +354,7 @@ export function RivalsClaim({ race, more, claim, preview = false, onNext, onLate
             duration: rare ? 1.1 : kind === 'bank' ? 0.95 : 0.65,
             ease: 'power2.out',
             onUpdate: () => {
-              if (text) text.textContent = GAIN[kind](v.n);
+              if (text) text.textContent = count(v.n);
               const s = Math.floor((v.n / paid[kind]) * 10);
               if (s === step) return;
               step = s;
@@ -344,9 +383,17 @@ export function RivalsClaim({ race, more, claim, preview = false, onNext, onLate
         const at = `home+=${i * 0.42}`;
         const pill = q(`.rc-pill.is-${kind}`)[0];
         const label = pill?.querySelector<HTMLElement>('b');
+        const level = pill?.querySelector<HTMLElement>('em');
         const icon = q(`.rc-loot.is-${kind} .rc-loot__icon`)[0];
         const after = Number(kind === 'bank' ? paid.bank_balance : kind === 'xp' ? paid.xp_total : paid.coin_balance);
         const v = { n: after - paid[kind] };
+        hold(label, WRITE[kind](after));
+        if (level) {
+          const was = level.textContent;
+          level.textContent = `LV ${progressFromTotalXp(after).level}`;
+          level.style.minWidth = `${level.offsetWidth}px`;
+          level.textContent = was;
+        }
         let step = -1;
         t.add(() => {
           const from = fx.current?.point(icon);
@@ -366,6 +413,7 @@ export function RivalsClaim({ race, more, claim, preview = false, onNext, onLate
               ease: 'power1.inOut',
               onUpdate: () => {
                 if (label) label.textContent = WRITE[kind](v.n);
+                if (level) level.textContent = `LV ${progressFromTotalXp(v.n).level}`;
                 const s = Math.floor(((v.n - after + paid[kind]) / paid[kind]) * 8);
                 if (s === step) return;
                 step = s;
@@ -374,6 +422,7 @@ export function RivalsClaim({ race, more, claim, preview = false, onNext, onLate
               },
               onComplete: () => {
                 if (label) label.textContent = WRITE[kind](after);
+                if (level) level.textContent = `LV ${progressFromTotalXp(after).level}`;
                 pill?.classList.add('is-in');
                 hapticSuccess();
                 if (kind === 'xp') playXpSettle();
@@ -407,7 +456,7 @@ export function RivalsClaim({ race, more, claim, preview = false, onNext, onLate
       className={`stg rc is-${tier} is-${phase}${reduce ? ' is-still' : ''}`}
       role="dialog"
       aria-modal="true"
-      aria-label={paid ? `Rivals reward: ${kinds.map((k) => (k === 'coins' ? `${paid.coins} bonus coins` : GAIN[k](paid[k]))).join(', ')}` : `You finished ${place} of ${race.group_size}. Tap to claim your reward`}
+      aria-label={paid ? `Rivals reward: ${kinds.map((k) => (k === 'coins' ? `${paid.coins} ${bonus.current ? 'bonus ' : ''}coins` : GAIN[k](paid[k]))).join(', ')}` : `You finished ${place} of ${race.group_size}. Tap to claim your reward`}
       tabIndex={-1}
       onClick={tap}
     >
@@ -493,7 +542,7 @@ export function RivalsClaim({ race, more, claim, preview = false, onNext, onLate
             ))}
           </div>
         ) : null}
-        {paid && paid.coins > 0 ? (
+        {paid && bonus.current ? (
           <p className="rc-bonus" aria-hidden>
             Bonus coins
           </p>

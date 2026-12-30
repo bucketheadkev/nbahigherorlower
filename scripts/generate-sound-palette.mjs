@@ -36,7 +36,6 @@ const N = {
   Fs4: 369.99, G4: 392, A4: 440, B4: 493.88, Cs5: 554.37, D5: 587.33, E5: 659.25, Fs5: 739.99,
   A5: 880, B5: 987.77, Cs6: 1108.73, D6: 1174.66, E6: 1318.51,
 };
-const ROW_NOTES = [N.D4, N.Fs4, N.A4, N.Cs5, N.E5];
 
 /* ---------- envelopes + primitives ---------- */
 
@@ -115,6 +114,48 @@ function pad(b, o) {
       partials: [[1, 1, 1], [2, 0.22, 0.7]],
     }),
   );
+}
+
+/** A basketball on hardwood in an empty building: leather slap, air-body ring, floor. */
+function dribble(b, o) {
+  const { t0 = 0, a = 0.5, f = 118, ring = 1 } = o;
+  noise(b, { t0, dur: 0.03, a: a * 0.75, attack: 0.0005, tau: 0.0045, type: 'lp', f: 2100 });
+  tone(b, { t0, f: f * 1.5, to: f, sweep: 0.022, a, attack: 0.001, tau: 0.055 });
+  tone(b, { t0, f: f * 0.56, to: f * 0.44, sweep: 0.05, a: a * 0.55, attack: 0.002, tau: 0.075 });
+  tone(b, { t0, f: 412, a: a * 0.13 * ring, attack: 0.001, tau: 0.075 });
+  tone(b, { t0, f: 431, a: a * 0.1 * ring, attack: 0.001, tau: 0.07 });
+  tone(b, { t0, f: 968, a: a * 0.045 * ring, attack: 0.001, tau: 0.035 });
+}
+
+/** Hands meeting: one tight group of claps, each its own size and a few milliseconds apart. */
+function claps(b, o) {
+  const { t0 = 0, a = 0.5, hands = [[0, 1250, 1], [0.004, 1720, 0.7], [0.0095, 980, 0.62], [0.016, 2150, 0.46], [0.024, 1400, 0.36]] } = o;
+  for (const [at, f, level] of hands) {
+    noise(b, { t0: t0 + at, dur: 0.07, a: a * level, attack: 0.0004, tau: 0.011, type: 'bp', f, q: 1.1 });
+    noise(b, { t0: t0 + at, dur: 0.012, a: a * level * 0.4, attack: 0.0003, tau: 0.002, type: 'hp', f: 2800 });
+  }
+  // The building answers.
+  noise(b, { t0: t0 + 0.02, dur: 0.24, a: a * 0.2, attack: 0.004, tau: 0.055, type: 'bp', f: 1500, to: 1050, q: 0.8 });
+}
+
+/** Felted low piano string: the suspense motif. */
+function string(b, o) {
+  tone(b, { attack: 0.004, ...o, partials: [[1, 1, 1], [2.003, 0.42, 0.62], [3.01, 0.2, 0.42], [4.03, 0.09, 0.3], [5.06, 0.05, 0.2]] });
+}
+
+/** Warm low brass: stacked harmonics that open slightly after the attack. */
+function horn(b, o) {
+  [-5, 5].forEach((c) => tone(b, {
+    attack: 0.035, ...o, f: o.f * Math.pow(2, c / 1200), a: (o.a ?? 0.1) * 0.5, vibrato: 0.0016,
+    partials: [[1, 1, 1], [2, 0.62, 0.86], [3, 0.4, 0.7], [4, 0.22, 0.56], [5, 0.12, 0.44], [6, 0.06, 0.36]],
+  }));
+}
+
+/** Rig breaker: contactor snap over a deep housing. */
+function breaker(b, o) {
+  const { t0 = 0, a = 0.5, f = 66 } = o;
+  knock(b, { t0, f, a, tau: 0.12, click: 0.42, clickF: 1350 });
+  noise(b, { t0: t0 + 0.012, dur: 0.02, a: a * 0.3, attack: 0.0004, tau: 0.003, type: 'bp', f: 2600, q: 1.6 });
 }
 
 /** RBJ biquad coefficients. */
@@ -378,93 +419,6 @@ const CUES = {
   } },
 
   // Evaluation + results
-  eval_start: { len: 1.95, target: -33, fx: { lp: 5000, wet: 0.14 }, build: (b) => {
-    noise(b, { t0: 0, dur: 0.02, a: 0.4, attack: 0.0006, tau: 0.004, type: 'bp', f: 2600, q: 1.6 });
-    noise(b, { t0: 0.05, dur: 0.02, a: 0.32, attack: 0.0006, tau: 0.004, type: 'bp', f: 2200, q: 1.6 });
-    tone(b, { t0: 0.26, f: 90, to: 45, sweep: 0.5, a: 0.45, tau: 0.22 });
-    pad(b, { t0: 0.3, f: N.D3, a: 0.1, attack: 0.25, tau: 0.4 });
-    pad(b, { t0: 0.3, f: N.A3, a: 0.08, attack: 0.25, tau: 0.4 });
-    ROW_NOTES.forEach((f, i) => mallet(b, { t0: 0.84 + i * 0.06, f, a: 0.1, tau: 0.12, bright: 0.5 }));
-    noise(b, { t0: 0.7, dur: 0.68, a: 0.22, attack: 0.62, tau: 0.05, type: 'bp', f: 400, to: 2400, q: 1.1 });
-    tone(b, { t0: 1.38, f: 80, to: 45, sweep: 0.08, a: 0.4, tau: 0.1 });
-  } },
-  ...Object.fromEntries(
-    [0, 1, 2, 3, 4].map((i) => {
-      const last = i === 4;
-      // Restrained broadcast impacts. Later seats add body and air; loudness stays nearly flat.
-      const body = [148, 142, 136, 128, 118][i];
-      return [
-        `eval_row_${i}`,
-        {
-          len: last ? 0.92 : 0.38 + i * 0.04,
-          target: last ? -33.4 : -34.6 + i * 0.18,
-          fx: { lp: 4200 + i * 180, hp: last ? 38 : 52, wet: last ? 0.06 : 0.028 + i * 0.004 },
-          build: (b) => {
-            // Soft leather contact, locked to the row. No bright metal, no pitch ladder.
-            noise(b, {
-              dur: 0.016,
-              a: 0.22 + i * 0.015,
-              attack: 0.0005,
-              tau: 0.004,
-              type: 'bp',
-              f: 780 + i * 40,
-              q: 0.9,
-            });
-            // Controlled low weight. Short enough that the next seat stays clear.
-            tone(b, {
-              f: body,
-              to: last ? 42 : 58,
-              sweep: 0.04 + i * 0.004,
-              a: 0.46 + i * 0.03,
-              attack: 0.0014,
-              tau: last ? 0.14 : 0.055 + i * 0.006,
-            });
-            // Mid body for phone speakers, kept under the transient.
-            tone(b, {
-              t0: 0.004,
-              f: 210 - i * 4,
-              to: 160,
-              sweep: 0.03,
-              a: 0.18 + i * 0.012,
-              attack: 0.002,
-              tau: 0.04 + i * 0.004,
-              partials: [[1, 1, 1], [2, 0.12, 0.35]],
-            });
-            if (i >= 2) {
-              // A little more air on the later seats, still filtered and quiet.
-              noise(b, {
-                t0: 0.012,
-                dur: 0.08 + i * 0.02,
-                a: 0.05 + i * 0.008,
-                attack: 0.01,
-                tau: 0.04,
-                type: 'bp',
-                f: 640,
-                to: 1400,
-                q: 0.7,
-              });
-            }
-            if (last) {
-              // Fifth seat settles rather than rings: deeper floor, short room, no chord.
-              tone(b, { t0: 0.008, f: 62, to: 36, sweep: 0.08, a: 0.28, attack: 0.003, tau: 0.18 });
-              noise(b, {
-                t0: 0.03,
-                dur: 0.42,
-                a: 0.06,
-                attack: 0.04,
-                tau: 0.16,
-                type: 'bp',
-                f: 700,
-                to: 2400,
-                q: 0.65,
-              });
-              tone(b, { t0: 0.08, f: N.D2, a: 0.28, attack: 0.02, tau: 0.42 });
-            }
-          },
-        },
-      ];
-    }),
-  ),
   eval_suspense: { len: 2.8, target: -33.8, fx: { lp: 5600, wet: 0.1 }, build: (b) => {
     const dur = 2.6;
     const ph = [0, 0, 0, 0, 0];
@@ -785,6 +739,115 @@ const CUES = {
     mallet(b, { t0: 0.86, f: N.D5, a: 0.15, tau: 0.5, bright: 0.5 });
     pad(b, { t0: 0.76, f: N.Fs4, a: 0.09, attack: 0.08, tau: 0.42 });
   } },
+  // Classic evaluation, cut to EV_MARKS in components/tradeup/run/ClassicRunResults.tsx.
+  // One idea: a ball in a dark arena. Five bounces climb an unresolved line (D E F A B-flat);
+  // $1B resolves it in D major, falling short lets the ball bounce away to nothing.
+  ev_lights: { len: 1.9, target: -33.4, fx: { lp: 6500, hp: 34, wet: 0.24 }, build: (b) => {
+    breaker(b, { t0: 0.03, a: 0.5, f: 78 });
+    breaker(b, { t0: 0.23, a: 0.56, f: 68 });
+    breaker(b, { t0: 0.43, a: 0.66, f: 56 });
+    // The hum dies with the last bank, then one lamp strikes.
+    tone(b, { t0: 0.02, f: 116.5, to: 58, sweep: 0.55, a: 0.12, attack: 0.03, tau: 0.22, partials: [[1, 1, 1], [2, 0.5, 0.8], [3, 0.2, 0.6]] });
+    noise(b, { t0: 0.74, dur: 0.02, a: 0.34, attack: 0.0004, tau: 0.003, type: 'bp', f: 3100, q: 1.8 });
+    noise(b, { t0: 0.81, dur: 0.02, a: 0.2, attack: 0.0004, tau: 0.003, type: 'bp', f: 2700, q: 1.8 });
+    tone(b, { t0: 0.8, f: N.D3, a: 0.07, attack: 0.12, tau: 0.36, partials: [[1, 1, 1], [2, 0.45, 0.8], [3, 0.2, 0.6]] });
+    tone(b, { t0: 0.8, f: 36.7, a: 0.3, attack: 0.16, tau: 0.4 });
+  } },
+  ...Object.fromEntries(
+    [146.83, 164.81, 174.61, 220, 233.08].map((f, i) => [
+      `ev_pick_${i}`,
+      { len: i === 4 ? 1.3 : 0.95, target: -34.2 + i * 0.25, fx: { lp: 6200, hp: 40, wet: 0.13 + i * 0.012 }, build: (b) => {
+        dribble(b, { a: 0.62 + i * 0.03, f: 122 - i * 3 });
+        string(b, { t0: 0.012, f, a: 0.24, tau: i === 4 ? 0.62 : 0.34 });
+        string(b, { t0: 0.012, f: f / 2, a: 0.17, tau: 0.3 });
+        if (i >= 3) string(b, { t0: 0.02, f: f * 1.5, a: 0.06, tau: 0.3 });
+      } },
+    ]),
+  ),
+  // One place left: a heartbeat in the dark.
+  ev_hold: { len: 1.3, target: -35, fx: { lp: 4200, hp: 32, wet: 0.16 }, build: (b) => {
+    [0, 0.48].forEach((t0, i) => {
+      tone(b, { t0, f: 74, to: 48, sweep: 0.05, a: 0.62 + i * 0.1, attack: 0.004, tau: 0.075, partials: [[1, 1, 1], [2, 0.35, 0.6], [3, 0.14, 0.4]] });
+      tone(b, { t0: t0 + 0.15, f: 66, to: 44, sweep: 0.05, a: 0.42 + i * 0.1, attack: 0.004, tau: 0.07, partials: [[1, 1, 1], [2, 0.35, 0.6], [3, 0.14, 0.4]] });
+    });
+    // A half-step held against itself.
+    pad(b, { f: N.A4, a: 0.05, attack: 0.7, tau: 0.16 });
+    pad(b, { f: 466.16, a: 0.045, attack: 0.8, tau: 0.16 });
+  } },
+  ev_climb: { len: 1.05, target: -34.6, fx: { lp: 6800, hp: 60, wet: 0.08 }, build: (b) => {
+    let t = 0;
+    while (t < 0.86) {
+      const k = t / 0.86;
+      knock(b, { t0: t, f: 540 + 460 * k, a: 0.12 + 0.12 * k, tau: 0.007, click: 0.6, clickF: 2200 + 900 * k });
+      t += 0.062 - 0.036 * k;
+    }
+    tone(b, { f: N.D4, to: N.Cs5, sweep: 0.86, a: 0.15, attack: 0.82, tau: 0.05, partials: [[1, 1, 1], [2, 0.4, 1], [3, 0.16, 1]] });
+    tone(b, { f: N.D3, to: N.Cs4, sweep: 0.86, a: 0.16, attack: 0.82, tau: 0.05, partials: [[1, 1, 1], [2, 0.3, 1]] });
+    noise(b, { dur: 0.9, a: 0.22, attack: 0.86, tau: 0.03, type: 'bp', f: 420, to: 3400, q: 1.2 });
+  } },
+  // 999,999,999: everything stops but a held glass tone.
+  ev_brink: { len: 0.42, target: -42, fx: { lp: 7000, hp: 200, wet: 0.2 }, build: (b) => {
+    tone(b, { f: N.Cs6, a: 0.12, attack: 0.02, tau: 0.2 });
+    noise(b, { t0: 0.06, dur: 0.24, a: 0.2, attack: 0.23, tau: 0.01, type: 'bp', f: 900, to: 4800, q: 1 });
+  } },
+  ev_billion: { len: 3.9, target: -30, fx: { lp: 8800, hp: 32, wet: 0.24 }, build: (b) => {
+    // 0.00 the tenth digit lands
+    tone(b, { f: 112, to: 36.7, sweep: 0.16, a: 0.95, attack: 0.002, tau: 0.32 });
+    breaker(b, { a: 0.5, f: 88 });
+    noise(b, { dur: 0.5, a: 0.16, attack: 0.002, tau: 0.12, type: 'lp', f: 3600, to: 600 });
+    [N.D3, N.A3, N.D4, N.Fs4].forEach((f, i) => horn(b, { t0: 0.01, f, a: [0.2, 0.17, 0.15, 0.13][i], tau: 0.62 }));
+    // Vault notes riffling past
+    let t = 0.1;
+    while (t < 1.5) {
+      const k = (t - 0.1) / 1.4;
+      noise(b, { t0: t, dur: 0.03, a: 0.12 * (1 - k) + 0.015, attack: 0.002, tau: 0.007, type: 'bp', f: 2600 + rand() * 2200, q: 0.9 });
+      t += 0.021 + 0.03 * k + rand() * 0.008;
+    }
+    // The building stands up
+    noise(b, { t0: 0.12, dur: 3.0, a: 0.2, attack: 0.55, tau: 0.8, type: 'bp', f: 620, to: 980, q: 0.7 });
+    noise(b, { t0: 0.2, dur: 2.6, a: 0.09, attack: 0.5, tau: 0.7, type: 'bp', f: 1700, to: 2100, q: 0.9 });
+    // 0.46 the headline: the full chord, top note resolved
+    tone(b, { t0: 0.46, f: 92, to: 36.7, sweep: 0.12, a: 0.6, attack: 0.002, tau: 0.3 });
+    [N.D3, N.A3, N.D4, N.Fs4, N.A4, N.D5].forEach((f, i) => horn(b, { t0: 0.46, f, a: [0.2, 0.18, 0.16, 0.15, 0.12, 0.1][i], tau: 1.0 }));
+    [N.D5, N.Fs5, N.A5, N.D6, N.Fs5 * 2].forEach((f, i) => bell(b, { t0: 0.5 + i * 0.075, f, a: 0.1 - i * 0.01, tau: 0.6 }));
+  } },
+  ev_short: { len: 3.1, target: -33, fx: { lp: 3600, hp: 34, wet: 0.27 }, build: (b) => {
+    // The count dies and the rig goes with it
+    breaker(b, { a: 0.62, f: 58 });
+    tone(b, { t0: 0.01, f: N.A3, to: 51.9, sweep: 0.6, a: 0.2, attack: 0.004, tau: 0.24, partials: [[1, 1, 1], [2, 0.5, 0.8], [3, 0.26, 0.6]] });
+    noise(b, { dur: 0.5, a: 0.12, attack: 0.004, tau: 0.14, type: 'lp', f: 1800, to: 220 });
+    // 0.34 the gap lands: B-flat under D, no way home
+    tone(b, { t0: 0.34, f: 78, to: 40, sweep: 0.09, a: 0.5, attack: 0.002, tau: 0.16 });
+    [116.54, N.D3, N.F3].forEach((f, i) => string(b, { t0: 0.34, f, a: [0.24, 0.17, 0.14][i], tau: 0.7 }));
+    // The ball gets away
+    [0.86, 1.24, 1.53, 1.75, 1.91, 2.03, 2.12, 2.19].forEach((t0, i) =>
+      dribble(b, { t0, a: 0.4 * Math.pow(0.76, i), f: 112 + i * 2, ring: 1.3 }));
+  } },
+  ev_xp_tick: { len: 0.07, target: -42, fx: { lp: 6500, hp: 200, wet: 0.02 }, build: (b) => {
+    knock(b, { f: 620, a: 0.4, tau: 0.009, click: 0.5, clickF: 2400 });
+    tone(b, { f: N.D6, a: 0.12, attack: 0.001, tau: 0.01 });
+  } },
+  ev_xp_level: { len: 0.9, target: -34, fx: { lp: 8000, hp: 60, wet: 0.16 }, build: (b) => {
+    dribble(b, { a: 0.34, f: 128 });
+    noise(b, { t0: 0.01, dur: 0.2, a: 0.16, attack: 0.012, tau: 0.06, type: 'bp', f: 2800, to: 5200, q: 0.9 });
+    horn(b, { t0: 0.01, f: N.D4, a: 0.13, tau: 0.2 });
+    horn(b, { t0: 0.07, f: N.A4, a: 0.12, tau: 0.26 });
+    bell(b, { t0: 0.07, f: N.D6, a: 0.05, tau: 0.3 });
+  } },
+  ev_xp_land: { len: 0.5, target: -37, fx: { lp: 5200, hp: 50, wet: 0.12 }, build: (b) => {
+    dribble(b, { a: 0.3, f: 124, ring: 0.6 });
+    string(b, { t0: 0.008, f: N.D4, a: 0.16, tau: 0.17 });
+    string(b, { t0: 0.02, f: N.A4, a: 0.1, tau: 0.17 });
+  } },
+
+  // Rivals opens: the ball slams and the crowd claps on the same instant as the burst, so the hit is
+  // the first sample. One rebound follows.
+  rivals_open: { len: 0.8, target: -32.4, fx: { lp: 9000, hp: 45, wet: 0.16 }, build: (b) => {
+    dribble(b, { a: 0.72, f: 112, ring: 1.4 });
+    claps(b, { a: 0.95 });
+    dribble(b, { t0: 0.27, a: 0.2, f: 124, ring: 1.3 });
+    claps(b, { t0: 0.27, a: 0.13 });
+  } },
 };
 /* ---------- render ---------- */
 
@@ -845,7 +908,7 @@ for (const [id, def] of Object.entries(CUES)) {
 const OVERLAPS = [
   ['player_select', 'jersey_tap', 0.08],
   ['reroll', 'spin_press', 0],
-  ['eval_row_4', 'result_win', 0.25],
+  ['ev_pick_4', 'ev_climb', 0.12],
   ['result_win', 'total_settle', 0.1],
   ['level_charge', 'level_up_major', 1.1],
   ['h2h_total_win', 'result_win', 0.05],

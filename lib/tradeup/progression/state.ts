@@ -96,7 +96,7 @@ export interface ProgressionView {
 }
 
 export type ClaimResult =
-  | { ok: true; def: RewardDef; already: boolean; wallOfFame: boolean }
+  | { ok: true; def: RewardDef; already: boolean; wallOfFame: boolean; paid?: { coins: number; bank: number; coinBalance: number; bankBalance: number } }
   | { ok: false; error: string };
 
 function canUseStorage(): boolean {
@@ -392,10 +392,53 @@ async function runClaim(key: string): Promise<ClaimResult> {
     if (snap) setXpCoins(coinBalanceFrom(row.state));
     if (num(row.bank) > 0) window.dispatchEvent(new Event(BANK_CHANGED_EVENT));
     window.dispatchEvent(new Event(XP_CHANGED_EVENT));
-    return { ok: true, def, already: row.already === true, wallOfFame: row.wall_of_fame === true };
+    return {
+      ok: true,
+      def,
+      already: row.already === true,
+      wallOfFame: row.wall_of_fame === true,
+      paid: snap
+        ? { coins: num(row.coins), bank: num(row.bank), coinBalance: coinBalanceFrom(row.state), bankBalance: snap.bankBalance }
+        : undefined,
+    };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : 'claim_failed' };
   }
+}
+
+/**
+ * Collects every waiting level and Bank milestone reward for a screen that shows them alongside its
+ * own prize, so none of them opens a screen of its own afterwards. The $1B milestone keeps its own
+ * reveal because it carries the Wall of Fame. Stops at the first failure and leaves the rest waiting.
+ */
+export async function collectProgressionRewards(): Promise<{ coins: number; bank: number; coinBalance: number | null; bankBalance: number | null }> {
+  const out = { coins: 0, bank: 0, coinBalance: null as number | null, bankBalance: null as number | null };
+  const owner = getActiveXpOwner();
+  if (isGuestOwner(owner)) return out;
+  // A read already under way may have started before the prize was paid.
+  await refreshInFlight;
+  await refreshProgression();
+  const tried = new Set<string>();
+  for (;;) {
+    if (getActiveXpOwner() !== owner) return out;
+    const view = getProgressionView();
+    if (view.source !== 'server') break;
+    const next = view.claimable.find((d) => !tried.has(d.key) && !(d.kind === 'bank' && d.step === 4));
+    if (!next) break;
+    tried.add(next.key);
+    const res = await claimProgressionReward(next.key);
+    if (!res.ok) break;
+    if (res.paid) {
+      out.coinBalance = res.paid.coinBalance;
+      out.bankBalance = res.paid.bankBalance;
+      if (!res.already) {
+        out.coins += res.paid.coins;
+        out.bank += res.paid.bank;
+      }
+    }
+  }
+  if (getActiveXpOwner() === owner) markLevelCelebrated(getProgressionView().level);
+  return out;
 }
 
 function coinBalanceFrom(state: unknown): number {

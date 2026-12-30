@@ -20,7 +20,7 @@ import {
   type RivalsRules,
   type RivalsWaiting,
 } from '@/lib/rivals/store';
-import { playH2HClashSound, playMenuOpenSound, playWallTapSound, playXpSettle, warmProgressionSounds } from '@/lib/tradeup/gameAudio';
+import { playMenuOpenSound, playRivalsOpenSound, playWallTapSound, playXpSettle, warmProgressionSounds } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
 import { holdInterruptions, INTERRUPTIONS_CHANGED_EVENT, interruptionsHeld } from '@/lib/tradeup/interruptions';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
@@ -40,8 +40,6 @@ const LAST_HOUR = 3_600_000;
 const MOVES_SHOW_MS = 9000;
 /** A beat for the screen to arrive before the reward takes over. */
 const CLAIM_DELAY_MS = 420;
-/** The swords only ring out on the first visit. */
-let clashed = false;
 
 /** A total that counts to its next value instead of jumping. */
 const Money = memo(function Money({ value, className, pop = false }: { value: number; className?: string; pop?: boolean }) {
@@ -279,9 +277,7 @@ export function RivalsScreen({ active }: { active: boolean }) {
         .add(() => {
           const at = fx.current?.point(root.current?.querySelector('.rv-emblem'), 0.5, 0.5);
           if (at) fx.current?.burst({ at, count: 30, colors: ['#6fb0ff', '#ffffff', '#ff9a58'], speed: [160, 520], gravity: 420, life: [0.35, 0.7] });
-          if (clashed) return;
-          clashed = true;
-          playH2HClashSound();
+          playRivalsOpenSound();
           hapticMedium();
         }, 0.42)
         .fromTo(q('.rv-emblem'), { scale: 0.93 }, { scale: 1, duration: 0.6, ease: 'elastic.out(1, 0.45)', immediateRender: false }, 0.42)

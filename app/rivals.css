@@ -1667,6 +1667,7 @@
 }
 
 .rc-pill__icon em {
+  text-align: center;
   padding: 5px 7px;
   border-radius: 999px;
   background: #3d78ff;
@@ -1675,6 +1676,8 @@
 }
 
 .rc-pill b {
+  text-align: left;
+  white-space: nowrap;
   font: 900 1.1rem/1 var(--rv-display);
   font-variant-numeric: tabular-nums;
 }
@@ -1790,6 +1793,7 @@
 
 .rc-loot strong {
   padding-right: 0.08em;
+  text-align: left;
   font: italic 900 clamp(1.9rem, 5.2dvh, 2.8rem)/1 var(--rv-display);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

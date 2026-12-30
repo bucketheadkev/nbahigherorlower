@@ -36,8 +36,8 @@ const TIP_DISTANCE = 64;
 const TIP_SPEED = 0.55;
 const TAP_SLOP = 8;
 
-/** Notches cut into the bar, one per $250M reward. */
-const RAIL_NOTCHES = [25, 50, 75] as const;
+/** Lines across the bar, one above each $250M reward. */
+const RAIL_TICKS = [25, 50, 75] as const;
 
 const PRESENT_TIERS: Record<1 | 2 | 3, PresentTier> = {
   1: 'sapphire',
@@ -186,6 +186,7 @@ export function HomeVault({
       const pctEl = root?.querySelector<HTMLElement>('.rh9-vault__pct');
       const plus = root?.querySelector<HTMLElement>('.rh9-vault__gain');
       const flash = root?.querySelector<HTMLElement>('.rh9-vault__rail-flash');
+      const ticks = [...(root?.querySelectorAll<HTMLElement>('.rh9-vault__tick') ?? [])];
       const count = countRef.current;
       const g = gain.current;
       const part = (v: number) => Math.min(1, Math.max(0, v / ROLLOVER_GOAL));
@@ -194,6 +195,7 @@ export function HomeVault({
         const p = part(count.v);
         const filled = p > 0.004 ? Math.max(p, 0.02) : 0;
         meter?.style.setProperty('--p', String(filled));
+        ticks.forEach((tick, i) => tick.classList.toggle('is-passed', filled * 100 >= RAIL_TICKS[i]));
         if (pctEl) {
           const text = `${Math.round(p * 100)}%`;
           pctEl.textContent = text;
@@ -201,7 +203,11 @@ export function HomeVault({
             const left = pctLeft(rail.current, filled, text.length - 1);
             const right = left + (rail.current.pct[text.length - 2] ?? 0);
             pctEl.style.transform = `translateX(${left}px)`;
-            meter?.classList.toggle('is-near', filled < 0.25 && right > rail.current.width * 0.25 - PCT_INSET);
+            const { width } = rail.current;
+            ticks.forEach((tick, i) => {
+              const x = (width * RAIL_TICKS[i]) / 100;
+              tick.classList.toggle('is-under', x > left - 3 && x < right + 3);
+            });
           }
         }
         if (value) value.textContent = live.current.balance == null ? '—' : formatCash(Math.round(count.v));
@@ -544,12 +550,12 @@ export function HomeVault({
           </span>
           <span className="rh9-vault__meter" aria-hidden>
             <span className="rh9-vault__rail">
-              {RAIL_NOTCHES.map((at) => (
-                <span key={at} className="rh9-vault__tick" style={{ left: `${at}%` }} />
-              ))}
               <span className="rh9-vault__rail-fill">
                 <span className="rh9-vault__rail-flash" />
               </span>
+              {RAIL_TICKS.map((at) => (
+                <span key={at} className="rh9-vault__tick" style={{ left: `${at}%` }} />
+              ))}
             </span>
             <span className="rh9-vault__pct">0%</span>
             <span className="rh9-vault__goal">

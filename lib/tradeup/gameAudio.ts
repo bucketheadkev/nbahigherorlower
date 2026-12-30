@@ -1804,6 +1804,11 @@ export function playH2HClashSound(): void {
   playCue('h2h_clash');
 }
 
+/** Rivals opens: a clap and a basketball slam. The hit is the first sample, so call it with the burst. */
+export function playRivalsOpenSound(): void {
+  playCue('rivals_open');
+}
+
 /** Results: who took the matchup. */
 export function playH2HRowWinSound(mine: boolean): void {
   playCue(mine ? 'h2h_row_win' : 'h2h_row_loss');

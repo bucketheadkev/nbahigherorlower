@@ -654,35 +654,24 @@ html:not([data-hub-dock='visible']) .rh9-vault__glow {
   overflow: hidden;
   background: #010922;
   box-shadow: inset 0 0 0 1px rgba(110, 156, 236, 0.34);
-  /* Pinched at every $250M: the bar itself is cut in, top and bottom. */
-  --cut: 0.24rem;
-  clip-path: polygon(
-    0 0,
-    calc(25% - var(--cut)) 0, 25% var(--cut), calc(25% + var(--cut)) 0,
-    calc(50% - var(--cut)) 0, 50% var(--cut), calc(50% + var(--cut)) 0,
-    calc(75% - var(--cut)) 0, 75% var(--cut), calc(75% + var(--cut)) 0,
-    100% 0, 100% 100%,
-    calc(75% + var(--cut)) 100%, 75% calc(100% - var(--cut)), calc(75% - var(--cut)) 100%,
-    calc(50% + var(--cut)) 100%, 50% calc(100% - var(--cut)), calc(50% - var(--cut)) 100%,
-    calc(25% + var(--cut)) 100%, 25% calc(100% - var(--cut)), calc(25% - var(--cut)) 100%,
-    0 100%
-  );
 }
 
-/* Outlines the notches still ahead; the money covers them as it passes. */
+/* A thin line inside the bar above each reward: quiet blue ahead, darker green once the money is past it. */
 .rh9-vault__tick {
   position: absolute;
   top: 0;
   bottom: 0;
-  --edge: calc(var(--cut) + 0.1rem);
-  width: calc(var(--edge) * 2);
-  margin-left: calc(var(--edge) * -1);
-  background: #6ea6ee;
-  clip-path: polygon(0 0, 100% 0, 50% var(--edge), 50% calc(100% - var(--edge)), 100% 100%, 0 100%, 50% calc(100% - var(--edge)), 50% var(--edge));
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(110, 156, 236, 0.38);
 }
 
-/* The % is standing on the first one. */
-.rh9-vault__meter.is-near .rh9-vault__tick:first-child {
+.rh9-vault__tick.is-passed {
+  background: rgba(0, 58, 24, 0.55);
+}
+
+/* The % is standing on it. */
+.rh9-vault__tick.is-under {
   opacity: 0;
 }
 

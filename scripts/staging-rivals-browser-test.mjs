@@ -88,7 +88,9 @@ const bank = async (u) => Number((await one('SELECT coalesce((SELECT balance FRO
 /** A finished day on record for this player, settled by the real settlement function. */
 async function finishedDay(u, daysAgo, place, coins = null) {
   await db.query('BEGIN');
-  const d = await one(`SELECT (_rivals_day_of(now()) - $1::int)::text AS day`, [daysAgo]);
+  // Counts back from before any recent day that was cut short by hand for phone testing.
+  const d = await one(`SELECT (coalesce((SELECT min(day) FROM rivals_days WHERE day >= _rivals_day_of(now()) - 30 AND day < _rivals_day_of(now())
+    AND (starts_at <> _rivals_start_of(day) OR ends_at <> _rivals_start_of(day + 1))), _rivals_day_of(now())) - $1::int)::text AS day`, [daysAgo]);
   await db.query(`INSERT INTO rivals_days (day, starts_at, ends_at, config, settled_at)
     SELECT $1::date, _rivals_start_of($1), _rivals_start_of($1::date + 1), config, NULL FROM rivals_config ON CONFLICT (day) DO UPDATE SET settled_at = NULL, config = excluded.config`, [d.day]);
   const before = (await one('SELECT config FROM rivals_config')).config;
@@ -409,14 +411,17 @@ try {
     await p.locator('.rc-hint').click({ force: true });
     await p.locator('.rc.is-done').waitFor({ timeout: 30_000 });
     await sleep(400);
-    const now = [was[0] + Number(r.bank), was[1] + 1000, was[2] + 1000];
+    // Level-up and milestone rewards are collected by the same tap and shown in the same totals.
+    const lv = await one('SELECT coalesce(sum(bank), 0) AS bank, coalesce(sum(coins), 0) AS coins FROM progression_claims WHERE user_id = $1', [ace.uid]);
+    const now = [was[0] + Number(r.bank) + Number(lv.bank), was[1] + 1000, was[2] + 1000 + Number(lv.coins)];
     assert.deepEqual([await bank(ace), await xp(ace), await coinsOf(ace)], now);
     assert.equal(await p.locator('.rc-pill.is-bank b').innerText(), `$${now[0].toLocaleString('en-US')}`);
     assert.equal(await p.locator('.rc-pill.is-xp b').innerText(), now[1].toLocaleString('en-US'));
     assert.equal(await p.locator('.rc-pill.is-coins b').innerText(), now[2].toLocaleString('en-US'));
     await p.locator('.rc-go').click();
     await p.locator('.rc').waitFor({ state: 'detached' });
-    await sleep(1500);
+    await sleep(3000);
+    assert.equal(await p.locator('.prog-host').count(), 0, 'a second reward screen followed the claim');
     await shot(p, 'after-claim');
     await p.reload({ waitUntil: 'domcontentloaded' });
     await p.locator('[data-tab="rivals"]').waitFor({ timeout: 60_000 });
@@ -471,7 +476,8 @@ try {
     await sleep(1500);
     assert.equal(await p.locator('.rc').count(), 0);
     assert.equal(await dot(p).count(), 0);
-    assert.deepEqual([await bank(mid), await xp(mid)], [was[0] + Number(seventh.bank) + Number(second.bank), was[1] + 1000]);
+    const lv = await one('SELECT coalesce(sum(bank), 0) AS bank FROM progression_claims WHERE user_id = $1', [mid.uid]);
+    assert.deepEqual([await bank(mid), await xp(mid)], [was[0] + Number(seventh.bank) + Number(second.bank) + Number(lv.bank), was[1] + 1000]);
     await p.context().close();
   });
 

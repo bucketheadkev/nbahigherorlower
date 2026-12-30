@@ -35,9 +35,12 @@ no samples, no third-party recordings — owned outright (see `public/sounds/CRE
 | Player offer selected | `player_select` | BillionTradeEngine, Onboarding |
 | Jersey place / swap / move start / move cancel / auto-pick | `jersey_tap` | BillionTradeEngine, Onboarding |
 | Perks tray open / close, perk used | `perk_tray_open` / `perk_tray_close` / `perk_activate` | Perks tray |
-| Fifth pick → evaluation | `eval_start` | Classic results |
-| Evaluation rows PG→C | `eval_row_0..4` | Classic results |
-| Held beat before final row / 1v1 count | `eval_suspense` | Classic + 1v1 results |
+| Fifth pick → evaluation (lights out) | `ev_lights` | Classic evaluation |
+| Players introduced PG→C | `ev_pick_0..4` | Classic evaluation |
+| Beat before the last seat, final count, held at $999,999,999 | `ev_hold`, `ev_climb`, `ev_brink` | Classic evaluation |
+| $1B crossed / short | `ev_billion`, `ev_short` | Classic evaluation |
+| XP ribbon tick / level / settle | `ev_xp_tick`, `ev_xp_level`, `ev_xp_land` | Classic evaluation |
+| 1v1 count | `eval_suspense` | 1v1 results |
 | Money lands (total, Bank, pot) | `total_settle` | Classic results, rewards |
 | $1B / 1v1 win / trivia win | `result_win` | ClassicRunResults, H2HV2Results, H2HMatchScreen, H2HTriviaResults, TriviaRun |
 | Short of $1B / 1v1 loss | `result_loss` | same |
@@ -47,9 +50,10 @@ no samples, no third-party recordings — owned outright (see `public/sounds/CRE
 | Card flip / pack whoosh | `whoosh` | Packs (legacy modes) |
 | Trivia select / correct / incorrect / countdown / ladder step | `trivia_*`, `countdown_tick` | Trivia run + 1v1 trivia |
 | Community Voting raise / lower | `vote_raise` / `vote_lower` | CommunityVotingScreen |
-| Wall of Fame opens | `wall_enter` | WallOfFameScreen |
+| Wall of Fame opens | `wall_enter` | WallScreen |
 | 1v1 turn, match found, versus, join, ready, opponent reels, reveal, clash, matchup win/loss, total lock | `h2h_*`, `player_reveal`, `reel_land` | 1v1 screens (round wins now use `h2h_row_win` instead of a separate synth) |
 | Home basketball tap | `ball_bounce` | TradeUpHome |
+| Rivals opens (clap + basketball slam, on the burst) | `rivals_open` | RivalsScreen |
 
 ## Removed
 

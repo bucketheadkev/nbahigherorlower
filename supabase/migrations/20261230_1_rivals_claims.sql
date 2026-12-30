@@ -98,17 +98,17 @@ DO $$
 DECLARE
   v_rewards jsonb := $json$[
     { "from": 1, "to": 1, "xp": 1000,
-      "bank": [ { "min": 8000000, "max": 14000000, "step": 100000, "bps": 9000 },
-                { "min": 15000000, "max": 25000000, "step": 100000, "bps": 1000 } ],
+      "bank": [ { "min": 8000000, "max": 14000000, "step": 1000000, "bps": 9000 },
+                { "min": 15000000, "max": 25000000, "step": 1000000, "bps": 1000 } ],
       "coins": { "amount": 1000, "bps": 100 } },
     { "from": 2, "to": 2, "xp": 750,
-      "bank": [ { "min": 4000000, "max": 7000000, "step": 100000, "bps": 10000 } ],
+      "bank": [ { "min": 4000000, "max": 7000000, "step": 1000000, "bps": 10000 } ],
       "coins": { "amount": 1000, "bps": 100 } },
     { "from": 3, "to": 3, "xp": 500,
-      "bank": [ { "min": 1000000, "max": 3000000, "step": 100000, "bps": 10000 } ],
+      "bank": [ { "min": 1000000, "max": 3000000, "step": 1000000, "bps": 10000 } ],
       "coins": { "amount": 1000, "bps": 100 } },
     { "from": 4, "to": 10, "xp": 250,
-      "bank": [ { "min": 250000, "max": 750000, "step": 10000, "bps": 10000 } ] }
+      "bank": [ { "min": 250000, "max": 750000, "step": 50000, "bps": 10000 } ] }
   ]$json$::jsonb;
   v_today date := public._rivals_day_of(now());
 BEGIN
@@ -121,6 +121,16 @@ BEGIN
     UPDATE public.rivals_days d SET config = d.config || jsonb_build_object('claims', true, 'rewards', v_rewards)
     WHERE d.settled_at IS NULL;
     UPDATE public.rivals_days d SET config = d.config || '{"enabled": true}'::jsonb WHERE d.day = v_today AND d.settled_at IS NULL;
+  END IF;
+
+  -- Round prizes: whole millions for the top three, $50K steps below them.
+  IF EXISTS (SELECT 1 FROM public.rivals_config, jsonb_array_elements(config->'rewards') r, jsonb_array_elements(r->'bank') b
+             WHERE (b->>'step')::bigint IN (10000, 100000)) THEN
+    UPDATE public.rivals_config SET config = config || jsonb_build_object('rewards', v_rewards);
+    UPDATE public.rivals_days d SET config = d.config || jsonb_build_object('rewards', v_rewards) WHERE d.settled_at IS NULL;
+    UPDATE public.rivals_results x SET bank_reward = CASE WHEN x.rank <= 3 THEN round(x.bank_reward / 1000000.0) * 1000000
+      ELSE round(x.bank_reward / 50000.0) * 50000 END
+    WHERE x.claimed_at IS NULL AND x.bank_reward > 0;
   END IF;
 END $$;
 
@@ -138,6 +148,55 @@ BEGIN
   FROM rivals_config c, generate_series(coalesce(v_from, v_today)::timestamp, v_today::timestamp, interval '1 day') d
   ON CONFLICT (day) DO NOTHING;
   RETURN v_today;
+END;
+$$;
+
+-- Same seats and names as before. Account names are matched on the indexed username_normalized
+-- alone, so a first visit stays quick however many accounts there are.
+CREATE OR REPLACE FUNCTION public._rivals_fill(p_group bigint, p_user uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public SET row_security = off AS $$
+DECLARE
+  d rivals_days%ROWTYPE;
+  v_size integer;
+  v_need integer;
+  v_names text[];
+  v_seat integer;
+  v_i integer := 0;
+  s record;
+BEGIN
+  SELECT rd.* INTO d FROM rivals_days rd JOIN rivals_groups g ON g.day = rd.day WHERE g.id = p_group;
+  v_size := (d.config->>'group_size')::integer;
+  v_need := v_size - (SELECT count(*) FROM rivals_entries WHERE group_id = p_group);
+
+  SELECT array_agg(name) INTO v_names FROM (
+    SELECT name FROM (
+      SELECT DISTINCT ON (n.stem) n.name,
+        EXISTS (
+          SELECT 1 FROM rivals_entries mine JOIN rivals_entries met ON met.group_id = mine.group_id
+          WHERE mine.user_id = p_user AND met.user_id IS NULL AND met.name = n.name
+            AND mine.day >= d.day - (d.config->>'rotation_days')::integer
+        ) AS met,
+        random() AS r
+      FROM rivals_names n
+      WHERE NOT EXISTS (SELECT 1 FROM profiles p WHERE p.username_normalized = lower(n.name))
+      ORDER BY n.stem, 2, random()
+    ) one_per_stem
+    ORDER BY met, r
+    LIMIT v_need
+  ) q;
+  IF coalesce(array_length(v_names, 1), 0) < v_need THEN
+    RAISE EXCEPTION 'rivals_names has too few names (apply 20261229_2_rivals_names.sql)';
+  END IF;
+
+  FOR v_seat IN
+    SELECT x FROM generate_series(1, v_size) x
+    WHERE NOT EXISTS (SELECT 1 FROM rivals_entries WHERE group_id = p_group AND seat = x)
+  LOOP
+    v_i := v_i + 1;
+    s := public._rivals_schedule(d.config->'sim', extract(epoch FROM d.ends_at - d.starts_at)::integer);
+    INSERT INTO rivals_entries (group_id, seat, day, name, ticks, gains, entered_at)
+    VALUES (p_group, v_seat, d.day, v_names[v_i], s.ticks, s.gains, d.starts_at);
+  END LOOP;
 END;
 $$;
 

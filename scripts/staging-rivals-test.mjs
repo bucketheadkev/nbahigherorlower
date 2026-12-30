@@ -174,6 +174,8 @@ try {
       const [lo, hi] = PRIZE(Number(place));
       assert.equal(Math.min(...list.map((r) => r.n)), lo);
       assert.equal(Math.max(...list.map((r) => r.n)), hi);
+      const unit = Number(place) <= 3 ? M : 50_000;
+      assert.ok(list.every((r) => r.n % unit === 0), `${place}: prize off a ${unit} step`);
     }
     for (const r of by[1]) assert.ok(r.roll < 9000 ? r.n >= 8 * M && r.n <= 14 * M : r.n >= 15 * M && r.n <= 25 * M, `${r.roll}: ${r.n}`);
     const cfg = await val("SELECT config->'rewards' FROM rivals_config");
@@ -196,8 +198,11 @@ try {
 
   await test('the app call enters a player with no fee and returns 40 unique competitors', async () => {
     const before = await bank(a);
+    const asked = Date.now();
     const { data, error } = await a.client.rpc('rivals_state');
-    assert.equal(error, null);
+    const took = Date.now() - asked;
+    assert.equal(error, null, error?.message);
+    assert.ok(took < 3000, `first visit took ${took} ms`);
     assert.equal(data.players.length, 40);
     assert.equal(new Set(data.players.map((p) => p.name.toLowerCase())).size, 40);
     assert.deepEqual(data.players.map((p) => p.rank), Array.from({ length: 40 }, (_, i) => i + 1));

@@ -148,6 +148,9 @@ export const SOUND_CUES = {
   h2h_total_win: event('1v1 results: your total locks (ahead)'),
   h2h_total_loss: event('1v1 results: your total locks (behind)'),
 
+  // Rivals. Locked to the burst: dropped rather than heard after it.
+  rivals_open: { ...event('Rivals opens: clap + basketball slam on the burst'), maxLateMs: 90 },
+
   // Home
   ball_bounce: { ...ui('Home basketball tap'), cooldownMs: 40, chokeSelf: false },
 
@@ -185,7 +188,7 @@ export const SOUND_WARM_FIRST: readonly SoundCue[] = [
   'perk_tray_open', 'perk_tray_close', 'trivia_select', 'countdown_tick', 'meter_tick',
   'settings_open', 'settings_tap', 'settings_close', 'settings_confirm',
   'splash_signature', 'splash_handoff',
-  'net_swish', 'shot_achieve',
+  'net_swish', 'shot_achieve', 'rivals_open',
 ];
 
 /** The preserved continuous wheel loop (not part of the rendered palette). */
