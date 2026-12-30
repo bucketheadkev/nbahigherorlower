@@ -40,7 +40,6 @@ import { HomeVault } from './home/HomeVault';
 import { BountyButton } from './home/BountyButton';
 import { NoAdsButton } from './noads/NoAdsButton';
 import { ProButton } from './pro/ProButton';
-import { requestOpenBeatThePro } from '@/lib/pro/open';
 import { NoAdsScreen, preloadNoAdsArt } from './noads/NoAdsScreen';
 import { useAdFree } from '@/hooks/useAdFree';
 
@@ -50,7 +49,6 @@ interface TradeUpHomeProps {
   onPlay: () => void;
   onHeadToHead: () => void;
   onTrivia?: () => void;
-  onVoting?: () => void;
   onOpenWall: () => void;
   onOpenBounty: () => void;
   allowAccountPrompt?: boolean;
@@ -79,7 +77,6 @@ export const TradeUpHome = memo(function TradeUpHome({
   onPlay,
   onHeadToHead,
   onTrivia,
-  onVoting,
   onOpenWall,
   onOpenBounty,
   allowAccountPrompt = true,
@@ -133,7 +130,7 @@ export const TradeUpHome = memo(function TradeUpHome({
       new Image().src = '/images/home-v2/classic.jpg';
       new Image().src = '/images/home-v2/1v1.jpg';
       new Image().src = '/images/trivia/mode-card.jpg';
-      new Image().src = '/images/vote/mode.jpg';
+      new Image().src = '/images/cups/card.webp';
     }, 1500);
     return () => window.clearTimeout(id);
   }, []);
@@ -768,8 +765,7 @@ export const TradeUpHome = memo(function TradeUpHome({
         onClassic={launchClassic}
         onHeadToHead={onHeadToHead}
         onTrivia={onTrivia}
-        onVoting={onVoting}
-        onBeatThePro={requestOpenBeatThePro}
+        onBounty={onOpenBounty}
       />
 
       <AccountProgressPrompt

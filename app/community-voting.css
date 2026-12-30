@@ -29,17 +29,6 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* ---------- Modes sheet entry ---------- */
-
-.rh10-modes .rh3-mode--vote::before {
-  background: linear-gradient(180deg, #2fdc7f, #0f9a52);
-}
-
-.rh10-modes .rh3-mode--vote .rh3-mode__art {
-  object-fit: cover;
-  object-position: 62% 48%;
-}
-
 /* ---------- Clock ---------- */
 
 .cv-clock {

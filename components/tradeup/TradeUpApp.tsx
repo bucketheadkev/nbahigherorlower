@@ -93,7 +93,6 @@ const HOME_ART = [
   '/images/home-v2/1v1.jpg',
   '/images/home-v2/money.png',
   '/images/trivia/mode-card.jpg',
-  '/images/vote/mode.jpg',
   '/images/cups/card.webp',
   '/images/pro/emblem-sm.webp',
 ];
@@ -465,8 +464,9 @@ export function TradeUpApp() {
     const OVERLAY_SEL = [
       '.settings-drawer',
       '.settings-name-modal',
-      '.rh3-sheet',
-      '.cc-sheet',
+      // The dock comes back while these slide away.
+      '.rh3-sheet:not([data-closing])',
+      '.cc-sheet:not([data-closing])',
       '.hc-shot',
       '.wd',
       '.jm',
@@ -485,7 +485,7 @@ export function TradeUpApp() {
 
     syncOverlayOcclusion();
     const mo = new MutationObserver(syncOverlayOcclusion);
-    mo.observe(document.body, { childList: true, subtree: true });
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-closing'] });
     return () => mo.disconnect();
   }, [showTabs]);
 
@@ -561,7 +561,6 @@ export function TradeUpApp() {
               onPlay={handlePlay}
               onHeadToHead={handleHeadToHead}
               onTrivia={handleTrivia}
-              onVoting={COMMUNITY_VOTING_ENABLED ? handleVoting : undefined}
               onOpenWall={handleOpenWall}
               onOpenBounty={handleOpenCups}
               allowAccountPrompt={!showSplash && panesReady && !showGuide && !openGuide && !proOpen && !submit && hubTab === 'home'}

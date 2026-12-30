@@ -2,9 +2,13 @@
 
 import { useEffect, type MouseEvent as ReactMouseEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { useSheetExit } from '@/hooks/useSheetExit';
 import { useLocale } from '@/hooks/useLocale';
 import { useSound } from '@/hooks/useSound';
 import { playUiConfirmSound } from '@/lib/tradeup/gameAudio';
+
+/** `rh3-drop` in app/home-v2.css (300 ms) plus a few frames, so the sheet is never cut off mid-slide. */
+const EXIT_MS = 360;
 
 interface HomeModesSheetProps {
   open: boolean;
@@ -12,8 +16,7 @@ interface HomeModesSheetProps {
   onClassic: () => void;
   onHeadToHead: () => void;
   onTrivia?: () => void;
-  onVoting?: () => void;
-  onBeatThePro?: () => void;
+  onBounty?: () => void;
 }
 
 export function HomeModesSheet({
@@ -22,9 +25,9 @@ export function HomeModesSheet({
   onClassic,
   onHeadToHead,
   onTrivia,
-  onVoting,
-  onBeatThePro,
+  onBounty,
 }: HomeModesSheetProps) {
+  const phase = useSheetExit(open, EXIT_MS);
   const { t } = useLocale();
   const { resume, playUiBack } = useSound();
 
@@ -49,7 +52,7 @@ export function HomeModesSheet({
     };
   }, [open, onClose]);
 
-  if (!open || typeof document === 'undefined') return null;
+  if (phase === 'closed' || typeof document === 'undefined') return null;
 
   const dismiss = () => {
     try {
@@ -75,7 +78,13 @@ export function HomeModesSheet({
 
   // Portal to body so hub overflow / transforms never clip the sheet on iOS.
   return createPortal(
-    <div className="rh3-sheet rh10-modes" role="dialog" aria-modal="true" aria-labelledby="rh3-sheet-title">
+    <div
+      className="rh3-sheet rh10-modes"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="rh3-sheet-title"
+      data-closing={phase === 'closing' ? '' : undefined}
+    >
       {/* Non-focusable scrim — a full-screen <button> left a selectable highlight quad. */}
       <div className="rh3-sheet__scrim" aria-hidden onClick={close} />
       <section className="rh3-sheet__panel">
@@ -136,8 +145,8 @@ export function HomeModesSheet({
             </span>
             <Chevron />
           </button>
-          {onBeatThePro ? (
-            <button type="button" className="rh3-mode rh3-mode--btp" onClick={pick(onBeatThePro)}>
+          {onBounty ? (
+            <button type="button" className="rh3-mode rh3-mode--btp" onClick={pick(onBounty)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 className="rh3-mode__art"
@@ -148,24 +157,7 @@ export function HomeModesSheet({
                 draggable={false}
               />
               <span className="rh3-mode__copy">
-                <strong>Beat the Pro</strong>
-              </span>
-              <Chevron />
-            </button>
-          ) : null}
-          {onVoting ? (
-            <button type="button" className="rh3-mode rh3-mode--vote" onClick={pick(onVoting)}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                className="rh3-mode__art"
-                src="/images/vote/mode.jpg"
-                alt=""
-                aria-hidden
-                decoding="async"
-                draggable={false}
-              />
-              <span className="rh3-mode__copy">
-                <strong>Community Vote</strong>
+                <strong>{t('nav.bounty')}</strong>
               </span>
               <Chevron />
             </button>

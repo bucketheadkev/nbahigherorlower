@@ -1365,7 +1365,7 @@ export function playPlayerSelectSound(): void {
   playCue('player_select');
 }
 
-/** Tapping a jersey / position: placing, moving or swapping a player. Call from the tap. */
+/** Every jersey tap: placing a pick, swapping, picking up, moving or cancelling. One identical click. Call from the tap. */
 export function playJerseyTapSound(): void {
   playCue('jersey_tap');
 }

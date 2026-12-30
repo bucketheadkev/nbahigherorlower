@@ -70,9 +70,9 @@ export const DAILY_LOGIN_COINS = [25, 50, 75, 100, 150, 300, 500] as const;
 export const DAILY_LOGIN_XP = [10, 12, 15, 18, 22, 28, 50] as const;
 
 export const DAILY_CHALLENGE_COPY: Record<'classic' | 'trivia_clear' | 'trivia_correct', { title: string; detail: string }> = {
-  classic: { title: 'Finish a Classic Run', detail: 'Complete one verified Classic Run today' },
-  trivia_clear: { title: 'Clear 1 Trivia Run', detail: 'Finish a full 10-rung Trivia Run on any difficulty' },
-  trivia_correct: { title: 'Get 5 Trivia Answers Right', detail: 'Answer 5 Trivia Run questions correctly today' },
+  classic: { title: 'Classic run', detail: 'Complete one verified Classic Run today' },
+  trivia_clear: { title: 'Trivia win', detail: 'Finish a full 10-rung Trivia Run on any difficulty' },
+  trivia_correct: { title: '5 right answers', detail: 'Answer 5 Trivia Run questions correctly today' },
 };
 
 /** Guest / display fallback for the three daily plays bundle (matches server defaults). */
@@ -81,16 +81,6 @@ export const DAILY_CHALLENGE_REWARDS = {
   trivia_clear: { goal: 1, coins: 75, xp: 25 },
   trivia_correct: { goal: 5, coins: 50, xp: 20 },
 } as const;
-
-export const DAILY_PLAYS_BUNDLE_COINS =
-  DAILY_CHALLENGE_REWARDS.classic.coins +
-  DAILY_CHALLENGE_REWARDS.trivia_clear.coins +
-  DAILY_CHALLENGE_REWARDS.trivia_correct.coins;
-
-export const DAILY_PLAYS_BUNDLE_XP =
-  DAILY_CHALLENGE_REWARDS.classic.xp +
-  DAILY_CHALLENGE_REWARDS.trivia_clear.xp +
-  DAILY_CHALLENGE_REWARDS.trivia_correct.xp;
 
 export function formatLadder(amount: number): string {
   if (amount >= 1_000_000_000) return '$1B';

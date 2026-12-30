@@ -12,7 +12,6 @@ const HOME_ART = [
   '/images/home-v2/1v1.jpg',
   '/images/home-v2/money.png',
   '/images/trivia/mode-card.jpg',
-  '/images/vote/mode.jpg',
 ];
 
 /**

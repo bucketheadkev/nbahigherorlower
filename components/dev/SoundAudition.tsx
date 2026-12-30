@@ -96,6 +96,15 @@ const SEQUENCES: { id: string; label: string; steps: Step[] }[] = [
     ],
   },
   {
+    id: 'lineup',
+    label: 'Five picks — select, place ×5, then pick a jersey up and move it',
+    steps: [
+      ...Array.from({ length: 5 }, (_, i): Step[] => [[i * 1500, playPlayerSelectSound], [i * 1500 + 600, playJerseyTapSound]]).flat(),
+      [8200, playJerseyTapSound],
+      [8900, playJerseyTapSound],
+    ],
+  },
+  {
     id: 'perks',
     label: 'Perks — tray open, activate, tray close',
     steps: [

@@ -1,7 +1,11 @@
 'use client';
 
+/* eslint-disable @next/next/no-img-element -- static-export art */
+
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { useSheetExit } from '@/hooks/useSheetExit';
+import { useSound } from '@/hooks/useSound';
 import {
   claimDailyChallenge,
   claimDailyLogin,
@@ -13,13 +17,7 @@ import {
   type DailyEngagementState,
   type DailyTriviaQuestion,
 } from '@/lib/tradeup/triviaRun/api';
-import {
-  DAILY_CHALLENGE_COPY,
-  DAILY_LOGIN_COINS,
-  DAILY_LOGIN_XP,
-  DAILY_PLAYS_BUNDLE_COINS,
-  DAILY_PLAYS_BUNDLE_XP,
-} from '@/lib/tradeup/triviaRun/config';
+import { DAILY_CHALLENGE_COPY, DAILY_LOGIN_COINS } from '@/lib/tradeup/triviaRun/config';
 import {
   playTriviaClaimSound,
   playTriviaCorrectSound,
@@ -29,11 +27,17 @@ import {
   unlockGameAudio,
 } from '@/lib/tradeup/gameAudio';
 import { hapticError, hapticLight, hapticSelection, hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
+import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { RunCoinIcon } from '@/components/tradeup/xp/RunCoinIcon';
 import { isHalfCourtShotEnabled } from '@/lib/tradeup/halfcourt/featureFlag';
-import { HalfCourtDailyPrepRow } from '@/components/tradeup/halfcourt/HalfCourtDailyPrepRow';
+import { GuestDailyShot, HalfCourtDailyPrepRow } from '@/components/tradeup/halfcourt/HalfCourtDailyPrepRow';
 
 export { DAILY_STATE_EVENT };
+
+/** `cc-board-out` in app/clipboard.css (380 ms) plus a few frames, so the board is never cut off mid-fall. */
+const EXIT_MS = 440;
+/** The moment the clip snaps shut in `cc-clip-in`. */
+const CLIP_SNAP_MS = 520;
 
 interface SheetProps {
   open: boolean;
@@ -48,15 +52,13 @@ export function hasDailyAttention(state: DailyEngagementState | null): boolean {
   if (!state) return false;
   if (state.login.claimable) return true;
   // Challenge payout only after every play is cleared.
-  const plays = state.challenges;
-  if (
-    plays.length > 0 &&
-    plays.every((c) => c.progress >= c.goal) &&
-    plays.some((c) => !c.claimed)
-  ) {
-    return true;
-  }
+  if (playsReady(state)) return true;
   return state.daily_trivia.status === 'unissued';
+}
+
+function playsReady(state: DailyEngagementState): boolean {
+  const plays = state.challenges;
+  return plays.length > 0 && plays.every((c) => c.progress >= c.goal) && plays.some((c) => !c.claimed);
 }
 
 function resetsIn(resetsAt: string | undefined, serverNow: string | undefined): string {
@@ -73,12 +75,52 @@ function broadcast(state: DailyEngagementState | null) {
   window.dispatchEvent(new CustomEvent(DAILY_STATE_EVENT, { detail: state }));
 }
 
+function Reward({ coins, xp }: { coins: number; xp: number }) {
+  return (
+    <span className="cc-reward" aria-label={`${coins} coins and ${xp} XP`}>
+      <RunCoinIcon size={18} glint={false} />
+      <strong>{coins}</strong>
+      <span>+{xp} XP</span>
+    </span>
+  );
+}
+
+function Check() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path d="M5.5 12.5 10 17l8.5-9.5" />
+    </svg>
+  );
+}
+
+function Claimed() {
+  return (
+    <span className="cc-claimed">
+      <Check />
+      Claimed
+    </span>
+  );
+}
+
+/** No handler of its own: the section around it claims, so a tap anywhere in there counts. */
+function ClaimButton({ coins, busy }: { coins: number; busy: boolean }) {
+  return (
+    <button type="button" className="cc-btn cc-btn--money ui-tap" disabled={busy} aria-label={`Claim ${coins} coins`}>
+      Claim
+      <RunCoinIcon size={20} glint={false} />
+      {coins}
+    </button>
+  );
+}
+
 export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayClassic, onPlayTrivia }: SheetProps) {
+  const phase = useSheetExit(open, EXIT_MS);
+  const { playUiBack } = useSound();
   const [state, setState] = useState<DailyEngagementState | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  /** Full-interior Question of the Day — hides Today’s Plays / streak while live. */
+  /** The question takes over the whole paper while it is live. */
   const [qotdFocus, setQotdFocus] = useState(false);
 
   const apply = useCallback((next: DailyEngagementState | null | undefined) => {
@@ -87,36 +129,52 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
     broadcast(next);
   }, []);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    const next = await fetchDailyEngagement();
-    setLoading(false);
-    if (next) apply(next);
-  }, [apply]);
-
+  // Home's Daily tile loads the day first, so the board swings up already filled in.
   useEffect(() => {
-    if (!open) {
-      setQotdFocus(false);
-      return;
-    }
-    void refresh();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (qotdFocus) return; // finish the question first
-        onClose();
-      }
-    };
     const onState = (e: Event) => {
       const detail = (e as CustomEvent<DailyEngagementState | null>).detail;
       if (detail) setState(detail);
     };
-    window.addEventListener('keydown', onKey);
     window.addEventListener(DAILY_STATE_EVENT, onState);
+    return () => window.removeEventListener(DAILY_STATE_EVENT, onState);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    setLoading(true);
+    void fetchDailyEngagement().then((next) => {
+      if (!alive) return;
+      setLoading(false);
+      apply(next);
+    });
+    const snap = getPrefersReducedMotion() ? 0 : window.setTimeout(hapticLight, CLIP_SNAP_MS);
     return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener(DAILY_STATE_EVENT, onState);
+      alive = false;
+      window.clearTimeout(snap);
     };
-  }, [open, onClose, refresh, qotdFocus]);
+  }, [open, apply]);
+
+  useEffect(() => {
+    if (phase !== 'closed') return;
+    setQotdFocus(false);
+    setToast(null);
+  }, [phase]);
+
+  const close = useCallback(() => {
+    playUiBack();
+    onClose();
+  }, [onClose, playUiBack]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      // A live question has to be finished first.
+      if (e.key === 'Escape' && !qotdFocus) close();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, close, qotdFocus]);
 
   useEffect(() => {
     if (!toast) return;
@@ -138,27 +196,22 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
     }
     playTriviaClaimSound();
     hapticSuccess();
-    setToast(`Day ${res.day} · +${res.coins} coins · +${res.xp} XP`);
+    setToast(`+${res.coins} coins and ${res.xp} XP`);
   };
 
   const claimChallenges = async () => {
-    if (busy || !state) return;
-    const plays = state.challenges;
-    if (!plays.every((c) => c.progress >= c.goal) || !plays.some((c) => !c.claimed)) {
-      setToast('Finish all 3 plays to claim.');
-      return;
-    }
+    if (busy || !state || !playsReady(state)) return;
     unlockGameAudio();
     hapticTap();
     setBusy('challenges');
     // Kind is ignored — payout requires the full set (guest + permanent).
-    const res = await claimDailyChallenge(plays[0]!.kind);
+    const res = await claimDailyChallenge(state.challenges[0]!.kind);
     setBusy(null);
     if ('state' in res && res.state) apply(res.state);
     if ('error' in res) {
       setToast(
         res.error === 'incomplete'
-          ? 'Finish all 3 plays to claim.'
+          ? 'Finish all 3 plays first.'
           : res.error === 'already_claimed'
             ? 'Already claimed today.'
             : 'Couldn’t claim. Try again.',
@@ -167,7 +220,7 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
     }
     playTriviaClaimSound();
     hapticSuccess();
-    setToast(`+${res.coins} coins · +${res.xp} XP`);
+    setToast(`+${res.coins} coins and ${res.xp} XP`);
   };
 
   const playFor = (kind: DailyChallengeKind) => {
@@ -177,154 +230,45 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
     else onPlayTrivia?.();
   };
 
-  if (!open || typeof document === 'undefined') return null;
+  if (phase === 'closed' || typeof document === 'undefined') return null;
 
   return createPortal(
-    <div className="cc-sheet" role="dialog" aria-modal="true" aria-labelledby="cc-title">
-      <div className="cc-sheet__scrim" aria-hidden onClick={onClose} />
+    <div
+      className="cc-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cc-title"
+      data-closing={phase === 'closing' ? '' : undefined}
+    >
+      <div className="cc-sheet__scrim" aria-hidden onClick={close} />
       <section className="cc-board">
-        <span className="cc-board__clip" aria-hidden>
-          <span className="cc-board__clip-hole" />
-        </span>
-        <button type="button" className="cc-board__close ui-tap" onClick={onClose} aria-label="Close clipboard">
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
-        </button>
+        <img className="cc-board__clip" src="/images/clipboard/clip.webp" alt="" draggable={false} />
         <div className={`cc-paper${qotdFocus ? ' is-qotd-focus' : ''}`}>
-          {!qotdFocus ? (
-            <header className="cc-head">
+          <header className="cc-head">
+            <div>
               <h2 id="cc-title" className="cc-head__title">
-                Coach’s Clipboard
+                {qotdFocus ? 'Question of the day' : 'Coach’s Clipboard'}
               </h2>
-              <p className="cc-head__sub">
-                {state ? `Resets in ${resetsIn(state.resets_at, state.server_now)}` : 'Today’s game plan'}
-              </p>
-            </header>
-          ) : null}
+              {state && !qotdFocus ? (
+                <p className="cc-head__sub">Resets in {resetsIn(state.resets_at, state.server_now)}</p>
+              ) : null}
+            </div>
+            <button type="button" className="cc-head__close ui-tap" onClick={close} aria-label="Close clipboard">
+              <svg viewBox="0 0 24 24" aria-hidden>
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </header>
 
           {!state ? (
-            <div className="cc-gate">
-              <p>{loading ? 'Loading today’s plan…' : 'Daily rewards aren’t live on this server yet.'}</p>
-            </div>
+            <p className="cc-gate">{loading ? 'Loading today’s plan…' : 'Couldn’t load today’s plan. Close this and try again.'}</p>
           ) : (
             <>
               <div className="cc-paper__home" aria-hidden={qotdFocus}>
+                {isHalfCourtShotEnabled() ? signedIn ? <HalfCourtDailyPrepRow /> : <GuestDailyShot onSignIn={onSignIn} /> : null}
                 <StreakRow state={state} busy={busy === 'login'} onClaim={() => void claimLogin()} />
-
-                {isHalfCourtShotEnabled() ? (
-                  signedIn ? (
-                    <HalfCourtDailyPrepRow />
-                  ) : (
-                    <section className="cc-sec" aria-label="Daily Shot">
-                      <div className="cc-sec__row">
-                        <h3 className="cc-sec__title">Daily Shot</h3>
-                        <span className="cc-sec__meta">Sign in to play</span>
-                      </div>
-                      {onSignIn ? (
-                        <button type="button" className="cc-btn cc-btn--orange ui-tap" onClick={onSignIn}>
-                          Sign in to shoot
-                        </button>
-                      ) : null}
-                    </section>
-                  )
-                ) : null}
-
-                <section
-                  className="cc-sec"
-                  aria-label="Daily challenges"
-                  onClick={() => {
-                    const plays = state.challenges;
-                    const ready = plays.length > 0 && plays.every((c) => c.progress >= c.goal) && plays.some((c) => !c.claimed);
-                    if (ready && busy == null) void claimChallenges();
-                  }}
-                >
-                  {(() => {
-                    const plays = state.challenges;
-                    const allClear = plays.length > 0 && plays.every((c) => c.progress >= c.goal);
-                    const anyUnclaimed = plays.some((c) => !c.claimed);
-                    const canClaim = allClear && anyUnclaimed;
-                    const bundleCoins = plays.filter((c) => !c.claimed).reduce((sum, c) => sum + c.coins, 0);
-                    return (
-                      <>
-                        <div className="cc-sec__row">
-                          <h3 className="cc-sec__title">Today’s plays</h3>
-                          {canClaim ? (
-                            <button
-                              type="button"
-                              className="cc-btn cc-btn--money cc-btn--sm cc-plays__claim ui-tap"
-                              disabled={busy != null}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                void claimChallenges();
-                              }}
-                            >
-                              Claim +{bundleCoins}
-                            </button>
-                          ) : (
-                            <span className="cc-sec__meta">
-                              +{DAILY_PLAYS_BUNDLE_COINS} coins · +{DAILY_PLAYS_BUNDLE_XP} XP
-                            </span>
-                          )}
-                        </div>
-                        <ul className="cc-plays">
-                          {plays.map((c) => {
-                            const done = c.progress >= c.goal;
-                            const copy = DAILY_CHALLENGE_COPY[c.kind];
-                            return (
-                              <li
-                                key={c.kind}
-                                className={`cc-play${c.claimed ? ' is-claimed' : done ? ' is-ready' : ''}`}
-                              >
-                                <span className="cc-play__box" aria-hidden>
-                                  {c.claimed || done ? (
-                                    <svg viewBox="0 0 24 24">
-                                      <path d="M5 12.5 10 17l9-10" />
-                                    </svg>
-                                  ) : null}
-                                </span>
-                                <span className="cc-play__copy">
-                                  <strong>{copy.title}</strong>
-                                  <span className="cc-play__bar" aria-hidden>
-                                    <i
-                                      style={{
-                                        width: `${Math.round((Math.min(c.progress, c.goal) / c.goal) * 100)}%`,
-                                      }}
-                                    />
-                                  </span>
-                                  <em>
-                                    {Math.min(c.progress, c.goal)}/{c.goal}
-                                  </em>
-                                </span>
-                                {c.claimed ? (
-                                  <span className="cc-play__done">Done</span>
-                                ) : done ? (
-                                  <span className="cc-play__done">Cleared</span>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    className="cc-btn cc-btn--orange cc-btn--sm ui-tap"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      playFor(c.kind);
-                                    }}
-                                  >
-                                    Play
-                                  </button>
-                                )}
-                              </li>
-                            );
-                          })}
-                        </ul>
-                        {anyUnclaimed && !canClaim ? (
-                          <p className="cc-plays__hint">Finish all 3 plays to claim that reward.</p>
-                        ) : null}
-                      </>
-                    );
-                  })()}
-                </section>
+                <PlaysList state={state} busy={busy != null} onClaim={() => void claimChallenges()} onPlay={playFor} />
               </div>
-
               <DailyQuestion
                 state={state}
                 signedIn={signedIn}
@@ -350,55 +294,89 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
 
 function StreakRow({ state, busy, onClaim }: { state: DailyEngagementState; busy: boolean; onClaim: () => void }) {
   const coins = state.login.rewards_coins?.length === 7 ? state.login.rewards_coins : [...DAILY_LOGIN_COINS];
-  const xp = state.login.rewards_xp?.length === 7 ? state.login.rewards_xp : [...DAILY_LOGIN_XP];
   const claimable = state.login.claimable;
   const doneCount = claimable ? state.login.next_day - 1 : state.streak_day;
-  const today = claimable ? state.login.next_day : state.streak_day;
 
   return (
-    <section
-      className="cc-sec"
-      aria-label="Seven day login streak"
-      onClick={() => {
-        if (claimable && !busy) onClaim();
-      }}
-    >
+    <section className="cc-sec" aria-label="Login streak" onClick={claimable && !busy ? onClaim : undefined}>
       <div className="cc-sec__row">
         <h3 className="cc-sec__title">Login streak</h3>
-        <span className="cc-sec__meta">{state.streak_day > 0 ? `${state.streak_day}-day streak` : 'Start your streak'}</span>
+        {claimable ? <ClaimButton coins={coins[state.login.next_day - 1] ?? state.login.coins} busy={busy} /> : <Claimed />}
       </div>
       <ol className="cc-days">
         {coins.map((amt, i) => {
           const day = i + 1;
           const done = day <= doneCount;
-          const isToday = day === today;
+          const now = claimable && day === state.login.next_day;
           return (
             <li
               key={day}
-              className={`cc-day${done ? ' is-done' : ''}${isToday && claimable ? ' is-next' : ''}${
-                isToday && !claimable ? ' is-today' : ''
-              }${day === 7 ? ' is-big' : ''}`}
+              className={`cc-day${done ? ' is-done' : now ? ' is-now' : ''}`}
+              aria-label={`Day ${day}, ${amt} coins${done ? ', claimed' : now ? ', ready' : ''}`}
             >
-              <span className="cc-day__n">{day === 7 ? 'Day 7' : `D${day}`}</span>
-              <RunCoinIcon size={day === 7 ? 16 : 12} glint={day === 7} />
+              <span className="cc-day__disc">{done ? <Check /> : <RunCoinIcon size={22} glint={false} />}</span>
               <strong>{amt}</strong>
             </li>
           );
         })}
       </ol>
-      <button
-        type="button"
-        className={`cc-btn ${claimable ? 'cc-btn--money' : 'cc-btn--spent'} ui-tap`}
-        disabled={!claimable || busy}
-        onClick={(e) => {
-          e.stopPropagation();
-          onClaim();
-        }}
-      >
-        {claimable
-          ? `Claim +${coins[state.login.next_day - 1]} coins · +${xp[state.login.next_day - 1]} XP`
-          : 'Claimed · back tomorrow'}
-      </button>
+    </section>
+  );
+}
+
+function PlaysList({
+  state,
+  busy,
+  onClaim,
+  onPlay,
+}: {
+  state: DailyEngagementState;
+  busy: boolean;
+  onClaim: () => void;
+  onPlay: (kind: DailyChallengeKind) => void;
+}) {
+  const plays = state.challenges;
+  const ready = playsReady(state);
+  const allClaimed = plays.length > 0 && plays.every((c) => c.claimed);
+  const owed = plays.filter((c) => !c.claimed);
+  const coins = owed.reduce((n, c) => n + c.coins, 0);
+
+  return (
+    <section className="cc-sec" aria-label="Today’s plays" onClick={ready && !busy ? onClaim : undefined}>
+      <div className="cc-sec__row">
+        <h3 className="cc-sec__title">Today’s plays</h3>
+        {allClaimed ? <Claimed /> : ready ? <ClaimButton coins={coins} busy={busy} /> : <Reward coins={coins} xp={owed.reduce((n, c) => n + c.xp, 0)} />}
+      </div>
+      <ul className="cc-plays">
+        {plays.map((c) => {
+          const done = c.claimed || c.progress >= c.goal;
+          const face = (
+            <>
+              <span className="cc-tick">{done ? <Check /> : null}</span>
+              <span className="cc-play__name">{DAILY_CHALLENGE_COPY[c.kind].title}</span>
+              {!done && c.goal > 1 ? (
+                <span className="cc-play__count">
+                  {c.progress} of {c.goal}
+                </span>
+              ) : null}
+            </>
+          );
+          return (
+            <li key={c.kind}>
+              {done ? (
+                <div className="cc-play is-done">{face}</div>
+              ) : (
+                <button type="button" className="cc-play ui-tap" onClick={() => onPlay(c.kind)}>
+                  {face}
+                  <svg className="cc-play__go" viewBox="0 0 24 24" aria-hidden>
+                    <path d="M9 5.5 15.5 12 9 18.5" />
+                  </svg>
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
@@ -423,16 +401,13 @@ function DailyQuestion({
   if (!signedIn) {
     return (
       <section className="cc-sec cc-qotd" aria-label="Question of the day">
-        <div className="cc-sec__row">
-          <h3 className="cc-sec__title">Question of the day</h3>
-          <span className="cc-sec__meta">
-            +{state.daily_trivia.coins} coins · +{state.daily_trivia.xp} XP
-          </span>
-        </div>
-        <div className="cc-qotd__intro">
-          <p>Sign in for today’s shared question.</p>
+        <div className="cc-qotd__row">
+          <div>
+            <h3 className="cc-sec__title">Question of the day</h3>
+            <Reward coins={state.daily_trivia.coins} xp={state.daily_trivia.xp} />
+          </div>
           {onSignIn ? (
-            <button type="button" className="cc-btn cc-btn--orange ui-tap" onClick={onSignIn}>
+            <button type="button" className="cc-btn cc-btn--quiet ui-tap" onClick={onSignIn}>
               Sign in
             </button>
           ) : null}
@@ -633,108 +608,80 @@ function DailyQuestionLive({
     onFocusChange(true);
   };
 
-  const live = focus && q;
-
-  return (
-    <section
-      className={`cc-sec cc-qotd${focus ? ' is-focus' : ''}${live ? ' is-live' : ''}`}
-      aria-label="Question of the day"
-    >
-      {!focus ? (
-        <div className="cc-sec__row">
-          <h3 className="cc-sec__title">Question of the day</h3>
-          <span className="cc-sec__meta">
-            +{state.daily_trivia.coins} coins · +{state.daily_trivia.xp} XP
-          </span>
-        </div>
-      ) : (
-        <header className="cc-qotd__focus-head">
-          <h3 className="cc-qotd__focus-title">Question of the day</h3>
-          <span className="cc-qotd__focus-meta">
-            +{state.daily_trivia.coins} coins · +{state.daily_trivia.xp} XP
-          </span>
-        </header>
-      )}
-
-      {!q && status === 'unissued' ? (
-        <div className="cc-qotd__intro">
-          <p>{state.daily_trivia.seconds}s · one shot</p>
-          <button type="button" className="cc-btn cc-btn--orange ui-tap" disabled={busy} onClick={() => void start()}>
-            Start
-          </button>
-        </div>
-      ) : q && !focus ? (
-        result ? (
-          <div className="cc-qotd__done">
-            {q.category ? <span className="cc-qotd__cat">{q.category}</span> : null}
-            <p className="cc-qotd__done-prompt">{q.prompt}</p>
-            <p className={`cc-qotd__verdict${result.correct ? ' is-good' : ''}`}>
-              {result.correct
-                ? `Nailed it${result.coins != null ? ` · +${result.coins} coins · +${result.xp ?? 0} XP` : ''}. `
-                : result.timeout
-                  ? 'Out of time. '
-                  : 'Not this time. '}
-              {result.correctIndex != null && !result.correct
-                ? `Answer: ${'ABCD'[result.correctIndex]}. `
-                : null}
-              New question at the daily reset.
-            </p>
+  if (!focus || !q) {
+    const settled = result ? (result.correct ? 'correct' : result.timeout ? 'expired' : 'incorrect') : status;
+    const answerText = result?.correctIndex != null ? q?.choices[result.correctIndex] : null;
+    const missed = settled === 'expired' ? 'Out of time.' : 'Missed.';
+    return (
+      <section className="cc-sec cc-qotd" aria-label="Question of the day">
+        <div className="cc-qotd__row">
+          <div>
+            <h3 className="cc-sec__title">Question of the day</h3>
+            {settled === 'unissued' || settled === 'open' ? (
+              <Reward coins={state.daily_trivia.coins} xp={state.daily_trivia.xp} />
+            ) : settled === 'correct' ? (
+              <p className="cc-qotd__result is-good">Nailed it</p>
+            ) : (
+              <p className="cc-qotd__result">
+                {missed}
+                {answerText ? ` It was ${answerText}` : ''}
+              </p>
+            )}
           </div>
-        ) : (
-          <p className="cc-qotd__intro">Loading…</p>
-        )
-      ) : q ? (
-        <div className={`cc-qotd__card${focus ? ' is-focus' : ''}`}>
-          {q.status === 'open' && !result ? (
-            <span
-              ref={barRef}
-              className={`cc-qotd__timer${left <= 5 && clockArmed ? ' is-low' : ''}${!clockArmed ? ' is-arming' : ''}`}
-              style={{ '--cc-t': clockArmed ? undefined : 1 } as CSSProperties}
-            >
-              <i />
-              <b>{clockArmed ? `${left}s` : '…'}</b>
+          {settled === 'unissued' ? (
+            <button type="button" className="cc-btn cc-btn--quiet ui-tap" disabled={busy} onClick={() => void start()}>
+              Start
+            </button>
+          ) : settled === 'correct' ? (
+            <span className="cc-tick is-on">
+              <Check />
             </span>
           ) : null}
-          {q.category ? <span className="cc-qotd__cat">{q.category}</span> : null}
-          <p className="cc-qotd__prompt">{q.prompt}</p>
-          <div className="cc-qotd__answers">
-            {q.choices.map((label, i) => {
-              const isPicked = picked === i;
-              const isCorrect = result != null && result.correctIndex === i;
-              const isWrong = result != null && isPicked && !result.correct;
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  className={`cc-ans ui-tap${isPicked ? ' is-picked' : ''}${isCorrect ? ' is-correct' : ''}${
-                    isWrong ? ' is-wrong' : ''
-                  }`}
-                  disabled={!open || busy}
-                  onClick={() => void answer(i)}
-                >
-                  <span>{'ABCD'[i]}</span>
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-          {result ? (
-            <p className={`cc-qotd__verdict${result.correct ? ' is-good' : ''}`}>
-              {result.correct
-                ? `Nailed it${result.coins != null ? ` · +${result.coins} coins · +${result.xp ?? 0} XP` : ''}. `
-                : result.timeout
-                  ? 'Out of time. '
-                  : 'Not this time. '}
-              {result.correctIndex != null && !result.correct
-                ? `Answer: ${'ABCD'[result.correctIndex]}. `
-                : null}
-              New question at the daily reset.
-            </p>
-          ) : null}
         </div>
-      ) : (
-        <p className="cc-qotd__intro">Loading…</p>
-      )}
+      </section>
+    );
+  }
+
+  return (
+    <section className="cc-sec cc-qotd is-focus" aria-label="Question of the day">
+      <div className="cc-qotd__bar">
+        <Reward coins={state.daily_trivia.coins} xp={state.daily_trivia.xp} />
+        {q.status === 'open' && !result ? (
+          <span
+            ref={barRef}
+            className={`cc-qotd__timer${left <= 5 && clockArmed ? ' is-low' : ''}`}
+            style={{ '--cc-t': clockArmed ? undefined : 1 } as CSSProperties}
+          >
+            <i />
+            <b>{clockArmed ? left : ''}</b>
+          </span>
+        ) : null}
+      </div>
+      <p className="cc-qotd__prompt">{q.prompt}</p>
+      <div className="cc-qotd__answers">
+        {q.choices.map((label, i) => {
+          const isPicked = picked === i;
+          const isCorrect = result != null && result.correctIndex === i;
+          const isWrong = result != null && isPicked && !result.correct;
+          return (
+            <button
+              key={i}
+              type="button"
+              className={`cc-ans ui-tap${isPicked ? ' is-picked' : ''}${isCorrect ? ' is-correct' : ''}${isWrong ? ' is-wrong' : ''}`}
+              disabled={!open || busy}
+              onClick={() => void answer(i)}
+            >
+              <span>{'ABCD'[i]}</span>
+              {label}
+            </button>
+          );
+        })}
+      </div>
+      {result ? (
+        <p className={`cc-qotd__verdict${result.correct ? ' is-good' : ''}`}>
+          {result.correct ? 'Nailed it' : result.timeout ? 'Out of time' : 'Not this time'}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -745,11 +692,11 @@ export function DailyClipboardButton({ onOpen }: { onOpen: (e: ReactMouseEvent<H
 
   useEffect(() => {
     let alive = true;
-    void fetchDailyEngagement().then((s) => {
-      if (alive) setAttention(hasDailyAttention(s));
-    });
     const onState = (e: Event) => setAttention(hasDailyAttention((e as CustomEvent<DailyEngagementState | null>).detail));
     window.addEventListener(DAILY_STATE_EVENT, onState);
+    void fetchDailyEngagement().then((s) => {
+      if (alive) broadcast(s);
+    });
     return () => {
       alive = false;
       window.removeEventListener(DAILY_STATE_EVENT, onState);

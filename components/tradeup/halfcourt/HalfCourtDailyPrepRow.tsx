@@ -4,7 +4,6 @@
 
 import { useState, type ReactNode } from 'react';
 import {
-  HALFCOURT_PAID_RETRIES_MAX,
   HALFCOURT_SECOND_CHANCE_COINS_DEFAULT,
   halfCourtPrizeForStreak,
   isHalfCourtPracticeEnabled,
@@ -20,10 +19,46 @@ function formatPrize(n: number): string {
   return `$${n.toLocaleString()}`;
 }
 
-function formatReset(ms: number): string {
-  const h = Math.floor(ms / 3_600_000);
-  const m = Math.floor((ms % 3_600_000) / 60_000);
-  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+interface ShotCardProps {
+  streak?: number;
+  prize: string;
+  /** The button face. Without one the day is over and `note` stands in its place. */
+  cta?: ReactNode;
+  note?: string;
+  disabled?: boolean;
+  onPress?: () => void;
+  children?: ReactNode;
+}
+
+/** The whole picture is the button. */
+function DailyShotCard({ streak = 0, prize, cta, note, disabled, onPress, children }: ShotCardProps) {
+  return (
+    <section className="cc-shot" aria-label="Daily Shot">
+      <button type="button" className={`cc-shot__card ui-tap${cta ? '' : ' is-over'}${disabled ? ' is-loading' : ''}`} disabled={disabled || !onPress} onClick={onPress}>
+        <img className="cc-shot__art" src="/images/clipboard/shot.webp" alt="" draggable={false} />
+        <span className="cc-shot__top">
+          <span className="cc-shot__title">Daily Shot</span>
+          {streak > 0 ? (
+            <span className="cc-shot__streak" aria-label={`${streak} day streak`}>
+              <Flame lit />
+              {streak}
+            </span>
+          ) : null}
+        </span>
+        <strong className="cc-shot__prize">{prize}</strong>
+        <span className="cc-shot__foot">
+          {cta ? <span className="cc-shot__cta">{cta}</span> : null}
+          {note ? <span className="cc-shot__note">{note}</span> : null}
+        </span>
+      </button>
+      {children}
+    </section>
+  );
+}
+
+/** Guests see the same card; it leads to an account first. */
+export function GuestDailyShot({ onSignIn }: { onSignIn?: () => void }) {
+  return <DailyShotCard prize={formatPrize(halfCourtPrizeForStreak(1))} cta="Sign in to shoot" onPress={onSignIn} />;
 }
 
 /** Daily Shot entry for Coach's Clipboard — opens the immersive shooter. */
@@ -31,7 +66,6 @@ export function HalfCourtDailyPrepRow() {
   const hc = useHalfCourtShot({ autoRefresh: true, liveMeter: false });
   const [open, setOpen] = useState(false);
   const [practice, setPractice] = useState(false);
-  const practiceOk = isHalfCourtPracticeEnabled();
 
   if (!hc.enabled) return null;
 
@@ -41,85 +75,43 @@ export function HalfCourtDailyPrepRow() {
   const tomorrow = halfCourtPrizeForStreak(day + 1);
   const canShoot = !hc.madeToday && (hc.freeAttemptsRemaining > 0 || Boolean(hc.openSession));
   const canSecond = !hc.madeToday && hc.lastResult === 'miss' && hc.secondChanceRemaining > 0 && !hc.openSession;
-  const retryCost = hc.secondChanceCoins || HALFCOURT_SECOND_CHANCE_COINS_DEFAULT;
+  const loading = hc.phase === 'loading' || !hc.state?.ok;
 
-  let cta = 'Shoot';
-  let meta: ReactNode = (
-    <>
-      Free shot · Win <strong>{formatPrize(prize)}</strong> Bank
-    </>
-  );
-  if (hc.madeToday) {
-    cta = 'Made';
-    meta = (
-      <>
-        Banked <strong>+{formatPrize(hc.lastPrizeAwarded || prize)}</strong> · {formatReset(hc.resetCountdownMs)}
-      </>
-    );
-  } else if (canSecond) {
-    cta = 'Retry';
-    meta = (
-      <>
-        Missed · <RunCoinIcon size={14} glint={false} />
-        <strong>{retryCost}</strong> · {hc.secondChanceRemaining}/{HALFCOURT_PAID_RETRIES_MAX} left
-      </>
-    );
-  } else if (!canShoot) {
-    cta = 'Done';
-    meta = (
-      <>
-        Tomorrow <strong>{formatPrize(tomorrow)}</strong> · {formatReset(hc.resetCountdownMs)}
-      </>
-    );
-  }
-  const done = cta === 'Made' || cta === 'Done';
+  const face: Pick<ShotCardProps, 'prize' | 'cta' | 'note'> = hc.madeToday
+    ? { prize: `+${formatPrize(hc.lastPrizeAwarded || prize)}`, note: `Banked. ${formatPrize(tomorrow)} tomorrow` }
+    : canSecond
+      ? {
+          prize: formatPrize(prize),
+          cta: (
+            <>
+              Retry
+              <RunCoinIcon size={20} glint={false} />
+              {hc.secondChanceCoins || HALFCOURT_SECOND_CHANCE_COINS_DEFAULT}
+            </>
+          ),
+          note: `${hc.secondChanceRemaining} left`,
+        }
+      : canShoot || loading
+        ? { prize: formatPrize(prize), cta: 'Shoot free' }
+        : { prize: formatPrize(tomorrow), note: 'Your next shot, tomorrow' };
+
+  const start = (asPractice: boolean) => {
+    unlockGameAudio();
+    hapticTap();
+    setPractice(asPractice);
+    setOpen(true);
+  };
 
   return (
-    <section className="cc-sec" aria-label="Daily Shot">
-      <div className="cc-sec__row">
-        <h3 className="cc-sec__title">Daily Shot</h3>
-        <span className="cc-sec__meta">Hold · release in the green</span>
-      </div>
-      <button
-        type="button"
-        className="hc-entry ui-tap"
-        disabled={hc.phase === 'loading' || !hc.state?.ok}
-        onClick={() => {
-          unlockGameAudio();
-          hapticTap();
-          setPractice(false);
-          setOpen(true);
-        }}
-      >
-        <img className="hc-entry__ball" src="/images/halfcourt/ball.webp" alt="" draggable={false} />
-        <span className="hc-entry__copy">
-          <span className="hc-entry__title">Daily Shot</span>
-          <span className="hc-entry__meta">
-            <Flame lit={hc.displayStreak > 0} />
-            {hc.displayStreak} · {meta}
-          </span>
-        </span>
-        <span className={`hc-entry__cta${done ? ' is-done' : ''}`}>{cta}</span>
-      </button>
-      {practiceOk ? (
-        <button
-          type="button"
-          className="hc-entry hc-entry--practice ui-tap"
-          onClick={() => {
-            unlockGameAudio();
-            hapticTap();
-            setPractice(true);
-            setOpen(true);
-          }}
-        >
-          <img className="hc-entry__ball" src="/images/halfcourt/ball.webp" alt="" draggable={false} />
-          <span className="hc-entry__copy">
-            <span className="hc-entry__title">Practice shot</span>
-            <span className="hc-entry__meta">Unlimited · no Bank · staging</span>
-          </span>
-          <span className="hc-entry__cta">Practice</span>
-        </button>
-      ) : null}
+    <>
+      <DailyShotCard {...face} streak={hc.displayStreak} disabled={loading} onPress={() => start(false)}>
+        {/* Staging builds only. */}
+        {isHalfCourtPracticeEnabled() ? (
+          <button type="button" className="cc-shot__practice ui-tap" onClick={() => start(true)}>
+            Practice
+          </button>
+        ) : null}
+      </DailyShotCard>
       <HalfCourtShotScreen
         open={open}
         practice={practice}
@@ -129,6 +121,6 @@ export function HalfCourtDailyPrepRow() {
           void hc.refresh();
         }}
       />
-    </section>
+    </>
   );
 }

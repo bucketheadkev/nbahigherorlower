@@ -33,7 +33,7 @@ no samples, no third-party recordings — owned outright (see `public/sounds/CRE
 | SPIN press (wheel loop follows) | `spin_press` | BallionTicketMachine (Classic + 1v1, both variants) |
 | Reroll team / era | `reroll` | BillionTradeEngine |
 | Player offer selected | `player_select` | BillionTradeEngine, Onboarding |
-| Jersey place / swap / move start / move cancel / auto-pick | `jersey_tap` | BillionTradeEngine, Onboarding |
+| Any jersey tap (place, auto-pick, Player Swap, pick up, move, cancel): one identical click | `jersey_tap` | BillionTradeEngine, Onboarding |
 | Perks tray open / close, perk used | `perk_tray_open` / `perk_tray_close` / `perk_activate` | Perks tray |
 | Fifth pick → evaluation (lights out) | `ev_lights` | Classic evaluation |
 | Players introduced PG→C | `ev_pick_0..4` | Classic evaluation |

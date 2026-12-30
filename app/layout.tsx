@@ -68,6 +68,7 @@ import './cash-cups.css';
 import './game-guide.css';
 import './rivals.css';
 import './wall.css';
+import './clipboard.css';
 
 export const metadata: Metadata = {
   title: '1B Run',

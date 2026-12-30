@@ -78,7 +78,7 @@ export const SOUND_CUES = {
   // Classic + 1v1 draft (same draft UI in both)
   spin_press: draft('SPIN press (wheel loop follows)'),
   reroll: draft('Reroll team / era'),
-  jersey_tap: draft('Jersey / position tap (place, move)'),
+  jersey_tap: draft('Jersey click (every jersey tap)'),
   player_select: draft('Player selection'),
   reel_land: event('Reel lands (prize reels, opponent reels)'),
 

@@ -116,6 +116,23 @@ function pad(b, o) {
   );
 }
 
+/**
+ * Velvet tine: a felt hammer on a warm electric-piano bar. Two strings a few cents apart so the note
+ * breathes, a rounded attack with no click, and upper partials that melt away first.
+ */
+function tine(b, o) {
+  const { shine = 0.5, a = 0.3 } = o;
+  [-2.6, 2.6].forEach((c) =>
+    tone(b, {
+      attack: 0.006,
+      ...o,
+      f: o.f * Math.pow(2, c / 1200),
+      a: a * 0.5,
+      partials: [[1, 1, 1], [2, 0.26 * shine, 0.6], [3, 0.1 * shine, 0.4], [4, 0.05 * shine, 0.26]],
+    }),
+  );
+}
+
 /** A basketball on hardwood in an empty building: leather slap, air-body ring, floor. */
 function dribble(b, o) {
   const { t0 = 0, a = 0.5, f = 118, ring = 1 } = o;
@@ -381,18 +398,24 @@ const CUES = {
     mallet(b, { t0: 0.17, f: N.A4, a: 0.14, tau: 0.1, bright: 0.3 });
     mallet(b, { t0: 0.21, f: N.D5, a: 0.12, tau: 0.14, bright: 0.3 });
   } },
-  jersey_tap: { len: 0.26, target: -39.9, fx: { lp: 8000, hp: 50, wet: 0.05 }, build: (b) => {
-    tone(b, { f: 170, to: 118, sweep: 0.03, a: 0.6, attack: 0.0025, tau: 0.04 });
-    tone(b, { f: 82, a: 0.22, attack: 0.003, tau: 0.045 });
-    noise(b, { dur: 0.06, a: 0.38, attack: 0.002, tau: 0.016, type: 'lp', f: 2200, q: 0.7 });
-    noise(b, { dur: 0.045, a: 0.09, attack: 0.003, tau: 0.012, type: 'bp', f: 5200, q: 0.8 });
-    mallet(b, { t0: 0.003, f: N.D4, a: 0.08, tau: 0.07, bright: 0.15 });
+  // Every jersey tap: a snap button closing. A tiny press, then a dense, bright seat 14 ms later.
+  // Nothing rings on and nothing sits under 250 Hz, so it reads as a click and never as a drum.
+  jersey_tap: { len: 0.13, target: -40, fx: { lp: 10500, hp: 220, wet: 0.02 }, build: (b) => {
+    noise(b, { dur: 0.003, a: 0.12, attack: 0.0002, tau: 0.0006, type: 'hp', f: 3600 });
+    tone(b, { f: 2750, to: 2600, sweep: 0.003, a: 0.1, attack: 0.0003, tau: 0.0028 });
+    const at = 0.014;
+    noise(b, { t0: at, dur: 0.008, a: 0.62, attack: 0.0002, tau: 0.0016, type: 'bp', f: 3900, q: 0.8 });
+    tone(b, { t0: at, f: 1245, to: N.D6, sweep: 0.004, a: 0.34, attack: 0.0004, tau: 0.009, partials: [[1, 1, 1], [1.53, 0.62, 0.7], [2.37, 0.44, 0.5]] });
+    tone(b, { t0: at, f: 625, to: N.D5, sweep: 0.006, a: 0.32, attack: 0.0007, tau: 0.0125 });
+    tone(b, { t0: at + 0.001, f: N.A5, a: 0.06, attack: 0.003, tau: 0.022 });
   } },
-  player_select: { len: 0.34, target: -39.1, fx: { lp: 6000, wet: 0.08 }, build: (b) => {
-    mallet(b, { f: N.D5, a: 0.42, tau: 0.1, attack: 0.0025, bright: 0.9 });
-    mallet(b, { t0: 0.022, f: N.A5, a: 0.2, tau: 0.09, bright: 0.6 });
-    tone(b, { f: N.D4, a: 0.22, tau: 0.05 });
-    noise(b, { dur: 0.02, a: 0.12, attack: 0.0006, tau: 0.0025, type: 'bp', f: 3000, q: 1.5 });
+  // Heard on every row tap, so it is short, round and low: a note that leans up into place, no click on the front.
+  player_select: { len: 0.42, target: -40.6, fx: { lp: 4600, hp: 90, wet: 0.07 }, build: (b) => {
+    tone(b, { f: N.D4 * 0.84, to: N.D4, sweep: 0.034, a: 0.22, attack: 0.007, tau: 0.075, partials: [[1, 1, 1], [2, 0.16, 0.6]] });
+    tine(b, { t0: 0.012, f: N.A4, a: 0.3, attack: 0.009, tau: 0.095, shine: 0.6 });
+    tine(b, { t0: 0.04, f: N.D5, a: 0.15, attack: 0.01, tau: 0.12, shine: 0.45 });
+    tine(b, { t0: 0.046, f: N.A5, a: 0.045, attack: 0.012, tau: 0.13, shine: 0.2 });
+    noise(b, { dur: 0.07, a: 0.1, attack: 0.022, tau: 0.018, type: 'bp', f: 1500, to: 2600, q: 0.7 });
   } },
   reel_land: { len: 0.38, target: -35, fx: { lp: 4500, wet: 0.08 }, build: (b) => {
     knock(b, { f: 170, a: 0.5, tau: 0.03, click: 0.25, clickF: 1100 });

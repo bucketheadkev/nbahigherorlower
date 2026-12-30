@@ -933,6 +933,36 @@ html[data-platform="native"] .rh3-sheet__panel {
   }
 }
 
+/* Leaving: the sheet slides back down while the room lights up behind it. */
+.rh3-sheet[data-closing] {
+  pointer-events: none;
+}
+
+.rh3-sheet[data-closing] .rh3-sheet__panel {
+  animation: rh3-drop 0.3s cubic-bezier(0.5, 0, 0.85, 0.45) both;
+}
+
+.rh3-sheet[data-closing] .rh3-sheet__scrim {
+  animation: rh3-fade-out 0.3s ease-in both;
+}
+
+/* The native dock host sits above everything, so it waits its turn under a leaving sheet. */
+body:has(.rh3-sheet[data-closing], .cc-sheet[data-closing]) .oneb-tabbar-host {
+  z-index: 80 !important;
+}
+
+@keyframes rh3-drop {
+  to {
+    transform: translate3d(0, 104%, 0);
+  }
+}
+
+@keyframes rh3-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 /* ── Small and short screens ── */
 @media (max-width: 380px) {
   .rh2-player {
