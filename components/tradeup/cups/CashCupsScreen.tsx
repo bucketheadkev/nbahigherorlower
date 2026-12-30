@@ -18,7 +18,7 @@ import {
 import { requestOpenSubmitRun } from '@/lib/pro/open';
 import { noteServerTime, usePro } from '@/lib/pro/store';
 import { formatCash } from '@/lib/tradeup/bank';
-import { playUiConfirmSound } from '@/lib/tradeup/gameAudio';
+import { playUiBackSound, playUiConfirmSound } from '@/lib/tradeup/gameAudio';
 import { hapticTap } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { AccountAuthSheet } from '../AccountAuthSheet';
@@ -39,17 +39,19 @@ export interface BtpStart {
 }
 
 /**
- * Cash Cups: competitions that pay Bank Money. Beat the Pro runs every day and leads; scheduled cups
+ * Bounty: competitions that pay Bank Money, opened from Home. Beat the Pro runs every day and leads; scheduled cups
  * from the server list themselves underneath when there are any.
  */
 export const CashCupsScreen = memo(function CashCupsScreen({
   active,
   note: arrivalNote,
+  onBack,
   onPlay,
 }: {
   active: boolean;
   /** Said once on the way back from an attempt. */
   note: string | null;
+  onBack: () => void;
   onPlay: (start: BtpStart) => void;
 }) {
   const { state: account, setState: setAccount } = useAccountAuth();
@@ -134,7 +136,23 @@ export const CashCupsScreen = memo(function CashCupsScreen({
           <img src={PRO_ART.cupHero} alt="" draggable={false} />
           <i />
         </div>
-        <h1 className="cu-title">Cash Cups</h1>
+        <header className="cu-head">
+          <button
+            type="button"
+            className="cu-back"
+            aria-label="Back to Home"
+            onClick={() => {
+              hapticTap();
+              playUiBackSound();
+              onBack();
+            }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M14.500 5.500 8 12l6.500 6.500" />
+            </svg>
+          </button>
+          <h1 className="cu-title">Bounty</h1>
+        </header>
 
         {!data ? (
           <section className="cu-card cu-main is-empty" role="status">
@@ -156,8 +174,8 @@ export const CashCupsScreen = memo(function CashCupsScreen({
         {data?.previous ? <LastResult c={data.previous} /> : null}
 
         {cups?.cups.length ? (
-          <section className="cu-more cu-in" aria-label="More Cash Cups">
-            <h2>More Cash Cups</h2>
+          <section className="cu-more cu-in" aria-label="More bounties">
+            <h2>More bounties</h2>
             {cups.cups.map((cup) => (
               <CashCupCard key={cup.id} cup={cup} signedIn={accountId != null} onSignIn={() => setAuth(true)} onChanged={refresh} />
             ))}

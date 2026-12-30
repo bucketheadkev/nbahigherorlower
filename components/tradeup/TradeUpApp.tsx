@@ -37,6 +37,7 @@ import { CashCupsScreen, type BtpStart } from './cups/CashCupsScreen';
 import { LeaderboardHub, type BoardSection } from './LeaderboardHub';
 import { MyRunsScreen } from './MyRunsScreen';
 import { FranchiseScreen } from './FranchiseScreen';
+import { RivalsScreen } from './rivals/RivalsScreen';
 import { PlayerHubScreen, type PlayerHubSection } from './playerhub/PlayerHubScreen';
 import { MobileBottomNav, type HubTab } from './MobileBottomNav';
 import { HomeHubChromeHost } from './home/HomeHubChromeHost';
@@ -123,13 +124,14 @@ export function TradeUpApp() {
   const reduceMotion = useGameReducedMotion();
   const [screen, setScreen] = useState<Screen>('hub');
   const [hubTab, setHubTab] = useState<HubTab>('home');
-  /** Player Hub / Cash Cups / My Runs / Franchise mount on first visit, then stay laid out like the other panes. */
+  /** Player Hub / Rivals / Bounty / My Runs / Franchise mount on first visit, then stay laid out like the other panes. */
   const [visitedPlayers, setVisitedPlayers] = useState(false);
   const [visitedCups, setVisitedCups] = useState(false);
+  const [visitedRivals, setVisitedRivals] = useState(false);
   const [visitedRuns, setVisitedRuns] = useState(false);
   const [boardSection, setBoardSection] = useState<BoardSection>('board');
   const [playerSection, setPlayerSection] = useState<PlayerHubSection>(COMMUNITY_VOTING_ENABLED ? 'vote' : 'request');
-  /** The Beat the Pro attempt Cash Cups just opened, and what to tell the player when they come back. */
+  /** The Beat the Pro attempt Bounty just opened, and what to tell the player when they come back. */
   const [btpStart, setBtpStart] = useState<BtpStart | null>(null);
   const [cupsNote, setCupsNote] = useState<string | null>(null);
   const [visitedFranchise, setVisitedFranchise] = useState(false);
@@ -355,6 +357,7 @@ export function TradeUpApp() {
     if (tab !== 'home') setPanesReady(true);
     if (tab === 'players') setVisitedPlayers(true);
     if (tab === 'cups') setVisitedCups(true);
+    if (tab === 'rivals') setVisitedRivals(true);
     if (tab === 'runs') setVisitedRuns(true);
     if (tab === 'franchise') setVisitedFranchise(true);
     setOpenGuide(null);
@@ -469,6 +472,8 @@ export function TradeUpApp() {
       '.pp[role="dialog"]',
       '.pm[role="dialog"]',
       '.rs[role="dialog"]',
+      '.rvs[role="dialog"]',
+      '.rc[role="dialog"]',
       '.gg',
     ].join(',');
 
@@ -556,6 +561,7 @@ export function TradeUpApp() {
               onTrivia={handleTrivia}
               onVoting={COMMUNITY_VOTING_ENABLED ? handleVoting : undefined}
               onOpenWall={handleOpenWall}
+              onOpenBounty={handleOpenCups}
               allowAccountPrompt={!showSplash && panesReady && !showGuide && !openGuide && !proOpen && !submit && hubTab === 'home'}
               active={hubTab === 'home'}
               revealed={homeRevealed}
@@ -586,6 +592,14 @@ export function TradeUpApp() {
                   <PlayerHubScreen active={hubTab === 'players'} section={playerSection} onSection={setPlayerSection} />
                 </div>
               ) : null}
+              {visitedRivals ? (
+                <div
+                  className={`hub-pane${hubTab === 'rivals' ? ' is-active' : ''}`}
+                  aria-hidden={hubTab !== 'rivals'}
+                >
+                  <RivalsScreen active={hubTab === 'rivals'} />
+                </div>
+              ) : null}
               {visitedCups ? (
                 <div
                   className={`hub-pane${hubTab === 'cups' ? ' is-active' : ''}`}
@@ -594,6 +608,7 @@ export function TradeUpApp() {
                   <CashCupsScreen
                     active={hubTab === 'cups'}
                     note={cupsNote}
+                    onBack={handleOpenHome}
                     onPlay={(start) => {
                       setCupsNote(null);
                       setBtpStart(start);
@@ -624,7 +639,7 @@ export function TradeUpApp() {
         </div>
       )}
 
-      {/* Shared top chrome — hidden on Player Hub, Cash Cups + Franchise to reclaim vertical space. */}
+      {/* Shared top chrome — hidden on Player Hub, Rivals, Bounty + Franchise to reclaim vertical space. */}
       {screen === 'hub' &&
       homeRevealed &&
       (hubTab === 'home' || hubTab === 'board' || hubTab === 'shop') ? (

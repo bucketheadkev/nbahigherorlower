@@ -2,10 +2,9 @@
 
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { cash, lastPaidPlace, odds, ordinal, type RivalsPlayer, type RivalsResult, type RivalsReward, type RivalsRules } from '@/lib/rivals/store';
+import { bankRange, cash, lastPaidPlace, odds, ordinal, tierFor, type RivalsPlayer, type RivalsResult, type RivalsReward, type RivalsRules } from '@/lib/rivals/store';
 import { playUiBackSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight } from '@/lib/tradeup/haptics';
-import { RunCoinIcon } from '../xp/RunCoinIcon';
 
 export type RivalsTab = 'rewards' | 'rules' | 'results';
 const TABS: { id: RivalsTab; label: string }[] = [
@@ -18,46 +17,56 @@ export function rivalsDate(day: string): string {
   return new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
-const places = (r: { from: number; to: number }) => (r.from === r.to ? ordinal(r.from) : `${ordinal(r.from)} to ${ordinal(r.to)}`);
+const places = (r: { from: number; to: number }) => (r.from === r.to ? ordinal(r.from) : `${ordinal(r.from)}–${ordinal(r.to)}`);
 
 function Prize({ r, here }: { r: RivalsReward; here: boolean }) {
-  const rolled = r.bank.length > 1;
   return (
-    <li className={`rvs-prize is-p${r.from}${here ? ' is-here' : ''}${rolled ? '' : ' is-flat'}`}>
-      <header>
-        <h3>{places(r)}</h3>
-        {here ? <em>You’re here</em> : null}
-        {rolled ? null : (
-          <p>
-            <b>{cash(r.bank[0]!.amount)}</b>
-            <span>Guaranteed</span>
-          </p>
-        )}
-      </header>
-      {rolled ? (
-        <ul>
-          {r.bank.map((b) => (
-            <li key={b.amount}>
-              <b>{cash(b.amount)}</b>
-              <span className="rvs-bar" aria-hidden>
-                <i style={{ width: `${b.bps / 100}%` }} />
-              </span>
-              <span>{odds(b.bps)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {r.coins ? (
-        <p className="rvs-coins">
-          <RunCoinIcon size={24} glint={false} />
-          <span>
-            <b>Bonus roll: {r.coins.amount.toLocaleString('en-US')} coins</b>
-            On top of your Bank prize
-          </span>
-          <span>{odds(r.coins.bps)}</span>
-        </p>
-      ) : null}
+    <li className={`rvs-prize is-${tierFor(r.from)}${here ? ' is-here' : ''}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/images/rivals/case-${tierFor(r.from)}-sm.webp`} alt="" draggable={false} />
+      <h3>{places(r)}</h3>
+      <p>
+        <b>{bankRange(r)}</b>
+        <span>+{r.xp.toLocaleString('en-US')} XP</span>
+      </p>
     </li>
+  );
+}
+
+/** Every chance the server rolls with. Kept one tap away from the prizes themselves. */
+function Odds({ rewards }: { rewards: RivalsReward[] }) {
+  return (
+    <details className="rvs-odds">
+      <summary>
+        Reward odds
+        <svg viewBox="0 0 8 12" aria-hidden>
+          <path d="M2 1.75 6.25 6 2 10.25" />
+        </svg>
+      </summary>
+      <dl>
+        {rewards.flatMap((r) => [
+          ...r.bank.map((b) => (
+            <div key={`${r.from}-${b.min}`}>
+              <dt>
+                {places(r)}: {cash(b.min)} to {cash(b.max)}
+              </dt>
+              <dd>{odds(b.bps)}</dd>
+            </div>
+          )),
+          ...(r.coins
+            ? [
+                <div key={`${r.from}-coins`}>
+                  <dt>
+                    {places(r)}: {r.coins.amount.toLocaleString('en-US')} bonus coins
+                  </dt>
+                  <dd>{odds(r.coins.bps)}</dd>
+                </div>,
+              ]
+            : []),
+        ])}
+      </dl>
+      <p>Every amount inside a range is equally likely. Bonus coins are a separate chance, on top of the Bank Money and XP. Rewards are decided on the server when the race ends.</p>
+    </details>
   );
 }
 
@@ -80,6 +89,7 @@ export function RivalsSheet({
   const root = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const paid = lastPaidPlace(rules.rewards);
+  const coinPlaces = rules.rewards.filter((r) => r.coins);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
@@ -136,29 +146,32 @@ export function RivalsSheet({
       <div className="rvs-body" ref={body} role="tabpanel" key={tab}>
         {tab === 'rewards' ? (
           <>
-            <p className="rvs-lead">Finish in the top {paid} when the clock hits zero. Your prize goes straight to your Bank, even if you’re offline.</p>
+            {coinPlaces.length > 0 ? (
+              <p className="rvs-bonus">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/images/coins/coin@2x.webp" alt="" draggable={false} />
+                <span>
+                  <b>Win {coinPlaces[0]!.coins!.amount.toLocaleString('en-US')} bonus coins</b>
+                  Finish in the top {coinPlaces[coinPlaces.length - 1]!.to} for a chance
+                </span>
+              </p>
+            ) : null}
             <ul className="rvs-prizes">
               {rules.rewards.map((r) => (
                 <Prize key={r.from} r={r} here={Boolean(me && me.earned > 0 && me.rank >= r.from && me.rank <= r.to)} />
               ))}
-              {paid < rules.group_size ? (
-                <li className="rvs-prize is-none">
-                  <header>
-                    <h3>{places({ from: paid + 1, to: rules.group_size })}</h3>
-                    <p>
-                      <span>No reward</span>
-                    </p>
-                  </header>
-                </li>
-              ) : null}
             </ul>
-            <p className="rvs-note">You need to earn eligible Bank Money that day to win a prize. The percentages are the chance of each prize for that place.</p>
+            <p className="rvs-note">
+              {paid < rules.group_size ? `${places({ from: paid + 1, to: rules.group_size })} win no reward. ` : ''}
+              Earn Bank Money that day to qualify. Your reward waits here until you claim it.
+            </p>
+            <Odds rewards={rules.rewards} />
           </>
         ) : tab === 'rules' ? (
           <div className="rvs-rules">
             <section>
               <h3>The race</h3>
-              <p>Each day you’re placed in a group of {rules.group_size}. Everyone starts at $0, and the most eligible Bank Money earned wins. There’s no entry fee and nothing to sign up for.</p>
+              <p>Each day you’re placed in a group of {rules.group_size}. Everyone starts at $0, and the most eligible Bank Money earned wins. Rivals is free and you’re entered automatically.</p>
               <p>A new race starts every day at 2 AM Pacific. Spending never lowers your total, and your Bank balance isn’t touched.</p>
             </section>
             <section>
@@ -196,7 +209,8 @@ export function RivalsSheet({
                   <small>{cash(r.earned)} earned</small>
                 </span>
                 <span>
-                  {r.bank > 0 ? `+${cash(r.bank)}` : 'No prize'}
+                  {r.bank > 0 ? `+${cash(r.bank)}` : 'No reward'}
+                  {r.xp > 0 ? <small>+{r.xp.toLocaleString('en-US')} XP</small> : null}
                   {r.coins > 0 ? <small>+{r.coins.toLocaleString('en-US')} coins</small> : null}
                 </span>
               </li>

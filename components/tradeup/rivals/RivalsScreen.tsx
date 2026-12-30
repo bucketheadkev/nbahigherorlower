@@ -1,36 +1,57 @@
 'use client';
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
-import { cash, fetchRivalsRules, lastPaidPlace, ordinal, refreshRivals, rewardFor, topPrize, useRivals, type RivalsPlayer, type RivalsReward, type RivalsRules } from '@/lib/rivals/store';
-import { playMenuOpenSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
-import { hapticLight } from '@/lib/tradeup/haptics';
+import {
+  cash,
+  claimRivals,
+  fetchRivalsRules,
+  lastPaidPlace,
+  ordinal,
+  refreshRivals,
+  rewardFor,
+  tierFor,
+  useRivals,
+  type RivalsClaimed,
+  type RivalsPlayer,
+  type RivalsRules,
+  type RivalsWaiting,
+} from '@/lib/rivals/store';
+import { playH2HClashSound, playMenuOpenSound, playWallTapSound, playXpSettle, warmProgressionSounds } from '@/lib/tradeup/gameAudio';
+import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
+import { holdInterruptions, INTERRUPTIONS_CHANGED_EVENT, interruptionsHeld } from '@/lib/tradeup/interruptions';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { DEFAULT_PROFILE_ICON } from '@/lib/tradeup/progression/config';
 import { AccountAuthSheet } from '../AccountAuthSheet';
 import { HomeProfileMark } from '../home/HomeProfileMark';
-import { PodiumCrown } from '../PodiumCrown';
 import { clock, useCountdown } from '../pro/useCountdown';
-import { HomeField } from '../progression/stage/HomeField';
+import { FxCanvas, type FxHandle } from '../progression/stage/FxCanvas';
+import { RunCoinIcon } from '../xp/RunCoinIcon';
+import { RivalsClaim } from './RivalsClaim';
 import { RivalsSheet, type RivalsTab } from './RivalsSheet';
+import { RivalsTestTools } from './RivalsTestTools';
 
 gsap.registerPlugin(useGSAP);
 
-const PODIUM_ORDER = [2, 1, 3] as const;
 const LAST_HOUR = 3_600_000;
+const MOVES_SHOW_MS = 9000;
+/** A beat for the screen to arrive before the reward takes over. */
+const CLAIM_DELAY_MS = 420;
+/** The swords only ring out on the first visit. */
+let clashed = false;
 
 /** A total that counts to its next value instead of jumping. */
-const Money = memo(function Money({ value, className }: { value: number; className?: string }) {
+const Money = memo(function Money({ value, className, pop = false }: { value: number; className?: string; pop?: boolean }) {
   const el = useRef<HTMLSpanElement>(null);
   const shown = useRef(value);
   useLayoutEffect(() => {
     const node = el.current;
     if (!node || shown.current === value) return;
     const v = { n: shown.current };
-    const up = value > shown.current;
-    if (getPrefersReducedMotion() || !up) {
+    if (getPrefersReducedMotion() || value < shown.current) {
       shown.current = value;
       node.textContent = cash(value);
       return;
@@ -48,12 +69,12 @@ const Money = memo(function Money({ value, className }: { value: number; classNa
         node.textContent = cash(value);
       },
     });
-    const flash = gsap.fromTo(node, { scale: 1.16 }, { scale: 1, duration: 0.7, ease: 'power3.out', clearProps: 'transform' });
+    const bump = !pop ? null : gsap.fromTo(node, { scale: 1.07 }, { scale: 1, duration: 0.7, ease: 'power3.out', clearProps: 'transform' });
     return () => {
       tween.kill();
-      flash.kill();
+      bump?.kill();
     };
-  }, [value]);
+  }, [value, pop]);
   // Text is written by hand after mount so a refresh cannot overwrite a running count.
   const first = useRef(cash(value));
   return (
@@ -63,117 +84,89 @@ const Money = memo(function Money({ value, className }: { value: number; classNa
   );
 });
 
-function Countdown({ until, from }: { until: string; from: string }) {
+/** Minutes and seconds always; the clock is the one thing here that never stops moving. */
+function Countdown({ until }: { until: string }) {
   const left = useCountdown(until);
-  const [h, m, s] = clock(left).split(':');
-  const whole = Math.max(1, Date.parse(until) - Date.parse(from));
-  const last = left < LAST_HOUR;
+  const text = clock(left);
+  const [h, m] = text.split(':');
   return (
-    <section className={`rv-clock${last ? ' is-last' : ''}`} aria-label={`Time left today: ${Number(h)} hours ${Number(m)} minutes`}>
-      <div className="rv-clock__row" aria-hidden>
-        <p>
-          {last ? 'Final hour' : 'Ends in'}
-          <small>Resets 2 AM Pacific</small>
-        </p>
-        <div className="rv-clock__time">
-          <span>
-            <b>{h}</b>
-            <i>hr</i>
-          </span>
-          <span>
-            <b>{m}</b>
-            <i>min</i>
-          </span>
-          <span>
-            <b>{s}</b>
-            <i>sec</i>
-          </span>
-        </div>
-      </div>
-      <span className="rv-clock__track" aria-hidden>
-        <span style={{ transform: `scaleX(${Math.min(1, 1 - left / whole)})` }} />
-      </span>
-    </section>
+    <div className={`rv-time${left < LAST_HOUR ? ' is-last' : ''}`} role="timer" aria-label={`${Number(h)} hours ${Number(m)} minutes left`}>
+      <small>{left < LAST_HOUR ? 'Final hour' : 'Ends in'}</small>
+      <b aria-hidden>
+        {text.split('').map((c, i) => (
+          <i key={i} className={c === ':' ? 'is-colon' : undefined}>
+            {c}
+          </i>
+        ))}
+      </b>
+    </div>
   );
 }
 
-function prizeLabel(r: RivalsReward | null): string {
-  if (!r) return '';
-  return r.bank.length > 1 ? `Up to ${cash(topPrize(r))}` : cash(topPrize(r));
-}
-
-function Podium({ players, rewards, onPrize }: { players: RivalsPlayer[]; rewards: RivalsReward[]; onPrize: () => void }) {
+function Shift({ by }: { by: number }) {
+  if (!by) return null;
   return (
-    <section className="rv-podium" aria-label="Top three">
-      <span className="rv-podium__beam" aria-hidden />
-      {PODIUM_ORDER.map((place) => {
-        const p = players[place - 1];
-        return (
-          <div key={place} className={`rv-stand is-p${place}${p?.me ? ' is-me' : ''}`} data-place={place}>
-            {p ? (
-              <div className="rv-stand__player" key={p.id} data-player={p.id}>
-                {place === 1 ? (
-                  <span className="rv-stand__crown">
-                    <PodiumCrown />
-                  </span>
-                ) : null}
-                <span className="rv-stand__mark">
-                  <HomeProfileMark label={p.name} icon={DEFAULT_PROFILE_ICON} />
-                </span>
-                <span className="rv-stand__name">{p.me ? 'You' : p.name}</span>
-                <Money value={p.earned} className={`rv-stand__money${p.earned ? '' : ' is-zero'}`} />
-              </div>
-            ) : (
-              <div className="rv-stand__player is-empty">
-                <span className="rv-stand__mark">?</span>
-              </div>
-            )}
-            <button type="button" className="rv-stand__block" onClick={onPrize} aria-label={`${ordinal(place)} place prize: ${prizeLabel(rewardFor(rewards, place))}. See rewards`}>
-              <span className="rv-stand__top" aria-hidden />
-              <span className="rv-stand__face" aria-hidden>
-                <b>{place}</b>
-                <small>{prizeLabel(rewardFor(rewards, place))}</small>
-              </span>
-            </button>
-          </div>
-        );
-      })}
-    </section>
+    <i className={`rv-shift ${by > 0 ? 'is-up' : 'is-down'}`} aria-label={by > 0 ? `up ${by}` : `down ${-by}`}>
+      {Math.abs(by)}
+    </i>
   );
 }
 
-const Row = memo(function Row({ p, prize, move }: { p: RivalsPlayer; prize: string; move: number }) {
+function RowBody({ p, note, prize, move }: { p: RivalsPlayer; note: string; prize: boolean; move: number }) {
   return (
-    <li className={`rv-row${p.me ? ' is-me' : ''}${p.earned ? '' : ' is-zero'}`} data-player={p.id}>
+    <>
       <span className="rv-row__rank">
-        {p.rank}
-        {move ? <i className={move > 0 ? 'is-up' : 'is-down'} aria-label={move > 0 ? `up ${move}` : `down ${-move}`} /> : null}
+        <b>{p.rank}</b>
       </span>
       <span className="rv-row__mark">
-        <HomeProfileMark label={p.name} icon={DEFAULT_PROFILE_ICON} />
+        <HomeProfileMark label="" icon={DEFAULT_PROFILE_ICON} />
       </span>
       <span className="rv-row__name">
-        {p.name}
-        {p.me ? <em>You</em> : null}
+        <b>{p.name}</b>
+        <Shift by={move} />
+        {note ? <small>{note}</small> : null}
       </span>
-      {prize ? <span className="rv-row__prize">{prize}</span> : null}
+      {prize ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="rv-row__case" src={`/images/rivals/case-${tierFor(p.rank)}-sm.webp`} alt="Wins a reward" draggable={false} />
+      ) : (
+        <span />
+      )}
       <Money value={p.earned} className="rv-row__money" />
+    </>
+  );
+}
+
+const Row = memo(function Row({ p, note, prize, move, last }: { p: RivalsPlayer; note: string; prize: boolean; move: number; last: boolean }) {
+  return (
+    <li className={`rv-row${p.rank <= 3 ? ` is-${tierFor(p.rank)}` : ''}${p.me ? ' is-me' : ''}${p.earned ? '' : ' is-zero'}${last ? ' is-cut' : ''}`} data-player={p.id}>
+      <RowBody p={p} note={note} prize={prize} move={move} />
     </li>
   );
 });
 
-/** What the player needs next, in one line. */
+/** What the player needs next, in a few words. */
 function chase(me: RivalsPlayer, players: RivalsPlayer[], paid: number): string {
-  if (me.earned === 0) return 'Earn Bank Money to get on the board';
+  if (me.earned === 0) return 'Play to climb';
   if (me.rank === 1) {
     const lead = me.earned - (players[1]?.earned ?? 0);
     return lead > 0 ? `Leading by ${cash(lead)}` : 'Leading on time';
   }
   const place = me.rank > paid ? paid : me.rank - 1;
   const gap = (players[place - 1]?.earned ?? 0) - me.earned;
-  if (gap <= 0) return `Tied with ${ordinal(place)}`;
-  return me.rank > paid ? `${cash(gap)} from a prize` : `${cash(gap)} behind ${ordinal(place)}`;
+  return gap > 0 ? `${cash(gap)} behind ${ordinal(place)}` : `Tied with ${ordinal(place)}`;
 }
+
+/** A made-up claim for the testing controls. Nothing is sent and no balance changes. */
+function sampleClaim(rank: number, bonus: boolean, rules: RivalsRules): RivalsClaimed {
+  const r = rewardFor(rules.rewards, rank)!;
+  const range = r.bank[Math.random() < 0.7 ? 0 : r.bank.length - 1]!;
+  const bank = Math.round((range.min + Math.random() * (range.max - range.min)) / range.step) * range.step;
+  const coins = bonus ? (r.coins?.amount ?? 0) : 0;
+  return { day: '2001-01-01', rank, bank, xp: r.xp, coins, bank_balance: 48_250_000 + bank, coin_balance: 640 + coins, xp_total: 5200 + r.xp };
+}
+
+type Opened = { key: string; race: RivalsWaiting; claim: () => Promise<RivalsClaimed | null>; preview: boolean };
 
 export function RivalsScreen({ active }: { active: boolean }) {
   const { state: account, setState: setAccount } = useAccountAuth();
@@ -185,10 +178,17 @@ export function RivalsScreen({ active }: { active: boolean }) {
   const [tab, setTab] = useState<RivalsTab | null>(null);
   const [signup, setSignup] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const podium = useRef<HTMLDivElement>(null);
+  const scroll = useRef<HTMLElement>(null);
   const list = useRef<HTMLOListElement>(null);
+  const fx = useRef<FxHandle>(null);
   const before = useRef<{ day: string; at: Map<number, number>; rank: Map<number, number> } | null>(null);
   const [moves, setMoves] = useState<Map<number, number>>(() => new Map());
+  /** Where the player's own row is while it is out of view. */
+  const [pinned, setPinned] = useState<'above' | 'below' | null>(null);
+  /** Testing only: earnings added on this screen to show ranks changing. */
+  const [boost, setBoost] = useState<Map<number, number> | null>(null);
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const [later, setLater] = useState(false);
 
   const loadRules = useCallback(() => {
     setRulesFailed(null);
@@ -203,41 +203,107 @@ export function RivalsScreen({ active }: { active: boolean }) {
 
   const view: RivalsRules | null = guest ? rules : state;
   const failed = guest ? rulesFailed : error;
-  const players = useMemo(() => (guest ? [] : (state?.players ?? [])), [guest, state]);
+  const day = guest ? '' : (state?.day ?? '');
+  const players = useMemo(() => {
+    const real = guest ? [] : (state?.players ?? []);
+    if (!boost) return real;
+    return real
+      .map((p) => ({ ...p, earned: p.earned + (boost.get(p.id) ?? 0) }))
+      .sort((a, b) => b.earned - a.earned || a.rank - b.rank)
+      .map((p, i) => ({ ...p, rank: i + 1 }));
+  }, [guest, state, boost]);
   const me = players.find((p) => p.me) ?? null;
   const paid = view ? lastPaidPlace(view.rewards) : 10;
   const ready = Boolean(view);
+  const waiting = useMemo(() => (guest ? [] : (state?.waiting ?? [])), [guest, state]);
+  const testing = !guest && accountId != null && state?.test_tools === true && process.env.NEXT_PUBLIC_VERCEL_ENV !== 'production';
 
-  // First arrival: the stand rises, then the field files in.
+  /* ---------- Rewards ---------- */
+
+  useEffect(() => {
+    if (!active) {
+      setLater(false);
+      return;
+    }
+    warmProgressionSounds();
+  }, [active]);
+
+  const next = waiting[0] ?? null;
+  const openReal = useCallback((race: RivalsWaiting) => {
+    setTab(null);
+    setOpened({ key: race.day, race, claim: () => claimRivals(race.day), preview: false });
+  }, []);
+  useEffect(() => {
+    if (!active || !next || later || opened || signup) return;
+    let id = 0;
+    const schedule = () => {
+      window.clearTimeout(id);
+      id = window.setTimeout(() => {
+        if (!interruptionsHeld()) openReal(next);
+      }, CLAIM_DELAY_MS);
+    };
+    schedule();
+    window.addEventListener(INTERRUPTIONS_CHANGED_EVENT, schedule);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener(INTERRUPTIONS_CHANGED_EVENT, schedule);
+    };
+  }, [active, next, later, opened, signup, openReal]);
+
+  // Level-ups and summaries wait until every case is open.
+  const claiming = opened != null;
+  useEffect(() => (claiming ? holdInterruptions() : undefined), [claiming]);
+
+  const preview = (rank: number, bonus: boolean) => {
+    if (!view) return;
+    const sample = sampleClaim(rank, bonus, view);
+    setOpened({
+      key: `preview-${Date.now()}`,
+      race: { day: sample.day, rank, group_size: view.group_size, earned: Math.max(1, 34 - 3 * rank) * 1_000_000 },
+      claim: async () => sample,
+      preview: true,
+    });
+  };
+
+  /* ---------- Motion ---------- */
+
   const { contextSafe } = useGSAP(
     () => {
-      if (!ready || getPrefersReducedMotion()) return;
+      if (!ready || !active || getPrefersReducedMotion()) return;
       const q = gsap.utils.selector(root);
+      // The two sides' lights drift against each other.
+      gsap.fromTo(q('.rv-light--blue'), { rotation: -5 }, { rotation: 6, duration: 7, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+      gsap.fromTo(q('.rv-light--orange'), { rotation: 5 }, { rotation: -6, duration: 8.5, ease: 'sine.inOut', yoyo: true, repeat: -1 });
       const t = gsap.timeline({ defaults: { ease: 'power3.out' } });
-      t.from(q('.rv-head > *, .rv-clock'), { y: -14, opacity: 0, duration: 0.4, stagger: 0.05 }, 0)
-        .from(q('.rv-podium__beam'), { opacity: 0, duration: 0.8, ease: 'power1.inOut' }, 0.3);
-      ([3, 2, 1] as const).forEach((place, i) => {
-        const at = 0.12 + i * 0.13;
-        t.fromTo(q(`.rv-stand.is-p${place} .rv-stand__block`), { yPercent: 100 }, { yPercent: 0, duration: 0.55, ease: 'power4.out' }, at)
-          .from(q(`.rv-stand.is-p${place} .rv-stand__player`), { y: -46, opacity: 0, duration: 0.5, ease: 'back.out(1.5)' }, at + 0.22);
-      });
-      t.from(q('.rv-stand__crown'), { y: -26, rotation: -18, opacity: 0, duration: 0.5, ease: 'bounce.out' }, 0.88)
-        .from(q('.rv-row:nth-child(-n+9), .rv-guest'), { y: 22, opacity: 0, duration: 0.4, stagger: 0.035, clearProps: 'transform,opacity' }, 0.5)
-        .fromTo(q('.rv-me'), { yPercent: 130, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.5, ease: 'back.out(1.2)' }, 0.7);
+      t.fromTo(q('.rv-emblem'), { scale: 1.7, rotation: -8, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: 0.42, ease: 'power3.in' }, 0)
+        .add(() => {
+          const at = fx.current?.point(root.current?.querySelector('.rv-emblem'), 0.5, 0.5);
+          if (at) fx.current?.burst({ at, count: 30, colors: ['#6fb0ff', '#ffffff', '#ff9a58'], speed: [160, 520], gravity: 420, life: [0.35, 0.7] });
+          if (clashed) return;
+          clashed = true;
+          playH2HClashSound();
+          hapticMedium();
+        }, 0.42)
+        .fromTo(q('.rv-emblem'), { scale: 0.93 }, { scale: 1, duration: 0.6, ease: 'elastic.out(1, 0.45)', immediateRender: false }, 0.42)
+        .fromTo(q('.rv-title'), { y: 18, scale: 0.9, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.42, ease: 'back.out(1.7)' }, 0.36)
+        .fromTo(q('.rv-corner'), { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.3 }, 0.45)
+        .fromTo(q('.rv-panel'), { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4 }, 0.44)
+        .fromTo(q('.rv-bar'), { opacity: 0 }, { opacity: 1, duration: 0.35 }, 0.56)
+        .fromTo(q('.rv-row:nth-child(-n+11), .rv-guest'), { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.42, stagger: 0.034, clearProps: 'transform,opacity' }, 0.5);
     },
-    { scope: root, dependencies: [ready] },
+    { scope: root, dependencies: [ready, active], revertOnUpdate: true },
   );
 
-  // Rank changes: every row slides from where it was to where it is.
+  // Overtakes: every row in sight slides from where it was to where it is.
   useLayoutEffect(() => {
     const host = list.current;
-    if (!host || !state) return;
+    if (!host || players.length === 0) return;
     const rows = Array.from(host.querySelectorAll<HTMLElement>('.rv-row'));
     const at = new Map(rows.map((r) => [Number(r.dataset.player), r.offsetTop]));
-    const rank = new Map(state.players.map((p) => [p.id, p.rank]));
+    const rank = new Map(players.map((p) => [p.id, p.rank]));
     const was = before.current;
-    before.current = { day: state.day, at, rank };
-    if (!was || was.day !== state.day) {
+    before.current = { day, at, rank };
+    if (!was || was.day !== day) {
       setMoves(new Map());
       return;
     }
@@ -248,94 +314,203 @@ export function RivalsScreen({ active }: { active: boolean }) {
     });
     if (changed.size === 0) return;
     setMoves(changed);
-    if (!active || getPrefersReducedMotion()) return;
+    if (!active) return;
+    const mine = players.find((p) => p.me);
+    const climbed = mine ? (changed.get(mine.id) ?? 0) : 0;
+    if (climbed > 0) {
+      playXpSettle();
+      hapticMedium();
+    } else if (climbed < 0) hapticLight();
+    if (getPrefersReducedMotion()) return;
+    const port = scroll.current?.getBoundingClientRect();
+    // Everything is measured before the first row moves; measuring in between would lay out 40 times.
+    const listTop = host.getBoundingClientRect().top;
+    if (!port) return;
+    const moving = rows.flatMap((el) => {
+      const id = Number(el.dataset.player);
+      const now = at.get(id) ?? 0;
+      const dy = (was.at.get(id) ?? now) - now;
+      const top = listTop + now;
+      const seen = Math.min(top, top + dy) < port.bottom && Math.max(top, top + dy) > port.top - 60;
+      return dy && seen ? [{ el, dy, up: (changed.get(id) ?? 0) > 0 }] : [];
+    });
+    // GSAP reads an element's styles the first time it moves it; reading them all now keeps that to one pass.
+    moving.forEach(({ el }) => gsap.getProperty(el, 'y'));
     contextSafe(() => {
-      rows.forEach((el) => {
-        const id = Number(el.dataset.player);
-        const from = was.at.get(id);
-        const dy = from == null ? -40 : from - (at.get(id) ?? from);
-        if (!dy) return;
-        const climbing = (changed.get(id) ?? 0) > 0;
-        gsap.fromTo(el, { y: dy, zIndex: climbing ? 2 : 1, opacity: from == null ? 0 : 1 }, { y: 0, opacity: 1, duration: 0.75, ease: 'power3.inOut', clearProps: 'transform,zIndex,opacity' });
-      });
-      PODIUM_ORDER.forEach((place) => {
-        const el = root.current?.querySelector<HTMLElement>(`.rv-stand.is-p${place} .rv-stand__player`);
-        if (el && was.rank.get(Number(el.dataset.player)) !== place) {
-          gsap.fromTo(el, { y: 40, opacity: 0, scale: 0.8 }, { y: 0, opacity: 1, scale: 1, duration: 0.6, delay: 0.15, ease: 'back.out(1.6)', clearProps: 'transform,opacity' });
-        }
+      moving.forEach(({ el, dy, up }) => {
+        el.style.zIndex = up ? '3' : '1';
+        gsap.killTweensOf(el);
+        gsap.fromTo(
+          el,
+          { y: dy },
+          {
+            y: 0,
+            duration: 0.85,
+            ease: 'power3.inOut',
+            onComplete: () => {
+              gsap.set(el, { clearProps: 'transform' });
+              el.style.zIndex = '';
+            },
+          },
+        );
+        // The climber lifts off the board as it passes.
+        if (up) gsap.fromTo(el, { scale: 1 }, { scale: 1.025, duration: 0.42, ease: 'sine.inOut', yoyo: true, repeat: 1 });
       });
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  }, [players]);
 
-  const open = (next: RivalsTab) => {
+  // The arrows are news, not decoration.
+  useEffect(() => {
+    if (moves.size === 0) return;
+    const id = window.setTimeout(() => setMoves(new Map()), MOVES_SHOW_MS);
+    return () => window.clearTimeout(id);
+  }, [moves]);
+
+  /* ---------- The player's row stays in view ---------- */
+
+  const myRank = me?.rank ?? 0;
+  useEffect(() => {
+    const host = scroll.current;
+    if (!host || !active || !myRank) {
+      setPinned(null);
+      return;
+    }
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const row = host.querySelector<HTMLElement>('.rv-row.is-me');
+      const panel = host.querySelector<HTMLElement>('.rv-panel');
+      if (!row || !panel) return;
+      const lid = panel.getBoundingClientRect();
+      root.current?.classList.toggle('is-stuck', host.scrollTop > 4 && lid.top - host.getBoundingClientRect().top <= parseFloat(getComputedStyle(panel).top) + 1);
+      const mine = row.offsetTop + (list.current?.offsetTop ?? 0) - host.scrollTop;
+      const top = lid.bottom - host.getBoundingClientRect().top;
+      const bottom = host.clientHeight - parseFloat(getComputedStyle(host).paddingBottom) + 26;
+      setPinned(mine < top - 14 ? 'above' : mine + row.offsetHeight > bottom ? 'below' : null);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    check();
+    host.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      host.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [active, myRank, ready]);
+
+  const open = (to: RivalsTab) => {
     hapticLight();
     playMenuOpenSound();
-    setTab(next);
+    setTab(to);
   };
 
   const findMe = () => {
     hapticLight();
     playWallTapSound();
-    root.current?.querySelector('.rv-row.is-me, .rv-stand.is-me')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    root.current?.querySelector('.rv-row.is-me')?.scrollIntoView({ block: 'center', behavior: getPrefersReducedMotion() ? 'auto' : 'smooth' });
   };
 
-  const myPrize = me && me.earned > 0 && view ? rewardFor(view.rewards, me.rank) : null;
+  const shuffle = () => {
+    setBoost((was) => {
+      const to = new Map(was ?? []);
+      for (const p of players) if (p.me || Math.random() < 0.3) to.set(p.id, (to.get(p.id) ?? 0) + Math.ceil(Math.random() * (p.me ? 9 : 6)) * 1_000_000);
+      return to;
+    });
+  };
+
+  const note = me ? chase(me, players, paid) : '';
+  const myMove = me ? (moves.get(me.id) ?? 0) : 0;
+  const bonus = view?.rewards.find((r) => r.coins)?.coins?.amount ?? 0;
 
   return (
-    <div ref={root} className="tradeup-shell tradeup-shell--home tradeup-shell--hub oneb-hub wb-screen rv">
-      <HomeField anchor={podium} />
+    <div ref={root} className="tradeup-shell tradeup-shell--home tradeup-shell--hub oneb-hub rv">
+      <div className="rv-bg" aria-hidden>
+        <span className="rv-light rv-light--blue" />
+        <span className="rv-light rv-light--orange" />
+      </div>
 
-      <div className="rv-fixed">
-        <header className="rv-head">
-          <div>
-            <h1>Rivals</h1>
-            <p>Most Bank Money wins</p>
-          </div>
-          <button type="button" className="rv-head__rewards" onClick={() => open('rewards')} disabled={!view}>
+      <main className={`rv-scroll${me ? ' has-me' : ''}`} ref={scroll}>
+        <header className="rv-hero">
+          <button type="button" className="rv-corner rv-corner--rules" onClick={() => open('rules')} disabled={!view} aria-label="How Rivals works">
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M9.2 9.1a2.9 2.9 0 1 1 4.3 2.5c-1 .6-1.500 1.100-1.500 2.200M12 17.300v.1" />
+            </svg>
+          </button>
+          <div className="rv-emblem" aria-hidden>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/home-v2/trophy-gold.png" alt="" draggable={false} />
+            <img src="/images/rivals/emblem.webp" alt="" draggable={false} />
+            <span className="rv-emblem__glint">
+              <i />
+            </span>
+          </div>
+          <h1 className="rv-title">Rivals</h1>
+          <button type="button" className="rv-corner rv-corner--rewards" onClick={() => open('rewards')} disabled={!view}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/rivals/case-gold-sm.webp" alt="" draggable={false} />
             Rewards
           </button>
         </header>
-        {view ? <Countdown until={view.ends_at} from={view.starts_at} /> : null}
-      </div>
 
-      <main className={`rv-scroll${me ? ' has-me' : ''}`}>
         {view ? (
           <>
-            <div ref={podium}>
-              <Podium players={players.slice(0, 3)} rewards={view.rewards} onPrize={() => open('rewards')} />
-            </div>
+            <section className={`rv-panel${me ? '' : ' is-guest'}`} aria-label="Your race today">
+              {me ? (
+                <div className="rv-stat">
+                  <small>Your rank</small>
+                  <b>
+                    <span key={me.rank}>{me.rank}</span>
+                    <Shift by={myMove} />
+                  </b>
+                </div>
+              ) : null}
+              <Countdown until={view.ends_at} />
+              {me ? (
+                <div className="rv-stat is-money" style={{ ['--chars' as string]: Math.max(6, cash(me.earned).length) }}>
+                  <small>Today</small>
+                  <Money value={me.earned} pop />
+                </div>
+              ) : null}
+            </section>
+
+            {next && !opened ? (
+              <button type="button" className="rv-btn rv-waiting" onClick={() => openReal(next)}>
+                Claim your reward
+              </button>
+            ) : null}
+
+            <button type="button" className="rv-bar" onClick={() => open('rewards')}>
+              <span>Top {paid} win rewards</span>
+              {bonus > 0 ? (
+                <span className="rv-bar__coins">
+                  <RunCoinIcon size={20} glint={false} />
+                  Win {bonus.toLocaleString('en-US')} bonus coins
+                </span>
+              ) : null}
+            </button>
 
             {guest ? (
               <section className="rv-guest">
                 <h2>Get in today’s race</h2>
-                <p>Create a free account and you’re entered automatically every day. The top {paid} win Bank Money.</p>
+                <p>Create a free account and you’re entered automatically every day.</p>
                 <button type="button" className="rv-btn" onClick={() => setSignup(true)}>
                   Join for free
                 </button>
               </section>
             ) : (
-              <ol className="rv-list" ref={list} start={4} aria-label="Standings">
-                {players.slice(3).map((p) => {
-                  const r = rewardFor(view.rewards, p.rank);
-                  return (
-                    <Row key={p.id} p={p} prize={r ? prizeLabel(r) : ''} move={moves.get(p.id) ?? 0} />
-                  );
-                })}
-                <li className="rv-line" style={{ order: paid }} aria-hidden>
-                  <span>Top {paid} win prizes</span>
-                </li>
+              <ol className="rv-list" ref={list} aria-label="Standings">
+                {players.map((p) => (
+                  <Row key={p.id} p={p} note={p.me ? note : ''} prize={p.rank <= paid} move={moves.get(p.id) ?? 0} last={p.rank === paid} />
+                ))}
               </ol>
             )}
-
-            <button type="button" className="rv-how" onClick={() => open('rules')}>
-              How Rivals works
-            </button>
+            {testing ? <RivalsTestTools accountId={accountId} onPreview={preview} onShuffle={shuffle} /> : null}
           </>
         ) : failed ? (
-          <section className="rv-guest">
+          <section className="rv-guest is-alone">
             <h2>{failed === 'unavailable' ? 'Rivals opens soon' : 'Couldn’t load the standings'}</h2>
             <p>{failed === 'unavailable' ? 'The daily race isn’t running yet. Check back soon.' : 'Check your connection. Your earnings are still being counted.'}</p>
             {failed === 'network' ? (
@@ -346,33 +521,46 @@ export function RivalsScreen({ active }: { active: boolean }) {
           </section>
         ) : (
           <div className="rv-loading" role="status" aria-label="Loading standings">
-            <span />
-            <span />
-            <span />
+            {Array.from({ length: 8 }, (_, i) => (
+              <span key={i} />
+            ))}
           </div>
         )}
       </main>
 
       {me && view ? (
-        <button type="button" className={`rv-me${myPrize ? ' is-paid' : ''}`} onClick={findMe} aria-label={`You are ${ordinal(me.rank)} with ${cash(me.earned)}. ${chase(me, players, paid)}`}>
-          <span className="rv-me__rank">
-            <small>Your rank</small>
-            <b key={me.rank}>{me.rank}</b>
-          </span>
-          <span className="rv-me__copy">
-            <b>{chase(me, players, paid)}</b>
-            <small>{myPrize ? `Prize right now: ${prizeLabel(myPrize).replace('Up', 'up')}` : `Top ${paid} win prizes`}</small>
-          </span>
-          <span className="rv-me__money">
-            <small>Today</small>
-            <Money value={me.earned} />
-          </span>
+        <button
+          type="button"
+          className={`rv-row is-me rv-pin${pinned ? ` is-${pinned}` : ''}`}
+          onClick={findMe}
+          tabIndex={pinned ? undefined : -1}
+          aria-hidden={!pinned}
+          aria-label={`You are ${ordinal(me.rank)} with ${cash(me.earned)}. Show my place`}
+        >
+          <RowBody p={me} note={note} prize={me.rank <= paid} move={myMove} />
         </button>
       ) : null}
+      <FxCanvas ref={fx} className="rv-fx" />
 
-      {tab && view ? (
-        <RivalsSheet tab={tab} onTab={setTab} rules={view} me={me} results={guest ? [] : (state?.results ?? [])} onClose={() => setTab(null)} />
-      ) : null}
+      {tab && view ? <RivalsSheet tab={tab} onTab={setTab} rules={view} me={me} results={guest ? [] : (state?.results ?? [])} onClose={() => setTab(null)} /> : null}
+
+      {opened
+        ? createPortal(
+            <RivalsClaim
+              key={opened.key}
+              race={opened.race}
+              more={waiting.filter((w) => w.day !== opened.race.day).length}
+              claim={opened.claim}
+              preview={opened.preview}
+              onNext={() => setOpened(null)}
+              onLater={() => {
+                if (!opened.preview) setLater(true);
+                setOpened(null);
+              }}
+            />,
+            document.body,
+          )
+        : null}
 
       <AccountAuthSheet open={signup} initialView="signup" state={account} onStateChange={setAccount} onClose={() => setSignup(false)} />
     </div>

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Staging-only browser walk through the dock, Home, 1B RUN PRO, Player Hub, Cash Cups and run submissions
+ * Staging-only browser walk through the dock, Home, 1B RUN PRO, Player Hub, Bounty and run submissions
  * as a guest, a nonmember, a developer member and a challenger.
  *
  *   node scripts/dev-staging.mjs                 (leave running, http://127.0.0.1:3002)
@@ -257,7 +257,11 @@ async function draft(page, boards, { onRound } = {}) {
 }
 
 const tab = async (page, id, ready) => {
-  await page.locator('[data-tab="' + id + '"]').click();
+  if (id === 'cups') {
+    // Bounty opens from Home, not the dock.
+    await page.locator('[data-tab="home"]').click();
+    await page.locator('.home-tile--bounty').click();
+  } else await page.locator('[data-tab="' + id + '"]').click();
   if (ready) await page.locator(ready).first().waitFor({ timeout: 40_000 });
   await sleep(1300);
 };
@@ -419,11 +423,11 @@ try {
   for (const b of [pro, noAds]) assert.deepEqual([b.width, b.height].map(Math.round), [daily.width, daily.height].map(Math.round), 'matching tiles');
   assert.ok(Math.abs(pro.y - daily.y) < 1 && pro.x > daily.x + 150, 'Daily left, Pro right');
   assert.ok(Math.abs(noAds.x - pro.x) < 1 && noAds.y >= pro.y + pro.height, 'No Ads directly below Pro');
-  const under = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.className ?? null, [daily.x + daily.width / 2, daily.y + daily.height * 1.7]);
-  assert.equal(under, null, 'nothing under Daily');
+  const bounty = await box('.home-tile--bounty');
+  assert.ok(Math.abs(bounty.x - daily.x) < 1 && Math.abs(bounty.y - noAds.y) < 2, 'Bounty directly below Daily, level with No Ads');
   const logo = await box('.rh9-logo');
   if (!desktop) assert.ok(logo.x >= daily.x + daily.width - 1 && logo.x + logo.width <= pro.x + 4, 'the wordmark clears both tiles');
-  assert.deepEqual(await page.locator('[data-tab]').evaluateAll((els) => els.map((e) => e.innerText.trim().toUpperCase())), ['PLAYER HUB', 'LEADERBOARD', 'HOME', 'CASH CUPS', 'SHOP']);
+  assert.deepEqual(await page.locator('[data-tab]').evaluateAll((els) => els.map((e) => e.innerText.trim().toUpperCase())), ['PLAYER HUB', 'LEADERBOARD', 'HOME', 'RIVALS', 'SHOP']);
   await shot(page, '01-home');
   pass('dock order and Home tiles');
 
@@ -459,7 +463,7 @@ try {
   await shot(page, '06-cups-waiting');
   await page.locator('.cu-pro .pm-btn').click();
   await page.locator('.rs.is-guest').waitFor();
-  pass('Cash Cups shows both opportunities while it waits for a lineup');
+  pass('Bounty shows both opportunities while it waits for a lineup');
   await page.context().close();
 
   // --- Nonmember --------------------------------------------------------------
@@ -609,7 +613,7 @@ try {
   await page.locator('.pm-scroll').evaluate((el) => el.scrollTo(0, 120));
   await sleep(300);
   await shot(page, '20-dashboard-live');
-  await page.locator('.pm-card[aria-label="Run submissions"] .pm-btn', { hasText: 'Cash Cups' }).click();
+  await page.locator('.pm-card[aria-label="Run submissions"] .pm-btn', { hasText: 'Bounty' }).click();
   await page.locator('.cu-main.is-live').waitFor({ timeout: 30_000 });
   await sleep(1200);
   assert.equal(await page.locator('.cu .btp-cta').count(), 0, 'no self-challenge');
@@ -625,7 +629,7 @@ try {
   assert.match(text, /\$50,000,000[\s\S]*Be the first to beat this lineup[\s\S]*PLAY FREE[\s\S]*unbeatable[\s\S]*\$100,000,000[\s\S]*Submit Your Run/i);
   assert.equal(await page.locator('.btp-lineup').count(), 0, 'original picks stay hidden');
   if (!desktop) {
-    const dock = await page.locator('[data-tab="cups"]').boundingBox();
+    const dock = await page.locator('.oneb-tabbar').boundingBox();
     const cta = await page.locator('.cu-pro .pm-btn').boundingBox();
     assert.ok(cta.y + cta.height <= dock.y, 'both actions are visible without scrolling');
   }

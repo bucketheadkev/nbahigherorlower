@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
 const navSrc = readFileSync(resolve('components/tradeup/MobileBottomNav.tsx'), 'utf8');
 const appSrc = readFileSync(resolve('components/tradeup/TradeUpApp.tsx'), 'utf8');
 
-const expectedOrder = ['players', 'board', 'home', 'cups', 'shop'] as const;
+const expectedOrder = ['players', 'board', 'home', 'rivals', 'shop'] as const;
 
 for (const id of expectedOrder) {
   assert.match(navSrc, new RegExp(`id: '${id}'`), `TABS declares ${id}`);
@@ -24,8 +24,9 @@ assert.doesNotMatch(navSrc, /requestAnimationFrame\(\(\) => onChange/, 'no defer
 assert.match(appSrc, /hubTab === 'board'[\s\S]*LeaderboardHub/, 'board → Leaderboard and Wall of Fame');
 assert.match(appSrc, /hubTab === 'shop'[\s\S]*ShopScreen/, 'shop → Shop');
 assert.match(appSrc, /hubTab === 'players'[\s\S]*PlayerHubScreen/, 'players → Player Hub');
-assert.match(appSrc, /hubTab === 'cups'[\s\S]*CashCupsScreen/, 'cups → Cash Cups');
-assert.doesNotMatch(appSrc, /<RivalsScreen/, 'Rivals is out of the active game');
+assert.match(appSrc, /hubTab === 'rivals'[\s\S]*RivalsScreen/, 'rivals → Rivals');
+assert.match(appSrc, /hubTab === 'cups'[\s\S]*CashCupsScreen/, 'cups → Bounty');
+assert.match(appSrc, /onOpenBounty=\{handleOpenCups\}/, 'Bounty opens from Home');
 assert.match(appSrc, /onOpenMyRuns=\{handleOpenMyRuns\}/, 'My Runs stays reachable from Profile');
 assert.match(appSrc, /hubTab === 'runs'[\s\S]*MyRunsScreen/, 'runs → My Runs');
 

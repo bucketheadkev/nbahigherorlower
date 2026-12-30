@@ -1,7 +1,7 @@
 /* =========================================================
-   Home's corner tiles: Daily on the left, Pro on the right with the No Ads emblem (no-ads.css) under it.
+   Home's corner tiles: Daily and Bounty on the left, Pro on the right with the No Ads emblem (no-ads.css) under it.
    One size, one navy face, one metallic-blue edge. The same edge is used
-   by the Pro, Player Hub and Cash Cups panels (--steel-edge).
+   by the Pro, Player Hub and Bounty panels (--steel-edge).
    ========================================================= */
 
 :root {
@@ -45,14 +45,27 @@
 }
 
 .home-tile--daily,
+.home-tile--bounty,
 .home-tiles {
   position: absolute;
   z-index: 30;
   top: calc(env(safe-area-inset-top, 0px) + 4.65rem);
 }
 
-.home-tile--daily {
+.home-tile--daily,
+.home-tile--bounty {
   left: calc(env(safe-area-inset-left, 0px) + 0.7rem);
+}
+
+/* Level with the No Ads emblem across from it. */
+.home-tile--bounty {
+  top: calc(env(safe-area-inset-top, 0px) + 9.15rem);
+  animation-delay: 0.68s;
+}
+
+.home-tile--bounty .home-tile__label {
+  font-size: 0.62rem;
+  letter-spacing: 0.03em;
 }
 
 .home-tiles {
@@ -105,7 +118,8 @@
   height: auto;
 }
 
-.home-tile__dot {
+.home-tile__dot,
+.oneb-tabbar-host .oneb-tabbar__dot {
   position: absolute;
   top: 0.28rem;
   right: 0.28rem;
@@ -117,8 +131,17 @@
   animation: tq-pulse 1.6s ease-out infinite;
 }
 
+/* A Rivals reward is waiting: the same light, on the shoulder of the swords. */
+.oneb-tabbar-host .oneb-tabbar__dot {
+  z-index: 3;
+  top: 0.42rem;
+  right: auto;
+  left: calc(50% + 0.5rem);
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-full-motion]) :is(.home-tile, .home-tile__dot) {
+  html:not([data-full-motion]) :is(.home-tile, .home-tile__dot, .oneb-tabbar__dot) {
     animation: none;
   }
 }

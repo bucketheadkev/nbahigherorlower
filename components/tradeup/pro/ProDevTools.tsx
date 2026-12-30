@@ -80,7 +80,7 @@ export function ProDevTools({ accountId }: { accountId: string; state: ProState 
       ))}
       <p role="status">{note ?? 'Developer testing only. Nothing here charges you.'}</p>
       <button type="button" className="pm-text" onClick={requestOpenBeatThePro}>
-        Open Cash Cups
+        Open Bounty
       </button>
     </details>
   );

@@ -242,7 +242,7 @@ function Submissions({
           </button>
         ) : null}
         <button type="button" className="pm-btn" onClick={go(requestOpenBeatThePro)}>
-          Cash Cups
+          Bounty
         </button>
       </div>
     </section>

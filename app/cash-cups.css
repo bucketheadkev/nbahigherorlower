@@ -1,5 +1,5 @@
 /* =========================================================
-   Cash Cups (components/tradeup/cups). Trophy arena behind, both sides of
+   Bounty (components/tradeup/cups). Trophy arena behind, both sides of
    Beat the Pro in front. Prize money is green; playing is orange, as on Home.
    GSAP owns .cu-hero img, .cu-hero i and .cu-in.
    ========================================================= */
@@ -66,6 +66,36 @@
     -webkit-mask-image: radial-gradient(50% 54% at 50% 42%, #000 40%, transparent);
     mask-image: radial-gradient(50% 54% at 50% 42%, #000 40%, transparent);
   }
+}
+
+.cu-head {
+  position: relative;
+}
+
+.cu-back {
+  position: absolute;
+  top: 50%;
+  left: -4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cu-back svg {
+  width: 26px;
+  fill: none;
+  stroke: #e2ebff;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 4px rgba(0, 4, 26, 0.8));
 }
 
 .cu-title {

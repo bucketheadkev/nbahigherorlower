@@ -37,6 +37,7 @@ import { HomeModesSheet } from './HomeModesSheet';
 import { CoachClipboardSheet, DailyClipboardButton } from './daily/CoachClipboard';
 import { HomeRisingBubbles } from './home/HomeRisingBubbles';
 import { HomeVault } from './home/HomeVault';
+import { BountyButton } from './home/BountyButton';
 import { NoAdsButton } from './noads/NoAdsButton';
 import { ProButton } from './pro/ProButton';
 import { requestOpenBeatThePro } from '@/lib/pro/open';
@@ -53,6 +54,7 @@ interface TradeUpHomeProps {
   onTrivia?: () => void;
   onVoting?: () => void;
   onOpenWall?: () => void;
+  onOpenBounty: () => void;
   allowAccountPrompt?: boolean;
   /** Home pane is the visible hub tab — idle motion pauses otherwise. */
   active?: boolean;
@@ -81,6 +83,7 @@ export const TradeUpHome = memo(function TradeUpHome({
   onTrivia,
   onVoting,
   onOpenWall,
+  onOpenBounty,
   allowAccountPrompt = true,
   active = true,
   revealed = true,
@@ -732,6 +735,7 @@ export const TradeUpHome = memo(function TradeUpHome({
           onOpen={go(() => setDailyOpen(true), playMenuOpenSound)}
         />
       ) : null}
+      {active && revealed ? <BountyButton label={t('nav.bounty')} onOpen={go(onOpenBounty, playMenuOpenSound)} /> : null}
       {active && revealed ? (
         <div className="home-tiles">
           <ProButton accountId={isPermanent ? accountState.profile.user_id : null} />

@@ -4,7 +4,7 @@ export type MessageKey =
   | 'nav.myRuns'
   | 'nav.rivals'
   | 'nav.playerHub'
-  | 'nav.cashCups'
+  | 'nav.bounty'
   | 'nav.franchise'
   | 'nav.wall'
   | 'nav.play'
@@ -279,7 +279,7 @@ const EN: Record<MessageKey, string> = {
   'nav.myRuns': 'My Runs',
   'nav.rivals': 'Rivals',
   'nav.playerHub': 'Player Hub',
-  'nav.cashCups': 'Cash Cups',
+  'nav.bounty': 'Bounty',
   'nav.franchise': 'Franchise',
   'nav.wall': 'Wall of Fame',
   'nav.play': 'Play',
@@ -582,7 +582,7 @@ const ES: Record<MessageKey, string> = {
   'nav.myRuns': 'Mis Partidas',
   'nav.rivals': 'Rivales',
   'nav.playerHub': 'Player Hub',
-  'nav.cashCups': 'Cash Cups',
+  'nav.bounty': 'Bounty',
   'nav.franchise': 'Franquicia',
   'nav.wall': 'Muro de la Fama',
   'nav.play': 'Jugar',

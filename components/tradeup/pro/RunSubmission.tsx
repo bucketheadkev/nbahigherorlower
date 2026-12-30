@@ -33,7 +33,7 @@ export function RunSubmission({ runId, accountId }: { runId: string; accountId: 
     return (
       <div className="runsub">
         <p className="is-live" role="status">
-          {check.active.status === 'featured' ? 'This lineup is featured in Cash Cups right now.' : 'This lineup is in the daily draw.'}
+          {check.active.status === 'featured' ? 'This lineup is the Bounty right now.' : 'This lineup is in the daily draw.'}
         </p>
         <button
           type="button"
@@ -43,7 +43,7 @@ export function RunSubmission({ runId, accountId }: { runId: string; accountId: 
             requestOpenBeatThePro();
           }}
         >
-          Open Cash Cups
+          Open Bounty
         </button>
       </div>
     );

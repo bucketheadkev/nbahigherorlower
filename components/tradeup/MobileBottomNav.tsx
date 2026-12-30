@@ -9,14 +9,16 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
+import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useLocale } from '@/hooks/useLocale';
 import type { MessageKey } from '@/lib/i18n/messages';
 import { isNativeApp } from '@/lib/platform/isNativeApp';
+import { useRivalsWaiting } from '@/lib/rivals/store';
 import { playNavTickSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight } from '@/lib/tradeup/haptics';
 
-/** Official hub nav: Player Hub · Leaderboard · Home · Cash Cups · Shop. `runs` opens from Profile. */
-export type HubTab = 'players' | 'board' | 'home' | 'cups' | 'shop' | 'rank' | 'runs' | 'franchise' | 'challenges';
+/** Official hub nav: Player Hub · Leaderboard · Home · Rivals · Shop. `cups` (Bounty) opens from Home, `runs` from Profile. */
+export type HubTab = 'players' | 'board' | 'home' | 'rivals' | 'shop' | 'cups' | 'rank' | 'runs' | 'franchise' | 'challenges';
 
 interface MobileBottomNavProps {
   active: HubTab;
@@ -56,19 +58,12 @@ const TABS: { id: HubTab; label: MessageKey; icon: ReactNode }[] = [
       ),
     },
     {
-      id: 'cups',
-      label: 'nav.cashCups',
+      id: 'rivals',
+      label: 'nav.rivals',
       icon: (
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden>
-          <path d="M7 3.2h10v5.9a5 5 0 0 1-10 0V3.2Z" fill="currentColor" />
-          <path
-            d="M7 5H3.9v1.3A3.6 3.6 0 0 0 7.3 9.9M17 5h3.1v1.3a3.6 3.6 0 0 1-3.4 3.6"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path d="M10.9 13.6h2.2v3.1h-2.2zM7.3 20.8v-1.7c0-1 .8-1.8 1.8-1.8h5.8c1 0 1.8.8 1.8 1.8v1.7Z" fill="currentColor" />
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden>
+          <path d="M3 2.600 7.300 3.500 16.200 12.900 18 11.200 19.700 12.900 17.500 15.100 21.300 19.100 19.100 21.300 15.100 17.500 12.900 19.700 11.200 18 12.900 16.200 3.700 7.200Z" />
+          <path d="M21 2.600 16.700 3.500 13 7.400 16.500 10.900 20.300 7.200ZM10.300 13.800 7.800 11.200 7.700 12.900 6 11.200 4.300 12.900 6.500 15.100 2.700 19.100 4.900 21.300 8.900 17.500 11.100 19.700 12.800 18 11.100 16.300Z" />
         </svg>
       ),
     },
@@ -102,6 +97,8 @@ const TAB_INDEX: Partial<Record<HubTab, number>> = Object.fromEntries(TABS.map((
 export function MobileBottomNav({ active, onChange, interactive = true }: MobileBottomNavProps) {
   const { t } = useLocale();
   const native = isNativeApp();
+  const { state: account } = useAccountAuth();
+  const reward = useRivalsWaiting(account.status === 'permanent' ? account.user.id : null);
 
   /** Ignore the synthetic click that follows an already-handled pointerdown. */
   const handledAt = useRef(0);
@@ -183,7 +180,7 @@ export function MobileBottomNav({ active, onChange, interactive = true }: Mobile
             data-tab={tab.id}
             className={`oneb-tabbar__item oneb-tabbar__item--${tab.id}${on ? ' is-active' : ''}`}
             aria-current={on ? 'page' : undefined}
-            aria-label={t(tab.label)}
+            aria-label={tab.id === 'rivals' && reward ? `${t(tab.label)}, reward ready` : t(tab.label)}
             tabIndex={interactive ? undefined : -1}
             onPointerDown={onPointerDown}
             onClick={onClick}
@@ -191,6 +188,7 @@ export function MobileBottomNav({ active, onChange, interactive = true }: Mobile
             <span className="oneb-tabbar__icon" aria-hidden>
               {tab.icon}
             </span>
+            {tab.id === 'rivals' && reward ? <span className="oneb-tabbar__dot" aria-hidden /> : null}
             <span className="oneb-tabbar__label">{t(tab.label)}</span>
           </button>
         );

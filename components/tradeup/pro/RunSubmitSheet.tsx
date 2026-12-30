@@ -23,7 +23,7 @@ gsap.registerPlugin(useGSAP);
 const when = (iso: string) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(new Date(iso));
 
 /**
- * The one way a run enters the daily draw, from Cash Cups, My Runs, a $1B+ result or the dashboard.
+ * The one way a run enters the daily draw, from Bounty, My Runs, a $1B+ result or the dashboard.
  * Anyone can choose and preview; members confirm here, everyone else is offered Pro with the lineup kept.
  */
 export function RunSubmitSheet({
@@ -270,7 +270,7 @@ export function RunSubmitSheet({
                   requestOpenBeatThePro();
                 }}
               >
-                <span className="pm-cta__go">Open Cash Cups</span>
+                <span className="pm-cta__go">Open Bounty</span>
               </button>
             ) : mine ? (
               <p className="is-note" role="status">
