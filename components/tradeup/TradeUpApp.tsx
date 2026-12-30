@@ -34,6 +34,7 @@ import { ProgressionPreview } from './dev/ProgressionPreview';
 import { RunResultsPreview } from './dev/RunResultsPreview';
 import type { CircuitRunConfig } from '@/lib/account/circuitCloud';
 import { CashCupsScreen, type BtpStart } from './cups/CashCupsScreen';
+import { JerseyMakerHost } from './wall/JerseyMakerHost';
 import { LeaderboardHub, type BoardSection } from './LeaderboardHub';
 import { MyRunsScreen } from './MyRunsScreen';
 import { FranchiseScreen } from './FranchiseScreen';
@@ -467,7 +468,8 @@ export function TradeUpApp() {
       '.rh3-sheet',
       '.cc-sheet',
       '.hc-shot',
-      '.hof-overlay',
+      '.wd',
+      '.jm',
       '.ap[role="dialog"]',
       '.pp[role="dialog"]',
       '.pm[role="dialog"]',
@@ -673,6 +675,10 @@ export function TradeUpApp() {
 
       <EarningsSummaryHost enabled={screen === 'hub' && !showSplash && !showGuide && !openGuide && !proOpen && !submit && !invalidInvite} />
       <ProgressionHost enabled={screen === 'hub' && !showSplash && !showGuide && !openGuide && !proOpen && !submit && !invalidInvite} />
+      <JerseyMakerHost
+        enabled={screen === 'hub' && !showSplash && !showGuide && !openGuide && !proOpen && !submit && !invalidInvite}
+        onOpenWall={handleOpenWall}
+      />
       {/* Rank progression removed from the product — keep host mounted off. */}
       <RankRewardHost enabled={false} />
       {/* XP/reward animation: hub only — awards still queue during Classic; never over results. */}

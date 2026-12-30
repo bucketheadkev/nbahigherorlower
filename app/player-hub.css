@@ -56,26 +56,6 @@
   outline-offset: 1px;
 }
 
-/* Leaderboard's second side: the wall under the same account bar and switch. */
-.wfp__tabs {
-  position: relative;
-  z-index: 3;
-  box-sizing: border-box;
-  width: min(100%, 34rem);
-  margin: 0 auto;
-  padding: 0.35rem 1rem 0;
-}
-
-.wfp:has(> .wfp__tabs) {
-  display: flex;
-  flex-direction: column;
-}
-
-.wfp > .wfp__tabs + .hof {
-  height: auto;
-  padding-top: 0.7rem;
-}
-
 /* ---------- Screen ---------- */
 
 .ph {

@@ -115,33 +115,3 @@ export async function fetchMyWallStatus(): Promise<{ ok: true; status: MyWallSta
     return { ok: false, reason: 'error' };
   }
 }
-
-export type SignFailure = 'unavailable' | 'invalid' | 'taken' | 'not_inducted' | 'account' | 'error';
-
-/** Signs the public wall once. Repeat calls return the existing signature. */
-export async function signWallOfFame(
-  name: string,
-): Promise<{ ok: true; signature: string; signedAt: string; number: number | null } | { ok: false; reason: SignFailure }> {
-  try {
-    const { data, error } = await getSupabaseBrowserClient().rpc('stamp_wall_of_fame', { p_name: name });
-    if (error) {
-      const msg = error.message ?? '';
-      if (error.code && MISSING_FUNCTION_CODES.has(error.code)) return { ok: false, reason: 'unavailable' };
-      if (msg.includes('invalid_name')) return { ok: false, reason: 'invalid' };
-      if (msg.includes('name_taken')) return { ok: false, reason: 'taken' };
-      if (msg.includes('not_inducted')) return { ok: false, reason: 'not_inducted' };
-      if (msg.includes('permanent_account_required')) return { ok: false, reason: 'account' };
-      console.error('[wall-of-fame] sign', msg);
-      return { ok: false, reason: 'error' };
-    }
-    const row = (data ?? {}) as Record<string, unknown>;
-    return {
-      ok: true,
-      signature: String(row.display_name ?? name),
-      signedAt: String(row.signed_at ?? ''),
-      number: num(row.number),
-    };
-  } catch {
-    return { ok: false, reason: 'error' };
-  }
-}

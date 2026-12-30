@@ -9,7 +9,6 @@ import './oneb-theme.css';
 import './splash-intro.css';
 import './oneb-economy.css';
 import './franchises.css';
-import './hall-of-fame.css';
 import './run-rewards.css';
 import './xp-ui.css';
 import './leaderboard.css';
@@ -68,6 +67,7 @@ import './player-hub.css';
 import './cash-cups.css';
 import './game-guide.css';
 import './rivals.css';
+import './wall.css';
 
 export const metadata: Metadata = {
   title: '1B Run',

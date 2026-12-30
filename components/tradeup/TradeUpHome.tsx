@@ -42,9 +42,7 @@ import { NoAdsButton } from './noads/NoAdsButton';
 import { ProButton } from './pro/ProButton';
 import { requestOpenBeatThePro } from '@/lib/pro/open';
 import { NoAdsScreen, preloadNoAdsArt } from './noads/NoAdsScreen';
-import { WallOfFameScreen } from './WallOfFameScreen';
 import { useAdFree } from '@/hooks/useAdFree';
-import { useBankBalance } from '@/hooks/useBankBalance';
 
 gsap.registerPlugin(useGSAP);
 
@@ -53,7 +51,7 @@ interface TradeUpHomeProps {
   onHeadToHead: () => void;
   onTrivia?: () => void;
   onVoting?: () => void;
-  onOpenWall?: () => void;
+  onOpenWall: () => void;
   onOpenBounty: () => void;
   allowAccountPrompt?: boolean;
   /** Home pane is the visible hub tab — idle motion pauses otherwise. */
@@ -99,7 +97,6 @@ export const TradeUpHome = memo(function TradeUpHome({
   const [sheetView, setSheetView] = useState<AccountSheetView>('menu');
   const [modesOpen, setModesOpen] = useState(false);
   const [dailyOpen, setDailyOpen] = useState(false);
-  const [wallOpen, setWallOpen] = useState(false);
   const [noAdsOpen, setNoAdsOpen] = useState(false);
   /** Signing in was needed to buy No Ads: come back to it when the account sheet closes. */
   const noAdsAfterAccount = useRef(false);
@@ -107,10 +104,8 @@ export const TradeUpHome = memo(function TradeUpHome({
   /** Portal only after mount so the server HTML and the first client render match. */
   const [veilReady, setVeilReady] = useState(false);
   const launchTimerRef = useRef<number | null>(null);
-  const bankBalance = useBankBalance(accountState.status) ?? 0;
   const isPermanent = accountState.status === 'permanent';
   const adFree = useAdFree(isPermanent ? accountState.profile.user_id : null);
-  const wallUsername = isPermanent ? accountState.profile.username : null;
 
   const rootRef = useRef<HTMLDivElement>(null);
   const idleRef = useRef<gsap.core.Timeline | null>(null);
@@ -672,7 +667,7 @@ export const TradeUpHome = memo(function TradeUpHome({
           <HomeVault
             revealed={revealed}
             active={active}
-            onOpenWall={go(onOpenWall ?? (() => setWallOpen(true)), playUiTapSound)}
+            onOpenWall={go(onOpenWall, playUiTapSound)}
             locked={launching}
             onTipOff={launchClassic}
             onDribble={ballTap}
@@ -794,19 +789,6 @@ export const TradeUpHome = memo(function TradeUpHome({
           if (!noAdsAfterAccount.current) return;
           noAdsAfterAccount.current = false;
           if (!hasAdFreeAccess()) setNoAdsOpen(true);
-        }}
-      />
-
-      <WallOfFameScreen
-        open={wallOpen}
-        preview
-        username={wallUsername}
-        permanent={isPermanent}
-        bankBalance={bankBalance}
-        onClose={() => setWallOpen(false)}
-        onSignIn={() => {
-          setWallOpen(false);
-          openSheet('signup');
         }}
       />
     </div>

@@ -13,8 +13,7 @@
 }
 
 /* Same deep navy field and quiet top wash as the Shop page. */
-.tradeup-shell.oneb-hub.wb-screen.myruns,
-.tradeup-shell.oneb-hub.wb-screen.wfp {
+.tradeup-shell.oneb-hub.wb-screen.myruns {
   background:
     radial-gradient(70% 24% at 50% 0%, rgba(40, 90, 180, 0.18) 0%, rgba(20, 50, 120, 0.06) 48%, transparent 100%),
     radial-gradient(55% 26% at 12% 2%, rgba(30, 70, 150, 0.1) 0%, transparent 100%),
@@ -24,8 +23,7 @@
   background-attachment: fixed, fixed, fixed, fixed, fixed !important;
 }
 
-.tradeup-shell.oneb-hub.wb-screen.myruns::before,
-.tradeup-shell.oneb-hub.wb-screen.wfp::before {
+.tradeup-shell.oneb-hub.wb-screen.myruns::before {
   content: "";
   position: absolute;
   z-index: 0;
@@ -41,8 +39,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-full-motion]) .tradeup-shell.oneb-hub.wb-screen.myruns::before,
-  html:not([data-full-motion]) .tradeup-shell.oneb-hub.wb-screen.wfp::before {
+  html:not([data-full-motion]) .tradeup-shell.oneb-hub.wb-screen.myruns::before {
     animation: none !important;
   }
 }

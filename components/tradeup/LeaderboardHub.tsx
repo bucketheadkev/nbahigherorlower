@@ -4,7 +4,7 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import { useLocale } from '@/hooks/useLocale';
 import { HubSegments } from './HubSegments';
 import { LeaderboardScreen } from './LeaderboardScreen';
-import { WallOfFamePage } from './WallOfFameScreen';
+import { WallOfFamePage } from './wall/WallScreen';
 
 export type BoardSection = 'board' | 'wall';
 

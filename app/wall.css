@@ -1,0 +1,929 @@
+/* =========================================================
+   Wall of Fame (components/tradeup/wall): the wall, a jersey up close,
+   and the screen that makes one. Jerseys are drawn by lib/tradeup/jersey.
+   ========================================================= */
+
+.wfp,
+.wd,
+.jm {
+  --wall-display: "Avenir Next Condensed", "AvenirNextCondensed-Heavy", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  --wall-ui: "Avenir Next", "Avenir", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --wall-soft: rgba(206, 221, 255, 0.82);
+  --wall-line: rgba(150, 184, 255, 0.3);
+  --wall-field: rgba(3, 14, 48, 0.78);
+  --wall-green: #35e394;
+}
+
+.oneb-hub.wfp,
+html[data-platform='web'] .oneb-hub.wfp {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+  isolation: isolate;
+  color: #fff;
+  font-family: var(--wall-ui);
+}
+
+.wf-bg,
+.jm-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #020a1f url('/images/wall/arena.webp') 50% 100% / cover no-repeat;
+  pointer-events: none;
+}
+
+.wfp__tabs {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  box-sizing: border-box;
+  width: min(100%, 34rem);
+  margin: 0 auto;
+  padding: 0.35rem 1rem 0;
+}
+
+.wf :is(h1, p),
+.wd :is(h2, p, dl, dd),
+.jm :is(h2, p) {
+  margin: 0;
+  padding: 0;
+}
+
+:is(.wfp, .wd, .jm) :is(button, input) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* The field itself lights up, so the app-wide ring would only double it. */
+:is(.wf, .jm) input:is(:focus, :focus-visible) {
+  outline: 0 !important;
+}
+
+:is(.wf, .wd, .jm) button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.wf {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: min(100%, 34rem);
+  min-height: 0;
+  margin: 0 auto;
+}
+
+.wf-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---------- Header ---------- */
+
+.wf-head {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 4px 16px 2px;
+}
+
+/* Search stays at hand while the rest of the header scrolls away with the wall. */
+.wf-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  padding: 6px 16px;
+}
+
+.wf-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -10px;
+  z-index: -1;
+  background: linear-gradient(180deg, #081730 0%, #04122f 30%, #04122f 82%, rgba(4, 18, 47, 0) 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s;
+}
+
+.wf-bar[data-stuck]::before {
+  opacity: 1;
+}
+
+.wf-count {
+  min-height: 1.2em;
+  color: var(--wall-soft);
+  font: 750 1rem/1.2 var(--wall-ui);
+  white-space: nowrap;
+}
+
+.wf .wf-count b {
+  margin-right: 2px;
+  color: #fff;
+  font: italic 900 1.7rem/1 var(--wall-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.wf-sort {
+  display: flex;
+  margin-right: -10px;
+}
+
+.wf-sort button {
+  position: relative;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: rgba(190, 208, 250, 0.72);
+  font: 750 0.95rem/1 var(--wall-ui);
+  cursor: pointer;
+}
+
+.wf-sort button::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  bottom: 9px;
+  left: 10px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: #f2703a;
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition: opacity 0.18s, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wf-sort button[aria-pressed="true"] {
+  color: #fff;
+}
+
+.wf-sort button[aria-pressed="true"]::after {
+  opacity: 1;
+  transform: none;
+}
+
+.wf-search {
+  position: relative;
+  display: block;
+}
+
+.wf-search > svg {
+  position: absolute;
+  top: 13px;
+  left: 13px;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: rgba(190, 208, 250, 0.8);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.wf .wf-search input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 44px 0 40px;
+  border: 0;
+  border-radius: 13px;
+  outline: 0;
+  background: var(--wall-field);
+  box-shadow: inset 0 0 0 1.5px var(--wall-line);
+  color: #fff;
+  /* 16px keeps iOS from zooming the page on focus. */
+  font: 650 16px/1 var(--wall-ui);
+  text-overflow: ellipsis;
+  appearance: none;
+}
+
+.wf .wf-search input::placeholder {
+  color: rgba(190, 208, 250, 0.74);
+}
+
+.wf .wf-search input:focus {
+  box-shadow: inset 0 0 0 1.5px rgba(196, 222, 255, 0.8);
+}
+
+.wf-search button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  place-items: center;
+  cursor: pointer;
+}
+
+.wf-search button svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.wf-find {
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 13px;
+  color: #fff;
+  font: 850 1rem/1 var(--wall-ui);
+  white-space: nowrap;
+  background: linear-gradient(180deg, #2f6cf0 0%, #1a49bd 100%);
+  box-shadow: inset 0 1px 0 rgba(196, 222, 255, 0.6);
+  cursor: pointer;
+}
+
+.wf-find:active {
+  filter: brightness(0.88);
+}
+
+.wf-make,
+.wf-goal {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+}
+
+.wf-goal p {
+  display: flex;
+  justify-content: space-between;
+  color: var(--wall-soft);
+  font: 700 0.92rem/1.2 var(--wall-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.wf-goal b {
+  color: #fff;
+  font-weight: 850;
+}
+
+.wf-goal i {
+  display: block;
+  height: 9px;
+  margin-top: 5px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: rgba(1, 7, 30, 0.85);
+  box-shadow: inset 0 0 0 1px var(--wall-line);
+}
+
+.wf-goal i::before {
+  content: "";
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #7dffc0 0%, #1fcb7a 55%, #10955a 100%);
+  transform: translateX(calc(-100% + var(--p) * 100%));
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wall-btn {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 15px;
+  color: #fff;
+  font: italic 900 1.3rem/1 var(--wall-display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 rgba(110, 26, 0, 0.5);
+  background: linear-gradient(180deg, #ff9355 0%, #ea5c25 48%, #c2410f 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 226, 200, 0.85),
+    inset 0 -3px 0 rgba(110, 26, 0, 0.4),
+    0 8px 20px rgba(0, 4, 30, 0.5);
+  cursor: pointer;
+}
+
+.wall-btn:active:not(:disabled) {
+  filter: brightness(0.9);
+}
+
+.wall-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ---------- The wall ---------- */
+
+.wf-scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.wf-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.wf-scroll::after {
+  content: "";
+  display: block;
+  height: calc(var(--home-tabbar-h, calc(5.6rem + env(safe-area-inset-bottom, 0px))) + 14px);
+}
+
+.wf-grid {
+  position: relative;
+}
+
+.wf-row {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 0;
+}
+
+.wf-cell,
+.wf-blank {
+  position: absolute;
+  top: 0;
+}
+
+/* Taps on the empty wall between jerseys belong to the nearest one, never to its neighbour's shadow. */
+.wf-cell {
+  pointer-events: none;
+}
+
+.wf-jersey {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  clip-path: none;
+  cursor: pointer;
+}
+
+.wf-jersey::before {
+  content: "";
+  position: absolute;
+  inset: 3% 3%;
+  pointer-events: auto;
+}
+
+.wf .wf-jersey:focus-visible {
+  outline-offset: -4px;
+  border-radius: 14px;
+}
+
+.wf-jersey canvas {
+  position: relative;
+  display: block;
+  pointer-events: none;
+  transition: transform 0.14s ease-out;
+}
+
+.wf-jersey:active canvas {
+  transform: scale(0.95);
+}
+
+.wf-jersey.is-out {
+  visibility: hidden;
+}
+
+.wf-blank {
+  opacity: 0.13;
+  background: url('/images/wall/jersey-shade-sm.webp') 50% 50% / 87.7% 90% no-repeat;
+}
+
+/* Find me: the lights come up on one jersey. */
+.wf-jersey.is-lit {
+  z-index: 2;
+}
+
+.wf-cell:has(.is-lit) {
+  z-index: 2;
+}
+
+.wf-jersey.is-lit::after {
+  content: "";
+  position: absolute;
+  inset: -58%;
+  background: radial-gradient(closest-side, rgba(255, 222, 170, 1) 0%, rgba(255, 176, 96, 0.8) 52%, rgba(255, 140, 60, 0.3) 74%, transparent 100%);
+  pointer-events: none;
+  animation: wf-glow 3.2s ease-out both;
+}
+
+.wf-jersey.is-lit canvas {
+  z-index: 1;
+  animation: wf-lift 3.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes wf-glow {
+  0% { opacity: 0; }
+  16%, 62% { opacity: 1; }
+  34% { opacity: 0.6; }
+  100% { opacity: 0; }
+}
+
+@keyframes wf-lift {
+  0% { transform: none; }
+  16%, 78% { transform: scale(1.24); }
+  100% { transform: none; }
+}
+
+.wf-empty {
+  max-width: 17rem;
+  margin: 0 auto !important;
+  padding: 3.4rem 0 0 !important;
+  color: var(--wall-soft);
+  font: 650 1.05rem/1.4 var(--wall-ui);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.wf-empty .wall-btn {
+  margin-top: 18px;
+}
+
+.wf .wf-note {
+  position: absolute;
+  bottom: calc(var(--home-tabbar-h, 7rem) + 12px);
+  left: 50%;
+  z-index: 4;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 13px 18px;
+  border-radius: 14px;
+  background: #0d2c7a;
+  box-shadow: inset 0 0 0 1.5px rgba(150, 184, 255, 0.5), 0 12px 28px rgba(0, 3, 20, 0.7);
+  font: 700 0.98rem/1.3 var(--wall-ui);
+  text-align: center;
+  text-wrap: balance;
+  transform: translateX(-50%);
+  animation: wf-note 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes wf-note {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+}
+
+/* ---------- A jersey up close ---------- */
+
+.wd {
+  position: fixed;
+  inset: 0;
+  z-index: 238;
+  overflow: hidden;
+  color: #fff;
+  font-family: var(--wall-ui);
+}
+
+.wd-back {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 70% at 50% 36%, #0a2a78 0%, #03103a 58%, #010615 100%);
+}
+
+.wd-light {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(150vw, 700px);
+  height: 74%;
+  margin-left: max(-75vw, -350px);
+  background:
+    radial-gradient(38% 46% at 50% 56%, rgba(120, 170, 255, 0.36) 0%, transparent 100%),
+    conic-gradient(from 154deg at 50% -8%, transparent 0deg, rgba(190, 215, 255, 0.2) 26deg, transparent 52deg);
+  -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 40%, transparent 100%);
+  pointer-events: none;
+}
+
+.wall-x {
+  position: absolute;
+  top: calc(max(env(safe-area-inset-top, 0px), 10px) + 4px);
+  right: 12px;
+  z-index: 3;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(3, 14, 48, 0.72);
+  box-shadow: inset 0 0 0 1.5px var(--wall-line);
+  place-items: center;
+  cursor: pointer;
+}
+
+.wall-x svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.wd-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(100%, 480px);
+  height: 100%;
+  margin: 0 auto;
+  padding: calc(max(env(safe-area-inset-top, 0px), 10px) + 6px) 10px calc(max(env(safe-area-inset-bottom, 0px), 10px) + 8px);
+  pointer-events: none;
+}
+
+.wd-stage {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.wd-jersey {
+  flex: none;
+  will-change: transform;
+}
+
+.wd-info {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  padding-top: 24px;
+  text-align: center;
+  pointer-events: auto;
+}
+
+/* The emblem: a gold-edged plate with the member's number struck on a medal above it. */
+.wd-emblem {
+  --gold: linear-gradient(180deg, #fff0bd 0%, #e9b44a 26%, #a8691a 58%, #f3cd74 100%);
+  position: relative;
+  filter: drop-shadow(0 8px 16px rgba(0, 3, 20, 0.6));
+}
+
+.wd-plate {
+  --cut: 16px;
+  position: relative;
+  padding: 22px 12px 14px;
+  background: var(--gold);
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+}
+
+.wd-plate::before {
+  content: "";
+  position: absolute;
+  inset: 2.5px;
+  background: radial-gradient(90% 120% at 50% 0%, #1c4bb0 0%, #0b2566 46%, #051336 100%);
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+}
+
+.wd-plate > * {
+  position: relative;
+}
+
+.wd-medal {
+  position: absolute;
+  top: -17px;
+  left: 50%;
+  z-index: 1;
+  min-width: 62px;
+  padding: 8px 16px 7px;
+  background: var(--gold);
+  clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0 50%);
+  color: #2b1804;
+  font: italic 900 1.2rem/1 var(--wall-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.wd-plate h2 {
+  font: italic 900 clamp(1.5rem, 7.4vw, 1.95rem) / 1.05 var(--wall-display);
+  overflow-wrap: anywhere;
+}
+
+.wd-plate p {
+  margin-top: 2px;
+  color: var(--wall-soft);
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+.wd-plate dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 11px;
+}
+
+.wd-plate dl div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.wd-plate dd {
+  min-height: 1em;
+  color: #ffe19a;
+  font: 900 clamp(1.3rem, 6.4vw, 1.65rem) / 1 var(--wall-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.wd-plate dd i {
+  display: block;
+  width: 30px;
+  height: 0.7em;
+  margin: 0.15em auto;
+  border-radius: 5px;
+  background: rgba(120, 160, 255, 0.24);
+}
+
+.wd-plate dt {
+  color: var(--wall-soft);
+  font-size: 0.82rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.wd-plate dl div:last-child dd {
+  color: var(--wall-green);
+}
+
+.wd-info .wall-btn {
+  margin-top: 12px;
+}
+/* ---------- Making a jersey ---------- */
+
+.jm {
+  position: fixed;
+  inset: 0;
+  z-index: 239;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  outline: 0;
+  color: #fff;
+  font-family: var(--wall-ui);
+  background: #020a1f;
+  isolation: isolate;
+}
+
+.jm-title {
+  flex: none;
+  box-sizing: border-box;
+  width: min(100%, 460px);
+  padding: calc(max(env(safe-area-inset-top, 0px), 10px) + 15px) 64px 0 16px !important;
+  font: italic 900 1.5rem/1 var(--wall-display);
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+.jm-stage {
+  display: grid;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  place-items: center;
+}
+
+.jm-panel {
+  flex: none;
+  box-sizing: border-box;
+  width: min(100%, 460px);
+  padding: 0 16px calc(max(env(safe-area-inset-bottom, 0px), 10px) + 8px);
+}
+
+.jm-fields {
+  display: grid;
+  grid-template-columns: 1fr 154px;
+  gap: 12px;
+}
+
+.jm-name > span,
+.jm-num > span,
+.jm-team > span {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+  color: var(--wall-soft);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.jm-name em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.jm-name input,
+.jm-num > div {
+  box-sizing: border-box;
+  width: 100%;
+  height: 50px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--wall-field);
+  box-shadow: inset 0 0 0 1.5px var(--wall-line);
+}
+
+.jm input {
+  margin: 0;
+  outline: 0;
+  color: #fff;
+  font: 850 1.25rem/1 var(--wall-ui);
+  appearance: none;
+}
+
+.jm-name input {
+  padding: 0 14px;
+}
+
+.jm-name input:focus,
+.jm-num > div:focus-within {
+  box-shadow: inset 0 0 0 2px rgba(196, 222, 255, 0.85);
+}
+
+.jm-name.is-wrong input {
+  box-shadow: inset 0 0 0 2px #ff7d6e;
+}
+
+.jm-num > div {
+  display: grid;
+  grid-template-columns: 46px 1fr 46px;
+}
+
+.jm-num input {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 900 1.6rem/1 var(--wall-display);
+  text-align: center;
+}
+
+.jm-num button {
+  display: grid;
+  padding: 0;
+  border: 0;
+  background: none;
+  place-items: center;
+  cursor: pointer;
+}
+
+.jm-num button:active {
+  opacity: 0.55;
+}
+
+.jm-num svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.jm-team {
+  margin-top: 12px;
+}
+
+.jm-team > span {
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.jm-team > span b {
+  color: #fff;
+  font-weight: 850;
+}
+
+.jm-rail {
+  position: relative;
+  display: grid;
+  grid-auto-columns: 56px;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  gap: 2px 4px;
+  margin: 0 -16px;
+  padding: 2px 16px 4px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.jm-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.jm-rail button {
+  display: grid;
+  padding: 1px 0 5px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: rgba(206, 221, 255, 0.84);
+  font: 800 0.78rem/1 var(--wall-ui);
+  justify-items: center;
+  cursor: pointer;
+}
+
+.jm-rail button span {
+  margin-top: -1px;
+}
+
+.jm .jm-rail button:focus-visible {
+  outline-offset: -2px;
+}
+
+.jm-rail button[aria-checked="true"] {
+  color: #fff;
+  background: linear-gradient(180deg, rgba(92, 146, 255, 0.5), rgba(38, 88, 214, 0.62));
+  box-shadow: inset 0 0 0 1.5px rgba(196, 222, 255, 0.8);
+}
+
+.jm-why {
+  margin-top: 8px !important;
+  color: #ffa79b;
+  font-size: 0.98rem;
+  font-weight: 700;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.jm-join {
+  min-height: 56px;
+  margin-top: 12px;
+  font-size: 1.5rem;
+}
+
+/* The keyboard is up: the jersey and the field being typed share what is left. */
+.jm[data-typing] :is(.jm-team, .jm-join, .jm-title) {
+  display: none;
+}
+
+.jm[data-typing] .jm-stage {
+  margin-top: max(env(safe-area-inset-top, 0px), 8px);
+}
+
+.jm[data-typing] .jm-panel {
+  padding-bottom: 12px;
+}
+
+@media (max-height: 700px) {
+  .jm-title { font-size: 1.35rem; }
+  .jm-name input, .jm-num > div { height: 46px; }
+  .jm-team { margin-top: 8px; }
+  .jm-join { min-height: 52px; margin-top: 8px; }
+  .wd-plate { padding-bottom: 11px; }
+  .wd-plate dl { margin-top: 7px; }
+  .wd-info .wall-btn { margin-top: 8px; }
+}
+
+@media (max-width: 359px) {
+  .wf-head, .wf-bar { padding-inline: 12px; }
+  .wf-head { column-gap: 4px; }
+  .wf .wf-count { font-size: 0.88rem; }
+  .wf .wf-count b { font-size: 1.35rem; }
+  .wf-sort { margin-right: -7px; }
+  .wf-sort button { padding: 0 7px; font-size: 0.88rem; }
+  .wf-sort button::after { right: 7px; left: 7px; }
+  .jm-fields { grid-template-columns: 1fr 138px; gap: 8px; }
+  .jm-num > div { grid-template-columns: 44px 1fr 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-full-motion]) .wf-jersey.is-lit canvas { animation: none; }
+  html:not([data-full-motion]) :is(.wf-goal i::before, .wf-jersey canvas, .wf-sort button::after) { transition: none; }
+}
