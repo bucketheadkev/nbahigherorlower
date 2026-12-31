@@ -632,6 +632,7 @@ try {
   const text = await page.locator('.cu').innerText();
   assert.match(text, /Live Bounty[\s\S]*\$50M[\s\S]*First to beat this lineup wins[\s\S]*Play Now[\s\S]*Submit Your Run[\s\S]*\$100M/i);
   assert.equal(await page.locator('.btp-lineup').count(), 0, 'what the picks are worth stays hidden');
+  assert.equal(await page.locator('.cu-five li:not(.is-unknown) .aj.is-filled').count(), 5, 'the featured five are on the jerseys');
   if (!desktop) {
     const dock = await page.locator('.oneb-tabbar').boundingBox();
     const cta = await page.locator('.cu-pro').boundingBox();

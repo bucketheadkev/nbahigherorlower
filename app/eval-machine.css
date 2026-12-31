@@ -1,0 +1,523 @@
+/* =========================================================
+   Classic evaluation: the arena turns over like a reel, five cards turn into their seats, and a real
+   wheel counter adds them up. Same materials as the spin (app/spin-3d.css): steel, glass, enamel.
+   Motion: components/tradeup/run/ClassicRunResults.tsx + evaluation/ValueMachine.tsx, on the clock in
+   lib/tradeup/evalCurve.ts. The cards, XP line and buttons keep their look from classic-results-v7.css.
+   Loaded last; scoped to .cr--ec.
+   ========================================================= */
+
+.cr.cr--v7.cr--ec {
+  background: #01040f;
+}
+
+/* Mid-roll the court is still turning away behind this screen. */
+.cr.cr--v7.cr--ec.is-rolling {
+  background: transparent;
+}
+
+.ec-court-shade {
+  position: absolute;
+  inset: 0;
+  background: #00020c;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cr--ec .cr__world {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+/* The lit edges of this face of the drum, seen only while it turns. */
+.cr--ec .cr__world::before,
+.cr--ec .cr__world::after {
+  content: "";
+  position: absolute;
+  z-index: 9;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: linear-gradient(180deg, #dfe8ff, #3d6bff);
+  box-shadow: 0 0 26px 5px rgba(77, 125, 255, 0.7);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s linear;
+}
+
+.cr--ec .cr__world::before { top: 0; }
+.cr--ec .cr__world::after { bottom: 0; }
+
+.cr--ec.is-rolling .cr__world::before,
+.cr--ec.is-rolling .cr__world::after {
+  opacity: 1;
+}
+
+/* ---------- The bowl ---------- */
+
+.cr.cr--v7.cr--ec .cr__bg {
+  z-index: 0;
+  background: #01040f url("/images/classic/arena-eval-v7.webp") no-repeat center bottom / cover;
+}
+
+.cr.cr--v7.cr--ec .cr__bg::before {
+  z-index: 1;
+  background:
+    linear-gradient(180deg, rgba(0, 3, 22, 0.62) 0%, rgba(0, 3, 22, 0.24) 24%, rgba(0, 3, 22, 0.4) 56%, rgba(0, 3, 22, 0.12) 74%, rgba(0, 3, 22, 0.82) 100%);
+}
+
+/* The XP line and the buttons sit here, so the floor stays dark even with the lights up. */
+.cr.cr--v7.cr--ec .cr__bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: linear-gradient(180deg, rgba(0, 3, 22, 0) 74%, rgba(0, 3, 22, 0.66) 86%, rgba(0, 3, 22, 0.86) 100%);
+}
+
+.ec-lit {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: url("/images/classic/arena-eval-lit.webp") no-repeat center bottom / cover;
+  opacity: 0;
+  will-change: opacity;
+}
+
+.ec-lit--l {
+  -webkit-mask-image: linear-gradient(90deg, #000 38%, transparent 62%);
+  mask-image: linear-gradient(90deg, #000 38%, transparent 62%);
+}
+
+.ec-lit--r {
+  -webkit-mask-image: linear-gradient(270deg, #000 38%, transparent 62%);
+  mask-image: linear-gradient(270deg, #000 38%, transparent 62%);
+}
+
+/* Each bank strikes on its hit, overshoots, and holds. */
+.cr--ec.is-beat-1 .ec-lit--l,
+.cr--ec.is-beat-2 .ec-lit--r {
+  animation: ec-bank 1.5s cubic-bezier(0.1, 0.8, 0.3, 1) both;
+}
+
+.cr--ec.is-beat-3 .ec-lit--l,
+.cr--ec.is-beat-3 .ec-lit--r {
+  animation: ec-bank-full 2.4s cubic-bezier(0.1, 0.8, 0.3, 1) both;
+}
+
+@keyframes ec-bank {
+  0% { opacity: 0; }
+  7% { opacity: 1; }
+  100% { opacity: 0.6; }
+}
+
+@keyframes ec-bank-full {
+  0% { opacity: 0.6; }
+  6% { opacity: 1; }
+  100% { opacity: 0.66; }
+}
+
+/* House lights: down for the hold at $999,999,999, and down for good on a miss. */
+.ec-dark {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #00020c;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease-out;
+}
+
+.cr--ec.is-held .ec-dark { opacity: 0.5; }
+.cr--ec.is-brink .ec-dark { opacity: 0.78; transition-duration: 0.12s; }
+.cr--ec.is-short .ec-dark { opacity: 0.4; transition-duration: 0.7s; }
+
+/* ---------- The machine ---------- */
+
+.cr.cr--v7.cr--ec .cr__title {
+  top: calc(var(--u) * 20);
+}
+
+.ec-machine {
+  position: absolute;
+  z-index: 3;
+  left: calc(var(--u) * 10);
+  top: calc(var(--u) * 78);
+  width: calc(var(--u) * 560);
+  height: calc(var(--u) * 164);
+  perspective: calc(var(--u) * 900);
+}
+
+.ec-machine__body {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--u) * 26);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 12%),
+    linear-gradient(180deg, #2a459f 0%, #17286e 34%, #0a1546 74%, #0d1b57 100%);
+  box-shadow:
+    inset 0 calc(var(--u) * 2) 0 rgba(200, 216, 255, 0.72),
+    inset 0 calc(var(--u) * -2.5) 0 rgba(0, 2, 24, 0.6),
+    0 0 0 calc(var(--u) * 1.5) rgba(150, 180, 255, 0.4),
+    0 calc(var(--u) * 9) 0 calc(var(--u) * 1) #050d34,
+    0 calc(var(--u) * 11) 0 calc(var(--u) * 1.5) rgba(110, 140, 230, 0.22),
+    0 calc(var(--u) * 28) calc(var(--u) * 36) rgba(0, 2, 18, 0.72);
+  will-change: transform;
+}
+
+.ec-machine__window,
+.ec-machine__glass {
+  position: absolute;
+  left: calc(var(--u) * 16);
+  top: calc(var(--u) * 15);
+  width: calc(var(--u) * 528);
+  height: calc(var(--u) * 108);
+  border-radius: calc(var(--u) * 13);
+}
+
+.ec-machine__window {
+  overflow: hidden;
+  background: linear-gradient(180deg, #01030f 0%, #040b2e 50%, #01030f 100%);
+  box-shadow: 0 calc(var(--u) * 1.5) 0 rgba(170, 196, 255, 0.45);
+}
+
+.ec-machine__window canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ec-machine__glass {
+  pointer-events: none;
+  background: linear-gradient(172deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.03) 34%, rgba(255, 255, 255, 0) 35%);
+  box-shadow:
+    inset 0 calc(var(--u) * 5) calc(var(--u) * 9) rgba(0, 0, 0, 0.75),
+    inset 0 0 0 calc(var(--u) * 1.5) rgba(0, 2, 20, 0.85);
+}
+
+/* The 1, on its way in from the camera. Its last frame is exactly the tile the window then draws. */
+.ec-machine__slab {
+  position: absolute;
+  z-index: 4;
+  left: calc(var(--u) * 16);
+  top: calc(var(--u) * 20);
+  width: calc(var(--u) * 528);
+  height: calc(var(--u) * 98);
+  pointer-events: none;
+}
+
+.ec-machine__slab canvas {
+  position: absolute;
+  top: 0;
+  width: calc(var(--u) * 42);
+  height: 100%;
+  opacity: 0;
+  will-change: transform;
+}
+
+/* Goal line: a light channel cut into the steel. */
+.ec-goal {
+  position: absolute;
+  left: calc(var(--u) * 20);
+  right: calc(var(--u) * 20);
+  top: calc(var(--u) * 134);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 11);
+}
+
+.ec-goal__track {
+  position: relative;
+  flex: 1;
+  height: calc(var(--u) * 11);
+  overflow: hidden;
+  border-radius: 99px;
+  background: #020620;
+  box-shadow:
+    inset 0 calc(var(--u) * 2) calc(var(--u) * 3) rgba(0, 0, 0, 0.8),
+    0 calc(var(--u) * 1.2) 0 rgba(150, 180, 255, 0.35);
+}
+
+.ec-goal__fill {
+  position: absolute;
+  inset: calc(var(--u) * 1.5);
+  border-radius: inherit;
+  background: linear-gradient(180deg, #a6ffd6 0%, var(--v7-green) 42%, #0c9a5c 100%);
+  transform: translate3d(-101%, 0, 0);
+  will-change: transform;
+}
+
+.ec-goal b {
+  font: 900 calc(var(--u) * 19) / 1 var(--v7-display);
+  letter-spacing: 0.02em;
+  color: rgba(206, 220, 255, 0.85);
+}
+
+.cr--ec.is-billion .ec-goal b {
+  color: var(--v7-green);
+}
+
+/* Light thrown out of the frame by the slam, the same burst the SPIN button gives. */
+.ec-burst {
+  position: absolute;
+  inset: calc(var(--u) * -4);
+  border-radius: calc(var(--u) * 30);
+  border: calc(var(--u) * 5) solid #eafff4;
+  box-shadow:
+    0 0 calc(var(--u) * 44) rgba(var(--v7-green-rgb), 0.95),
+    inset 0 0 calc(var(--u) * 26) rgba(var(--v7-green-rgb), 0.8);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cr--ec.is-slam .ec-burst {
+  animation: ec-burst 0.62s cubic-bezier(0.08, 0.8, 0.3, 1) both;
+}
+
+.cr--ec.is-slam .ec-burst--late {
+  border-width: calc(var(--u) * 2.5);
+  animation-duration: 1s;
+  animation-delay: 0.07s;
+}
+
+@keyframes ec-burst {
+  0% { opacity: 1; transform: scale(0.99); }
+  100% { opacity: 0; transform: scale(1.34, 2.5); }
+}
+
+/* The frame stays hot for a moment, then holds a green edge. */
+.ec-machine__hot {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--u) * 26);
+  box-shadow:
+    inset 0 0 0 calc(var(--u) * 2.5) #d9ffee,
+    0 0 calc(var(--u) * 34) rgba(var(--v7-green-rgb), 0.85);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cr--ec.is-slam .ec-machine__hot {
+  opacity: 0.42;
+  animation: ec-hot 1.5s cubic-bezier(0.1, 0.8, 0.3, 1) both;
+}
+
+.cr--ec.is-beat-3 .ec-machine__hot {
+  animation: ec-hot-again 1.8s cubic-bezier(0.1, 0.8, 0.3, 1) both;
+}
+
+@keyframes ec-hot { 0% { opacity: 1; } 100% { opacity: 0.42; } }
+@keyframes ec-hot-again { 0% { opacity: 1; } 100% { opacity: 0.42; } }
+
+/* One pass of light over the finished plates. */
+.ec-machine__glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(104deg, transparent 40%, rgba(255, 255, 255, 0.75) 50%, transparent 60%) no-repeat;
+  background-size: 300% 100%;
+  background-position: 130% 0;
+  opacity: 0;
+}
+
+.cr--ec.is-beat-3 .ec-machine__glass::after {
+  animation: ec-sheen 0.95s ease-in-out 0.12s both;
+}
+
+@keyframes ec-sheen {
+  0% { opacity: 1; background-position: 130% 0; }
+  100% { opacity: 1; background-position: -40% 0; }
+}
+
+/* ---------- The verdict: a plate that drops off the machine on its hinge ---------- */
+
+.ec-verdict {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--u) * 252);
+  left: 50%;
+  margin: 0;
+  padding: calc(var(--u) * 11) calc(var(--u) * 30) calc(var(--u) * 9);
+  border-radius: 0 0 calc(var(--u) * 14) calc(var(--u) * 14);
+  font: 900 calc(var(--u) * 25) / 1 var(--v7-display);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  text-transform: uppercase;
+  color: #fff;
+  background:
+    linear-gradient(180deg, rgba(0, 2, 20, 0.6) 0%, rgba(0, 2, 20, 0) 36%),
+    linear-gradient(180deg, #223a92 0%, #101e5c 100%);
+  box-shadow:
+    inset 0 calc(var(--u) * -1.5) 0 rgba(170, 196, 255, 0.4),
+    inset 0 0 0 calc(var(--u) * 1) rgba(130, 160, 240, 0.25),
+    0 calc(var(--u) * 5) 0 #050d34,
+    0 calc(var(--u) * 14) calc(var(--u) * 20) rgba(0, 2, 18, 0.6);
+  text-shadow: 0 calc(var(--u) * 2) 0 rgba(0, 4, 30, 0.6);
+  opacity: 0;
+  transform: translate3d(-50%, 0, 0);
+  transform-origin: 50% 0;
+}
+
+.cr--ec.is-billion .ec-verdict {
+  background:
+    linear-gradient(180deg, rgba(0, 26, 14, 0.62) 0%, rgba(0, 26, 14, 0) 38%),
+    linear-gradient(180deg, #14a868 0%, #067043 100%);
+  box-shadow:
+    inset 0 calc(var(--u) * -1.5) 0 rgba(190, 255, 224, 0.65),
+    inset 0 0 0 calc(var(--u) * 1) rgba(120, 255, 196, 0.3),
+    0 calc(var(--u) * 5) 0 #023a22,
+    0 calc(var(--u) * 14) calc(var(--u) * 20) rgba(0, 2, 18, 0.6);
+  text-shadow: 0 calc(var(--u) * 2) 0 rgba(0, 48, 26, 0.7);
+}
+
+.ec-verdict.is-in {
+  opacity: 1;
+  animation: ec-hinge 0.78s linear both;
+}
+
+@keyframes ec-hinge {
+  0% { opacity: 0; transform: translate3d(-50%, 0, 0) perspective(420px) rotateX(-96deg); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  8% { opacity: 1; }
+  30% { transform: translate3d(-50%, 0, 0) perspective(420px) rotateX(38deg); animation-timing-function: ease-in-out; }
+  52% { transform: translate3d(-50%, 0, 0) perspective(420px) rotateX(-20deg); animation-timing-function: ease-in-out; }
+  72% { transform: translate3d(-50%, 0, 0) perspective(420px) rotateX(9deg); animation-timing-function: ease-in-out; }
+  88% { transform: translate3d(-50%, 0, 0) perspective(420px) rotateX(-3deg); animation-timing-function: ease-in-out; }
+  100% { opacity: 1; transform: translate3d(-50%, 0, 0) perspective(420px) rotateX(0deg); }
+}
+
+/* ---------- Five seats, five cards ---------- */
+
+.cr.cr--v7.cr--ec.is-run-rewards .cr__rows {
+  top: calc(var(--u) * 316);
+  gap: calc(var(--u) * 11);
+}
+
+.ec-seat {
+  position: relative;
+  height: calc(var(--u) * 62);
+}
+
+/* The empty seat: a slot milled into the dark, waiting for its card. */
+.ec-seat__well {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  border-radius: calc(var(--u) * 12);
+  background: linear-gradient(180deg, rgba(1, 4, 24, 0.86) 0%, rgba(6, 16, 62, 0.7) 100%);
+  box-shadow:
+    inset 0 calc(var(--u) * 4) calc(var(--u) * 7) rgba(0, 0, 0, 0.7),
+    inset 0 0 0 calc(var(--u) * 1.2) rgba(110, 140, 230, 0.26),
+    0 calc(var(--u) * 1.2) 0 rgba(150, 180, 255, 0.2);
+  color: rgba(150, 178, 255, 0.42);
+  font: 900 calc(var(--u) * 27.5) / 1 var(--v7-display);
+  transition: box-shadow 0.25s ease-out, color 0.25s ease-out;
+}
+
+.ec-seat__well b {
+  width: calc(var(--u) * 71);
+  text-align: center;
+  font-weight: 900;
+}
+
+/* The one place left. */
+.cr--ec.is-held .ec-seat:last-child .ec-seat__well {
+  color: #fff;
+  box-shadow:
+    inset 0 calc(var(--u) * 4) calc(var(--u) * 7) rgba(0, 0, 0, 0.7),
+    inset 0 0 0 calc(var(--u) * 2) rgba(206, 220, 255, 0.95),
+    0 0 calc(var(--u) * 26) rgba(110, 150, 255, 0.7);
+}
+
+.cr.cr--v7.cr--ec .ec-seat .cr-row {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  opacity: 0;
+  transform: none;
+  transform-origin: 50% 50% calc(var(--u) * -34);
+}
+
+.cr.cr--v7.cr--ec .ec-seat.is-in .cr-row {
+  opacity: 1;
+  animation: ec-card-in 0.44s linear both;
+}
+
+/* A face of a wheel: it turns up from below, runs past its notch, and drops back in. */
+@keyframes ec-card-in {
+  0% { opacity: 1; transform: perspective(520px) rotateX(-88deg) scaleX(0.96); animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.7); }
+  30% { transform: perspective(520px) rotateX(13deg) scaleX(1.012); animation-timing-function: ease-out; }
+  56% { transform: perspective(520px) rotateX(-6deg) scaleX(1); animation-timing-function: ease-in-out; }
+  80% { transform: perspective(520px) rotateX(2deg); animation-timing-function: ease-in-out; }
+  100% { opacity: 1; transform: perspective(520px) rotateX(0deg); }
+}
+
+.cr.cr--v7.cr--ec .ec-seat.is-in .cr-row__sweep::before {
+  animation: cr-sweep 0.55s 0.13s cubic-bezier(0.35, 0, 0.25, 1) both;
+}
+
+/* Light struck off the card's edge as it seats. */
+.ec-seat__hit {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: calc(var(--u) * 12);
+  box-shadow:
+    inset 0 0 0 calc(var(--u) * 2.5) rgba(255, 255, 255, 0.95),
+    0 0 calc(var(--u) * 24) rgba(160, 190, 255, 0.85);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ec-seat.is-in .ec-seat__hit {
+  animation: ec-seat-hit 0.42s ease-out 0.13s;
+}
+
+@keyframes ec-seat-hit {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.035, 1.16); }
+}
+
+/* The last hit runs down the five. */
+.cr.cr--v7.cr--ec.is-beat-3 .ec-seat .cr-row {
+  animation: ec-card-kick 0.6s linear calc(var(--i) * 0.055s) both;
+}
+
+.cr--ec.is-beat-3 .ec-seat .ec-seat__hit {
+  animation: ec-seat-hit 0.6s ease-out calc(var(--i) * 0.055s);
+}
+
+@keyframes ec-card-kick {
+  0% { opacity: 1; transform: perspective(520px) rotateX(0deg) scale(1); animation-timing-function: ease-out; }
+  20% { transform: perspective(520px) rotateX(-17deg) scale(1.03); animation-timing-function: ease-in-out; }
+  52% { transform: perspective(520px) rotateX(7deg) scale(1); animation-timing-function: ease-in-out; }
+  78% { transform: perspective(520px) rotateX(-2deg); }
+  100% { opacity: 1; transform: perspective(520px) rotateX(0deg) scale(1); }
+}
+
+/* ---------- Foil, flashes, sparks ---------- */
+
+.ec-fx {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+
+.cr--ec.is-still .ec-seat .cr-row,
+.cr--ec.is-still .ec-seat *,
+.cr--ec.is-still .ec-verdict,
+.cr--ec.is-still .ec-lit,
+.cr--ec.is-still .ec-burst,
+.cr--ec.is-still .ec-machine__hot,
+.cr--ec.is-still .ec-machine__glass::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+.cr--ec.is-still.is-billion .ec-lit {
+  opacity: 0.6;
+}

@@ -39,13 +39,13 @@ check('nav_tick.wav sniffs as wav', sniffAudioContainer(wavBuf) === 'wav', Strin
 check('nav_tick.wav usable', isUsableBundledSoundBytes(wavBuf));
 check('nav_tick.wav has RIFF header', wav.toString('ascii', 0, 4) === 'RIFF' && wav.toString('ascii', 8, 12) === 'WAVE');
 
-// --- wheel MP3 (working control) ---
-const mp3Path = path.join(root, 'public/sounds/wheel-spin.mp3');
+// --- an MP3 (working control) ---
+const mp3Path = path.join(root, 'public/audio/h2h/goat.mp3');
 const mp3 = readFileSync(mp3Path);
 const mp3Buf = mp3.buffer.slice(mp3.byteOffset, mp3.byteOffset + mp3.byteLength);
 const mp3Kind = sniffAudioContainer(mp3Buf);
-check('wheel-spin.mp3 sniffs as mp3', mp3Kind === 'mp3', String(mp3Kind));
-check('wheel-spin.mp3 usable', isUsableBundledSoundBytes(mp3Buf));
+check('goat.mp3 sniffs as mp3', mp3Kind === 'mp3', String(mp3Kind));
+check('goat.mp3 usable', isUsableBundledSoundBytes(mp3Buf));
 
 // --- status-0 must NOT accept garbage / empty ---
 check('empty body not usable', !isUsableBundledSoundBytes(new ArrayBuffer(0)));

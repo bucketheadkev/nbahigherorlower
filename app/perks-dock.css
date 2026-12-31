@@ -1,0 +1,1031 @@
+/* =========================================================
+   Run mode controls (Classic, 1v1 and every arena draft): the reroll keys, the perks dock,
+   the perk cards it deals out, and the X-Ray scan.
+   Components: draft/ArenaPicker.tsx, perks/ClassicPerksBar.tsx
+   ========================================================= */
+
+:is(.pkd__slot, .pkc)[data-perk="double_draft"] {
+  --tint: 74, 140, 255;
+  --key-hi: #6fa2ff;
+  --key: #2a63f5;
+  --key-lo: #1a42c4;
+  --key-side: #0c2072;
+}
+
+:is(.pkd__slot, .pkc)[data-perk="xray"] {
+  --tint: 41, 228, 144;
+  --key-hi: #5fe9ab;
+  --key: #1fb574;
+  --key-lo: #11854f;
+  --key-side: #06402a;
+}
+
+:is(.pkd__slot, .pkc)[data-perk="player_swap"] {
+  --tint: 255, 128, 56;
+  --key-hi: #ffa266;
+  --key: #ee6428;
+  --key-lo: #c44511;
+  --key-side: #6b1f05;
+}
+
+/* ---------- Reroll keys: a cap over a fixed side, in a shallow well ---------- */
+
+.billion-shell--arena .draft-sheet.is-docked .ap__rerolls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  flex: 0 0 auto;
+  padding: 1px 3px 10px;
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap-reroll {
+  --travel: 6px;
+  position: relative;
+  display: block;
+  min-width: 0;
+  height: 52px;
+  min-height: 52px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  box-shadow: none;
+  color: #ffffff;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap-reroll:active:not(:disabled) {
+  transform: none;
+  filter: none;
+  box-shadow: none;
+}
+
+.ap-reroll__well,
+.ap-reroll__side {
+  position: absolute;
+  pointer-events: none;
+}
+
+.ap-reroll__well {
+  inset: -4px -4px -11px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #020720 0%, #0a1748 100%);
+  box-shadow:
+    inset 0 3px 5px rgba(0, 0, 0, 0.75),
+    inset 0 -1px 0 rgba(140, 170, 255, 0.45),
+    0 0 0 1px rgba(120, 150, 235, 0.28);
+}
+
+.ap-reroll__side {
+  inset: 12px 0 -7px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #8f2e09 0%, #6d2005 65%, #471302 100%);
+  box-shadow: inset 0 -1px 0 rgba(255, 150, 90, 0.3);
+}
+
+.ap-reroll__cap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 8px;
+  overflow: hidden;
+  border-radius: 14px;
+  background:
+    radial-gradient(75% 60% at 50% 0%, rgba(255, 236, 214, 0.5) 0%, rgba(255, 214, 176, 0) 100%),
+    linear-gradient(180deg, #ff9a58 0%, #f6722e 38%, #e55622 70%, #cc4712 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 238, 220, 0.9),
+    inset 0 -2.5px 2px rgba(120, 30, 0, 0.38);
+  transition: transform 0.3s cubic-bezier(0.2, 2, 0.36, 1);
+}
+
+/* What the well's rim takes off the cap as it sinks. */
+.ap-reroll__cap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(70, 14, 0, 0.55) 0%, rgba(70, 14, 0, 0.12) 70%);
+  opacity: 0;
+  transition: opacity 0.2s linear;
+  pointer-events: none;
+}
+
+.ap-reroll__cap > * {
+  position: relative;
+  z-index: 1;
+}
+
+.ap-reroll:active:not(:disabled) .ap-reroll__cap,
+.ap-reroll.is-down .ap-reroll__cap {
+  transform: translate3d(0, var(--travel), 0);
+  transition: transform 0.05s cubic-bezier(0.3, 0, 0.9, 0.6);
+}
+
+.ap-reroll:active:not(:disabled) .ap-reroll__cap::after,
+.ap-reroll.is-down .ap-reroll__cap::after {
+  opacity: 1;
+  transition-duration: 0.04s;
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap-reroll__icon {
+  flex: 0 0 auto;
+  width: 25px;
+  height: 25px;
+  color: #ffffff;
+  filter: drop-shadow(0 1px 0 rgba(120, 32, 0, 0.6));
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.ap-reroll.is-down .ap-reroll__icon {
+  transform: rotate(150deg);
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap-reroll__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  text-align: left;
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap-reroll__copy strong {
+  max-width: 100%;
+  padding-right: 0.12em;
+  overflow: hidden;
+  font-family: var(--v7-display);
+  font-size: clamp(13px, 3.65vw, 18px);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 1.5px 0 rgba(120, 32, 0, 0.55);
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap-reroll__copy em {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--cj-font);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  color: #fff1e2;
+}
+
+/* Spent: the key has gone down and stays down. */
+.billion-shell--arena .draft-sheet.is-docked .ap-reroll.is-used,
+.billion-shell--arena .draft-sheet.is-docked .ap-reroll:disabled {
+  background: none !important;
+  box-shadow: none !important;
+  color: rgba(190, 210, 255, 0.5);
+}
+
+.ap-reroll.is-used .ap-reroll__side {
+  opacity: 0;
+}
+
+.ap-reroll.is-used .ap-reroll__cap {
+  transform: translate3d(0, 5px, 0);
+  background: linear-gradient(180deg, #0e1d56 0%, #0a1645 100%);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap-reroll.is-used .ap-reroll__icon,
+.billion-shell--arena .draft-sheet.is-docked .ap-reroll.is-used .ap-reroll__copy em {
+  color: inherit;
+  filter: none;
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap-reroll.is-used .ap-reroll__copy strong {
+  text-shadow: none;
+}
+
+/* Locked for a moment while a pick lands: keep the key, just not the invitation. */
+.ap-reroll:disabled:not(.is-used) .ap-reroll__cap {
+  opacity: 0.72;
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap-reroll:disabled:not(.is-used) {
+  color: #ffffff;
+}
+
+/* ---------- Perks dock ---------- */
+
+.billion-shell--arena .draft-sheet.is-docked .ap__footer {
+  position: relative;
+  z-index: 5;
+  flex: 0 0 auto;
+  margin: 0 -14px;
+  padding: 20px 14px 16px;
+  border-top: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+/* iPhone: clear of the home indicator. */
+html[data-platform="native"] .billion-shell--arena .draft-sheet.is-docked .ap__footer {
+  padding-bottom: calc(18px + max(14px, env(safe-area-inset-bottom, 0px) * 0.9));
+}
+
+.pkd {
+  position: relative;
+}
+
+.pkd__bar {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 58px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.pkd__bar:disabled {
+  cursor: default;
+}
+
+.pkd__side {
+  position: absolute;
+  inset: 14px 0 -7px;
+  border-radius: 17px;
+  background: linear-gradient(180deg, #04104e 0%, #020830 100%);
+  box-shadow:
+    inset 0 -1px 0 rgba(120, 160, 255, 0.35),
+    0 10px 20px rgba(0, 3, 24, 0.55);
+}
+
+.pkd__cap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 9px 0 18px;
+  border-radius: 17px;
+  background:
+    radial-gradient(60% 90% at 78% 0%, rgba(120, 168, 255, 0.5) 0%, rgba(120, 168, 255, 0) 100%),
+    linear-gradient(180deg, #2150ee 0%, #0d36cf 48%, #0826a0 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(205, 222, 255, 0.85),
+    inset 0 -2px 1px rgba(0, 6, 60, 0.45),
+    inset 0 0 0 1px rgba(150, 182, 255, 0.3);
+  transition: transform 0.3s cubic-bezier(0.2, 1.9, 0.36, 1);
+}
+
+.pkd__bar:active:not(:disabled) .pkd__cap,
+.pkd__bar.is-down .pkd__cap {
+  transform: translate3d(0, 6px, 0);
+  transition: transform 0.05s cubic-bezier(0.3, 0, 0.9, 0.6);
+}
+
+.pkd__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.pkd__copy strong {
+  font-family: var(--rh10-display);
+  font-size: 23px;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  line-height: 0.95;
+  text-transform: uppercase;
+  text-shadow: 0 2px 0 rgba(0, 6, 55, 0.6);
+}
+
+.pkd__copy em {
+  overflow: hidden;
+  font-family: "Avenir Next", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(222, 232, 255, 0.88);
+}
+
+.pkd.has-on .pkd__copy em {
+  color: #7dffc0;
+}
+
+.pkd__slots {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+/* A socket cut into the bar, with the perk standing up out of it. */
+.pkd__slot {
+  position: relative;
+  width: 54px;
+  height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #030b38 0%, #071654 100%);
+  box-shadow:
+    inset 0 2.5px 4px rgba(0, 0, 16, 0.8),
+    0 1px 0 rgba(170, 198, 255, 0.45);
+}
+
+.pkd__slot::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 10px;
+  background: radial-gradient(70% 80% at 50% 100%, rgba(var(--tint), 0.75) 0%, rgba(var(--tint), 0) 100%);
+}
+
+.pkd__slot img {
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  width: 64px;
+  height: 64px;
+  margin-left: -32px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 4px rgba(0, 2, 24, 0.6));
+}
+
+.pkd__slot.is-ready img {
+  animation: pkd-rise 0.42s cubic-bezier(0.2, 1.3, 0.36, 1) calc(0.1s + var(--i) * 0.06s) backwards;
+}
+
+@keyframes pkd-rise {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.8); }
+  to { opacity: 1; transform: none; }
+}
+
+.pkd__slot.is-on {
+  background: linear-gradient(180deg, #04462c 0%, #0a7a4e 100%);
+  box-shadow:
+    0 0 0 2px #29e490,
+    0 0 14px rgba(41, 228, 144, 0.65);
+}
+
+.pkd__slot.is-on::before {
+  background: radial-gradient(80% 90% at 50% 100%, rgba(120, 255, 196, 0.9) 0%, rgba(41, 228, 144, 0) 100%);
+  animation: pkd-live 1.7s ease-in-out infinite alternate;
+}
+
+@keyframes pkd-live {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+/* Can't be used on this board yet. */
+.pkd__slot.is-wait::before {
+  opacity: 0.25;
+}
+
+.pkd__slot.is-wait img {
+  filter: saturate(0.35) brightness(0.55);
+}
+
+.pkd__slot.is-used::before,
+.pkd__slot.is-away::before {
+  opacity: 0;
+}
+
+.pkd__slot.is-used img {
+  width: 38px;
+  height: 38px;
+  margin-left: -19px;
+  bottom: 2px;
+  opacity: 0.32;
+  filter: grayscale(1) brightness(0.8);
+}
+
+.pkd__slot.is-away img {
+  opacity: 0;
+}
+
+/* The card arrives: the perk jumps, one ring leaves the socket. */
+.pkd__slot.is-landed img {
+  animation: pkd-land 0.5s cubic-bezier(0.2, 1.5, 0.36, 1) both;
+}
+
+.pkd__slot.is-landed::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 14px;
+  border: 3px solid #b9ffdc;
+  box-shadow: 0 0 20px rgba(41, 228, 144, 0.9);
+  animation: pkd-ring 0.55s cubic-bezier(0.1, 0.8, 0.3, 1) both;
+}
+
+@keyframes pkd-land {
+  0% { transform: scale(1.5) translate3d(0, -10px, 0); }
+  45% { transform: scale(0.92); }
+  100% { transform: none; }
+}
+
+@keyframes pkd-ring {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.75, 1.9); }
+}
+
+.pkd.is-spent .pkd__cap {
+  background: linear-gradient(180deg, #14277a 0%, #0b1a5a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(170, 198, 255, 0.4),
+    inset 0 0 0 1px rgba(150, 182, 255, 0.16);
+}
+
+.pkd.is-spent .pkd__copy {
+  opacity: 0.6;
+}
+
+/* ---------- The cards, dealt over the whole screen ---------- */
+
+.pks {
+  position: fixed;
+  inset: 0;
+  z-index: 115;
+  display: grid;
+  place-items: end center;
+  color: #ffffff;
+  font-family: "Avenir Next", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+}
+
+.pks.is-using,
+.pks.is-closing {
+  pointer-events: none;
+}
+
+/* Lighter over the scoreboard, so the clock and the coins stay readable. */
+.pks__dim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(90% 46% at 50% 66%, rgba(38, 84, 220, 0.5) 0%, rgba(20, 50, 160, 0) 100%),
+    linear-gradient(180deg, rgba(1, 4, 24, 0.5) 0%, rgba(1, 4, 24, 0.66) 20%, rgba(1, 4, 24, 0.93) 40%, rgba(1, 4, 24, 0.96) 100%);
+  animation: pks-in 0.2s ease-out both;
+}
+
+.pks.is-closing .pks__dim {
+  animation: pks-out 0.18s ease-in both;
+}
+
+.pks.is-using .pks__dim {
+  animation: pks-out 0.3s ease-in 0.24s both;
+}
+
+@keyframes pks-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pks-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.pks__in {
+  --w: min(calc((100vw - 38px) / 3), 142px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 0 calc(26px + env(safe-area-inset-bottom, 0px) * 0.7);
+  pointer-events: none;
+}
+
+.pks__head {
+  margin-bottom: calc(var(--w) * 0.46);
+  text-align: center;
+  animation: pks-head 0.34s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
+}
+
+.pks__head h2 {
+  margin: 0;
+  font-family: var(--rh10-display);
+  font-size: 46px;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  line-height: 0.95;
+  text-transform: uppercase;
+  text-shadow:
+    0 3px 0 #0a2486,
+    0 8px 18px rgba(0, 4, 40, 0.7);
+}
+
+.pks__head p {
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: rgba(214, 226, 255, 0.86);
+}
+
+@keyframes pks-head {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+.pks__cards {
+  display: flex;
+  gap: 9px;
+  perspective: 900px;
+}
+
+.pkc {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex: 0 0 var(--w);
+  width: var(--w);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffffff;
+  text-align: center;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.pkc:disabled {
+  cursor: default;
+}
+
+.pkc.is-chosen {
+  z-index: 3;
+}
+
+/* Dealt up off the dock, tipping back upright. */
+.pkc__deal {
+  position: relative;
+  display: block;
+  height: 100%;
+  transform-origin: 50% 100%;
+  animation: pkc-deal 0.5s cubic-bezier(0.18, 1.18, 0.34, 1) calc(0.03s + var(--i) * 0.07s) both;
+}
+
+@keyframes pkc-deal {
+  0% { opacity: 0; transform: translate3d(calc((1 - var(--i)) * 70px), 230px, 0) rotateX(-58deg) rotateZ(calc((var(--i) - 1) * -9deg)) scale(0.62); }
+  30% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+
+.pks.is-closing .pkc__deal,
+.pks.is-using .pkc:not(.is-chosen) .pkc__deal {
+  animation: pkc-drop 0.18s cubic-bezier(0.5, 0, 0.9, 0.5) both;
+}
+
+@keyframes pkc-drop {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(0, 70px, 0) scale(0.9); }
+}
+
+.pks.is-closing .pks__head,
+.pks.is-closing .pks__close,
+.pks.is-using .pks__head,
+.pks.is-using .pks__close {
+  animation: pks-out 0.14s ease-in both;
+}
+
+.pkc__glow {
+  position: absolute;
+  inset: -34% -26% -12%;
+  background: radial-gradient(closest-side, rgba(var(--tint), 0.5) 0%, rgba(var(--tint), 0.16) 52%, rgba(var(--tint), 0) 100%);
+}
+
+.pkc__side {
+  position: absolute;
+  inset: 20px 0 -8px;
+  border-radius: 19px;
+  background: linear-gradient(180deg, #7a4b0c 0%, #432703 100%);
+  box-shadow: 0 18px 26px rgba(0, 2, 20, 0.6);
+}
+
+.pkc__face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  height: 100%;
+  padding: calc(var(--w) * 0.72) 8px 12px;
+  border: 3px solid transparent;
+  border-radius: 19px;
+  background:
+    radial-gradient(95% 52% at 50% 16%, rgba(var(--tint), 0.72) 0%, rgba(var(--tint), 0) 100%) padding-box,
+    linear-gradient(180deg, #102a86 0%, #081855 52%, #040d36 100%) padding-box,
+    linear-gradient(165deg, #fff3c8 0%, #eab64c 24%, #a86d1a 48%, #f2c765 72%, #99611a 100%) border-box;
+  box-shadow: inset 0 0 0 1px rgba(0, 4, 34, 0.55);
+  transition: transform 0.26s cubic-bezier(0.2, 1.8, 0.36, 1);
+}
+
+.pkc:active:not(:disabled) .pkc__face,
+.pkc.is-chosen .pkc__face {
+  transform: translate3d(0, 5px, 0);
+  transition-duration: 0.05s;
+}
+
+/* The perk itself stands clear of the frame. */
+.pkc__art {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--w) * -0.3);
+  width: calc(var(--w) * 0.98);
+  height: calc(var(--w) * 0.98);
+  margin-left: calc(var(--w) * -0.49);
+  animation: pkc-pop 0.5s cubic-bezier(0.2, 1.5, 0.36, 1) calc(0.2s + var(--i) * 0.07s) both;
+}
+
+.pkc__art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 9px rgba(0, 2, 26, 0.62));
+  animation: pkc-float 2.8s ease-in-out calc(var(--i) * -0.9s) infinite alternate;
+}
+
+@keyframes pkc-pop {
+  from { opacity: 0; transform: translate3d(0, 34px, 0) scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pkc-float {
+  from { transform: translate3d(0, 2px, 0) rotate(-1.2deg); }
+  to { transform: translate3d(0, -5px, 0) rotate(1.2deg); }
+}
+
+.pkc__sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.pkc__sheen::before {
+  content: "";
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: -60%;
+  width: 46%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  transform: skewX(-16deg);
+  animation: pkc-sheen 0.75s cubic-bezier(0.4, 0, 0.3, 1) calc(0.36s + var(--i) * 0.09s) both;
+}
+
+@keyframes pkc-sheen {
+  to { transform: translate3d(480%, 0, 0) skewX(-16deg); }
+}
+
+.pkc__name {
+  position: relative;
+  font-family: var(--rh10-display);
+  font-size: calc(var(--w) * 0.182);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  line-height: 0.98;
+  text-transform: uppercase;
+  text-shadow: 0 2px 0 rgba(0, 5, 44, 0.75);
+}
+
+.pkc__name span {
+  display: block;
+}
+
+.pkc__line {
+  position: relative;
+  margin: 8px 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.28;
+  color: rgba(224, 234, 255, 0.9);
+}
+
+/* The price is its own key; it goes down with the card. */
+.pkc__key {
+  position: relative;
+  align-self: stretch;
+  height: 40px;
+  margin-top: auto;
+  border-radius: 12px;
+  background: var(--key-side);
+}
+
+.pkc__key > span {
+  position: absolute;
+  inset: 0 0 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--key-hi) 0%, var(--key) 48%, var(--key-lo) 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.6);
+  font-family: var(--rh10-display);
+  font-size: 19px;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-shadow: 0 1.5px 0 rgba(0, 4, 34, 0.5);
+  transition: transform 0.24s cubic-bezier(0.2, 1.8, 0.36, 1);
+}
+
+.pkc:active:not(:disabled) .pkc__key > span,
+.pkc.is-chosen .pkc__key > span {
+  transform: translate3d(0, 4px, 0);
+  transition-duration: 0.05s;
+}
+
+.pkc__own {
+  position: absolute;
+  z-index: 2;
+  top: -9px;
+  right: -5px;
+  min-width: 30px;
+  padding: 5px 7px 4px;
+  box-sizing: border-box;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #ffffff 0%, #ccd9fb 100%);
+  box-shadow: 0 2px 0 #5a6d9f, 0 5px 9px rgba(0, 2, 24, 0.5);
+  color: #071a5c;
+  font-family: var(--rh10-display);
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+}
+
+/* Not now: the metal goes cold, the art stays recognisable. */
+.pkc.is-locked .pkc__glow {
+  opacity: 0;
+}
+
+.pkc.is-locked .pkc__side {
+  background: linear-gradient(180deg, #26345f 0%, #101a3b 100%);
+}
+
+.pkc.is-locked .pkc__face {
+  background:
+    linear-gradient(180deg, #132258 0%, #0a1538 100%) padding-box,
+    linear-gradient(165deg, #8494bd 0%, #46557f 50%, #6d7da8 100%) border-box;
+}
+
+.pkc.is-locked .pkc__art img {
+  filter: saturate(0.25) brightness(0.52);
+  animation: none;
+}
+
+.pkc.is-locked .pkc__name,
+.pkc.is-locked .pkc__line {
+  opacity: 0.62;
+}
+
+.pkc.is-locked .pkc__key {
+  background: none;
+}
+
+.pkc.is-locked .pkc__key > span {
+  inset: 2px 0 3px;
+  background: rgba(0, 5, 34, 0.7);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+  font-size: min(14px, calc(var(--w) * 0.112));
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: rgba(206, 220, 255, 0.86);
+  text-shadow: none;
+}
+
+.pkc.is-on {
+  --tint: 41, 228, 144;
+}
+
+.pkc.is-on .pkc__side {
+  background: linear-gradient(180deg, #0b7149 0%, #033421 100%);
+}
+
+.pkc.is-on .pkc__face {
+  background:
+    radial-gradient(95% 52% at 50% 16%, rgba(41, 228, 144, 0.7) 0%, rgba(41, 228, 144, 0) 100%) padding-box,
+    linear-gradient(180deg, #0a4a4a 0%, #063138 52%, #041c2c 100%) padding-box,
+    linear-gradient(165deg, #d6ffea 0%, #29e490 34%, #0c8a56 64%, #6df5b6 100%) border-box;
+}
+
+.pkc.is-on .pkc__key {
+  background: none;
+}
+
+.pkc.is-on .pkc__key > span {
+  inset: 2px 0 3px;
+  background: #29e490;
+  box-shadow: none;
+  color: #04271a;
+  text-shadow: none;
+}
+
+/* Chosen: a flash fills the card as it comes forward, and it leaves lit. */
+.pkc__flash {
+  position: absolute;
+  inset: 0;
+  border-radius: 19px;
+  background: radial-gradient(90% 70% at 50% 40%, #ffffff 0%, rgba(var(--tint), 0.9) 60%, rgba(var(--tint), 0.55) 100%);
+  box-shadow: 0 0 44px 8px rgba(var(--tint), 0.85);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pkc.is-chosen .pkc__flash {
+  animation: pkc-flash 0.62s linear both;
+}
+
+@keyframes pkc-flash {
+  0% { opacity: 0; }
+  10% { opacity: 0.75; }
+  40% { opacity: 0; }
+  62% { opacity: 0.1; }
+  100% { opacity: 1; }
+}
+
+.pks__close {
+  -webkit-appearance: none;
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 30px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #2447c4 0%, #0e2482 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(190, 210, 255, 0.7),
+    0 4px 0 #050f42,
+    0 10px 18px rgba(0, 3, 24, 0.5);
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  animation: pks-head 0.3s cubic-bezier(0.16, 1, 0.3, 1) 0.24s both;
+}
+
+.pks__close svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+}
+
+.pks__close:active svg {
+  transform: translate3d(0, 2px, 0);
+}
+
+/* ---------- X-Ray: a bar of light climbs the list and leaves the values behind ---------- */
+
+.ap__scan {
+  position: absolute;
+  z-index: 4;
+  left: -14px;
+  right: -14px;
+  top: 66px;
+  bottom: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ap__scan::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 100%;
+  background: linear-gradient(180deg, #d9ffee 0, #29e490 3px, rgba(41, 228, 144, 0.42) 5px, rgba(41, 228, 144, 0.1) 70px, rgba(41, 228, 144, 0) 130px);
+  transform: translate3d(0, 100%, 0);
+  animation: ap-scan 0.7s cubic-bezier(0.35, 0, 0.5, 1) 0.6s both;
+}
+
+@keyframes ap-scan {
+  0% { opacity: 1; transform: translate3d(0, 86%, 0); }
+  86% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(0, -2%, 0); }
+}
+
+.ap__list.is-scanning .ap-row {
+  --at: calc(0.68s + (4 - min(var(--r), 4)) * 0.12s);
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap__list.is-scanning .ap-row__meta em.is-value {
+  transform-origin: 0 50%;
+  animation: ap-value 0.36s cubic-bezier(0.2, 1.5, 0.36, 1) calc(var(--at) + 0.05s) both;
+}
+
+.billion-shell--arena .draft-sheet.is-docked .ap-row__meta em.ap-row__was {
+  position: absolute;
+  left: 0;
+  bottom: 3px;
+  animation: ap-was 0.05s linear var(--at) both;
+}
+
+@keyframes ap-value {
+  0% { opacity: 0; transform: scale(0.7); }
+  40% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes ap-was {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-height: 700px) {
+  .billion-shell--arena .draft-sheet.is-docked .ap-reroll {
+    height: 46px;
+    min-height: 46px;
+  }
+
+  .billion-shell--arena .draft-sheet.is-docked .ap__footer {
+    padding-top: 16px;
+    padding-bottom: 12px;
+  }
+
+  .pkd__bar {
+    height: 50px;
+  }
+
+  .pkd__slot {
+    height: 36px;
+  }
+
+  .pkd__slot img {
+    width: 54px;
+    height: 54px;
+    margin-left: -27px;
+  }
+
+  .pks__head h2 {
+    font-size: 38px;
+  }
+
+  .pks__close {
+    margin-top: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-full-motion]) .pks *,
+  html:not([data-full-motion]) .pks *::before,
+  html:not([data-full-motion]) .pkd *,
+  html:not([data-full-motion]) .pkd *::before,
+  html:not([data-full-motion]) .pkd *::after,
+  html:not([data-full-motion]) .ap__scan::before,
+  html:not([data-full-motion]) .ap__list.is-scanning .ap-row__meta em {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  html:not([data-full-motion]) .pkd__slot.is-landed::after,
+  html:not([data-full-motion]) .ap__scan,
+  html:not([data-full-motion]) .ap-row__was {
+    display: none;
+  }
+
+  html:not([data-full-motion]) .ap-reroll__cap,
+  html:not([data-full-motion]) .ap-reroll__icon {
+    transition: none !important;
+  }
+}

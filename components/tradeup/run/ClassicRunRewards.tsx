@@ -439,7 +439,6 @@ export function ClassicRunRewards({ model, reduceMotion: reduceMotionProp, onBui
     }, 280);
     const land = window.setTimeout(() => {
       finish();
-      playFinalTotalSettleSound();
       hapticSuccess();
     }, 980);
     return () => {

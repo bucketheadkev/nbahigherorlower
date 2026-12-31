@@ -15,7 +15,7 @@ import {
 } from '@/lib/pro/membership';
 import { chosenRun } from '@/lib/pro/open';
 import { refreshPro, usePro } from '@/lib/pro/store';
-import { playRewardAppearSound, playRewardClaimSound, playUiBackSound, playUiConfirmSound } from '@/lib/tradeup/gameAudio';
+import { playCoinDepositSound, playRewardAppearSound, playRewardClaimSound, playUiBackSound, playUiConfirmSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticSlam, hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
 import { holdInterruptions } from '@/lib/tradeup/interruptions';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
@@ -223,7 +223,6 @@ export function ProScreen({ forRun = false, onClose }: { forRun?: boolean; onClo
         .add(() => hapticSuccess(), hit + 0.4);
       if (joined.welcome) {
         gsap.delayedCall(hit + 0.75, () => {
-          playRewardClaimSound('coins');
           streamCoins(emblem, 'purchase');
         });
       }
@@ -238,6 +237,7 @@ export function ProScreen({ forRun = false, onClose }: { forRun?: boolean; onClo
     ref.current = null;
     if (reduce || !from || !from.isConnected || !pill || !fx.current) {
       releaseCoinBalance(pill, token);
+      playCoinDepositSound();
       return;
     }
     fx.current.stream({

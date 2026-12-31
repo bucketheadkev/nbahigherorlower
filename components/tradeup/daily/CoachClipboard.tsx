@@ -19,7 +19,7 @@ import {
 } from '@/lib/tradeup/triviaRun/api';
 import { DAILY_CHALLENGE_COPY, DAILY_LOGIN_COINS } from '@/lib/tradeup/triviaRun/config';
 import {
-  playTriviaClaimSound,
+  playCoinDepositSound,
   playTriviaCorrectSound,
   playTriviaCountdownSound,
   playTriviaIncorrectSound,
@@ -194,7 +194,7 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
       setToast(res.error === 'already_claimed' ? 'Already claimed today.' : 'Couldn’t claim. Try again.');
       return;
     }
-    playTriviaClaimSound();
+    playCoinDepositSound();
     hapticSuccess();
     setToast(`+${res.coins} coins and ${res.xp} XP`);
   };
@@ -218,7 +218,7 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
       );
       return;
     }
-    playTriviaClaimSound();
+    playCoinDepositSound();
     hapticSuccess();
     setToast(`+${res.coins} coins and ${res.xp} XP`);
   };
@@ -536,6 +536,8 @@ function DailyQuestionLive({
       if (res.correct) {
         playTriviaCorrectSound();
         hapticSuccess();
+        // The coins drop in behind the correct chime.
+        if (res.coins > 0) window.setTimeout(playCoinDepositSound, 450);
         onToast(`Correct · +${res.coins} coins · +${res.xp} XP`);
       } else {
         playTriviaIncorrectSound();

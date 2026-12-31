@@ -418,6 +418,50 @@ export function hapticValueComplete(): void {
   void hapticImpact('light');
 }
 
+/** Close enough together to feel like one steady rumble in the hand. */
+const HOLD_PULSE_MS = 50;
+const HOLD_WEB_CHUNK_MS = 4000;
+let holdTimer: number | null = null;
+let holdToken = 0;
+
+/**
+ * Steady buzz for as long as a control is held. Always pair with `hapticHoldStop`.
+ *
+ * Native: a stream of impacts, because the plugin's long `vibrate` cannot be cut short and
+ * would run on after release. Android web: one long vibrate, cancelled on release.
+ * iPhone Safari cannot vibrate from script.
+ */
+export function hapticHoldStart(): void {
+  hapticHoldStop();
+  if (!hapticsAllowed()) return;
+  const token = ++holdToken;
+
+  if (canUseNavigatorVibrate()) {
+    vibrateFallback(HOLD_WEB_CHUNK_MS);
+    holdTimer = window.setInterval(() => vibrateFallback(HOLD_WEB_CHUNK_MS), HOLD_WEB_CHUNK_MS - 100);
+    return;
+  }
+  if (!isNativeApp()) return;
+
+  void loadCapacitorHaptics().then((cap) => {
+    // Released before the plugin was ready.
+    if (!cap || token !== holdToken) return;
+    const pulse = () => {
+      void cap.Haptics.impact({ style: IMPACT_STYLE_MAP.medium }).catch(() => undefined);
+    };
+    pulse();
+    holdTimer = window.setInterval(pulse, HOLD_PULSE_MS);
+  });
+}
+
+export function hapticHoldStop(): void {
+  holdToken += 1;
+  if (holdTimer == null) return;
+  window.clearInterval(holdTimer);
+  holdTimer = null;
+  vibrateFallback(0);
+}
+
 /** Cancel any in-flight web vibrate pattern (Android only). */
 export function hapticCancel(): void {
   spinActive = false;

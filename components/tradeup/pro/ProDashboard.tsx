@@ -19,7 +19,7 @@ import {
 } from '@/lib/pro/open';
 import { refreshPro } from '@/lib/pro/store';
 import { formatCash } from '@/lib/tradeup/bank';
-import { playErrorSound, playRewardClaimSound } from '@/lib/tradeup/gameAudio';
+import { playErrorSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
 import { getTeam } from '@/lib/tradeup/teams';
 import { NoAdsMark } from '../noads/NoAdsMark';
@@ -154,7 +154,6 @@ function DailyCoins({
     if (!res.ok || res.data.granted <= 0) onCollectCancel(token);
     if (res.ok) {
       hapticSuccess();
-      playRewardClaimSound('coins');
       if (res.data.granted > 0) onCollected(coin.current);
     } else {
       playErrorSound();

@@ -16,9 +16,12 @@ import {
   type SpinPair,
 } from '@/lib/tradeup/billionDollar';
 import { DECADE_ERAS } from '@/lib/tradeup/decadeRosters';
-import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
+import { hapticHeavy, hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
+import { FIRST_REEL_MS } from '@/lib/tradeup/spinCurve';
 import {
   WHEEL_SPIN_DURATION_MS,
+  playReelFinalLockSound,
+  playReelLockSound,
   playSpinPressSound,
   startWheelSpinSound,
   stopWheelSpinSound,
@@ -33,6 +36,7 @@ import {
   type TicketRerollKind,
 } from '@/lib/tradeup/rerollPair';
 import { BarrelReel, REEL_NUDGE_CHANCE } from './BarrelReel';
+import { canRetargetDrum, drumFaces, DrumReel } from './DrumReel';
 import { buildSpinStrip, type SpinStripItem } from './SpinReel';
 import { useLocale } from '@/hooks/useLocale';
 import { CoinBalance } from './xp/CoinBalance';
@@ -81,19 +85,6 @@ interface BallionTicketMachineProps {
   hint?: string | null;
   /** Timed 1V1 turns: each new value spins for the player when their clock runs out. */
   autoRollToken?: number;
-}
-
-function PanelChevrons() {
-  return (
-    <>
-      <svg className="cj__chev cj__chev--up" viewBox="0 0 24 14" aria-hidden>
-        <path d="M3 11.5 12 3l9 8.5" />
-      </svg>
-      <svg className="cj__chev cj__chev--down" viewBox="0 0 24 14" aria-hidden>
-        <path d="M3 2.5 12 11l9-8.5" />
-      </svg>
-    </>
-  );
 }
 
 const TEAM_ITEM_H = 78;
@@ -164,6 +155,30 @@ function pickFairResult(pairs: SpinPair[]): SpinPair {
 
 function teamLabel(team: TeamInfo): string {
   return team.name.toUpperCase();
+}
+
+function teamItem(team: TeamInfo): SpinStripItem {
+  const { primary } = getTeamColors(team.id);
+  return { label: teamLabel(team), background: primary, color: contrastOnPrimary(primary) };
+}
+
+/** Arena drums: the winner in the landing slot, different teams all the way round. */
+function teamDrum(teams: TeamInfo[], winner: TeamInfo): SpinStripItem[] {
+  const others = teams.filter((team) => team.id !== winner.id);
+  for (let i = others.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [others[i], others[j]] = [others[j]!, others[i]!];
+  }
+  return drumFaces(teamItem(winner), (offset) => teamItem(others[(offset + others.length) % others.length] ?? winner));
+}
+
+/** Decades in order around the landing slot; the seam sits at the back of the drum. */
+function eraDrum(winner: DecadeEra): SpinStripItem[] {
+  const at = Math.max(0, DECADE_ERAS.indexOf(winner));
+  const item = (offset: number) => ({
+    label: eraShortLabel(DECADE_ERAS[(at + offset + DECADE_ERAS.length * 4) % DECADE_ERAS.length]!),
+  });
+  return drumFaces(item(0), item);
 }
 
 function snapshotReelCard(reelSelector: string): SpinBoxSnapshot | null {
@@ -249,6 +264,12 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
   const [teamLanded, setTeamLanded] = useState(false);
   const [eraLanded, setEraLanded] = useState(false);
   const [nudgeSettle, setNudgeSettle] = useState(false);
+  const [teamFaces, setTeamFaces] = useState<SpinStripItem[]>([]);
+  const [eraFaces, setEraFaces] = useState<SpinStripItem[]>([]);
+  const [idleTeams] = useState(() => teamDrum(teams, teams[Math.floor(Math.random() * teams.length)]!));
+  const [idleEras] = useState(() => eraDrum(DECADE_ERAS[Math.floor(Math.random() * DECADE_ERAS.length)]!));
+  /** SPIN stays pushed in from the press until the last reel locks. */
+  const [pressed, setPressed] = useState(false);
 
   const reportedRef = useRef(false);
   const rollSeqRef = useRef(0);
@@ -260,6 +281,9 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
   const autoDoneRef = useRef(false);
   const busyRef = useRef(false);
   const finishTimerRef = useRef(0);
+  /** The drums turning right now (arena): when they started, and for how long. */
+  const spinRef = useRef({ at: 0, teamMs: 0, eraMs: 0 });
+  const arena = variant === 'arena';
 
   const teamMs = reduceMotion ? TEAM_SPIN_MS_REDUCED : TEAM_SPIN_MS;
   const eraMs = reduceMotion ? ERA_SPIN_MS_REDUCED : ERA_SPIN_MS;
@@ -270,8 +294,10 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
     if (!pair || reportedRef.current) return;
     reportedRef.current = true;
     busyRef.current = false;
-    // Spin sample is rate-fitted to WHEEL_SPIN_DURATION_MS — let it finish with
-    // the reels (no extra lock chime / abrupt cut).
+    if (reduceMotion) stopWheelSpinSound();
+    playReelFinalLockSound();
+    hapticHeavy();
+    setPressed(false);
     setMode('landed');
     setResult(pair);
     if (finishTimerRef.current) window.clearTimeout(finishTimerRef.current);
@@ -284,9 +310,10 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
         });
         onResult(pair);
       },
-      reduceMotion ? 40 : 120,
+      // The arena's plate needs a beat to come forward before its box is handed on.
+      reduceMotion ? 40 : arena ? 340 : 120,
     );
-  }, [onResult, reduceMotion]);
+  }, [arena, onResult, reduceMotion]);
 
   useEffect(() => {
     return () => {
@@ -317,6 +344,16 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
       // Sound is independent of reduced-motion visuals.
       if ((axes.team || axes.era) && opts?.playSound !== false) {
         startWheelSpinSound(WHEEL_SPIN_DURATION_MS);
+      }
+
+      spinRef.current = {
+        at: performance.now(),
+        teamMs: axes.team ? (axes.era ? FIRST_REEL_MS : WHEEL_SPIN_DURATION_MS) : 0,
+        eraMs: axes.era ? WHEEL_SPIN_DURATION_MS : 0,
+      };
+      if (arena) {
+        if (axes.team) setTeamFaces(teamDrum(teams, pair.team));
+        if (axes.era) setEraFaces(eraDrum(pair.era));
       }
 
       if (axes.team) {
@@ -350,7 +387,30 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
         eraDoneRef.current = true;
       }
     },
-    [allPairs, reduceMotion, teams],
+    [arena, teams],
+  );
+
+  /**
+   * The server's board arrived while the drums are turning: relabel the landing faces while they are
+   * still behind the drum, so the spin never restarts. False when one is already coming into view.
+   */
+  const retargetSpin = useCallback(
+    (pair: SpinPair): boolean => {
+      const from = pendingRef.current;
+      if (!arena || reduceMotion || !from || reportedRef.current) return false;
+      const { at, teamMs: teamFor, eraMs: eraFor } = spinRef.current;
+      const elapsed = performance.now() - at;
+      const newTeam = pair.team.id !== from.team.id;
+      const newEra = pair.era !== from.era;
+      if (newTeam && !canRetargetDrum(elapsed, teamFor)) return false;
+      if (newEra && !canRetargetDrum(elapsed, eraFor)) return false;
+      pendingRef.current = pair;
+      setResult(pair);
+      if (newTeam) setTeamFaces(teamDrum(teams, pair.team));
+      if (newEra) setEraFaces(eraDrum(pair.era));
+      return true;
+    },
+    [arena, reduceMotion, teams],
   );
 
   const handleRoll = useCallback(() => {
@@ -359,7 +419,8 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
     // Reels commit first in this gesture — parent session / RPC must never gate motion.
     const localPair = pickFairResult(allPairs);
     beginSpin(localPair, { team: true, era: true }, { playSound: false });
-    hapticLight();
+    setPressed(true);
+    hapticMedium();
     // Unlock + arm spin audio in this tap (WKWebView userActivation is unreliable).
     playSpinPressSound();
     startWheelSpinSound(WHEEL_SPIN_DURATION_MS);
@@ -380,13 +441,15 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
       }
       // Always resync the reels to the server pair. A late pendingRef-only swap used to
       // leave the jumbotron on the local team while offers loaded for the server team.
-      if (!reportedRef.current) {
-        beginSpin(pair, { team: true, era: true }, { playSound: false });
+      if (!reportedRef.current && !retargetSpin(pair)) {
+        beginSpin(pair, { team: true, era: true }, { playSound: arena });
+        return;
       }
+      tryFinish();
     };
     const giveUp = window.setTimeout(() => settle(null), ROLL_WAIT_MS);
     resolveRoll().then(settle, () => settle(null));
-  }, [allPairs, beginSpin, mode, onPrint, resolveRoll, rollLocked, tryFinish, variant]);
+  }, [allPairs, arena, beginSpin, mode, onPrint, resolveRoll, retargetSpin, rollLocked, tryFinish]);
 
   const autoRollSeenRef = useRef(0);
   useEffect(() => {
@@ -425,6 +488,8 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
     if (first) {
       onAutoRerollConsumed?.();
       hapticLight();
+    } else if (retargetSpin(next)) {
+      return;
     }
     // Sound already started in the reroll tap (iOS gesture).
     // Spin the rerolled reel, plus the other one only if its value changed too.
@@ -436,19 +501,22 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
       },
       { playSound: false, keepLanded: true },
     );
-  }, [allPairs, autoReroll, beginSpin, onAutoRerollConsumed, rerollFrom, rerollTarget]);
+  }, [allPairs, autoReroll, beginSpin, onAutoRerollConsumed, rerollFrom, rerollTarget, retargetSpin]);
 
   const onTeamLocked = useCallback(() => {
     teamDoneRef.current = true;
     setTeamLanded(true);
-    hapticMedium();
+    // The last reel to stop gets the big lock in tryFinish.
+    if (arena && !reduceMotion && !eraDoneRef.current) {
+      playReelLockSound();
+      hapticMedium();
+    }
     tryFinish();
-  }, [tryFinish]);
+  }, [arena, reduceMotion, tryFinish]);
 
   const onEraLocked = useCallback(() => {
     eraDoneRef.current = true;
     setEraLanded(true);
-    hapticLight();
     tryFinish();
   }, [tryFinish]);
 
@@ -485,6 +553,8 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
     const canRoll = mode === 'idle' && !autoReroll && !rollLocked;
     // Arrows and the center band belong to the untouched TEAM / ERA displays only.
     const pristine = mode === 'idle' && !displayTeam && !displayEra && !spinTeam && !spinEra;
+    const teamPlate = displayTeam && (spinTeam ? teamLanded : true) ? teamItem(displayTeam) : null;
+    const eraPlate = displayEra && (spinEra ? eraLanded : true) ? { label: eraShortLabel(displayEra) } : null;
     const seated = Math.max(0, Math.min(5, picks));
     const versus = opponentPicks != null;
     const oppSeated = Math.max(0, Math.min(5, opponentPicks ?? 0));
@@ -581,71 +651,62 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
           }${spinTeam && teamLanded && mode !== 'idle' ? ' is-locked' : ''}`}
           style={teamPanelStyle}
         >
-          <BarrelReel
-            strip={spinTeam ? teamStrip : []}
-            spinId={spinTeam ? teamSpinId : 0}
-            itemHeight={TEAM_ITEM_H}
-            durationMs={teamMs}
-            reduceMotion={reduceMotion}
+          <DrumReel
             variant="team"
-            axis="y"
-            columns={1}
-            gap={0}
-            flat
+            faces={teamFaces}
+            idleFaces={idleTeams}
             readyLabel="TEAM"
-            holdLabel={!spinTeam && displayTeam ? teamLabel(displayTeam) : null}
-            holdStyle={teamFill && teamInk ? { background: teamFill, color: teamInk } : undefined}
-            celebrate={mode === 'landed'}
-            landIndex={teamStrip.length > TEAM_STRIP_LEN ? TEAM_STRIP_LEN - 1 : undefined}
-            nudgeSettle={nudgeSettle}
-            onLocked={spinTeam ? onTeamLocked : undefined}
+            spinId={spinTeam ? teamSpinId : 0}
+            durationMs={spinRef.current.teamMs}
+            plate={teamPlate}
+            reduceMotion={reduceMotion}
+            haptics={!spinRef.current.eraMs}
+            onLocked={onTeamLocked}
           />
-          <PanelChevrons />
         </div>
         <div
           className={`cj__panel cj__panel--era${spinEra && busy && !eraLanded ? ' is-live' : ''}${
             spinEra && eraLanded && mode !== 'idle' ? ' is-locked' : ''
           }`}
         >
-          <BarrelReel
-            strip={spinEra ? eraStrip : []}
-            spinId={spinEra ? eraSpinId : 0}
-            itemHeight={TEAM_ITEM_H}
-            durationMs={eraMs}
-            reduceMotion={reduceMotion}
+          <DrumReel
             variant="era"
-            axis="y"
-            columns={1}
-            gap={0}
+            faces={eraFaces}
+            idleFaces={idleEras}
             readyLabel="ERA"
-            holdLabel={!spinEra && displayEra ? eraShortLabel(displayEra) : null}
-            celebrate={mode === 'landed'}
-            landIndex={eraStrip.length > ERA_STRIP_LEN ? ERA_STRIP_LEN - 1 : undefined}
-            nudgeSettle={nudgeSettle}
-            onLocked={spinEra ? onEraLocked : undefined}
+            spinId={spinEra ? eraSpinId : 0}
+            durationMs={spinRef.current.eraMs}
+            plate={eraPlate}
+            reduceMotion={reduceMotion}
+            haptics
+            onLocked={onEraLocked}
           />
-          <PanelChevrons />
         </div>
-        {canRoll ? (
-          <button
-            type="button"
-            className="cj__spin"
-            onPointerDown={(e) => {
-              if (e.button !== 0) return;
-              e.preventDefault();
-              handleRoll();
-            }}
-            onClick={(e) => e.preventDefault()}
-          >
+        {/* One button for its whole life, so the cap can travel under the thumb and spring back. */}
+        <button
+          type="button"
+          className={`cj__spin${canRoll ? '' : ' is-off'}${pressed ? ' is-down' : ''}`}
+          disabled={!canRoll}
+          aria-hidden={!canRoll}
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            handleRoll();
+          }}
+          onClick={(e) => {
+            e.preventDefault();
+            // Keyboard and assistive taps arrive as a click with no pointer behind it.
+            if (e.detail === 0 && e.isTrusted) handleRoll();
+          }}
+        >
+          <span className="cj__spin-burst" aria-hidden />
+          <span className="cj__spin-well" aria-hidden />
+          <span className="cj__spin-side" aria-hidden />
+          <span className="cj__spin-cap">
             <span className="cj__spin-body" aria-hidden />
             <span className="cj__spin-label">{t('game.roll')}</span>
-          </button>
-        ) : (
-          <div className="cj__spin is-off" aria-hidden>
-            <span className="cj__spin-body" />
-            <span className="cj__spin-label">{t('game.roll')}</span>
-          </div>
-        )}
+          </span>
+        </button>
       </div>
     );
   }

@@ -23,7 +23,7 @@ import {
   syncPendingPurchases,
   type ShopCatalogProduct,
 } from '@/lib/purchases';
-import { playMenuOpenSound, playNavTickSound, warmUiTapSound } from '@/lib/tradeup/gameAudio';
+import { playCoinDepositSound, playMenuOpenSound, playNavTickSound, warmUiTapSound } from '@/lib/tradeup/gameAudio';
 import { requestOpenPro } from '@/lib/pro/open';
 import { hapticLight, hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
 import { ConfirmSpendSheet } from './ConfirmSpendSheet';
@@ -357,6 +357,7 @@ export const ShopScreen = memo(function ShopScreen({ active = true }: { active?:
             addPerkCharges('player_swap', STARTER_BUNDLE_PERK_QTY);
           }
           hapticSuccess();
+          if (product.coins) playCoinDepositSound();
           setMessage('Purchase verified.');
         } else if (result.reason === 'cancelled') {
           setMessage(null);

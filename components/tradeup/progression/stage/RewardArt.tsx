@@ -128,7 +128,7 @@ export function RewardArt({ def, compact = false }: { def: RewardDef; compact?: 
     const step = def.step ?? 1;
     return (
       <span className={`rwa rwa--milestone is-step${step}${compact ? ' is-compact' : ''}`}>
-        <LevelBadge tone={STEP_TONE[step] ?? 'gold'} label="Bank" wings={step >= 3} className="lvb--money">
+        <LevelBadge tone={STEP_TONE[step] ?? 'gold'} label="Bank" className="lvb--money">
           {formatBankStepLabel(def)}
         </LevelBadge>
         {def.coins > 0 ? <CoinPile coins={def.coins} className="rwa__coins" /> : null}

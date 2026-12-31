@@ -113,7 +113,7 @@ async function captureLiveEval(root: HTMLElement): Promise<Blob | null> {
         el.classList.contains('cr__home') ||
         el.classList.contains('coin-bal') ||
         el.classList.contains('cr__actions') ||
-        el.classList.contains('cr__shutter') ||
+        el.classList.contains('ec-fx') ||
         el.classList.contains('cr__share-error'),
     });
     if (!blob) return null;

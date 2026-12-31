@@ -17,7 +17,7 @@ gsap.registerPlugin(useGSAP);
 interface LevelUpSequenceProps {
   from: number;
   to: number;
-  /** Every tenth level: gold plate, wings, stars, second wave. */
+  /** Every tenth level: gold plate, stars, second wave. */
   major: boolean;
   /** XP fill inside the new level (0–1). */
   endFill: number;
@@ -249,7 +249,7 @@ export function LevelUpSequence({ from, to, major, endFill, rewards, charged = f
           <span className="plu__wave" aria-hidden />
           <span className="plu__wave" aria-hidden />
           <div className="plu__badge-in">
-            <LevelBadge tone={tone} label="Level" wings={major && risen} stars={major && risen ? Math.floor(to / 10) : 0}>
+            <LevelBadge tone={tone} label="Level" stars={major && risen ? Math.floor(to / 10) : 0}>
               {shown}
             </LevelBadge>
           </div>

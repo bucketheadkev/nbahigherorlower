@@ -7,6 +7,7 @@ import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useBankBalance } from '@/hooks/useBankBalance';
 import { formatCash } from '@/lib/tradeup/bank';
 import {
+  playCoinDepositSound,
   playRewardAppearSound,
   playRewardClaimSound,
   playRewardTickSound,
@@ -276,7 +277,8 @@ export function RewardReveal({ def, position, total, onClaim, onNext, onLater }:
             const step = Math.floor(((v.n - startN) / Math.max(1, to - startN)) * 10);
             if (step !== lastTick) {
               lastTick = step;
-              playRewardTickSound(step + 2);
+              // Landing coins make their own sound.
+              if (!syncedCoins) playRewardTickSound(step + 2);
             }
           },
         },
@@ -318,7 +320,8 @@ export function RewardReveal({ def, position, total, onClaim, onNext, onLater }:
     setAlready(result.already);
     setP('claimed');
     if (!result.already) {
-      playRewardClaimSound(lead.kind);
+      if (lead.kind !== 'coins') playRewardClaimSound(lead.kind);
+      else if (reduce) playCoinDepositSound();
       hapticHeavy();
     }
     transfer(from, !result.already);

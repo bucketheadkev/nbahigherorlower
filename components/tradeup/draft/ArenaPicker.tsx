@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { EraOfferPlayer } from '@/lib/tradeup/billionDollar';
 import { playerFitsSlot } from '@/lib/tradeup/alternatePositions';
 import { hapticMedium, hapticTap } from '@/lib/tradeup/haptics';
@@ -13,6 +13,10 @@ import type { Position, TeamInfo } from '@/lib/tradeup/types';
 import type { TicketRerollKind } from '../BallionTicketMachine';
 
 const TAP_SLOP_PX = 18;
+/** The reroll key goes down, then the reroll runs: long enough to see the travel, too short to wait for. */
+const REROLL_PRESS_MS = 110;
+/** The X-Ray scan over the list, from the tap (see .ap__scan). */
+const SCAN_MS = 1700;
 
 interface Props {
   team: TeamInfo;
@@ -93,6 +97,23 @@ export const ArenaPicker = memo(function ArenaPicker({
   const rootRef = useRef<HTMLElement | null>(null);
   const pointer = useRef<{ id: number; x: number; y: number; playerId: string } | null>(null);
   const dragged = useRef(false);
+  const [pressed, setPressed] = useState<TicketRerollKind | null>(null);
+  const pressTimers = useRef<number[]>([]);
+  const onRerollRef = useRef(onReroll);
+  onRerollRef.current = onReroll;
+  useEffect(() => () => pressTimers.current.forEach((t) => window.clearTimeout(t)), []);
+
+  // X-Ray switching on: a scan climbs the list and turns the stats into values as it passes.
+  const [scanning, setScanning] = useState(false);
+  const valuesShown = useRef(showValues);
+  useLayoutEffect(() => {
+    const was = valuesShown.current;
+    valuesShown.current = showValues;
+    if (!showValues || was) return;
+    setScanning(true);
+    const t = window.setTimeout(() => setScanning(false), SCAN_MS);
+    return () => window.clearTimeout(t);
+  }, [showValues]);
 
   // Keep team colors on the sheet so the card outline can use the alternate.
   useLayoutEffect(() => {
@@ -110,31 +131,47 @@ export const ArenaPicker = memo(function ArenaPicker({
 
   const reroll = (kind: TicketRerollKind, can: boolean) => {
     const open = can && !interactionLocked;
+    const press = () => {
+      if (!open || pressed) return;
+      hapticMedium();
+      setPressed(kind);
+      pressTimers.current = [
+        window.setTimeout(() => onRerollRef.current(kind), REROLL_PRESS_MS),
+        window.setTimeout(() => setPressed(null), REROLL_PRESS_MS + 140),
+      ];
+    };
     return (
       <button
         type="button"
-        className={`ap-reroll ap-reroll--${kind}${can ? '' : ' is-used'}`}
+        className={`ap-reroll ap-reroll--${kind}${can ? '' : ' is-used'}${pressed === kind ? ' is-down' : ''}`}
         disabled={!open}
         onPointerDown={(e) => {
-          if (e.button !== 0 || !open) return;
+          if (e.button !== 0) return;
           e.preventDefault();
-          hapticMedium();
-          onReroll(kind);
+          press();
         }}
-        onClick={(e) => e.preventDefault()}
+        onClick={(e) => {
+          e.preventDefault();
+          // Keyboard and assistive taps arrive as a click with no pointer behind it.
+          if (e.detail === 0 && e.isTrusted) press();
+        }}
       >
-        <RerollIcon />
-        <span className="ap-reroll__copy">
-          <strong>{kind === 'team' ? 'REROLL TEAM' : 'REROLL ERA'}</strong>
-          <em>
-            {can
-              ? kind === 'team'
-                ? teamRerollLabel ?? 'FREE'
-                : eraRerollLabel ?? 'FREE'
-              : rerollsOff
-                ? 'OFF'
-                : 'USED'}
-          </em>
+        <span className="ap-reroll__well" aria-hidden />
+        <span className="ap-reroll__side" aria-hidden />
+        <span className="ap-reroll__cap">
+          <RerollIcon />
+          <span className="ap-reroll__copy">
+            <strong>{kind === 'team' ? 'REROLL TEAM' : 'REROLL ERA'}</strong>
+            <em>
+              {can
+                ? kind === 'team'
+                  ? teamRerollLabel ?? 'FREE'
+                  : eraRerollLabel ?? 'FREE'
+                : rerollsOff
+                  ? 'OFF'
+                  : 'USED'}
+            </em>
+          </span>
         </span>
       </button>
     );
@@ -152,19 +189,35 @@ export const ArenaPicker = memo(function ArenaPicker({
       {/* Visually on the arena scoreboard; stays here for screen readers. */}
       <p className="ap__hint">{hint}</p>
 
-      <ul className="ap__list" aria-label="Available players">
+      {scanning ? <span className="ap__scan" aria-hidden /> : null}
+      <ul className={`ap__list${scanning ? ' is-scanning' : ''}`} aria-label="Available players">
         {offers.length === 0 ? <li className="ap__empty">No players on this board.</li> : null}
-        {offers.map((player) => {
+        {offers.map((player, row) => {
           const selected = selectedId === player.id;
           const canOpen = openPositions.some((pos) => playerFitsSlot(player, pos));
           const canSwap = (swapFilledPositions ?? []).some((pos) => playerFitsSlot(player, pos));
           const ineligible = !(canOpen || canSwap);
+          const stats = (
+            <>
+              {Number.isFinite(player.eraStats?.ppg)
+                ? `${player.eraStats.ppg.toFixed(1)} PTS`
+                : '— PTS'}
+              {' · '}
+              {Number.isFinite(player.eraStats?.rpg)
+                ? `${player.eraStats.rpg.toFixed(1)} REB`
+                : '— REB'}
+              {' · '}
+              {Number.isFinite(player.eraStats?.apg)
+                ? `${player.eraStats.apg.toFixed(1)} AST`
+                : '— AST'}
+            </>
+          );
           return (
             <li key={player.id} className="ap__seat">
               <button
                 type="button"
                 className={`ap-row${selected ? ' is-selected' : ''}${ineligible ? ' is-disabled' : ''}`}
-                style={rowStyle}
+                style={{ ...rowStyle, ['--r' as string]: row }}
                 data-draft-player-id={player.id}
                 disabled={ineligible}
                 aria-pressed={selected}
@@ -209,23 +262,16 @@ export const ArenaPicker = memo(function ArenaPicker({
                 </span>
                 <span className="ap-row__meta">
                   <strong>{player.name}</strong>
+                  {scanning ? (
+                    <em className="ap-row__was" aria-hidden>
+                      {stats}
+                    </em>
+                  ) : null}
                   <em className={showValues ? 'is-value' : undefined}>
                     {showValues ? (
                       <>${Math.round(player.dollarValue).toLocaleString('en-US')}</>
                     ) : (
-                      <>
-                        {Number.isFinite(player.eraStats?.ppg)
-                          ? `${player.eraStats.ppg.toFixed(1)} PTS`
-                          : '— PTS'}
-                        {' · '}
-                        {Number.isFinite(player.eraStats?.rpg)
-                          ? `${player.eraStats.rpg.toFixed(1)} REB`
-                          : '— REB'}
-                        {' · '}
-                        {Number.isFinite(player.eraStats?.apg)
-                          ? `${player.eraStats.apg.toFixed(1)} AST`
-                          : '— AST'}
-                      </>
+                      stats
                     )}
                   </em>
                 </span>

@@ -17,22 +17,33 @@ import {
   type ValuedPlayer,
 } from '@/lib/tradeup/billionDollar';
 import {
+  BRINK_MS,
+  CARD_SEAT_MS,
+  FIRST_CARD_MS,
+  ROLL_LOCK,
+  ROLL_MS,
+  ROLL_STEP,
+  rollAngle,
+  ROLLOVER_MS,
+  STEP_GAP_MS,
+  SUSPENSE_MS,
+  WIN_BEATS_MS,
+} from '@/lib/tradeup/evalCurve';
+import {
   holdGameAudioAlive,
-  playEvalBillionSound,
-  playEvalBrinkSound,
-  playEvalClimbSound,
+  playArenaRollSound,
+  playBillionTeamSound,
+  playCardSeatSound,
   playEvalHoldSound,
-  playEvalPickSound,
-  playEvalShortSound,
-  playFinalTotalSettleSound,
-  stopEvaluationOutcomeSounds,
-  stopEvaluationRevealSounds,
+  playFinalCountSound,
+  playShortTeamSound,
+  stopClassicOutcomeSounds,
+  stopClassicRevealSounds,
   stopFinalTotalSettleSound,
   warmResultsRevealSounds,
 } from '@/lib/tradeup/gameAudio';
-import { hapticFail, hapticHeavy, hapticLight, hapticSuccess, hapticTap, warmFailHaptics } from '@/lib/tradeup/haptics';
+import { hapticFail, hapticHeavy, hapticLight, hapticMedium, hapticSuccess, hapticTap, warmFailHaptics } from '@/lib/tradeup/haptics';
 import { holdInterruptions } from '@/lib/tradeup/interruptions';
-import { cancelFrame, easeOutCubic, scheduleFrame } from '@/lib/tradeup/perf/rafClock';
 import { shareClassicLineup } from '@/lib/tradeup/shareClassicLineup';
 import { LINEUP_POSITIONS } from '@/lib/tradeup/startingLineup';
 import { contrastOnPrimary, getTeamColors, teamPrimaryShades } from '@/lib/tradeup/teamColors';
@@ -40,35 +51,27 @@ import type { Position } from '@/lib/tradeup/types';
 import { calculateClassicRunRewards, XP_PRO_MULTIPLIER } from '@/lib/tradeup/xp/config';
 import { getXpCoins } from '@/lib/tradeup/xp';
 import type { XpGain } from '@/lib/tradeup/xp/gain';
-import { HomeRisingBubbles } from '../home/HomeRisingBubbles';
 import { FxCanvas, type FxHandle } from '../progression/stage/FxCanvas';
 import { CoinBalance } from '../xp/CoinBalance';
 import { RunCoinIcon } from '../xp/RunCoinIcon';
-import { coinFlightSeen, markCoinFlightSeen } from './ClassicRunRewards';
+import { markCoinFlightSeen } from './ClassicRunRewards';
+import { BillionFx } from './evaluation/BillionFx';
 import { RunXpLine } from './evaluation/RunXpLine';
-import { WinCelebration } from './WinCelebration';
+import { ValueMachine, type ValueMachineHandle } from './evaluation/ValueMachine';
 
 type SeatedPlayer = ValuedPlayer & { seatedSlot?: Position };
 
-/*
- * Timeline (ms from mount; the camera has already tilted up off the court). The rig lights up,
- * then the rows light up PG → C, each adding its value to the total. The fifth only waits a
- * beat when the four-player total is exactly $790M.
- */
-const T_TOTAL_IN = 380;
-const ROW_GAP_MS = 430;
-const T_ROW_FIRST = 540;
-/** Even cadence for all five when there is no $790M suspense beat. */
-const T_ROWS_EVEN = [0, 1, 2, 3, 4].map((i) => T_ROW_FIRST + i * ROW_GAP_MS);
-/** Suspense cadence: same first four, then a held beat before C. */
-const T_ROWS_SUSPENSE = [540, 970, 1400, 1830, 2850];
-const STEP_COUNT_MS = 400;
-const LAST_COUNT_MS = 1050;
-const T_ACTIONS_AFTER_FINAL = 320;
-/** Light streaks thrown off the total when the team clears $1B. */
-const WIN_SPARK_ANGLES = [0, 26, 52, 78, 104, 130, 156, 180, 206, 232, 258, 284, 310, 336];
+/** Buttons rise this long after the total is final. */
+const ACTIONS_AFTER_SHORT_MS = 620;
+const ACTIONS_AFTER_SLAM_MS = 1750;
 /** Only this four-player total unlocks the fifth-row hesitation. */
 const FIFTH_SUSPENSE_AT = 790_000_000;
+
+/** One face of the arena drum, `deg` away from the front. */
+function drumFace(deg: number, h: number): string {
+  const r = Math.round(h / 2 / Math.tan((ROLL_STEP * Math.PI) / 360));
+  return `perspective(${Math.round(h * 1.9)}px) translate3d(0, 0, ${-r}px) rotateX(${deg.toFixed(3)}deg) translate3d(0, 0, ${r}px)`;
+}
 
 interface Props {
   roster: SeatedPlayer[];
@@ -160,9 +163,9 @@ function FitName({ text }: { text: string }) {
 }
 
 /**
- * Classic results, in the upper bowl over the court: the rig lights up, the five rows light up in their
- * final places PG → C while the team total counts up, and the screen settles on the approved
- * layout (design/classic-results-reference.png). Tap anywhere during the reveal to finish it.
+ * Classic results. The arena turns over like one of the draft reels, five cards turn into their seats
+ * PG → C, and the value machine counts them up. $1B rolls every wheel over and slams the 1 in.
+ * Clock: lib/tradeup/evalCurve.ts. Look: app/eval-machine.css.
  */
 export function ClassicRunResults({
   roster,
@@ -207,7 +210,6 @@ export function ClassicRunResults({
   );
   /** Fifth-row hesitation only when the first four land on exactly $790M. */
   const holdFifth = Math.round(fourPlayerTotal) === FIFTH_SUSPENSE_AT;
-  const rowTimes = holdFifth ? T_ROWS_SUSPENSE : T_ROWS_EVEN;
   /** UI unlock copy for any $1B+ finish; actual trivia still gated by rollover > 0. */
   const showBonusTrivia = bonusTriviaUnlocked || isBillion;
   /** Presentation only — shown when it matches what was actually credited. */
@@ -227,17 +229,17 @@ export function ClassicRunResults({
   const bankAdd = Math.max(0, Math.round(bankRollover));
   const coinAdd = coins != null && coins > 0 ? Math.round(coins) : 0;
 
+  const [rolling, setRolling] = useState(!reduceMotion);
   const [shown, setShown] = useState(0);
-  const [display, setDisplay] = useState(0);
-  const [totalIn, setTotalIn] = useState(false);
   const [final, setFinal] = useState(false);
   const [done, setDone] = useState(false);
-  const [skipped, setSkipped] = useState(false);
   /** The held beat before the fifth player. */
   const [suspense, setSuspense] = useState(false);
-  /** Crossing $1B: money, confetti and a short shake. */
+  /** Held on $999,999,999. */
+  const [brink, setBrink] = useState(false);
+  /** Hits of the $1B celebration that have landed after the slam. */
+  const [beat, setBeat] = useState(0);
   const [party, setParty] = useState(false);
-  const [shaking, setShaking] = useState(false);
   /** Buttons take taps a beat after they appear, so the tap that skips can't also press one. */
   const [live, setLive] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -250,58 +252,110 @@ export function ClassicRunResults({
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const fx = useRef<FxHandle>(null);
+  const machine = useRef<ValueMachineHandle>(null);
+  const world = useRef<HTMLDivElement | null>(null);
+  const shade = useRef<HTMLSpanElement | null>(null);
+  const body = useRef<HTMLDivElement | null>(null);
+  const goal = useRef<HTMLSpanElement | null>(null);
   const timers = useRef<number[]>([]);
-  const raf = useRef(0);
-  const displayRef = useRef(0);
   const finishedRef = useRef(false);
-  const stopRiser = useRef<(() => void) | null>(null);
-  const stopClimb = useRef<(() => void) | null>(null);
+  /** The $1B sequence is running; it always plays through. */
+  const winning = useRef(false);
+  const stopHold = useRef<(() => void) | null>(null);
 
   const later = useCallback((fn: () => void, ms: number) => {
     timers.current.push(window.setTimeout(fn, ms));
   }, []);
 
-  const countTo = useCallback((to: number, ms: number, onDone?: () => void) => {
-    cancelFrame(raf.current);
-    const from = displayRef.current;
-    const start = performance.now();
-    const step = (now: number) => {
-      const t = Math.min(1, (now - start) / ms);
-      const v = Math.round(from + (to - from) * easeOutCubic(t));
-      displayRef.current = v;
-      setDisplay(v);
-      if (t < 1) raf.current = scheduleFrame(step);
-      else onDone?.();
-    };
-    raf.current = scheduleFrame(step);
+  const onProgress = useCallback((value: number) => {
+    if (goal.current) goal.current.style.transform = `translate3d(${(Math.min(1, value / BILLION_GOAL) - 1) * 101}%, 0, 0)`;
   }, []);
 
-  /** The total is final: sound, haptics and the run callbacks, exactly once. */
+  /** The machine takes the hit. */
+  const knock = useCallback((force: number) => {
+    body.current?.animate(
+      [
+        { transform: 'translate3d(0, 0, 0) rotateX(0deg)', easing: 'ease-out' },
+        { transform: `translate3d(0, ${force * 3}px, 0) rotateX(${-force * 2.2}deg)`, offset: 0.14, easing: 'ease-in-out' },
+        { transform: `translate3d(0, ${-force}px, 0) rotateX(${force * 0.8}deg)`, offset: 0.46, easing: 'ease-in-out' },
+        { transform: 'translate3d(0, 0, 0) rotateX(0deg)' },
+      ],
+      { duration: 180 + force * 70 },
+    );
+  }, []);
+
+  /** The camera takes it too. It only ever pushes in, so the edges of the arena never show. */
+  const punch = useCallback((amount: number, ms: number) => {
+    const at = (k: number, y: number) => `translate3d(0, ${y * amount * 100}px, 0) scale(${1 + amount * k})`;
+    world.current?.animate(
+      [
+        { transform: at(1, 0.9), easing: 'ease-out' },
+        { transform: at(0.55, -0.5), offset: 0.16 },
+        { transform: at(0.42, 0.34), offset: 0.32 },
+        { transform: at(0.22, -0.14), offset: 0.52, easing: 'ease-out' },
+        { transform: 'translate3d(0, 0, 0) scale(1)' },
+      ],
+      { duration: ms },
+    );
+  }, []);
+
+  /** The total is final: the run callbacks, exactly once. */
   const settle = useCallback(() => {
     if (finishedRef.current) return;
     finishedRef.current = true;
-    displayRef.current = teamValue;
-    setDisplay(teamValue);
     setFinal(true);
-    stopClimb.current?.();
-    stopClimb.current = null;
-    if (isBillion) {
-      playEvalBillionSound();
-      hapticHeavy();
-      later(() => hapticSuccess(), 380);
-      setParty(true);
-      if (!reduceMotion) {
-        setShaking(true);
-        later(() => setShaking(false), 420);
-      }
-    } else {
-      playEvalShortSound();
-      // Multi-pulse rejection after the five-player reveal (heavy · error · heavy · medium).
-      hapticFail();
-    }
     onTotalSettled({ teamValue });
     onComplete({ teamValue });
-  }, [isBillion, later, onComplete, onTotalSettled, reduceMotion, teamValue]);
+  }, [onComplete, onTotalSettled, teamValue]);
+
+  /** Under $1B: the wheels lock, the plates come forward, the house goes down. */
+  const landShort = useCallback(() => {
+    machine.current?.plates('short');
+    playShortTeamSound();
+    hapticFail();
+    knock(3);
+    settle();
+  }, [knock, settle]);
+
+  /** $999,999,999, rollover, slam, and the building on the four hits. */
+  const landBillion = useCallback(
+    (hold: boolean) => {
+      if (winning.current) return;
+      winning.current = true;
+      setBrink(true);
+      playBillionTeamSound(hold ? 0 : BRINK_MS);
+      const slam = () => {
+        setBrink(false);
+        machine.current?.plates('win');
+        hapticHeavy();
+        knock(6);
+        punch(0.07, 520);
+        setParty(true);
+        settle();
+        later(() => {
+          setBeat(1);
+          hapticHeavy();
+          punch(0.016, 240);
+        }, WIN_BEATS_MS[1]);
+        later(() => {
+          setBeat(2);
+          hapticHeavy();
+          punch(0.016, 240);
+        }, WIN_BEATS_MS[2]);
+        later(() => {
+          setBeat(3);
+          hapticSuccess();
+          knock(3);
+          punch(0.045, 560);
+        }, WIN_BEATS_MS[3]);
+        later(() => setDone(true), ACTIONS_AFTER_SLAM_MS);
+      };
+      const roll = () => machine.current?.rollover(teamValue, slam);
+      if (hold) machine.current?.brink(roll);
+      else roll();
+    },
+    [knock, later, punch, settle, teamValue],
+  );
 
   // Keep hub XP / earnings from covering Build Another while results are up.
   useEffect(() => holdInterruptions(), []);
@@ -317,54 +371,89 @@ export function ClassicRunResults({
     warmFailHaptics();
     const releaseAudio = holdGameAudioAlive();
     if (reduceMotion) {
-      setTotalIn(true);
       setShown(rows.length);
+      machine.current?.snap(teamValue, isBillion ? 'win' : 'short');
+      if (isBillion) {
+        playBillionTeamSound(BRINK_MS + ROLLOVER_MS);
+        hapticHeavy();
+        setBeat(3);
+      } else {
+        playShortTeamSound();
+        hapticFail();
+      }
       settle();
       setDone(true);
       return () => releaseAudio();
     }
-    later(() => setTotalIn(true), T_TOTAL_IN);
+
+    // The arena turns over: the court rolls down and away, this face rolls in behind it.
+    machine.current?.snap(0, null);
+    const h = window.innerHeight;
+    const steps = Array.from({ length: 55 }, (_, i) => i / 54);
+    const timing: KeyframeAnimationOptions = { duration: ROLL_MS, easing: 'linear', fill: 'both' };
+    const court = document.querySelector('.billion-shell--arena');
+    const turns = [
+      court?.animate(steps.map((u) => ({ transform: drumFace(-rollAngle(u), h) })), timing),
+      world.current?.animate(steps.map((u) => ({ transform: drumFace(ROLL_STEP - rollAngle(u), h) })), timing),
+      shade.current?.animate(steps.map((u) => ({ opacity: Math.min(0.88, Math.max(0, rollAngle(u) / ROLL_STEP) * 1.1) })), timing),
+    ];
+    playArenaRollSound();
+    hapticMedium();
+    later(() => hapticHeavy(), ROLL_MS * ROLL_LOCK);
+    later(() => {
+      setRolling(false);
+      turns[1]?.cancel();
+    }, ROLL_MS);
+
     let running = 0;
-    const times = rowTimes;
-    const suspenseAt =
-      holdFifth && rows.length >= 5
-        ? (times[3] ?? T_ROW_FIRST + 3 * ROW_GAP_MS) + STEP_COUNT_MS + 40
-        : null;
     rows.forEach((row, index) => {
+      const last = index === rows.length - 1;
+      const held = last && holdFifth;
+      const at = FIRST_CARD_MS + index * STEP_GAP_MS + (held ? SUSPENSE_MS : 0);
+      running += row.value;
+      const total = running;
+      if (held) {
+        later(() => {
+          setSuspense(true);
+          stopHold.current = playEvalHoldSound();
+        }, at - SUSPENSE_MS);
+      }
       later(() => {
+        stopHold.current?.();
+        stopHold.current = null;
+        setSuspense(false);
         setShown(index + 1);
-        playEvalPickSound(index);
-        hapticLight();
-        running += row.value;
-        const last = index === rows.length - 1;
-        if (last) {
-          stopClimb.current = playEvalClimbSound();
-          if (running >= BILLION_GOAL) later(() => playEvalBrinkSound(), Math.max(0, LAST_COUNT_MS - 280));
-        }
-        countTo(running, last ? LAST_COUNT_MS : STEP_COUNT_MS, last ? settle : undefined);
-        if (holdFifth && suspenseAt != null && index === rows.length - 2) {
-          const fifthAt = times[rows.length - 1] ?? suspenseAt;
-          later(() => {
-            setSuspense(true);
-            stopRiser.current = playEvalHoldSound();
-          }, Math.max(0, suspenseAt - (times[index] ?? 0)));
-        }
-        if (last) {
-          stopRiser.current?.();
-          stopRiser.current = null;
-          setSuspense(false);
-          later(() => setDone(true), LAST_COUNT_MS + T_ACTIONS_AFTER_FINAL);
-        }
-      }, times[index] ?? times[times.length - 1]!);
+        if (last) playFinalCountSound();
+        else playCardSeatSound(index);
+      }, at);
+      later(() => {
+        if (last) hapticMedium();
+        else hapticLight();
+        knock(last ? 1.6 : 1);
+        machine.current?.count(
+          total,
+          last,
+          last
+            ? () => {
+                if (isBillion) landBillion(true);
+                else {
+                  landShort();
+                  later(() => setDone(true), ACTIONS_AFTER_SHORT_MS);
+                }
+              }
+            : undefined,
+        );
+      }, at + CARD_SEAT_MS);
     });
     const pending = timers.current;
+    const wheels = machine.current;
     return () => {
       pending.forEach((id) => window.clearTimeout(id));
-      cancelFrame(raf.current);
-      stopRiser.current?.();
-      stopClimb.current?.();
-      stopEvaluationRevealSounds();
-      stopEvaluationOutcomeSounds();
+      turns.forEach((turn) => turn?.cancel());
+      wheels?.stop();
+      stopHold.current?.();
+      stopClassicRevealSounds();
+      stopClassicOutcomeSounds();
       stopFinalTotalSettleSound();
       releaseAudio();
     };
@@ -379,7 +468,6 @@ export function ClassicRunResults({
   }, [done]);
 
   const showCoins = coinAdd > 0 && !coinsGone;
-  const goalPct = Math.min(100, (display / BILLION_GOAL) * 100);
 
   // Failed run: the same coin stream 1v1 results use, from the earnings chip into the top-right pill.
   useEffect(() => {
@@ -418,7 +506,6 @@ export function ClassicRunResults({
       markCoinFlightSeen(xpKey);
       setCoinsGone(true);
       setCoinsHeld(null);
-      playFinalTotalSettleSound();
       hapticSuccess();
     }, 1450);
     return () => {
@@ -427,26 +514,24 @@ export function ClassicRunResults({
       coinFlight.current = false;
     };
   }, [coinAdd, done, isBillion, reduceMotion, xpKey]);
-  const goalPctLabel = display >= BILLION_GOAL ? '100%' : `${(Math.floor(goalPct * 10) / 10).toFixed(1)}%`;
 
-  /** Tap anywhere during the reveal: straight to the finished screen. */
+  /** Tap during the count: straight to the finished total. A $1B team still gets its moment. */
   const skip = useCallback(() => {
-    if (done) return;
+    if (done || rolling || winning.current || finishedRef.current) return;
     timers.current.forEach((id) => window.clearTimeout(id));
-    timers.current = [];
-    cancelFrame(raf.current);
-    stopRiser.current?.();
-    stopRiser.current = null;
-    stopClimb.current?.();
-    stopClimb.current = null;
-    stopEvaluationRevealSounds();
-    setSkipped(true);
+    timers.current.length = 0;
+    stopHold.current?.();
+    stopHold.current = null;
+    stopClassicRevealSounds();
     setSuspense(false);
-    setTotalIn(true);
     setShown(rows.length);
-    settle();
-    setDone(true);
-  }, [done, rows.length, settle]);
+    machine.current?.snap(Math.min(teamValue, BILLION_GOAL - 1), null);
+    if (isBillion) landBillion(false);
+    else {
+      landShort();
+      later(() => setDone(true), 260);
+    }
+  }, [done, isBillion, landBillion, landShort, later, rolling, rows.length, teamValue]);
 
   const handleShare = useCallback(async () => {
     if (sharing) return;
@@ -466,19 +551,26 @@ export function ClassicRunResults({
   return createPortal(
     <div
       ref={rootRef}
-      className={`cr cr--v7${skipped || reduceMotion ? ' is-skipped' : ''}${suspense ? ' is-suspense' : ''}${final ? ' is-final' : ''}${
-        final && isBillion ? ' is-billion' : ''
-      }${display >= BILLION_GOAL ? ' is-crossed' : ''}${done ? ' is-done' : ''}${live ? ' is-live' : ''}${shaking ? ' is-shaking' : ''} is-run-rewards${
-        showBonusTrivia ? ' is-trivia-rewards' : ''
-      }`}
+      className={`cr cr--v7 cr--ec is-run-rewards${rolling ? ' is-rolling' : ''}${reduceMotion ? ' is-still is-skipped' : ''}${suspense ? ' is-held' : ''}${
+        brink ? ' is-brink' : ''
+      }${final ? (isBillion ? ' is-final is-billion is-slam' : ' is-final is-short') : ''}${beat > 0 ? ' is-beat-1' : ''}${beat > 1 ? ' is-beat-2' : ''}${
+        beat > 2 ? ' is-beat-3' : ''
+      }${done ? ' is-done' : ''}${live ? ' is-live' : ''}${showBonusTrivia ? ' is-trivia-rewards' : ''}`}
       onPointerDown={done ? undefined : skip}
       aria-label="Run results"
     >
-      <div className="cr__world">
-        <div className="cr__bg" aria-hidden />
-        {!reduceMotion ? <HomeRisingBubbles /> : null}
-        {/* Between the arena and the content: the money pours behind the total and the names. */}
-        {party ? <WinCelebration reduceMotion={reduceMotion} onDone={() => setParty(false)} /> : null}
+      {rolling ? <span ref={shade} className="ec-court-shade" aria-hidden /> : null}
+      <div className="cr__world" ref={world}>
+        <div className="cr__bg" aria-hidden>
+          {isBillion ? (
+            <>
+              <span className="ec-lit ec-lit--l" />
+              <span className="ec-lit ec-lit--r" />
+            </>
+          ) : null}
+        </div>
+        <span className="ec-dark" aria-hidden />
+        {party ? <BillionFx machine={() => body.current?.getBoundingClientRect() ?? null} onDone={() => setParty(false)} /> : null}
         <div className="cr__stage">
           <CoinBalance className="coin-bal--results" hold={coinsHeld} />
           {onExit && done ? (
@@ -498,74 +590,61 @@ export function ClassicRunResults({
               <span>Home</span>
             </button>
           ) : null}
-          {final && isBillion ? (
-            <div className="cr-win" aria-hidden>
-              <span className="cr-win__bloom" />
-              <span className="cr-win__rays" />
-              <span className="cr-win__ring" />
-              <span className="cr-win__ring cr-win__ring--late" />
-              <span className="cr-win__ring cr-win__ring--last" />
-              <span className="cr-win__sparks">
-                {WIN_SPARK_ANGLES.map((deg, i) => (
-                  <i key={deg} style={{ '--a': `${deg}deg`, '--sd': `${(i % 3) * 0.04}s` } as CSSProperties} />
-                ))}
-              </span>
-            </div>
-          ) : null}
           <p className="cr__title">1B RUN APP</p>
-          <p className={`cr__eyebrow${totalIn ? ' is-in' : ''}`}>Final five</p>
-          <p className={`cr__total${totalIn ? ' is-in' : ''}`} aria-live="polite">
-            <span
-              key={final ? 'final' : `n${shown}`}
-              className={`cr__total-num${!final && shown > 0 ? ' is-tick' : ''}`}
-              data-text={formatDollarsExact(display)}
-            >
-              {formatDollarsExact(display)}
-            </span>
+          <p className={`ec-verdict${final && (!isBillion || beat > 2) ? ' is-in' : ''}`} aria-hidden={!final || undefined}>
+            {isBillion ? 'Billion dollar team' : `${millions(BILLION_GOAL - teamValue)} short`}
           </p>
-          <div
-            className={`cr__meter${totalIn ? ' is-in' : ''}`}
-            style={{ '--fill': Math.min(1, display / BILLION_GOAL) } as CSSProperties}
-            role="meter"
-            aria-label="Progress to one billion"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(goalPct)}
-            aria-valuetext={`${goalPctLabel} of the $1B goal`}
-          >
-            <span className="cr__meter-track">
-              <span className="cr__meter-fill" />
-              <span className="cr__meter-pct">{goalPctLabel}</span>
-            </span>
-            <span className="cr__meter-goal">$1B</span>
+          <div className="ec-machine" role="img" aria-label={final ? `Team value ${formatDollarsExact(teamValue)}` : 'Counting team value'}>
+            <div className="ec-machine__body" ref={body}>
+              <ValueMachine ref={machine} onProgress={onProgress} />
+              <span className="ec-goal" aria-hidden>
+                <span className="ec-goal__track">
+                  <span className="ec-goal__fill" ref={goal} />
+                </span>
+                <b>$1B</b>
+              </span>
+              {isBillion && !reduceMotion ? (
+                <>
+                  <span className="ec-machine__hot" />
+                  <span className="ec-burst" />
+                  <span className="ec-burst ec-burst--late" />
+                </>
+              ) : null}
+            </div>
           </div>
-          <p className={`cr__verdict${final ? ' is-in' : ''}`}>
-            {isBillion ? 'Billion dollar team' : `${millions(BILLION_GOAL - teamValue)} to go`}
-          </p>
           <ol className="cr__rows">
             {rows.map((row, index) => (
               <li
                 key={row.pos}
-                className={`cr-row${index < shown ? ' is-in' : ''}${index === rows.length - 1 ? ' is-last' : ''}`}
-                style={
-                  {
-                    '--p': row.primary,
-                    '--p-hi': row.hi,
-                    '--p-lo': row.lo,
-                    '--a': row.accent,
-                    '--a-glow': row.glow,
-                    '--ink': row.ink,
-                  } as CSSProperties
-                }
+                className={`ec-seat${index < shown ? ' is-in' : ''}`}
+                style={{ '--i': index } as CSSProperties}
                 aria-hidden={index >= shown || undefined}
               >
-                <span className="cr-row__sweep" aria-hidden />
-                <span className="cr-row__pos">{row.pos}</span>
-                <span className="cr-row__div" aria-hidden />
-                <span className="cr-row__name">
-                  <FitName text={row.name} />
+                <span className="ec-seat__well" aria-hidden>
+                  <b>{row.pos}</b>
                 </span>
-                <span className="cr-row__val">{millions(row.value)}</span>
+                <div
+                  className={`cr-row${index < shown ? ' is-in' : ''}${index === rows.length - 1 ? ' is-last' : ''}`}
+                  style={
+                    {
+                      '--p': row.primary,
+                      '--p-hi': row.hi,
+                      '--p-lo': row.lo,
+                      '--a': row.accent,
+                      '--a-glow': row.glow,
+                      '--ink': row.ink,
+                    } as CSSProperties
+                  }
+                >
+                  <span className="cr-row__sweep" aria-hidden />
+                  <span className="cr-row__pos">{row.pos}</span>
+                  <span className="cr-row__div" aria-hidden />
+                  <span className="cr-row__name">
+                    <FitName text={row.name} />
+                  </span>
+                  <span className="cr-row__val">{millions(row.value)}</span>
+                </div>
+                <span className="ec-seat__hit" aria-hidden />
               </li>
             ))}
           </ol>
@@ -629,18 +708,6 @@ export function ClassicRunResults({
           </div>
         </div>
       </div>
-      <div className="cr__fx" aria-hidden>
-        <span className="cr__bloom" />
-        <span className="cr__spot" />
-        <span className="cr__dark" />
-        {final && isBillion && !skipped && !reduceMotion ? <span className="cr__winflash" /> : null}
-      </div>
-      {!reduceMotion ? (
-        <span className="cr__shutter" aria-hidden>
-          <i />
-          <i />
-        </span>
-      ) : null}
       {!isBillion && !reduceMotion ? <FxCanvas ref={fx} /> : null}
     </div>,
     document.body,

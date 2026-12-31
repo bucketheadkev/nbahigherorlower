@@ -398,7 +398,8 @@ export function RivalsClaim({ race, more, claim, preview = false, onNext, onLate
         t.add(() => {
           const from = fx.current?.point(icon);
           const to = fx.current?.point(pill?.querySelector('.rc-pill__icon'));
-          playRewardClaimSound(kind === 'xp' ? 'icon' : kind);
+          // Coins are heard as they land in the pill.
+          if (kind !== 'coins') playRewardClaimSound(kind === 'xp' ? 'icon' : kind);
           hapticLight();
           if (!from || !to) return;
           if (kind === 'xp') fx.current?.stream({ from, to, count: 22, sprite: 'spark', size: 3.4, duration: 0.55, stagger: 0.022, arc: 90, spread: 30, colors: COBALT });
@@ -418,7 +419,7 @@ export function RivalsClaim({ race, more, claim, preview = false, onNext, onLate
                 if (s === step) return;
                 step = s;
                 if (kind === 'xp') playXpFillTick(s + 3);
-                else playRewardTickSound(s + 3);
+                else if (kind !== 'coins') playRewardTickSound(s + 3);
               },
               onComplete: () => {
                 if (label) label.textContent = WRITE[kind](after);

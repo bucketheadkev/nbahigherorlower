@@ -12,6 +12,7 @@ import { getAudioSettings, setSfxMuted, setSfxVolume } from './audioSettings';
 import { gameAudioOutput, phoneAudioBoost } from './phoneAudioOutput';
 import { loadBundledSoundBytes } from './bundledSoundBytes';
 import { unlockH2HReactionAudio } from './h2hEmojiSound';
+import { SPIN_MS } from './spinCurve';
 import {
   GLOBAL_SFX_GAIN,
   PALETTE_FILE_OFFSET_DB,
@@ -50,7 +51,7 @@ export type AudioDiagPlayEvent = {
 
 /** Team + Era reel duration (initial spin and every Team/Era reroll). */
 /** Classic team/era spinner — ~2s with natural accel/decel in the reel. */
-export const WHEEL_SPIN_DURATION_MS = 2000;
+export const WHEEL_SPIN_DURATION_MS = SPIN_MS;
 
 export type GameSoundEvent =
   | 'ui_hover'
@@ -1134,8 +1135,8 @@ function startElementWheelSpin(targetMs: number, token: number, opts?: { through
 }
 
 /**
- * Play the bundled wheel-spin sample once, rate-fitted so it ends with the reel
- * (default 2940 ms). Stops any prior spin before starting — no overlap.
+ * Play the spin once. The file is exactly WHEEL_SPIN_DURATION_MS long and its clicks follow the
+ * reels' own curve (lib/tradeup/spinCurve.ts). Stops any prior spin before starting — no overlap.
  * Prefer decoded buffer + GainNode. On Capacitor, if the buffer isn't warm yet,
  * play the HTML element through MediaElementSourceNode + GainNode in this tap
  * (raw element.volume is ignored / used to blast — never do that).
@@ -1350,9 +1351,19 @@ export function warmUiTapSound(): void {
 
 /* ---------- Classic / 1v1 draft ---------- */
 
-/** SPIN press — the preserved wheel loop starts right after. Call from the tap. */
+/** SPIN press: the cap bottoms out, and the spin starts right after. Call from the tap. */
 export function playSpinPressSound(): void {
   playCue('spin_press');
+}
+
+/** The first of two reels drops into its notch. */
+export function playReelLockSound(): void {
+  playCue('reel_lock');
+}
+
+/** The last reel locks and the board is set. */
+export function playReelFinalLockSound(): void {
+  playCue('reel_lock_final');
 }
 
 /** Reroll Team / Reroll Era press. Call from the tap. */
@@ -1423,7 +1434,9 @@ export function stopFinalTotalSettleSound(): void {
 }
 
 const EVAL_PICK_CUES = ['ev_pick_0', 'ev_pick_1', 'ev_pick_2', 'ev_pick_3', 'ev_pick_4'] as const;
-const EVAL_REVEAL_CUES = [...EVAL_PICK_CUES, 'ev_hold', 'ev_climb', 'ev_brink'] as const;
+const EVAL_REVEAL_CUES = [...EVAL_PICK_CUES, 'ev_hold', 'ev_climb'] as const;
+const CARD_SEAT_CUES = ['ec_step_0', 'ec_step_1', 'ec_step_2', 'ec_step_3'] as const;
+const CLASSIC_REVEAL_CUES = ['ec_roll', ...CARD_SEAT_CUES, 'ec_final', 'ev_hold'] as const;
 
 /** Decode the evaluation reveal before the first player lands. */
 export function preloadEvaluationRevealSounds(): Promise<void> {
@@ -1442,6 +1455,16 @@ export function stopEvaluationOutcomeSounds(): void {
   stopCues(['ev_billion', 'ev_short'], 220);
 }
 
+/** Cut the Classic count (skip, or the screen leaves). */
+export function stopClassicRevealSounds(): void {
+  stopCues(CLASSIC_REVEAL_CUES, 40);
+}
+
+/** Fade the Classic outcome when the player moves on. */
+export function stopClassicOutcomeSounds(): void {
+  stopCues(['ec_billion', 'ec_short'], 260);
+}
+
 /** Decode the Classic results cues ahead of the reveal so each lands on its frame. */
 export function warmResultsRevealSounds(): void {
   if (typeof window === 'undefined') return;
@@ -1449,13 +1472,15 @@ export function warmResultsRevealSounds(): void {
   void preloadEvaluationRevealSounds();
   (
     [
-      'ev_lights',
-      'ev_billion',
-      'ev_short',
+      ...CLASSIC_REVEAL_CUES,
+      'ec_billion',
+      'ec_short',
       'ev_xp_tick',
       'ev_xp_level',
       'ev_xp_land',
       'total_settle',
+      'coin_pour',
+      'coin_settle',
     ] as const
   ).forEach((c) => void ensureCueBuffer(c));
 }
@@ -1562,9 +1587,29 @@ export function primeGameAudioForDelayedSfx(holdMs = 3200): void {
   hold();
 }
 
-/** Fifth pick → evaluation, timed to .ev-lights: three light banks drop, one lamp strikes. */
-export function playEvalLightsSound(): void {
-  playCue('ev_lights');
+/** Classic evaluation, on the clock in evalCurve.ts: the arena turns over and locks. */
+export function playArenaRollSound(): void {
+  playCue('ec_roll');
+}
+
+/** A card hits its seat and the wheels run. */
+export function playCardSeatSound(index: number): void {
+  playCue(CARD_SEAT_CUES[Math.min(3, Math.max(0, index))]!);
+}
+
+/** The fifth card and the long count. It gives nothing away. */
+export function playFinalCountSound(): void {
+  playCue('ec_final');
+}
+
+/** Held at $999,999,999, the rollover, the slam and the celebration in one take; `fromMs` skips into it. */
+export function playBillionTeamSound(fromMs = 0): void {
+  playCue('ec_billion', { offsetSec: fromMs / 1000 });
+}
+
+/** The wheels lock short of $1B. */
+export function playShortTeamSound(): void {
+  playCue('ec_short');
 }
 
 /** One player lands in the light. Each seat climbs a step; only $1B resolves the line. */
@@ -1582,11 +1627,6 @@ export function playEvalHoldSound(): () => void {
 export function playEvalClimbSound(): () => void {
   const handle = playCue('ev_climb');
   return () => handle.stop(24);
-}
-
-/** Held on $999,999,999. */
-export function playEvalBrinkSound(): void {
-  playCue('ev_brink');
 }
 
 /** The tenth digit lands. */
@@ -1689,6 +1729,28 @@ export function playRewardClaimSound(kind: 'coins' | 'bank' | 'icon'): void {
   playCue(kind === 'bank' ? 'total_settle' : kind === 'icon' ? 'reward_claim_icon' : 'reward_claim');
 }
 
+/**
+ * Coins landing in the coin pill. Call on the first coin; `land` on the last one, `cancel` if the
+ * flight is cut short.
+ */
+export function startCoinDepositSound(): { land: () => void; cancel: () => void } {
+  const pour = playCue('coin_pour');
+  return {
+    land: () => {
+      pour.stop(70);
+      playCue('coin_settle');
+    },
+    cancel: () => pour.stop(60),
+  };
+}
+
+/** Coins added to the balance with no coins flying: the same deposit on its own. */
+export function playCoinDepositSound(): void {
+  if (typeof window === 'undefined') return;
+  const deposit = startCoinDepositSound();
+  window.setTimeout(deposit.land, 420);
+}
+
 /** One tick of a count-up (step 0–12 climbs gently). */
 export function playRewardTickSound(step: number): void {
   playMeterTick(step);
@@ -1701,7 +1763,7 @@ function playMeterTick(step: number): void {
 
 export function warmProgressionSounds(): void {
   (
-    ['level_charge', 'level_up', 'level_up_major', 'reward_appear', 'reward_claim', 'reward_claim_icon', 'total_settle', 'meter_tick', 'xp_level', 'xp_settle'] as const
+    ['level_charge', 'level_up', 'level_up_major', 'reward_appear', 'reward_claim', 'reward_claim_icon', 'coin_pour', 'coin_settle', 'total_settle', 'meter_tick', 'xp_level', 'xp_settle'] as const
   ).forEach((c) => void ensureCueBuffer(c));
 }
 

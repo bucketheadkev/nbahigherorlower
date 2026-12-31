@@ -1,0 +1,305 @@
+/* =========================================================
+   The spin: two real drums behind glass and one deep arcade button.
+   Motion lives in components/tradeup/DrumReel.tsx and lib/tradeup/spinCurve.ts.
+   ========================================================= */
+
+/* ---------- Drum ---------- */
+
+.billion-shell--arena .cj--v7 .drum {
+  --drum-r: calc(var(--u) * 82);
+  background: #020824 !important;
+  border-radius: inherit !important;
+  perspective: calc(var(--u) * 400);
+  perspective-origin: 50% 50%;
+}
+
+.drum__axle,
+.drum__body {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.drum__axle {
+  transform: translateZ(calc(var(--drum-r) * -1));
+}
+
+.drum__body {
+  will-change: transform;
+}
+
+.drum.is-idle .drum__axle {
+  animation: drum-breathe 2.6s ease-in-out infinite alternate;
+}
+
+.drum.has-plate .drum__axle {
+  animation: none;
+}
+
+@keyframes drum-breathe {
+  from { transform: translateZ(calc(var(--drum-r) * -1)) rotateX(2.6deg); }
+  to { transform: translateZ(calc(var(--drum-r) * -1)) rotateX(-2.6deg); }
+}
+
+.drum__face {
+  --fs: 34;
+  position: absolute;
+  left: calc(var(--u) * 7);
+  right: calc(var(--u) * 7);
+  top: 50%;
+  height: calc(var(--u) * 44.4);
+  margin-top: calc(var(--u) * -22.2);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-radius: calc(var(--u) * 3);
+  background: linear-gradient(180deg, #17349f 0%, #0c2079 100%);
+  color: #ffffff;
+  transform: rotateX(calc(var(--slot) * 30deg)) translateZ(var(--drum-r));
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  font-family: var(--v7-display);
+  font-size: calc(var(--u) * var(--fs));
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  white-space: nowrap;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Each label is its own raised block: lit upper edge, dark groove below. */
+.drum__face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 22%, rgba(0, 0, 0, 0) 74%, rgba(0, 0, 20, 0.42) 100%);
+  box-shadow:
+    inset 0 calc(var(--u) * 1) 0 rgba(255, 255, 255, 0.45),
+    inset 0 calc(var(--u) * -1.5) 0 rgba(0, 0, 16, 0.55);
+}
+
+.drum__face span {
+  text-shadow: 0 calc(var(--u) * 1.5) 0 rgba(0, 6, 40, 0.45);
+}
+
+.drum__face.is-ready {
+  --fs: 27;
+  background: linear-gradient(180deg, #2c57ea 0%, #1636b4 100%) !important;
+  letter-spacing: 0.22em;
+  padding-left: 0.22em;
+}
+
+.drum__face[data-len="7"] { --fs: 30; }
+.drum__face[data-len="8"] { --fs: 26; }
+.drum__face[data-len="9"] { --fs: 22.5; }
+.drum__face[data-len="10"] { --fs: 20.5; }
+.drum__face[data-len="11"] { --fs: 18.5; }
+.drum__face[data-len="12"] { --fs: 17; }
+.drum__face[data-len="13"],
+.drum__face[data-len="14"],
+.drum__face[data-len="15"] { --fs: 15.5; }
+
+/* Light on the cylinder: one soft band across the front, night above and below. */
+.drum__shade,
+.drum__blur {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.drum__shade {
+  background:
+    linear-gradient(90deg, rgba(1, 4, 22, 0.85) 0%, rgba(1, 4, 22, 0) 5%, rgba(1, 4, 22, 0) 95%, rgba(1, 4, 22, 0.85) 100%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.16) 41%, rgba(255, 255, 255, 0) 53%),
+    linear-gradient(180deg, rgba(1, 4, 22, 0.94) 0%, rgba(1, 4, 22, 0.55) 17%, rgba(1, 4, 22, 0) 36%, rgba(1, 4, 22, 0) 62%, rgba(1, 4, 22, 0.6) 83%, rgba(1, 4, 22, 0.96) 100%);
+}
+
+.drum__blur {
+  opacity: 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0) 0, rgba(255, 255, 255, 0.13) calc(var(--u) * 3), rgba(255, 255, 255, 0) calc(var(--u) * 7), rgba(0, 4, 30, 0.16) calc(var(--u) * 11), rgba(255, 255, 255, 0) calc(var(--u) * 17)),
+    linear-gradient(180deg, rgba(150, 185, 255, 0) 14%, rgba(190, 212, 255, 0.24) 46%, rgba(150, 185, 255, 0) 82%);
+}
+
+/* The pointer every label has to push past. */
+.drum__flap {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  top: calc(50% - var(--u) * 7);
+  width: calc(var(--u) * 13);
+  height: calc(var(--u) * 14);
+  background: linear-gradient(180deg, #ffb27a 0%, var(--v7-orange) 52%, #9c3208 100%);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  transform-origin: 0 50%;
+  transition: opacity 0.12s linear;
+}
+
+.drum.has-plate .drum__flap {
+  opacity: 0;
+}
+
+/* ---------- The winner comes forward ---------- */
+
+.billion-shell--arena .cj--v7 .drum__plate.barrel-card {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: calc(var(--u) * 8) !important;
+  text-shadow:
+    0 calc(var(--u) * 1) 0 rgba(0, 6, 40, 0.5),
+    0 calc(var(--u) * 2.5) 0 rgba(0, 6, 40, 0.42),
+    0 calc(var(--u) * 6) calc(var(--u) * 9) rgba(0, 4, 30, 0.45) !important;
+}
+
+.billion-shell--arena .cj--v7 .drum__plate.barrel-card--era {
+  background:
+    radial-gradient(120% 110% at 50% 0%, rgba(80, 130, 255, 0.55) 0%, rgba(40, 95, 255, 0) 66%),
+    linear-gradient(180deg, #1737ad 0%, #07185f 100%) !important;
+}
+
+.billion-shell--arena .cj--v7 .drum__plate::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.04) 44%, rgba(0, 0, 20, 0) 45%, rgba(0, 0, 20, 0.26) 100%);
+  box-shadow:
+    inset 0 calc(var(--u) * 2) 0 rgba(255, 255, 255, 0.5),
+    inset calc(var(--u) * 1.5) 0 0 rgba(255, 255, 255, 0.16),
+    inset calc(var(--u) * -1.5) 0 0 rgba(0, 0, 20, 0.22),
+    inset 0 calc(var(--u) * -4) 0 rgba(0, 0, 20, 0.36);
+  pointer-events: none;
+}
+
+/* `scale`, because the reel cards pin `transform`. */
+.billion-shell--arena .cj--v7 .drum__plate.is-winner {
+  animation: drum-plate 0.22s cubic-bezier(0.2, 1.25, 0.4, 1) 0.09s both !important;
+}
+
+@keyframes drum-plate {
+  0% { opacity: 0; scale: 0.93 0.44; }
+  18% { opacity: 1; }
+  100% { opacity: 1; scale: 1 1; }
+}
+
+/* ---------- SPIN: a thick cap in a steel well ---------- */
+
+.billion-shell--arena .cj--v7 .cj__spin {
+  --travel: calc(var(--u) * 13);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.billion-shell--arena .cj--v7 .cj__spin:active {
+  transform: none !important;
+}
+
+.cj__spin-well,
+.cj__spin-side,
+.cj__spin-cap,
+.cj__spin-burst {
+  position: absolute;
+  pointer-events: none;
+}
+
+.cj__spin-well {
+  inset: calc(var(--u) * -8) calc(var(--u) * -11) calc(var(--u) * -25);
+  border-radius: calc(var(--u) * 28);
+  background: linear-gradient(180deg, #02061c 0%, #0a1546 70%, #142a7c 100%);
+  box-shadow:
+    inset 0 calc(var(--u) * 6) calc(var(--u) * 9) rgba(0, 0, 0, 0.8),
+    inset 0 calc(var(--u) * -2) 0 rgba(140, 170, 255, 0.5),
+    0 0 0 calc(var(--u) * 3) #21367f,
+    0 0 0 calc(var(--u) * 4.5) rgba(150, 180, 255, 0.55),
+    0 calc(var(--u) * 7) 0 calc(var(--u) * 3) #060f38,
+    0 calc(var(--u) * 20) calc(var(--u) * 28) rgba(0, 4, 34, 0.6);
+}
+
+/* The side of the cap. It stays put while the cap slides down over it. */
+.cj__spin-side {
+  inset: calc(var(--u) * 20) 0 calc(var(--u) * -17);
+  border-radius: calc(var(--u) * 20);
+  background: linear-gradient(180deg, #a5380c 0%, #7a2406 62%, #4d1402 100%);
+  box-shadow: inset 0 calc(var(--u) * -2) 0 rgba(255, 150, 90, 0.28);
+}
+
+.cj__spin-cap {
+  inset: 0;
+  /* Holds the enamel (z-index -1) inside the cap, above the well and the side. */
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  transition: transform 0.34s cubic-bezier(0.2, 2.1, 0.36, 1);
+}
+
+.billion-shell--arena .cj--v7 .cj__spin .cj__spin-body,
+.billion-shell--arena .cj--v7.is-spinning .cj__spin.is-off .cj__spin-body,
+.billion-shell--arena .cj--v7:not(.is-spinning) .cj__spin.is-off .cj__spin-body {
+  border-radius: calc(var(--u) * 20);
+  background:
+    radial-gradient(70% 62% at 50% 4%, rgba(255, 236, 214, 0.62) 0%, rgba(255, 214, 176, 0) 100%),
+    linear-gradient(180deg, #ff9d5c 0%, #f9742f 34%, var(--v7-orange) 66%, #cf4611 100%);
+  box-shadow:
+    inset 0 calc(var(--u) * 2.5) 0 rgba(255, 238, 220, 0.9),
+    inset 0 calc(var(--u) * -4) calc(var(--u) * 3) rgba(120, 30, 0, 0.42),
+    0 calc(var(--u) * 1) 0 #7a2406;
+}
+
+.billion-shell--arena .cj--v7:not(.is-spinning) .cj__spin.is-off .cj__spin-label {
+  color: #ffffff;
+}
+
+/* Pressed: down in one frame's worth of motion, and it stays in while the drums turn. */
+.billion-shell--arena .cj--v7 .cj__spin:active .cj__spin-cap,
+.billion-shell--arena .cj--v7 .cj__spin.is-down .cj__spin-cap {
+  transform: translate3d(0, var(--travel), 0);
+  transition: transform 0.05s cubic-bezier(0.3, 0, 0.9, 0.6);
+}
+
+.billion-shell--arena .cj--v7 .cj__spin.is-off.is-down,
+.billion-shell--arena .cj--v7.is-spinning .cj__spin.is-off.is-down {
+  opacity: 1;
+  transform: none !important;
+  animation: none !important;
+}
+
+/* The lock lets it go: it springs back up, then leaves. */
+.billion-shell--arena .cj--v7.is-landed .cj__spin.is-off {
+  animation: v7-spin-out 0.26s cubic-bezier(0.4, 0, 0.7, 0.2) 0.2s both !important;
+}
+
+/* Light thrown out of the well by the press. */
+.cj__spin-burst {
+  inset: calc(var(--u) * -12) calc(var(--u) * -15) calc(var(--u) * -29);
+  border-radius: calc(var(--u) * 34);
+  border: calc(var(--u) * 4) solid #ffc089;
+  box-shadow:
+    0 0 calc(var(--u) * 26) rgba(var(--v7-orange-rgb), 0.95),
+    inset 0 0 calc(var(--u) * 16) rgba(var(--v7-orange-rgb), 0.8);
+  opacity: 0;
+}
+
+.cj__spin.is-down .cj__spin-burst {
+  animation: spin-burst 0.46s cubic-bezier(0.1, 0.8, 0.3, 1) both;
+}
+
+@keyframes spin-burst {
+  0% { opacity: 1; transform: scale(0.97); }
+  100% { opacity: 0; transform: scale(1.13, 1.42); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-full-motion]) .drum.is-idle .drum__axle,
+  html:not([data-full-motion]) .billion-shell--arena .cj--v7 .drum__plate.is-winner,
+  html:not([data-full-motion]) .cj__spin.is-down .cj__spin-burst {
+    animation: none !important;
+  }
+
+  html:not([data-full-motion]) .cj__spin-cap {
+    transition: none !important;
+  }
+}

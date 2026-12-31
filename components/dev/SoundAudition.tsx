@@ -2,18 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAudioSettings } from '@/lib/tradeup/audioSettings';
+import { CARD_SEAT_MS, FINAL_COUNT_MS, FIRST_CARD_MS, STEP_GAP_MS } from '@/lib/tradeup/evalCurve';
 import {
   getMissingSoundCues,
   playAccountSuccessSound,
   playCue,
   playErrorSound,
-  playEvalBillionSound,
-  playEvalBrinkSound,
-  playEvalClimbSound,
-  playEvalLightsSound,
-  playEvalHoldSound,
-  playEvalPickSound,
-  playEvalShortSound,
   playFinalTotalSettleSound,
   playH2HClashSound,
   playH2HCountTick,
@@ -32,6 +26,7 @@ import {
   playRerollSound,
   playResultsDefeatSound,
   playResultsVictorySound,
+  playCoinDepositSound,
   playRewardAppearSound,
   playRewardClaimSound,
   playSpinPressSound,
@@ -42,7 +37,8 @@ import {
   playUiBackSound,
   playUiConfirmSound,
   playUiTapSound,
-  playWheelStopSound,
+  playReelFinalLockSound,
+  playReelLockSound,
   playXpFillTick,
   playXpLevelPing,
   playXpSettle,
@@ -52,7 +48,13 @@ import {
   stopWheelSpinSound,
   unlockGameAudio,
   WHEEL_SPIN_DURATION_MS,
+  playArenaRollSound,
+  playBillionTeamSound,
+  playCardSeatSound,
+  playFinalCountSound,
+  playShortTeamSound,
 } from '@/lib/tradeup/gameAudio';
+import { FIRST_REEL_MS } from '@/lib/tradeup/spinCurve';
 import {
   PALETTE_FILE_OFFSET_DB,
   PALETTE_TRIM_DB,
@@ -88,11 +90,12 @@ const SEQUENCES: { id: string; label: string; steps: Step[] }[] = [
     label: 'Classic draft — SPIN + wheel, select, jersey, reroll',
     steps: [
       [0, () => { playSpinPressSound(); startWheelSpinSound(WHEEL_SPIN_DURATION_MS); }],
-      [WHEEL_SPIN_DURATION_MS + 50, playWheelStopSound],
+      [FIRST_REEL_MS, playReelLockSound],
+      [WHEEL_SPIN_DURATION_MS, playReelFinalLockSound],
       [WHEEL_SPIN_DURATION_MS + 900, playPlayerSelectSound],
       [WHEEL_SPIN_DURATION_MS + 1500, playJerseyTapSound],
       [WHEEL_SPIN_DURATION_MS + 2300, () => { playRerollSound(); startWheelSpinSound(WHEEL_SPIN_DURATION_MS); }],
-      [2 * WHEEL_SPIN_DURATION_MS + 2350, playWheelStopSound],
+      [2 * WHEEL_SPIN_DURATION_MS + 2300, playReelFinalLockSound],
     ],
   },
   {
@@ -117,27 +120,25 @@ const SEQUENCES: { id: string; label: string; steps: Step[] }[] = [
     id: 'eval-win',
     label: 'Evaluation → $1B win',
     steps: [
-      [0, playEvalLightsSound],
-      [1330, () => playEvalPickSound(0)],
-      [1830, () => playEvalPickSound(1)],
-      [2330, () => playEvalPickSound(2)],
-      [2830, () => playEvalPickSound(3)],
-      [3230, playEvalHoldSound],
-      [4030, () => playEvalPickSound(4)],
-      [4230, () => { playEvalClimbSound(); }],
-      [5090, playEvalBrinkSound],
-      [5370, playEvalBillionSound],
+      [0, playArenaRollSound],
+      ...[0, 1, 2, 3].map((i): [number, () => void] => [FIRST_CARD_MS + i * STEP_GAP_MS, () => playCardSeatSound(i)]),
+      [FIRST_CARD_MS + 4 * STEP_GAP_MS, playFinalCountSound],
+      [FIRST_CARD_MS + 4 * STEP_GAP_MS + CARD_SEAT_MS + FINAL_COUNT_MS, () => playBillionTeamSound()],
     ],
   },
   {
     id: 'eval-loss',
     label: 'Evaluation → short of $1B',
     steps: [
-      [0, () => playEvalPickSound(3)],
-      [500, () => playEvalPickSound(4)],
-      [700, () => { playEvalClimbSound(); }],
-      [1560, playEvalShortSound],
+      [0, () => playCardSeatSound(3)],
+      [STEP_GAP_MS, playFinalCountSound],
+      [STEP_GAP_MS + CARD_SEAT_MS + FINAL_COUNT_MS, playShortTeamSound],
     ],
+  },
+  {
+    id: 'coins',
+    label: 'Coins landing in the coin balance',
+    steps: [[0, playCoinDepositSound]],
   },
   {
     id: 'rewards',
@@ -371,7 +372,7 @@ export function SoundAudition() {
             Mute SFX
           </label>
           <button type="button" className={wheelOn ? 'is-on' : ''} onClick={toggleWheel}>
-            {wheelOn ? 'Stop wheel loop' : 'Wheel loop (preserved sample)'}
+            {wheelOn ? 'Stop wheel loop' : 'Loop the spin'}
           </button>
         </div>
         {missing.length ? (

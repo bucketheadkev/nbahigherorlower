@@ -25,46 +25,64 @@ function rounded(points: readonly Pt[], r: number): string {
   return `${d}Z`;
 }
 
-/** The badge outline, inset toward its centre. */
-function plate(inset: number): string {
-  const k = 1 - inset / 112;
-  const c: Pt = [150, 130];
-  const pts = (
-    [
-      [150, 10],
-      [250, 62],
-      [250, 172],
-      [150, 250],
-      [50, 172],
-      [50, 62],
-    ] as const
-  ).map(([x, y]) => [c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k] as const);
-  return rounded(pts, Math.max(8, 22 - inset * 0.5));
+/** A true hexagon, point up. `k` scales it toward its centre. */
+const CX = 150;
+const CY = 130;
+const RADIUS = 121;
+function hex(k: number): Pt[] {
+  return Array.from({ length: 6 }, (_, i) => {
+    const a = ((i * 60 - 90) * Math.PI) / 180;
+    return [CX + Math.cos(a) * RADIUS * k, CY + Math.sin(a) * RADIUS * k] as const;
+  });
 }
 
-const PLATE = { outer: plate(0), lip: plate(9), face: plate(15), key: plate(21) };
+const CREST = 0.905;
+const LIP = 0.885;
+const FACE = 0.835;
+const PLATE = {
+  outer: rounded(hex(1), 17),
+  crest: rounded(hex(CREST), 14),
+  lip: rounded(hex(LIP), 13),
+  face: rounded(hex(FACE), 11),
+};
 
-const TONES: Record<BadgeTone, { rim: string[]; lip: string[]; face: string[]; side: string; key: string }> = {
+/** The six flats of one bevel, clockwise from the upper right. Mitred at the corners like cut metal. */
+function flats(from: number, to: number): string[] {
+  const o = hex(from);
+  const n = hex(to);
+  return o.map((p, i) => {
+    const j = (i + 1) % 6;
+    return `M${[p, o[j]!, n[j]!, n[i]!].map((q) => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('L')}Z`;
+  });
+}
+const RIM = flats(1.04, CREST - 0.02);
+const WELL = flats(LIP + 0.02, FACE - 0.03);
+
+/** `rim` / `well`: one shade per flat, lit from above left. */
+const TONES: Record<BadgeTone, { rim: string[]; well: string[]; crest: string[]; face: string[]; side: string[]; star: string[] }> = {
   cobalt: {
-    rim: ['#ffffff', '#c3d3f5', '#7288bd', '#e6eeff', '#8298cc'],
-    lip: ['#33477f', '#0b1a55', '#93a9de'],
-    face: ['#4d86ff', '#1a50f2', '#0a2fc4', '#061a80'],
-    side: '#0a1650',
-    key: 'rgba(190, 212, 255, 0.5)',
+    rim: ['#dfe8fb', '#8fa3cf', '#5a6d9f', '#7488b9', '#b4c4e8', '#ffffff'],
+    well: ['#0c1f63', '#16308a', '#3f66d8', '#335ac9', '#10267a', '#091a55'],
+    crest: ['#ffffff', '#f1f5ff', '#b9c8ec'],
+    face: ['#3f7bff', '#1c52f0', '#0c33c8', '#071f8e'],
+    side: ['#3a4a7c', '#0b1440'],
+    star: ['#ffffff', '#b9c8ec'],
   },
   steel: {
-    rim: ['#ffffff', '#d5dcec', '#8793ad', '#f2f5fc', '#98a3bb'],
-    lip: ['#3a4666', '#111a35', '#a9b4cd'],
-    face: ['#47639f', '#20397a', '#122559', '#0a1638'],
-    side: '#141c36',
-    key: 'rgba(214, 224, 246, 0.5)',
+    rim: ['#d5dcea', '#8b96ae', '#59637c', '#717c95', '#aeb8cd', '#f7f9fd'],
+    well: ['#0c1738', '#152350', '#3a5190', '#304683', '#101c44', '#091230'],
+    crest: ['#ffffff', '#e9eef8', '#aab5cb'],
+    face: ['#3f5c9c', '#25407f', '#15295e', '#0b183d'],
+    side: ['#3b445c', '#0d1428'],
+    star: ['#ffffff', '#b4bfd4'],
   },
   gold: {
-    rim: ['#fff6cf', '#ffd766', '#b87714', '#ffe694', '#c98a1e'],
-    lip: ['#6d4206', '#2e1a02', '#f0bb48'],
-    face: ['#2450c4', '#10308f', '#081c62', '#040f3c'],
-    side: '#5a3503',
-    key: 'rgba(255, 220, 130, 0.6)',
+    rim: ['#ffe08a', '#d1932a', '#8a5510', '#a96c17', '#e9b54a', '#fff4c8'],
+    well: ['#3d2503', '#5e3a08', '#c88a26', '#b0761c', '#4a2d05', '#2e1b02'],
+    crest: ['#fffbe6', '#ffe9a6', '#e0a83c'],
+    face: ['#2a5bdc', '#1440b4', '#0a2680', '#05154f'],
+    side: ['#7a4b0c', '#2c1902'],
+    star: ['#fff3c0', '#f0b440'],
   },
 };
 
@@ -74,15 +92,13 @@ interface LevelBadgeProps {
   tone: BadgeTone;
   label?: string;
   children: ReactNode;
-  /** Milestone wings either side of the plate. */
-  wings?: boolean;
   /** Milestone stars along the bottom edge. */
   stars?: number;
   className?: string;
 }
 
-/** Struck-metal plate: machined rim, enamel face with ball seams, optional milestone wings. */
-export function LevelBadge({ tone, label, children, wings = false, stars = 0, className = '' }: LevelBadgeProps) {
+/** Struck-metal plate: a bevelled rim, a step down, and one piece of polished enamel. */
+export function LevelBadge({ tone, label, children, stars = 0, className = '' }: LevelBadgeProps) {
   const id = `lb${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const t = TONES[tone];
   const stops = (colors: string[]) =>
@@ -93,72 +109,64 @@ export function LevelBadge({ tone, label, children, wings = false, stars = 0, cl
     <span className={`lvb is-${tone} ${className}`.trim()}>
       <svg className="lvb__art" viewBox="0 0 300 270" aria-hidden>
         <defs>
-          <linearGradient id={`${id}r`} x1="0.1" y1="0" x2="0.9" y2="1">
-            {stops(t.rim)}
+          <linearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1">
+            {stops(t.side)}
           </linearGradient>
-          <linearGradient id={`${id}l`} x1="0" y1="0" x2="0" y2="1">
-            {stops(t.lip)}
+          <linearGradient id={`${id}k`} x1="0" y1="0" x2="0" y2="1">
+            {stops(t.crest)}
           </linearGradient>
           <linearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1">
             {stops(t.face)}
           </linearGradient>
-          <radialGradient id={`${id}h`} cx="0.5" cy="0.08" r="0.75">
-            <stop offset="0" stopColor="#dbe7ff" stopOpacity="0.5" />
-            <stop offset="0.55" stopColor="#8fb2ff" stopOpacity="0.1" />
-            <stop offset="1" stopColor="#8fb2ff" stopOpacity="0" />
-          </radialGradient>
+          <linearGradient id={`${id}t`} x1="0" y1="0" x2="0" y2="1">
+            {stops(t.star)}
+          </linearGradient>
+          <linearGradient id={`${id}g`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#a9c6ff" stopOpacity="0.5" />
+            <stop offset="1" stopColor="#a9c6ff" stopOpacity="0.1" />
+          </linearGradient>
+          <linearGradient id={`${id}d`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#00051f" stopOpacity="0.5" />
+            <stop offset="0.09" stopColor="#00051f" stopOpacity="0" />
+          </linearGradient>
+          <clipPath id={`${id}o`}>
+            <path d={PLATE.outer} />
+          </clipPath>
+          <clipPath id={`${id}w`}>
+            <path d={PLATE.lip} />
+          </clipPath>
           <clipPath id={`${id}c`}>
             <path d={PLATE.face} />
           </clipPath>
         </defs>
 
-        {wings
-          ? [1, -1].map((dir) => (
-              <g key={dir} transform={dir === 1 ? undefined : 'translate(300 0) scale(-1 1)'}>
-                {[0, 1, 2].map((i) => {
-                  const y = 66 + i * 34;
-                  const reach = 296 - i * 11;
-                  const wing = rounded(
-                    [
-                      [236, y + 12],
-                      [reach, y - 14],
-                      [reach - 9, y + 10],
-                      [236, y + 36],
-                    ],
-                    4,
-                  );
-                  return (
-                    <g key={i}>
-                      <path d={wing} transform="translate(0 6)" fill={t.side} />
-                      <path d={wing} fill={`url(#${id}r)`} />
-                    </g>
-                  );
-                })}
-              </g>
-            ))
-          : null}
-
-        <path d={PLATE.outer} transform="translate(0 11)" fill={t.side} />
-        <path d={PLATE.outer} fill={`url(#${id}r)`} />
-        <path d={PLATE.lip} fill={`url(#${id}l)`} />
+        <path d={PLATE.outer} transform="translate(0 10)" fill={`url(#${id}s)`} />
+        <g clipPath={`url(#${id}o)`}>
+          {RIM.map((d, i) => (
+            <path key={i} d={d} fill={t.rim[i]} stroke={t.rim[i]} strokeWidth="0.6" />
+          ))}
+        </g>
+        <path d={PLATE.crest} fill={`url(#${id}k)`} />
+        <g clipPath={`url(#${id}w)`}>
+          {WELL.map((d, i) => (
+            <path key={i} d={d} fill={t.well[i]} stroke={t.well[i]} strokeWidth="0.6" />
+          ))}
+        </g>
         <path d={PLATE.face} fill={`url(#${id}f)`} />
         <g clipPath={`url(#${id}c)`}>
-          <g fill="none" stroke="#c9dbff" strokeOpacity="0.13" strokeWidth="3.5">
-            <path d="M150 0V270M30 132H270" />
-            <path d="M84 20C128 80 128 184 84 244M216 20C172 80 172 184 216 244" />
-          </g>
-          <rect x="40" y="0" width="220" height="190" fill={`url(#${id}h)`} />
+          {/* The rig reflected in the enamel: a lit upper half with one clean edge. */}
+          <path d="M30 0H270V104Q150 128 30 104Z" fill={`url(#${id}g)`} />
+          <path d={PLATE.face} fill={`url(#${id}d)`} />
         </g>
-        <path d={PLATE.key} fill="none" stroke={t.key} strokeWidth="1.5" />
 
         {starCount > 0 ? (
-          <g transform={`translate(${150 - (starCount - 1) * 11.5} 212)`}>
+          <g transform={`translate(${CX - (starCount - 1) * 8.5} 209)`}>
             {Array.from({ length: starCount }, (_, i) => (
               <path
                 key={i}
                 d={STAR}
-                transform={`translate(${i * 23} ${-Math.abs(i - (starCount - 1) / 2) * 7})`}
-                fill={`url(#${id}r)`}
+                transform={`translate(${i * 17} ${-Math.abs(i - (starCount - 1) / 2) * 3}) scale(0.84)`}
+                fill={`url(#${id}t)`}
               />
             ))}
           </g>

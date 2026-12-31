@@ -191,7 +191,7 @@ export function ProgressionPreview() {
 /** Dev-only trivia clear. Credits nothing. `after` is the balance once the prize is in. */
 function TriviaWinDepositPreview({ after }: { after: number }) {
   const source = useRef<Element | null>(null);
-  const prize = 10_000_000;
+  const prize = 1_000_000;
   useLayoutEffect(() => {
     const el = source.current;
     if (el instanceof HTMLElement) fitText(el, `+${formatCash(prize)}`, 23);
@@ -230,7 +230,7 @@ function TriviaWinDepositPreview({ after }: { after: number }) {
             <span className="tq-loot__xp" aria-hidden>
               XP
             </span>
-            <strong>+140</strong>
+            <strong>+200</strong>
             <em>Experience</em>
           </div>
         </div>

@@ -112,8 +112,8 @@ import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { contrastOnPrimary, getTeamColors, teamGlowColor, teamRingColor } from '@/lib/tradeup/teamColors';
 import { hapticMedium, hapticSelection, hapticSlam, hapticSlotConfirm, hapticTap } from '@/lib/tradeup/haptics';
 import { measureDraftSlam } from '@/lib/tradeup/draftSlamRects';
+import { ROLL_MS } from '@/lib/tradeup/evalCurve';
 import {
-  playEvalLightsSound,
   playJerseyTapSound,
   playPlayerSelectSound,
   playRerollSound,
@@ -163,8 +163,8 @@ import { ArenaPicker } from './draft/ArenaPicker';
 const EXPERIMENTAL_DRAFT_HUB_CARDS = true;
 /** Bolt, soft fill, then fade. Class drops only after opacity is already 0. */
 const COURT_COLOR_WASH_MS = 1080;
-/** Arena → evaluation: flash, lights out, the slate (keep in step with .cr-pan in app/classic-arena-v7.css). */
-const CAMERA_PAN_MS = 1380;
+/** Arena → evaluation: the arena turns over inside ClassicRunResults, then the court unmounts. */
+const ARENA_ROLL_MS = ROLL_MS + 80;
 
 interface BillionTradeEngineProps {
   onExit: () => void;
@@ -941,7 +941,7 @@ export function BillionTradeEngine({
 
   const rerollAxisLabel = useCallback(
     (freeLeft: boolean) => {
-      if (freeLeft) return `free · ${paidRerollsRemaining} paid left`;
+      if (freeLeft) return `Free · ${paidRerollsRemaining} paid left`;
       if (paidRerollsRemaining > 0) {
         return (
           <>
@@ -1445,17 +1445,16 @@ export function BillionTradeEngine({
               settledTeamValueRef.current = 0;
               setTriviaWaiting(false);
               setTriviaOpen(false);
-              // Hold Web Audio across the camera pan — iOS suspends the context before timer SFX.
+              // Hold Web Audio across the arena roll — iOS suspends the context before timer SFX.
               const audioHoldMs =
-                (reduceMotion ? 0 : arenaLayout ? 760 + CAMERA_PAN_MS : 480) + 2200;
+                (reduceMotion ? 0 : arenaLayout ? 760 + ARENA_ROLL_MS : 480) + 2200;
               primeGameAudioForDelayedSfx(audioHoldMs);
-              // Fifth jersey lands → house lights out + Final Five slate → evaluation.
+              // Fifth jersey lands → the arena turns over to the evaluation.
               resetTimerRef.current = window.setTimeout(() => {
                 setArenaBlackout(true);
-                if (arenaLayout && !reduceMotion) playEvalLightsSound();
                 resetTimerRef.current = window.setTimeout(
                   () => setPhase('reveal'),
-                  reduceMotion ? 0 : arenaLayout ? CAMERA_PAN_MS : 300,
+                  reduceMotion ? 0 : arenaLayout ? ARENA_ROLL_MS : 300,
                 );
               }, reduceMotion ? 0 : arenaLayout ? 760 : 320);
             } else if (EXPERIMENTAL_DRAFT_HUB_CARDS) {
@@ -2722,10 +2721,16 @@ export function BillionTradeEngine({
       return `${selectedOffer.name} has no open eligible jersey — free a slot or pick someone else.`;
     }
     if (movingPlayer) return `Moving ${movingPlayer.name} — tap an open eligible jersey.`;
+    if (doubleDraftLeft > 0) return doubleDraftLeft > 1 ? 'Double Draft: pick your first player.' : 'Double Draft: pick your second player.';
     return 'Pick a player, then tap an open jersey.';
   })();
   const playerSwapUnavailable =
     !readyToDraft || filledCount < 1 || Boolean(usedPerks.player_swap) || swapMode;
+  /** Why a perk can't be used on this board, worded for its key. */
+  const perkBlocked: Partial<Record<PerkId, string | null>> = {
+    double_draft: doubleDraftLeft === 0 && openSlots < 2 ? 'Need 2 open' : null,
+    player_swap: playerSwapUnavailable && !swapMode ? 'Draft first' : null,
+  };
   const playerTeamValue = teamValue;
 
   return (
@@ -2736,7 +2741,7 @@ export function BillionTradeEngine({
         courtAnalyze ? ' is-court-collapsing' : ''
       }${
         isH2H || isOnline ? ' billion-shell--h2h' : ''
-      }${arenaDraft ? ' billion-shell--arena' : ''}${arenaDraft && arenaBlackout ? ' is-camera-out' : ''}${
+      }${arenaDraft ? ' billion-shell--arena' : ''}${
         showReveal && isClassicRun ? ' billion-shell--results' : ''
       }${turnMode ? ' billion-shell--turns' : ''}${
         turnMode && turnControl?.fullCourt ? ' billion-shell--fullcourt' : ''
@@ -2801,32 +2806,12 @@ export function BillionTradeEngine({
         />
       ) : null}
 
-      {arenaBlackout && !showReveal && typeof document !== 'undefined'
-        ? createPortal(
-            arenaDraft ? (
-              <div className={`cr-pan${reduceMotion ? ' is-instant' : ''}`} aria-hidden>
-                <span className="cr-pan__out" />
-                <div className="cr-pan__slate">
-                  <span className="cr-pan__beam" />
-                  <p className="cr-pan__kicker">1B RUN APP</p>
-                  <p className="cr-pan__word">
-                    <span>Final Five</span>
-                  </p>
-                  <span className="cr-pan__pips">
-                    {LINEUP_POSITIONS.map((pos) => (
-                      <i key={pos}>{pos}</i>
-                    ))}
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <div className="cr-blackout" aria-hidden />
-            ),
-            document.body,
-          )
+      {arenaBlackout && !showReveal && !arenaDraft && typeof document !== 'undefined'
+        ? createPortal(<div className="cr-blackout" aria-hidden />, document.body)
         : null}
 
-      {showReveal && isClassicRun && postRunStep === 'evaluation' && !triviaOpen ? (
+      {/* On the arena it mounts over the live court, so it can turn the court away. */}
+      {(showReveal || (arenaBlackout && arenaDraft)) && isClassicRun && postRunStep === 'evaluation' && !triviaOpen ? (
         <ClassicRunResults
           roster={LINEUP_POSITIONS.flatMap((pos) => {
             const player = slots[pos];
@@ -3003,7 +2988,8 @@ export function BillionTradeEngine({
                       double_draft: doubleDraftLeft > 0,
                       player_swap: swapMode,
                     }}
-                    unavailable={{ player_swap: playerSwapUnavailable && !swapMode }}
+                    blocked={perkBlocked}
+                    doublePicksLeft={doubleDraftLeft}
                     disabled={pickInteractionLocked || Boolean(slamPayload)}
                     onActivate={handleActivatePerk}
                   />
@@ -3319,7 +3305,8 @@ export function BillionTradeEngine({
                             double_draft: doubleDraftLeft > 0,
                             player_swap: swapMode,
                           }}
-                          unavailable={{ player_swap: playerSwapUnavailable && !swapMode }}
+                          blocked={perkBlocked}
+                          doublePicksLeft={doubleDraftLeft}
                           disabled={pickInteractionLocked || Boolean(slamPayload)}
                           onActivate={handleActivatePerk}
                         />

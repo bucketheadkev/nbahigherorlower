@@ -42,7 +42,14 @@ import {
 } from '@/lib/tradeup/halfcourt';
 import { playCue, unlockGameAudio } from '@/lib/tradeup/gameAudio';
 import { requestOpenShop } from '@/lib/tradeup/openShop';
-import { hapticLight, hapticSelection, hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
+import {
+  hapticHoldStart,
+  hapticHoldStop,
+  hapticLight,
+  hapticSelection,
+  hapticSuccess,
+  hapticTap,
+} from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { CoinBalance } from '@/components/tradeup/xp/CoinBalance';
 import { RunCoinIcon } from '@/components/tradeup/xp/RunCoinIcon';
@@ -173,13 +180,13 @@ function BonusEarnedPanel({
     <div className={`hc-panel is-on hc-result ${made ? 'hc-result--made' : 'hc-result--miss'}${settled ? ' is-settled' : ''}`}>
       {made ? (
         <>
-          <span className="hc-result__kicker">Bucket</span>
+          <span className="hc-result__kicker">Shot made</span>
           <strong className="hc-result__money">+{formatCash(shown)}</strong>
         </>
       ) : (
         <>
           <span className="hc-result__title">Missed</span>
-          <span className="hc-result__sub">Your lineup surplus is still yours</span>
+          <span className="hc-result__sub">Your rollover is still yours</span>
         </>
       )}
       {children}
@@ -270,6 +277,7 @@ function HalfCourtShotScene({
       const g = geoRef.current;
       const snap = getSnapRef.current();
       releaseSnapRef.current = { info, snap };
+      hapticHoldStop();
       hapticLight();
       playCue('whoosh', { gain: 0.32, rate: 1.12 });
       if (snap) {
@@ -685,6 +693,15 @@ function HalfCourtShotScene({
 
   // Escape closes (capture so the Coach's Clipboard underneath stays open).
   const charging = hc.phase === 'charging';
+
+  // Buzz for exactly as long as the shot is held. `onRelease` stops it first; the cleanup
+  // covers cancel, a failed press and leaving the screen.
+  useEffect(() => {
+    if (!charging) return;
+    hapticHoldStart();
+    return hapticHoldStop;
+  }, [charging]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -708,6 +725,8 @@ function HalfCourtShotScene({
   }, [bonus, bonusHc, charging, flying, onClose]);
   const finishSkipRef = useRef(finishSkip);
   finishSkipRef.current = finishSkip;
+
+  const rollover = bonus ? (bonusHc.rolloverAmount ?? bonus.rollover) : 0;
 
   const state = hc.state;
   const shotToday = hc.lastResult != null;
@@ -778,10 +797,7 @@ function HalfCourtShotScene({
     } catch {
       /* capture unsupported */
     }
-    window.setTimeout(() => {
-      unlockGameAudio();
-      hapticSelection();
-    }, 0);
+    window.setTimeout(unlockGameAudio, 0);
   };
   const onPointerUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
     e.preventDefault();
@@ -893,7 +909,7 @@ function HalfCourtShotScene({
             {
               left: geo.hoop.x,
               top: geo.hoop.y,
-              '--hc-board-rise': `${geo.hoop.y - (layout ? layout.oy + 326 * layout.scale : geo.hoop.y - 64) + 22}px`,
+              '--hc-board-rise': `${geo.hoop.y - (layout ? layout.oy + HALFCOURT_ART.board.topY * layout.scale : geo.hoop.y - 64) + 22}px`,
             } as CSSProperties
           }
           aria-hidden
@@ -910,22 +926,10 @@ function HalfCourtShotScene({
 
       <header className="hc-hud">
         {bonus ? (
-          <div className="hc-bonus">
+          <>
             <div className="hc-hud__bar">
-              <button
-                type="button"
-                className="hc-back ui-tap"
-                onClick={() => {
-                  void finishSkip();
-                }}
-                disabled={charging || flying || bonusHc.difficultyLocked}
-                aria-label="Skip bonus shot"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden>
-                  <path d="M15 5 8 12l7 7" />
-                </svg>
-              </button>
-              <p className="hc-bonus__kicker">Your rollover</p>
+              <span aria-hidden />
+              <h1 className="hc-title">Bonus Shot</h1>
               <button
                 type="button"
                 className="hc-bonus__skip ui-tap"
@@ -937,11 +941,12 @@ function HalfCourtShotScene({
                 Skip
               </button>
             </div>
-            <CoinBalance />
-            <strong className="hc-bonus__roll">
-              {formatCash(bonusHc.rolloverAmount ?? bonus.rollover)}
-            </strong>
-            <p className="hc-bonus__copy">Make the shot to earn extra Bank money.</p>
+
+            <div className="hc-prize">
+              <span className="hc-prize__label">Make it and win</span>
+              <strong className="hc-prize__amt">{formatPrize(classicBonusPrize(bonusHc.difficulty))}</strong>
+            </div>
+
             <div className="hc-diff" role="radiogroup" aria-label="Shot difficulty">
               {(['easy', 'medium', 'hard'] as ClassicBonusDifficulty[]).map((d) => {
                 const spec = CLASSIC_BONUS_DIFFICULTIES[d];
@@ -954,7 +959,7 @@ function HalfCourtShotScene({
                     role="radio"
                     aria-checked={selected}
                     disabled={locked}
-                    className={`hc-diff__card hc-diff__card--${d}${selected ? ' is-on' : ''}`}
+                    className={`hc-diff__card${selected ? ' is-on' : ''}`}
                     onClick={() => {
                       if (locked) return;
                       hapticSelection();
@@ -962,15 +967,12 @@ function HalfCourtShotScene({
                     }}
                   >
                     <span className="hc-diff__name">{spec.label}</span>
-                    <span className="hc-diff__prize">+{formatPrize(spec.prize)}</span>
-                    <span className="hc-diff__speed">
-                      {spec.speed === 1 ? '1×' : `${spec.speed}×`} Speed
-                    </span>
+                    <span className="hc-diff__prize">{formatPrize(spec.prize)}</span>
                   </button>
                 );
               })}
             </div>
-          </div>
+          </>
         ) : (
           <>
             <div className="hc-hud__bar">
@@ -986,7 +988,7 @@ function HalfCourtShotScene({
                 </svg>
               </button>
               <h1 className="hc-title">
-                <span>{practice ? 'Practice' : 'Daily'}</span> Shot
+                {practice ? 'Practice Shot' : 'Daily Shot'}
               </h1>
               {practice ? (
                 <div className="hc-streak is-on hc-streak--practice" aria-label="Practice mode">
@@ -1024,7 +1026,7 @@ function HalfCourtShotScene({
 
       {stalled ? (
         <p className="hc-confirm" role="status">
-          Confirming shot…
+          Checking your shot…
         </p>
       ) : null}
 
@@ -1049,7 +1051,16 @@ function HalfCourtShotScene({
             <div ref={zoneRef} className="hc-meter__zone" />
             <div ref={needleRef} className="hc-meter__needle" />
           </div>
-          <p className="hc-hint">Release in the green.</p>
+          <p className="hc-hint">
+            {bonus && !bonusHc.difficultyLocked
+              ? 'Harder shots move faster. Let go in the green.'
+              : 'Hold the button, then let go in the green.'}
+            {bonus ? (
+              <small>
+                {rollover > 0 ? `Miss and you still keep your ${formatCash(rollover)} rollover.` : 'A miss costs you nothing.'}
+              </small>
+            ) : null}
+          </p>
           <button
             type="button"
             className={`hc-shoot${charging ? ' is-charging' : ''}`}
@@ -1064,7 +1075,7 @@ function HalfCourtShotScene({
             onKeyUp={onKeyUp}
             onContextMenu={(e) => e.preventDefault()}
           >
-            <span className="hc-shoot__label">Hold to shoot</span>
+            <span className="hc-shoot__label">{charging ? 'Let go to shoot' : 'Hold to shoot'}</span>
           </button>
         </div>
 
@@ -1091,13 +1102,18 @@ function HalfCourtShotScene({
             reduceMotion={getPrefersReducedMotion()}
           >
             {showRetry ? (
+              <div className="hc-coins">
+                <CoinBalance />
+              </div>
+            ) : null}
+            {showRetry ? (
               <button
                 type="button"
                 className="hc-shoot hc-shoot--chance"
                 disabled={beginBusy}
                 onClick={() => void takeSecondChance()}
               >
-                <span className="hc-shoot__label">Try Again</span>
+                <span className="hc-shoot__label">Try again</span>
                 <span className="hc-shoot__cost">
                   <RunCoinIcon size={22} glint={false} />
                   {hc.secondChanceCoins}
@@ -1106,7 +1122,7 @@ function HalfCourtShotScene({
             ) : null}
             {insufficientCoins ? (
               <button type="button" className="hc-ghost ui-tap" onClick={goToShop}>
-                Get Coins
+                Get coins
               </button>
             ) : null}
             <button
@@ -1121,7 +1137,7 @@ function HalfCourtShotScene({
 
         {!bonus && view === 'made' ? (
           <div className="hc-panel is-on hc-result hc-result--made">
-            <span className="hc-result__kicker">{revealed && hc.confirmedResult ? 'Bucket' : 'Shot made today'}</span>
+            <span className="hc-result__kicker">{revealed && hc.confirmedResult ? 'Shot made' : 'Shot made today'}</span>
             <strong
               className="hc-result__money"
               ref={(el) => {
@@ -1152,10 +1168,10 @@ function HalfCourtShotScene({
           <div className="hc-panel is-on hc-result hc-result--miss">
             <strong className="hc-result__title">Missed</strong>
             <span className="hc-result__streak">
-              <Flame lit /> Streak safe · Day {Math.max(1, hc.displayStreak)}
+              <Flame lit /> Your {Math.max(1, hc.displayStreak)}-day streak is safe
             </span>
             {showRetry ? (
-              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
+              <div className="hc-coins">
                 <CoinBalance />
               </div>
             ) : null}
@@ -1166,7 +1182,7 @@ function HalfCourtShotScene({
                 disabled={beginBusy}
                 onClick={() => void takeSecondChance()}
               >
-                <span className="hc-shoot__label">Try Again</span>
+                <span className="hc-shoot__label">Try again</span>
                 <span className="hc-shoot__cost">
                   <RunCoinIcon size={22} glint={false} />
                   {hc.secondChanceCoins}
@@ -1176,7 +1192,7 @@ function HalfCourtShotScene({
             ) : null}
             {insufficientCoins ? (
               <button type="button" className="hc-ghost ui-tap" onClick={goToShop}>
-                Get Coins
+                Get coins
               </button>
             ) : null}
             <button type="button" className="hc-text ui-tap" onClick={onClose}>
@@ -1190,7 +1206,7 @@ function HalfCourtShotScene({
             <strong className="hc-result__title">{hc.lastResult === 'miss' ? 'Back tomorrow' : 'Come back tomorrow'}</strong>
             {hc.lastResult === 'miss' ? (
               <span className="hc-result__streak">
-                <Flame lit /> Streak safe · Day {Math.max(1, hc.displayStreak)}
+                <Flame lit /> Your {Math.max(1, hc.displayStreak)}-day streak is safe
               </span>
             ) : null}
             <TomorrowLine prize={tomorrowPrize} ms={hc.resetCountdownMs} big />

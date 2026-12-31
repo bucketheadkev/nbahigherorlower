@@ -11,7 +11,6 @@ import {
   playEvalClimbSound,
   playEvalHoldSound,
   playEvalPickSound,
-  playFinalTotalSettleSound,
   playH2HRowWinSound,
   playH2HTotalLockSound,
   playResultsDefeatSound,
@@ -380,7 +379,6 @@ export function H2HV2Results({
       }, 1250),
       window.setTimeout(() => {
         setCoinsHeld(null);
-        playFinalTotalSettleSound();
         hapticSuccess();
       }, 1800),
     ];

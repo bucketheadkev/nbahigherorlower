@@ -9,10 +9,10 @@ import { HalfCourtShotScreen } from './HalfCourtShotScreen';
 /** Dev-only made result. Credits nothing. `bankPreview` is the balance after the prize. */
 function DailyDepositPreview({ onClose }: { onClose: () => void }) {
   const prizeRef = useRef<Element | null>(null);
-  const prize = 10_000_000;
+  const prize = 4_000_000;
   const after = Number(new URLSearchParams(window.location.search).get('bankPreview') ?? 42_000_000);
   return (
-    <div className="hc-shot hc-shot--deposit" role="dialog" aria-label="Daily Shot">
+    <div className="hc-shot hc-shot--deposit" data-view="made" role="dialog" aria-label="Daily Shot">
       <div className="hc-stage hc-stage--court" aria-hidden>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="hc-court" src="/images/halfcourt/court.webp" alt="" width={576} height={1024} draggable={false} />
@@ -22,27 +22,27 @@ function DailyDepositPreview({ onClose }: { onClose: () => void }) {
         <div className="hc-hud__bar">
           <span className="hc-back" aria-hidden />
           <h1 className="hc-title">
-            <span>Daily</span> Shot
+            Daily Shot
           </h1>
-          <div className="hc-streak is-on" aria-label="3-day streak">
-            <span className="hc-streak__n">3</span>
+          <div className="hc-streak is-on" aria-label="4-day streak">
+            <span className="hc-streak__n">4</span>
           </div>
         </div>
         <div className="hc-prize">
           <span className="hc-prize__label">Banked today</span>
-          <strong className="hc-prize__amt">$10M</strong>
+          <strong className="hc-prize__amt">$4M</strong>
         </div>
       </header>
       <div className="hc-controls">
         <div className="hc-panel is-on hc-result hc-result--made">
-          <span className="hc-result__kicker">Bucket</span>
+          <span className="hc-result__kicker">Shot made</span>
           <strong
             className="hc-result__money"
             ref={(el) => {
               prizeRef.current = el;
             }}
           >
-            +$10M
+            +$4M
           </strong>
           <BankDeposit
             amount={prize}
@@ -54,7 +54,7 @@ function DailyDepositPreview({ onClose }: { onClose: () => void }) {
           <div className="hc-tomorrow">
             <span className="hc-tomorrow__col">
               <span className="hc-tomorrow__label">Tomorrow</span>
-              <strong className="hc-tomorrow__prize">$15M</strong>
+              <strong className="hc-tomorrow__prize">$5M</strong>
             </span>
             <span className="hc-tomorrow__rule" aria-hidden />
             <span className="hc-tomorrow__col">

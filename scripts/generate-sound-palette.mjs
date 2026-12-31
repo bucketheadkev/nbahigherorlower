@@ -1,6 +1,6 @@
 /**
- * 1B Run sound palette — renders every UI / game effect (except the preserved wheel-spin loop
- * and the 1v1 emoji reaction clips) from original DSP, so all assets are ours to use.
+ * 1B Run sound palette — renders every UI / game effect and the Team / Era spin (everything except
+ * the 1v1 emoji reaction clips) from original DSP, so all assets are ours to use.
  *
  * One family: a warm felt-mallet voice, soft filtered air and a hardwood knock, in D major,
  * through one small shared room. Each cue is loudness-normalized to a per-class target
@@ -11,8 +11,15 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { SPIN_MS, spinSpeed, spinTicks } from '../lib/tradeup/spinCurve.ts';
+import {
+  BRINK_MS, CARD_SEAT_MS, countTicks, FINAL_COUNT_MS, lowWheelLock, ROLL_LOCK, ROLL_MS, rollAngle, ROLL_STEP,
+  ROLLOVER_MS, ROLLOVER_STAGGER_MS, STEP_COUNT_MS, WIN_BEATS_MS,
+} from '../lib/tradeup/evalCurve.ts';
 
-const SR = 24000;
+/** Working rate. A cue may ask for its own (`sr`); everything else renders at BASE_SR. */
+const BASE_SR = 24000;
+let SR = BASE_SR;
 const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, 'public', 'sounds', 'palette');
 const REPORT_DIR = path.join(ROOT, 'docs', 'sound-palette');
@@ -133,6 +140,56 @@ function tine(b, o) {
   );
 }
 
+/** A steel pawl dropping into its notch: touch, then seat 13 ms later. */
+function latch(b, o) {
+  const { t0 = 0, a = 0.5, weight = 1 } = o;
+  noise(b, { t0, dur: 0.005, a: a * 0.3, attack: 0.0002, tau: 0.0009, type: 'bp', f: 3800, q: 0.8 });
+  tone(b, { t0, f: 1960, a: a * 0.12, attack: 0.0003, tau: 0.005 });
+  const seat = t0 + 0.013;
+  noise(b, { t0: seat, dur: 0.012, a: a * 0.55, attack: 0.0002, tau: 0.0022, type: 'bp', f: 2700, q: 0.8 });
+  tone(b, { t0: seat, f: 1130, to: 1080, sweep: 0.004, a: a * 0.34, attack: 0.0003, tau: 0.011, partials: [[1, 1, 1], [1.57, 0.6, 0.75], [2.41, 0.35, 0.5]] });
+  tone(b, { t0: seat, f: 470, to: 405, sweep: 0.008, a: a * 0.42 * weight, attack: 0.0006, tau: 0.017 });
+  tone(b, { t0: seat, f: 215, a: a * 0.2 * weight, attack: 0.0012, tau: 0.022 });
+}
+
+/**
+ * The spin itself, exactly SPIN_MS long. A soft launch, a smooth motor bed that follows the reel's
+ * speed, and one ratchet click for every label edge that crosses the pointer. Clicks are feather
+ * light at full speed and gain body as the wheel slows. Their pitch never climbs.
+ */
+function buildWheel() {
+  const dur = SPIN_MS / 1000;
+  const b = alloc(dur);
+  const bed = alloc(dur);
+  noise(b, { dur: 0.34, a: 0.3, attack: 0.13, tau: 0.07, type: 'bp', f: 420, to: 1900, q: 0.7 });
+  // Motor and air, both driven by speed.
+  let phase = 0;
+  let lpA = 0, lpB = 0;
+  for (let i = 0; i < bed.length; i += 1) {
+    const v = spinSpeed(i / bed.length);
+    phase += (2 * Math.PI * (92 + 58 * v)) / SR;
+    const hum = Math.sin(phase) + 0.42 * Math.sin(2 * phase) + 0.16 * Math.sin(3 * phase);
+    const cut = 1 - Math.exp((-2 * Math.PI * (500 + 1500 * v)) / SR);
+    lpA += cut * (rand() * 2 - 1 - lpA);
+    lpB += cut * 0.35 * (lpA - lpB);
+    bed[i] = v ** 1.4 * (0.05 * hum + 0.2 * (lpA - lpB));
+  }
+  for (let i = 0; i < b.length; i += 1) b[i] += bed[i];
+  spinTicks().forEach((u, n) => {
+    const slow = 1 - spinSpeed(u);
+    const t0 = u * dur;
+    const a = 0.2 + 0.5 * slow ** 1.5;
+    const k = n % 2 ? 1 : 0.965;
+    noise(b, { t0, dur: 0.006, a: a * 0.6, attack: 0.0002, tau: 0.0011 + 0.0006 * slow, type: 'bp', f: 3300 * k, q: 0.9 });
+    tone(b, { t0, f: 1720 * k, to: 1600 * k, sweep: 0.003, a: a * 0.42, attack: 0.0003, tau: 0.0042 + 0.003 * slow, partials: [[1, 1, 1], [1.61, 0.45, 0.7]] });
+    tone(b, { t0, f: 640 * k, to: 560 * k, sweep: 0.006, a: a * (0.18 + 0.4 * slow), attack: 0.0006, tau: 0.006 + 0.007 * slow });
+  });
+  const x = finish(b, { lp: 9500, hp: 70, wet: 0.03 });
+  const fade = Math.floor(0.014 * SR);
+  for (let i = 0; i < fade; i += 1) x[x.length - 1 - i] *= i / fade;
+  return x;
+}
+
 /** A basketball on hardwood in an empty building: leather slap, air-body ring, floor. */
 function dribble(b, o) {
   const { t0 = 0, a = 0.5, f = 118, ring = 1 } = o;
@@ -173,6 +230,100 @@ function breaker(b, o) {
   const { t0 = 0, a = 0.5, f = 66 } = o;
   knock(b, { t0, f, a, tau: 0.12, click: 0.42, clickF: 1350 });
   noise(b, { t0: t0 + 0.012, dur: 0.02, a: a * 0.3, attack: 0.0004, tau: 0.003, type: 'bp', f: 2600, q: 1.6 });
+}
+
+/**
+ * A struck metal disc. The ratios are the ringing modes of a real free-edged coin, which is what makes
+ * it read as a coin and not a bell: they line up with no musical chord. Each mode is a close pair, so
+ * the ring shimmers, and the high ones die first. `ring` is how freely the coin is left to sound.
+ */
+const COIN_MODES = [[1, 0.8, 1], [1.73, 0.55, 0.8], [2.33, 1, 0.72], [3.91, 0.5, 0.46], [4.11, 0.42, 0.42], [6.3, 0.2, 0.26]];
+function coin(b, o) {
+  const { t0 = 0, f = 3000, a = 0.5, ring = 0.05 } = o;
+  noise(b, { t0, dur: 0.004, a: a * 0.5, attack: 0.0001, tau: 0.0005, type: 'bp', f: 7200, q: 0.6 });
+  for (const [ratio, amp, life] of COIN_MODES) {
+    const hz = f * ratio;
+    if (hz > SR * 0.42) continue;
+    const level = a * amp * (0.7 + rand() * 0.6) * 0.3;
+    const split = 1 + 0.0016 + rand() * 0.0022;
+    tone(b, { t0, f: hz, a: level, attack: 0.00025, tau: ring * life });
+    tone(b, { t0, f: hz * split, a: level * 0.7, attack: 0.00025, tau: ring * life * 0.9 });
+  }
+}
+
+/** A coin landing on other coins: it strikes, the one under it answers, and it hops once. */
+function coinDrop(b, o) {
+  const { t0 = 0, f = 3000, under = f * 0.84, a = 0.5, ring = 0.05, hop = 0.026 } = o;
+  coin(b, { t0, f, a, ring });
+  coin(b, { t0: t0 + 0.0007, f: under, a: a * 0.5, ring: ring * 0.6 });
+  tone(b, { t0, f: 1180, to: 1020, sweep: 0.004, a: a * 0.14, attack: 0.0004, tau: 0.007 });
+  if (hop) coin(b, { t0: t0 + hop, f: f * 1.004, a: a * 0.26, ring: ring * 0.7 });
+}
+
+/** The spin's own ratchet click, for the value machine. `slow` 0..1 adds body as the wheels slow down. */
+function ratchet(b, o) {
+  const { t0 = 0, a = 0.5, slow = 0, k = 1 } = o;
+  noise(b, { t0, dur: 0.006, a: a * 0.6, attack: 0.0002, tau: 0.0011 + 0.0006 * slow, type: 'bp', f: 3300 * k, q: 0.9 });
+  tone(b, { t0, f: 1720 * k, to: 1600 * k, sweep: 0.003, a: a * 0.42, attack: 0.0003, tau: 0.0042 + 0.003 * slow, partials: [[1, 1, 1], [1.61, 0.45, 0.7]] });
+  tone(b, { t0, f: 640 * k, to: 560 * k, sweep: 0.006, a: a * (0.18 + 0.4 * slow), attack: 0.0006, tau: 0.006 + 0.007 * slow });
+}
+
+/** An enamel card dropping into a steel seat: air off its edge, a hard flat clack, the frame under it. */
+function cardSeat(b, o) {
+  const { t0 = 0, at = 0.13, a = 0.5, weight = 1 } = o;
+  noise(b, { t0, dur: at, a: a * 0.34, attack: at * 0.94, tau: 0.004, type: 'bp', f: 700, to: 3400, q: 0.8 });
+  const hit = t0 + at;
+  noise(b, { t0: hit, dur: 0.02, a: a * 0.8, attack: 0.0003, tau: 0.0034, type: 'bp', f: 2300, q: 0.7 });
+  tone(b, { t0: hit, f: 905, to: 860, sweep: 0.004, a: a * 0.3, attack: 0.0004, tau: 0.012, partials: [[1, 1, 1], [1.68, 0.55, 0.7], [2.9, 0.3, 0.45]] });
+  tone(b, { t0: hit, f: 330, to: 246, sweep: 0.012, a: a * 0.7, attack: 0.0008, tau: 0.026 });
+  tone(b, { t0: hit, f: 150, to: 104, sweep: 0.024, a: a * 0.55 * weight, attack: 0.0014, tau: 0.045 });
+}
+
+/** Low brass section: three players a note, a full stack of harmonics that opens with the push of air. */
+function brass(b, o) {
+  const { a = 0.1, bite = 1 } = o;
+  [-7, 0.6, 6].forEach((c, i) => tone(b, {
+    ...o, t0: (o.t0 ?? 0) + i * 0.004, attack: (o.attack ?? 0.022) + i * 0.005, a: a * 0.36,
+    f: o.f * 0.985 * Math.pow(2, c / 1200), to: o.f * Math.pow(2, c / 1200), sweep: 0.035,
+    partials: [[1, 0.8, 1], [2, 0.9, 0.92], [3, 0.74, 0.82], [4, 0.54, 0.7], [5, 0.4, 0.6], [6, 0.3, 0.5], [7, 0.2 * bite, 0.42], [8, 0.16 * bite, 0.36], [9, 0.11 * bite, 0.3], [10, 0.08 * bite, 0.26]],
+  }));
+}
+
+/** A big concert drum: skin, body and the floor under it. */
+function bigDrum(b, o) {
+  const { t0 = 0, a = 0.5, tau = 0.2 } = o;
+  noise(b, { t0, dur: 0.05, a: a * 0.5, attack: 0.0006, tau: 0.009, type: 'lp', f: 2600 });
+  tone(b, { t0, f: 168, to: 62, sweep: 0.05, a: a * 0.95, attack: 0.0014, tau });
+  tone(b, { t0, f: 98, to: 41, sweep: 0.09, a: a * 0.8, attack: 0.002, tau: tau * 1.5 });
+  tone(b, { t0, f: 236, to: 205, sweep: 0.03, a: a * 0.22, attack: 0.001, tau: tau * 0.4 });
+}
+
+/** Steel meeting steel. Short and heavy, no pitch to hum along to. */
+function anvil(b, o) {
+  const { t0 = 0, a = 0.5, ring = 1 } = o;
+  noise(b, { t0, dur: 0.03, a: a * 0.9, attack: 0.0002, tau: 0.004, type: 'bp', f: 3600, q: 0.6 });
+  tone(b, { t0, f: 412, a: a * 0.4, attack: 0.0004, tau: 0.09 * ring, partials: [[1, 1, 0.8], [1.51, 0.8, 1], [2.27, 0.7, 0.8], [3.44, 0.6, 0.6], [5.12, 0.45, 0.42], [7.3, 0.3, 0.3]] });
+}
+
+/** Twenty thousand people. Many voices: vowel bands of noise, each surging on its own. */
+function crowd(b, o) {
+  const { t0 = 0, dur = 3, a = 0.3, rise = 0.4, fall = 1 } = o;
+  for (const [f, q, level] of [[430, 1.1, 0.7], [690, 1.3, 1], [1040, 1.4, 0.95], [1520, 1.3, 0.62], [2450, 1.1, 0.34], [3600, 0.9, 0.16]]) {
+    const layer = alloc(dur);
+    noise(layer, { dur, a: a * level, attack: rise, tau: fall, type: 'bp', f, to: f * 0.94, q });
+    const p1 = rand() * 6.3, p2 = rand() * 6.3;
+    const r1 = 1.7 + rand() * 2, r2 = 5 + rand() * 4;
+    const start = Math.floor(t0 * SR);
+    for (let i = 0; i < layer.length && start + i < b.length; i += 1) {
+      const t = i / SR;
+      b[start + i] += layer[i] * (0.76 + 0.16 * Math.sin(2 * Math.PI * r1 * t + p1) + 0.1 * Math.sin(2 * Math.PI * r2 * t + p2));
+    }
+  }
+}
+
+/** Rounds the tallest peaks so a big hit is loud without clipping. */
+function saturate(b, ceiling) {
+  for (let i = 0; i < b.length; i += 1) b[i] = Math.tanh(b[i] / ceiling) * ceiling;
 }
 
 /** RBJ biquad coefficients. */
@@ -383,13 +534,28 @@ const CUES = {
   } },
 
   // Classic draft
-  spin_press: { len: 0.22, target: -35.3, fx: { lp: 10000, hp: 50, wet: 0.04 }, build: (b) => {
-    noise(b, { dur: 0.005, a: 0.5, attack: 0.0002, tau: 0.001, type: 'hp', f: 2800 });
-    tone(b, { f: 1650, to: 1450, sweep: 0.005, a: 0.3, attack: 0.0003, tau: 0.007, partials: [[1, 1, 1], [2.3, 0.3, 0.5]] });
-    tone(b, { f: 230, to: 160, sweep: 0.025, a: 0.6, attack: 0.0008, tau: 0.028 });
-    tone(b, { f: 90, a: 0.2, attack: 0.001, tau: 0.03 });
-    noise(b, { t0: 0.018, dur: 0.004, a: 0.22, attack: 0.0002, tau: 0.0008, type: 'hp', f: 3200 });
-    tone(b, { t0: 0.018, f: 2100, a: 0.12, attack: 0.0003, tau: 0.005 });
+  // A big arcade cap: the switch snaps, the cap bottoms out 26 ms later, the spring answers.
+  spin_press: { len: 0.24, target: -34.6, fx: { lp: 10000, hp: 70, wet: 0.035 }, build: (b) => {
+    noise(b, { dur: 0.006, a: 0.42, attack: 0.0002, tau: 0.0011, type: 'bp', f: 3300, q: 0.8 });
+    tone(b, { f: 1480, to: 1360, sweep: 0.005, a: 0.24, attack: 0.0003, tau: 0.007, partials: [[1, 1, 1], [1.62, 0.5, 0.7]] });
+    const seat = 0.026;
+    noise(b, { t0: seat, dur: 0.014, a: 0.5, attack: 0.0003, tau: 0.0028, type: 'bp', f: 1900, q: 0.9 });
+    tone(b, { t0: seat, f: 330, to: 236, sweep: 0.012, a: 0.62, attack: 0.0008, tau: 0.021 });
+    tone(b, { t0: seat, f: 760, to: 700, sweep: 0.006, a: 0.26, attack: 0.0004, tau: 0.011, partials: [[1, 1, 1], [1.83, 0.45, 0.6]] });
+    tone(b, { t0: seat, f: 128, a: 0.26, attack: 0.0015, tau: 0.03 });
+    tone(b, { t0: seat + 0.004, f: 2210, a: 0.05, attack: 0.001, tau: 0.028, partials: [[1, 1, 1], [1.34, 0.5, 0.8]] });
+  } },
+  // First reel drops into its notch: two metal parts meeting, nothing under them.
+  reel_lock: { len: 0.2, target: -38.3, fx: { lp: 9500, hp: 150, wet: 0.04 }, build: (b) => {
+    latch(b, { a: 0.9 });
+  } },
+  // Last reel: the same latch with more weight, and one warm chord opening out of it.
+  reel_lock_final: { len: 0.72, target: -33.4, fx: { lp: 8000, hp: 80, wet: 0.09 }, build: (b) => {
+    latch(b, { a: 0.85, weight: 1.5 });
+    tine(b, { t0: 0.018, f: N.D4, a: 0.26, tau: 0.17, shine: 0.6 });
+    tine(b, { t0: 0.018, f: N.A4, a: 0.24, tau: 0.19, shine: 0.6 });
+    tine(b, { t0: 0.022, f: N.D5, a: 0.2, tau: 0.2, shine: 0.5 });
+    tine(b, { t0: 0.03, f: N.Fs5, a: 0.09, attack: 0.012, tau: 0.2, shine: 0.3 });
   } },
   reroll: { len: 0.44, target: -40.5, fx: { lp: 4500, wet: 0.07 }, build: (b) => {
     [0, 0.024, 0.05, 0.081, 0.118, 0.162].forEach((t0, i) =>
@@ -762,10 +928,8 @@ const CUES = {
     mallet(b, { t0: 0.86, f: N.D5, a: 0.15, tau: 0.5, bright: 0.5 });
     pad(b, { t0: 0.76, f: N.Fs4, a: 0.09, attack: 0.08, tau: 0.42 });
   } },
-  // Classic evaluation, cut to EV_MARKS in components/tradeup/run/ClassicRunResults.tsx.
-  // One idea: a ball in a dark arena. Five bounces climb an unresolved line (D E F A B-flat);
-  // $1B resolves it in D major, falling short lets the ball bounce away to nothing.
-  ev_lights: { len: 1.9, target: -33.4, fx: { lp: 6500, hp: 34, wet: 0.24 }, build: (b) => {
+  // Results rows for 1v1 and Bounty: a ball in a dark arena, five bounces up an unresolved line.
+  ev_lights: { retired: true, len: 1.9, target: -33.4, fx: { lp: 6500, hp: 34, wet: 0.24 }, build: (b) => {
     breaker(b, { t0: 0.03, a: 0.5, f: 78 });
     breaker(b, { t0: 0.23, a: 0.56, f: 68 });
     breaker(b, { t0: 0.43, a: 0.66, f: 56 });
@@ -809,7 +973,7 @@ const CUES = {
     noise(b, { dur: 0.9, a: 0.22, attack: 0.86, tau: 0.03, type: 'bp', f: 420, to: 3400, q: 1.2 });
   } },
   // 999,999,999: everything stops but a held glass tone.
-  ev_brink: { len: 0.42, target: -42, fx: { lp: 7000, hp: 200, wet: 0.2 }, build: (b) => {
+  ev_brink: { retired: true, len: 0.42, target: -42, fx: { lp: 7000, hp: 200, wet: 0.2 }, build: (b) => {
     tone(b, { f: N.Cs6, a: 0.12, attack: 0.02, tau: 0.2 });
     noise(b, { t0: 0.06, dur: 0.24, a: 0.2, attack: 0.23, tau: 0.01, type: 'bp', f: 900, to: 4800, q: 1 });
   } },
@@ -871,21 +1035,174 @@ const CUES = {
     dribble(b, { t0: 0.27, a: 0.2, f: 124, ring: 1.3 });
     claps(b, { t0: 0.27, a: 0.13 });
   } },
+
+  // Coins reach the coin pill: coin after coin onto a small stack. The level stays even because the
+  // game ends it on the last coin (coin_settle), wherever in the pour that falls.
+  coin_pour: { len: 1.4, sr: 48000, target: -35, fx: { lp: 17000, hp: 700, wet: 0.018 }, build: (b) => {
+    const sizes = [3010, 3420, 2790, 3240, 3610, 2900, 3330, 3080, 3520];
+    let t = 0;
+    for (let i = 0; t < 1.16; i += 1) {
+      const f = sizes[i % sizes.length];
+      coinDrop(b, { t0: t, f, under: sizes[(i + 4) % sizes.length], a: 0.42 + rand() * 0.16, ring: 0.03 + rand() * 0.022, hop: i % 2 ? 0 : 0.021 + rand() * 0.01 });
+      t += 0.058 + rand() * 0.036;
+    }
+  } },
+  // The last coin: one clear clink left to ring, then it rattles flat on the stack.
+  coin_settle: { len: 0.85, sr: 48000, target: -32.8, fx: { lp: 17000, hp: 600, wet: 0.03 }, build: (b) => {
+    coinDrop(b, { f: 2860, under: 3380, a: 0.62, ring: 0.125, hop: 0 });
+    [[0.074, 0.3, 0.07], [0.124, 0.17, 0.055], [0.157, 0.1, 0.045], [0.179, 0.055, 0.04]].forEach(([t0, a, ring]) =>
+      coin(b, { t0, f: 2866, a, ring }));
+  } },
+
+  // ---- Classic evaluation, on the clock in lib/tradeup/evalCurve.ts. A machine, then a building. ----
+  // The arena turns over: mass getting up to speed, one hard lock, the frame settling.
+  ec_roll: { len: 1.5, sr: 32000, target: -33.6, fx: { lp: 7500, hp: 32, wet: 0.13 }, build: (b) => {
+    const dur = (ROLL_MS / 1000) * ROLL_LOCK;
+    const bed = alloc(dur);
+    let phase = 0, lpA = 0, lpB = 0;
+    for (let i = 0; i < bed.length; i += 1) {
+      const u = (i / bed.length) * ROLL_LOCK;
+      const v = Math.min(1, Math.abs(rollAngle(u + 0.004) - rollAngle(u - 0.004)) / (ROLL_STEP * 0.021));
+      phase += (2 * Math.PI * (44 + 52 * v)) / SR;
+      const cut = 1 - Math.exp((-2 * Math.PI * (240 + 1900 * v)) / SR);
+      lpA += cut * (rand() * 2 - 1 - lpA);
+      lpB += cut * 0.3 * (lpA - lpB);
+      const out = Math.min(1, (bed.length - i) / (0.012 * SR));
+      bed[i] = v ** 1.3 * out * (0.2 * Math.sin(phase) + 0.11 * Math.sin(2 * phase) + 0.05 * Math.sin(3 * phase) + 0.62 * (lpA - lpB));
+    }
+    for (let i = 0; i < bed.length; i += 1) b[i] += bed[i];
+    latch(b, { a: 0.34 });
+    // The lock
+    breaker(b, { t0: dur, a: 0.72, f: 62 });
+    anvil(b, { t0: dur, a: 0.17, ring: 0.7 });
+    latch(b, { t0: dur + 0.012, a: 0.6, weight: 1.7 });
+    tone(b, { t0: dur, f: 92, to: 38, sweep: 0.08, a: 0.55, attack: 0.002, tau: 0.13 });
+    latch(b, { t0: dur + 0.13, a: 0.13 });
+  } },
+  // A card seats and the wheels run: clack, ratchet, stop. Under it a line that climbs and never resolves.
+  ...Object.fromEntries(
+    [N.D3, 164.81, 196, N.A3].map((f, i) => [
+      `ec_step_${i}`,
+      { len: 1.05, sr: 32000, target: -35 + i * 0.35, fx: { lp: 9500, hp: 55, wet: 0.06 }, build: (b) => {
+        const seat = CARD_SEAT_MS / 1000;
+        const run = STEP_COUNT_MS / 1000;
+        cardSeat(b, { at: seat, a: 0.6 });
+        countTicks(false, 0.05).forEach((u, n) => ratchet(b, { t0: seat + 0.012 + u * run, a: 0.13 + 0.15 * u ** 2, slow: u, k: n % 2 ? 1 : 0.965 }));
+        latch(b, { t0: seat + run - 0.013, a: 0.36, weight: 1.2 });
+        string(b, { t0: seat, f, a: 0.17, tau: 0.3 });
+        string(b, { t0: seat, f: f / 2, a: 0.15, tau: 0.26 });
+        tine(b, { t0: seat + run, f: f * 2, a: 0.13, tau: 0.15, shine: 0.5 });
+      } },
+    ]),
+  ),
+  // The fifth card and the long count. Same take whether the team makes it or not.
+  ec_final: { len: 1.9, sr: 32000, target: -33.8, fx: { lp: 9800, hp: 48, wet: 0.06 }, build: (b) => {
+    const seat = CARD_SEAT_MS / 1000;
+    const run = FINAL_COUNT_MS / 1000;
+    cardSeat(b, { at: seat, a: 0.78, weight: 1.3 });
+    countTicks(true, 0.0135).forEach((u, n) => ratchet(b, { t0: seat + u * run, a: 0.16 + 0.44 * u ** 2.2, slow: u ** 1.5, k: n % 2 ? 1 : 0.965 }));
+    // Six wheels stop one after another, left to right.
+    for (let i = 0; i < 6; i += 1) latch(b, { t0: seat + lowWheelLock(i) * run - 0.013, a: 0.2 + i * 0.055, weight: 1 + i * 0.12 });
+    // The pull: low strings leaning up into it, cut dead on the last wheel.
+    const hold = alloc(run);
+    [[N.D2, 0.34], [110, 0.2], [N.D3, 0.17], [N.A3, 0.09], [233.08, 0.06]].forEach(([f, a]) =>
+      tone(hold, { f, a, attack: run * 0.97, tau: 0.02, vibrato: 0.002, partials: [[1, 1, 1], [2, 0.6, 1], [3, 0.4, 1], [4, 0.22, 1], [5, 0.12, 1]] }));
+    noise(hold, { dur: run, a: 0.13, attack: run * 0.97, tau: 0.012, type: 'bp', f: 340, to: 2500, q: 1 });
+    const from = Math.floor(seat * SR);
+    for (let i = 0; i < hold.length; i += 1) {
+      const t = i / SR;
+      const pulse = 0.72 + 0.28 * Math.cos(2 * Math.PI * (5 * t + 1.6 * t * t));
+      b[from + i] += hold[i] * pulse * Math.min(1, (hold.length - i) / (0.01 * SR));
+    }
+  } },
+  // One take from $999,999,999: hush, nine wheels roll over, the 1 slams in, then the building on four hits.
+  ec_billion: { len: 5.6, sr: 32000, target: -30.2, fx: { lp: 11500, hp: 30, wet: 0.17 }, build: (b) => {
+    const brink = BRINK_MS / 1000;
+    const slam = brink + ROLLOVER_MS / 1000;
+    const [, b2, b3, b4] = WIN_BEATS_MS.map((ms) => slam + ms / 1000);
+    // Hush. One low heartbeat, and air being drawn in.
+    tone(b, { t0: 0.03, f: 70, to: 44, sweep: 0.05, a: 0.5, attack: 0.004, tau: 0.08, partials: [[1, 1, 1], [2, 0.3, 0.6]] });
+    noise(b, { t0: 0.1, dur: slam - 0.13, a: 0.34, attack: slam - 0.16, tau: 0.008, type: 'bp', f: 300, to: 4200, q: 0.8 });
+    tone(b, { t0: 0.1, f: 110, to: N.D3, sweep: slam - 0.13, a: 0.2, attack: slam - 0.16, tau: 0.008, partials: [[1, 1, 1], [2, 0.6, 1], [3, 0.4, 1], [4, 0.2, 1]] });
+    // Nine wheels over the top, right to left, each heavier than the last.
+    const roll = (ROLLOVER_MS - 8 * ROLLOVER_STAGGER_MS) / 1000;
+    for (let i = 0; i < 9; i += 1) {
+      const at = brink + (i * ROLLOVER_STAGGER_MS) / 1000;
+      ratchet(b, { t0: at, a: 0.24 + i * 0.02, slow: 0.3 });
+      latch(b, { t0: at + roll * 0.72, a: 0.2 + i * 0.045, weight: 1 + i * 0.16 });
+    }
+    // The 1.
+    anvil(b, { t0: slam, a: 0.62, ring: 1.3 });
+    breaker(b, { t0: slam, a: 0.8, f: 74 });
+    bigDrum(b, { t0: slam, a: 1.05, tau: 0.24 });
+    tone(b, { t0: slam, f: 118, to: 36.7, sweep: 0.15, a: 0.55, attack: 0.002, tau: 0.34 });
+    noise(b, { t0: slam, dur: 0.9, a: 0.22, attack: 0.002, tau: 0.2, type: 'lp', f: 5200, to: 500 });
+    // Low brass on the four hits: D, B-flat, C, and home to D.
+    const chord = (t0, notes, tau, a) => notes.forEach((f, i) => brass(b, { t0, f, tau, a: a * [1, 0.92, 0.8, 0.74, 0.66, 0.6, 0.46][i] }));
+    chord(slam + 0.004, [N.D2, N.D3, N.A3, N.D4], 0.17, 0.3);
+    bigDrum(b, { t0: b2, a: 0.72, tau: 0.15 });
+    chord(b2, [58.27, 116.54, N.F3, 233.08, N.D4], 0.11, 0.3);
+    bigDrum(b, { t0: b3, a: 0.78, tau: 0.15 });
+    chord(b3, [65.41, 130.81, 196, 261.63, N.E4], 0.11, 0.32);
+    // Snap of the drums into the last hit
+    [0.18, 0.12, 0.06].forEach((d, i) => bigDrum(b, { t0: b4 - d, a: 0.2 + i * 0.1, tau: 0.05 }));
+    bigDrum(b, { t0: b4, a: 1.1, tau: 0.3 });
+    anvil(b, { t0: b4, a: 0.24, ring: 1.6 });
+    tone(b, { t0: b4, f: 110, to: 36.7, sweep: 0.14, a: 0.45, attack: 0.002, tau: 0.5 });
+    noise(b, { t0: b4, dur: 1.8, a: 0.1, attack: 0.003, tau: 0.5, type: 'hp', f: 4200 });
+    chord(b4, [N.D2, N.D3, N.A3, N.D4, N.Fs4, N.A4, N.D5], 0.95, 0.34);
+    // The building: a gasp of noise at the slam, on its feet by the last hit, and long after.
+    crowd(b, { t0: slam + 0.04, dur: 4.6, a: 0.62, rise: 0.85, fall: 1.15 });
+    saturate(b, 0.62);
+  } },
+  // The wheels lock short. The power goes, one low note is left hanging.
+  ec_short: { len: 2.2, sr: 32000, target: -33.2, fx: { lp: 5200, hp: 34, wet: 0.17 }, build: (b) => {
+    latch(b, { a: 0.6, weight: 1.8 });
+    breaker(b, { t0: 0.012, a: 0.85, f: 56 });
+    anvil(b, { t0: 0.012, a: 0.1, ring: 0.6 });
+    tone(b, { t0: 0.03, f: 196, to: 41, sweep: 0.75, a: 0.24, attack: 0.012, tau: 0.27, partials: [[1, 1, 1], [2, 0.55, 0.8], [3, 0.3, 0.6], [4, 0.14, 0.5]] });
+    noise(b, { t0: 0.02, dur: 0.8, a: 0.16, attack: 0.01, tau: 0.2, type: 'lp', f: 1900, to: 160 });
+    bigDrum(b, { t0: 0.42, a: 0.4, tau: 0.16 });
+    [58.27, 116.54, N.D3, N.F3].forEach((f, i) => brass(b, { t0: 0.42, f, a: [0.2, 0.17, 0.11, 0.09][i], attack: 0.05, tau: 0.42, bite: 0.3 }));
+  } },
 };
 /* ---------- render ---------- */
 
 mkdirSync(OUT_DIR, { recursive: true });
 mkdirSync(REPORT_DIR, { recursive: true });
 
+/**
+ * The spin plays through its own iOS-safe path at 0.42 × 0.55 instead of the palette's 10^(-16.36/20),
+ * so its file level is set against that gain. `--wheel` renders only this file.
+ */
+const WHEEL_TARGET = -36.2;
+const WHEEL_RUNTIME_DB = 20 * Math.log10(0.42 * 0.55);
+{
+  // The cues below keep the noise they shipped with.
+  const cueSeed = seed;
+  const x = buildWheel();
+  seed = cueSeed;
+  const gain = Math.pow(10, (WHEEL_TARGET - WHEEL_RUNTIME_DB - maxMomentaryLkfs(x)) / 20);
+  const y = x.map((v) => v * gain);
+  const peak = db(overPeak(y));
+  if (peak > PEAK_CEILING_DB + 0.05) throw new Error(`reel-spin peaks at ${peak.toFixed(1)} dBFS`);
+  writeWav(path.join(ROOT, 'public', 'sounds', 'reel-spin.wav'), y);
+  console.log(`reel-spin: ${Math.round((y.length / SR) * 1000)} ms, ${WHEEL_TARGET} LKFS at runtime, ~true peak ${peak.toFixed(1)} dBFS`);
+  if (process.argv.includes('--wheel')) process.exit(0);
+}
+
 // Pass 1: build each cue and bring it to its relative loudness target.
 const rendered = {};
 for (const [id, def] of Object.entries(CUES)) {
+  SR = def.sr ?? BASE_SR;
   const b = alloc(def.len);
   def.build(b);
   const x = finish(b, def.fx);
+  if (def.retired) continue;
   const gain = Math.pow(10, (def.target - maxMomentaryLkfs(x)) / 20);
   rendered[id] = trimTail(x.map((v) => v * gain));
 }
+SR = BASE_SR;
 
 // Pass 2: one shared offset so the hottest cue peaks at the ceiling — balance is unchanged and
 // the files use the full 16-bit range. The runtime applies PALETTE_FILE_OFFSET_DB back.
@@ -902,6 +1219,7 @@ if (onlyArg) {
   const ids = onlyArg.slice('--only='.length).split(',').filter(Boolean);
   for (const id of ids) {
     if (!rendered[id]) throw new Error(`unknown cue ${id}`);
+    SR = CUES[id].sr ?? BASE_SR;
     const x = rendered[id].map((v) => v * Math.pow(10, fixedDb / 20));
     const peak = db(overPeak(x));
     if (peak > PEAK_CEILING_DB + 0.05) throw new Error(`${id} peaks at ${peak.toFixed(1)} dBFS at the fixed offset`);
@@ -913,6 +1231,8 @@ if (onlyArg) {
 
 const report = [];
 for (const [id, def] of Object.entries(CUES)) {
+  if (def.retired) continue;
+  SR = def.sr ?? BASE_SR;
   const x = rendered[id].map((v) => v * offset);
   rendered[id] = x;
   writeWav(path.join(OUT_DIR, `${id}.wav`), x);
@@ -926,6 +1246,8 @@ for (const [id, def] of Object.entries(CUES)) {
     overPeakDb: Number(db(overPeak(x)).toFixed(1)),
   });
 }
+
+SR = BASE_SR;
 
 /** Overlaps that happen in play, summed at unity file gain (runtime adds the master + limiter). */
 const OVERLAPS = [

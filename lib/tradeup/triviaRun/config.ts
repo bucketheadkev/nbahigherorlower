@@ -31,11 +31,11 @@ export const TRIVIA_RUN_STEP_VALUE = 100_000_000;
 export const TRIVIA_RUN_GOAL = 1_000_000_000;
 export const TRIVIA_RUN_STEPS = 10;
 
-/** Full clear pays Bank money. The lobby keeps showing the prize until the daily start cap. */
+/** Every full clear pays Bank money and XP in full, up to the daily start cap. */
 export const TRIVIA_RUN_REWARD_BANK: Record<TriviaRunDifficulty, number> = {
-  rookie: 1_000_000,
-  all_star: 5_000_000,
-  hall_of_fame: 10_000_000,
+  rookie: 250_000,
+  all_star: 500_000,
+  hall_of_fame: 1_000_000,
 };
 
 /** @deprecated Trivia clears now pay Bank money. Kept so older imports still resolve. */
@@ -47,13 +47,14 @@ export const TRIVIA_RUN_REWARD_COINS: Record<TriviaRunDifficulty, number> = {
 
 export function formatTriviaBankPrize(amount: number): string {
   if (amount >= 1_000_000 && amount % 1_000_000 === 0) return `$${amount / 1_000_000}M`;
+  if (amount >= 1_000 && amount < 1_000_000 && amount % 1_000 === 0) return `$${amount / 1_000}K`;
   return `$${Math.max(0, Math.round(amount)).toLocaleString('en-US')}`;
 }
 
 export const TRIVIA_RUN_REWARD_XP: Record<TriviaRunDifficulty, number> = {
-  rookie: 40,
-  all_star: 80,
-  hall_of_fame: 140,
+  rookie: 100,
+  all_star: 150,
+  hall_of_fame: 200,
 };
 
 export const TRIVIA_RUN_TIMER_SECONDS: Record<TriviaRunDifficulty, number> = {

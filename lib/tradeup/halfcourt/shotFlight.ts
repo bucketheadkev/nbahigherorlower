@@ -14,16 +14,17 @@ export const HALFCOURT_ART = {
   width: 576,
   height: 1024,
   /** Vertical cover anchor — keeps the rim at the same screen fraction on every device. */
-  anchorY: 393 / 1024,
-  rim: { cx: 287, cy: 393, halfW: 27, topY: 389, frontY: 397 },
-  net: { bottomY: 436, bottomHalfW: 18.5 },
-  board: { cy: 366, halfW: 52, bottomY: 404 },
-  /** Floor line directly under the hoop (stanchion base). */
-  floorY: 560,
-  /** Occlusion layer crop (rim-front.webp). */
-  rimFront: { left: 252, top: 392, width: 70, height: 48 },
+  anchorY: 424 / 1024,
+  /** The camera is below the rim, so the near lip is the upper arc of the ring. */
+  rim: { cx: 288, cy: 424, halfW: 34, topY: 417, frontY: 418 },
+  net: { bottomY: 497, bottomHalfW: 20.5 },
+  board: { cy: 374, halfW: 100, topY: 309, bottomY: 459 },
+  /** Floor line directly under the hoop (just in front of the stanchion base). */
+  floorY: 728,
+  /** Occlusion layer crop (rim-front.webp), printed by scripts/_halfcourt-assets.mjs. */
+  rimFront: { left: 248, top: 411.5, width: 80, height: 91 },
   /** Ball diameter at hoop depth in source px (≈0.55 × rim width). */
-  ballAtHoop: 30,
+  ballAtHoop: 37,
 } as const;
 
 export type CourtLayout = {

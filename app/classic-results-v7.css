@@ -53,26 +53,6 @@
     );
 }
 
-/* Arrival: the dim the pan ends on eases up as the house lights come on (no flicker). */
-.cr.cr--v7 .cr__dark {
-  background: linear-gradient(180deg, rgba(0, 4, 30, 0.6), rgba(0, 4, 30, 0.35) 70%, rgba(0, 4, 30, 0.7));
-  animation: v7r-lights 0.6s ease-out forwards;
-}
-
-@keyframes v7r-lights {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-.cr.cr--v7 .cr__spot,
-.cr.cr--v7 .cr__bloom {
-  display: none;
-}
-
 /* Tall phones: the header and rows drop toward the beams instead of leaving a hole above the
    buttons (the actions stay pinned to the bottom). */
 .cr.cr--v7 {
@@ -115,188 +95,7 @@
   text-shadow: 0 calc(var(--u) * 1.5) 0 rgba(120, 32, 0, 0.55);
 }
 
-.cr.cr--v7 .cr__eyebrow {
-  position: absolute;
-  top: calc(var(--u) * 78);
-  left: 0;
-  right: 0;
-  margin: 0;
-  text-align: center;
-  font-family: var(--v7-display);
-  font-size: calc(var(--u) * 16);
-  font-style: italic;
-  font-weight: 800;
-  letter-spacing: 0.34em;
-  padding-left: 0.34em;
-  line-height: 1;
-  text-transform: uppercase;
-  color: rgba(190, 210, 255, 0.8);
-  text-shadow: 0 1px 6px rgba(0, 4, 30, 0.8);
-  opacity: 0;
-  transition: opacity 0.3s ease-out;
-}
-
-.cr.cr--v7 .cr__eyebrow.is-in {
-  opacity: 1;
-}
-
-.cr.cr--v7 .cr__total {
-  top: calc(var(--u) * 96);
-}
-
-/* A solid navy plate behind the total so red and green both read cleanly. The total leans
-   (skewX -5deg in classic-results.css); the plate leans back upright. */
-.cr.cr--v7 .cr__total::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: 50%;
-  top: calc(var(--u) * -3);
-  bottom: calc(var(--u) * -3);
-  width: calc(var(--u) * 552);
-  border-radius: calc(var(--u) * 18);
-  transform: translateX(-50%) scaleX(0.98) skewX(5deg);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 38%),
-    linear-gradient(180deg, #071442 0%, #030a2c 55%, #020722 100%);
-  box-shadow:
-    inset 0 calc(var(--u) * 1.2) 0 rgba(170, 196, 255, 0.32),
-    inset 0 0 0 calc(var(--u) * 1.2) rgba(120, 150, 230, 0.26),
-    0 calc(var(--u) * 4) 0 rgba(0, 3, 20, 0.7),
-    0 calc(var(--u) * 14) calc(var(--u) * 30) rgba(0, 2, 14, 0.65);
-  transition: box-shadow 0.4s ease-out;
-}
-
-.cr.cr--v7.is-final:not(.is-billion) .cr__total::before {
-  box-shadow:
-    inset 0 calc(var(--u) * 1.2) 0 rgba(170, 196, 255, 0.32),
-    inset 0 0 0 calc(var(--u) * 1.2) rgba(120, 150, 230, 0.34),
-    0 calc(var(--u) * 4) 0 rgba(0, 3, 20, 0.7),
-    0 calc(var(--u) * 14) calc(var(--u) * 30) rgba(0, 2, 14, 0.65);
-}
-
-.cr.cr--v7.is-billion .cr__total::before {
-  box-shadow:
-    inset 0 calc(var(--u) * 1.2) 0 rgba(200, 255, 225, 0.4),
-    inset 0 0 0 calc(var(--u) * 1.5) rgba(var(--v7-green-rgb), 0.55),
-    0 calc(var(--u) * 4) 0 rgba(0, 3, 20, 0.7),
-    0 calc(var(--u) * 14) calc(var(--u) * 30) rgba(0, 2, 14, 0.65);
-}
-
-.cr.cr--v7 .cr__total-num {
-  font-size: calc(var(--u) * 86);
-}
-
 /* ---------- Goal meter ---------- */
-
-.cr.cr--v7 .cr__meter {
-  position: absolute;
-  top: calc(var(--u) * 206);
-  left: calc(var(--u) * 70);
-  width: calc(var(--u) * 440);
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 12);
-  opacity: 0;
-  transition: opacity 0.3s ease-out;
-}
-
-.cr.cr--v7 .cr__meter.is-in {
-  opacity: 1;
-}
-
-.cr.cr--v7 .cr__meter-track {
-  position: relative;
-  flex: 1 1 auto;
-  height: calc(var(--u) * 22);
-  overflow: hidden;
-  border-radius: 99px;
-  background: rgba(0, 6, 55, 0.75);
-  box-shadow:
-    inset 0 0 0 calc(var(--u) * 1.5) rgba(150, 182, 255, 0.35),
-    inset 0 calc(var(--u) * 2) calc(var(--u) * 4) rgba(0, 0, 0, 0.5);
-}
-
-.cr.cr--v7 .cr__meter-fill {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  transform-origin: 0 50%;
-  transform: scaleX(var(--fill, 0));
-  background: linear-gradient(90deg, #0c9a5c 0%, var(--v7-green) 72%, #c9ffe4 100%);
-  box-shadow: 0 0 calc(var(--u) * 12) rgba(var(--v7-green-rgb), 0.62);
-}
-
-.cr.cr--v7 .cr__meter-pct {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  font-family: var(--v7-display);
-  font-size: calc(var(--u) * 14);
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  line-height: 1;
-  color: #ffffff;
-  -webkit-text-stroke: calc(var(--u) * 0.7) rgba(0, 28, 14, 0.55);
-  text-shadow:
-    0 1px 0 rgba(0, 24, 12, 0.95),
-    0 0 calc(var(--u) * 5) rgba(0, 8, 20, 0.85);
-  pointer-events: none;
-}
-
-.cr.cr--v7.is-billion .cr__meter-fill,
-.cr.cr--v7.is-crossed .cr__meter-fill {
-  background: linear-gradient(90deg, #0fae6a 0%, var(--v7-green) 70%, #e7fff2 100%);
-  box-shadow: 0 0 calc(var(--u) * 14) rgba(var(--v7-green-rgb), 0.78);
-}
-
-.cr.cr--v7 .cr__meter-goal {
-  flex: 0 0 auto;
-  font-family: var(--v7-display);
-  font-size: calc(var(--u) * 18);
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  color: var(--v7-green);
-  text-shadow: 0 calc(var(--u) * 1.5) 0 rgba(0, 40, 22, 0.8);
-}
-
-.cr.cr--v7 .cr__verdict {
-  position: absolute;
-  top: calc(var(--u) * 236);
-  left: 0;
-  right: 0;
-  margin: 0;
-  text-align: center;
-  font-family: var(--v7-display);
-  font-size: calc(var(--u) * 18);
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  padding-left: 0.14em;
-  line-height: 1;
-  text-transform: uppercase;
-  color: rgba(226, 236, 255, 0.92);
-  text-shadow: 0 calc(var(--u) * 1.5) 0 rgba(0, 8, 32, 0.75);
-  opacity: 0;
-  transform: translate3d(0, calc(var(--u) * 6), 0);
-  transition: opacity 0.35s ease-out, transform 0.45s var(--v7-ease);
-}
-
-.cr.cr--v7.is-billion .cr__verdict {
-  color: var(--v7-green);
-  text-shadow:
-    0 calc(var(--u) * 1.5) 0 rgba(0, 40, 22, 0.8),
-    0 0 calc(var(--u) * 12) rgba(var(--v7-green-rgb), 0.5);
-}
-
-.cr.cr--v7 .cr__verdict.is-in {
-  opacity: 1;
-  transform: none;
-}
 
 /* ---------- The five: navy glass rows, team-color plate for the position ---------- */
 
@@ -339,37 +138,6 @@
   bottom: calc(var(--u) * 3);
   height: calc(var(--u) * 1.2);
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
-}
-
-.cr.cr--v7 .cr-row.is-in {
-  animation: v7r-row-in 0.5s var(--v7-ease) forwards;
-}
-
-.cr.cr--v7 .cr-row.is-last.is-in {
-  animation-duration: 0.7s;
-}
-
-.cr.cr--v7.is-skipped .cr-row.is-in {
-  animation: none;
-  opacity: 1;
-  transform: none;
-}
-
-@keyframes v7r-row-in {
-  0% {
-    opacity: 0;
-    transform: translate3d(calc(var(--u) * 36), 0, 0);
-    filter: brightness(1.8);
-  }
-  50% {
-    opacity: 1;
-    filter: brightness(1.25);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-    filter: none;
-  }
 }
 
 .cr.cr--v7 .cr-row__sweep {
@@ -431,16 +199,6 @@
   text-shadow: 0 calc(var(--u) * 1.5) calc(var(--u) * 2.5) rgba(0, 0, 0, 0.38);
 }
 
-/* The held beat before the fifth player. */
-.cr.cr--v7.is-suspense .cr-row.is-last:not(.is-in) {
-  opacity: 1;
-  transform: none;
-  background: rgba(0, 10, 70, 0.4);
-  box-shadow:
-    inset 0 0 0 calc(var(--u) * 1.5) rgba(190, 210, 255, 0.6),
-    0 0 calc(var(--u) * 14) rgba(120, 160, 255, 0.35);
-}
-
 /* ---------- Actions: Home PLAY / MODES enamel ---------- */
 
 .cr.cr--v7.is-run-rewards .cr__actions {
@@ -497,162 +255,11 @@
     0 6px 12px rgba(0, 4, 30, 0.5);
 }
 
-.cr.cr--v7 .cr__share,
-.cr.cr--v7.is-run-rewards .cr__share--inline {
-  border: 0;
-  border-radius: calc(var(--u) * 14);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 50%),
-    linear-gradient(180deg, #1440f0 0%, var(--v7-cb-royal) 46%, var(--v7-cb-mid) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(190, 210, 255, 0.8),
-    inset 0 0 0 1.5px rgba(150, 182, 255, 0.45),
-    0 4px 0 var(--v7-ink),
-    0 10px 18px rgba(0, 4, 30, 0.5);
-  font-family: var(--v7-display);
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: 0.12em;
-}
-
-.cr.cr--v7 .cr__share:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow:
-    inset 0 1px 0 rgba(190, 210, 255, 0.8),
-    0 1px 0 var(--v7-ink),
-    0 5px 10px rgba(0, 4, 30, 0.45);
-}
-
 /* =========================================================
    $1B or more: two shockwaves off the total plate, the verdict stamps in with a shine, and the
    rows catch the light in turn (with the money rain, shake and sound from ClassicRunResults).
    Nothing lights up behind the number itself. The total sits at about (290, 148).
    ========================================================= */
-
-.cr.cr--v7 .cr-win {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.cr.cr--v7 .cr-win > span {
-  position: absolute;
-  pointer-events: none;
-}
-
-.cr.cr--v7 .cr-win__ring {
-  left: calc(var(--u) * 210);
-  top: calc(var(--u) * 68);
-  width: calc(var(--u) * 160);
-  height: calc(var(--u) * 160);
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 calc(var(--u) * 3) rgba(255, 214, 120, 0.9),
-    0 0 calc(var(--u) * 18) calc(var(--u) * 3) rgba(255, 190, 70, 0.4);
-  opacity: 0;
-  animation: v7w-ring 0.95s cubic-bezier(0.12, 0.7, 0.3, 1) both;
-}
-
-.cr.cr--v7 .cr-win__ring--late {
-  box-shadow:
-    0 0 0 calc(var(--u) * 2) rgba(var(--v7-green-rgb), 0.9),
-    0 0 calc(var(--u) * 16) calc(var(--u) * 2) rgba(var(--v7-green-rgb), 0.4);
-  animation-delay: 0.2s;
-  animation-duration: 1.15s;
-}
-
-/* The quote stamps in big, then a shine runs across it. */
-.cr.cr--v7.is-billion .cr__verdict {
-  top: calc(var(--u) * 232);
-  font-size: calc(var(--u) * 23);
-  letter-spacing: 0.12em;
-  padding-left: 0.12em;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  background: linear-gradient(
-      100deg,
-      rgba(255, 255, 255, 0) 38%,
-      rgba(255, 255, 255, 0.95) 50%,
-      rgba(255, 255, 255, 0) 62%
-    )
-    -150% 0 / 250% 100% no-repeat,
-    linear-gradient(180deg, #f2ffe0 0%, #7dffbf 38%, var(--v7-green) 62%, #12b56c 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  text-shadow: none;
-  filter: drop-shadow(0 calc(var(--u) * 2) 0 rgba(0, 40, 22, 0.85)) drop-shadow(0 0 calc(var(--u) * 10) rgba(var(--v7-green-rgb), 0.55));
-}
-
-.cr.cr--v7.is-billion:not(.is-skipped) .cr__verdict.is-in {
-  animation:
-    v7w-stamp 0.62s cubic-bezier(0.2, 1.4, 0.4, 1) 0.18s both,
-    v7w-shine 1.3s ease-in-out 0.9s both;
-}
-
-/* Each row catches the light in turn. */
-.cr.cr--v7.is-billion:not(.is-skipped) .cr-row.is-in {
-  animation:
-    v7r-row-in 0.5s var(--v7-ease) forwards,
-    v7w-row 0.9s ease-out var(--win-d, 0.3s);
-}
-
-.cr.cr--v7.is-billion .cr-row:nth-child(1) { --win-d: 0.3s; }
-.cr.cr--v7.is-billion .cr-row:nth-child(2) { --win-d: 0.38s; }
-.cr.cr--v7.is-billion .cr-row:nth-child(3) { --win-d: 0.46s; }
-.cr.cr--v7.is-billion .cr-row:nth-child(4) { --win-d: 0.54s; }
-.cr.cr--v7.is-billion .cr-row:nth-child(5) { --win-d: 0.62s; }
-
-/* Skipping straight to the end: the settled result, no shockwaves. */
-.cr.cr--v7.is-skipped .cr-win__ring {
-  display: none;
-}
-
-@keyframes v7w-ring {
-  0% {
-    opacity: 1;
-    transform: scale(0.35);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(4.6);
-  }
-}
-
-@keyframes v7w-stamp {
-  0% {
-    opacity: 0;
-    transform: scale(2.4);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(0.94);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes v7w-shine {
-  from {
-    background-position: -150% 0, 0 0;
-  }
-  to {
-    background-position: 250% 0, 0 0;
-  }
-}
-
-@keyframes v7w-row {
-  0% {
-    filter: brightness(1);
-  }
-  30% {
-    filter: brightness(1.45) drop-shadow(0 0 calc(var(--u) * 10) rgba(var(--v7-green-rgb), 0.75));
-  }
-  100% {
-    filter: brightness(1);
-  }
-}
 
 /* Kept from the evaluation pass: the thin XP line, and RUN IT BACK / SHARE.
    Sizes are the 390-wide design, scaled onto this screen's 580 grid. */
@@ -831,29 +438,6 @@
 /* Share capture: same frame every time — Home and the buttons drop out, crop does the rest. */
 .cr.cr--v7.is-capturing .cr__home,
 .cr.cr--v7.is-capturing .cr__actions,
-.cr.cr--v7.is-capturing .cr__shutter,
 .cr.cr--v7.is-capturing .cr__share-error {
   visibility: hidden !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-full-motion]) .cr.cr--v7 .cr-row.is-in,
-  html:not([data-full-motion]) .cr.cr--v7 .cr__dark,
-  html:not([data-full-motion]) .cr.cr--v7 .cr-win > span,
-  html:not([data-full-motion]) .cr.cr--v7.is-billion .cr__verdict.is-in {
-    animation: none;
-  }
-
-  html:not([data-full-motion]) .cr.cr--v7 .cr-win__ring {
-    display: none;
-  }
-
-  html:not([data-full-motion]) .cr.cr--v7 .cr-row.is-in {
-    opacity: 1;
-    transform: none;
-  }
-
-  html:not([data-full-motion]) .cr.cr--v7 .cr__dark {
-    opacity: 0;
-  }
 }

@@ -244,8 +244,8 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  -webkit-clip-path: polygon(50% 6%, 81% 24%, 81% 63%, 50% 90%, 19% 63%, 19% 24%);
-  clip-path: polygon(50% 6%, 81% 24%, 81% 63%, 50% 90%, 19% 63%, 19% 24%);
+  -webkit-clip-path: polygon(50% 10.7%, 79.2% 29.4%, 79.2% 66.9%, 50% 85.6%, 20.8% 66.9%, 20.8% 29.4%);
+  clip-path: polygon(50% 10.7%, 79.2% 29.4%, 79.2% 66.9%, 50% 85.6%, 20.8% 66.9%, 20.8% 29.4%);
   pointer-events: none;
 }
 

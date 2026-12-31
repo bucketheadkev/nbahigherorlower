@@ -1,10 +1,5 @@
-Classic wheel loop — Pixabay Content License (commercial use OK)
-https://pixabay.com/service/license-summary/
-
-wheel-spin.mp3     — Spin (victorabdo)
-                   https://pixabay.com/sound-effects/film-special-effects-spin-232536/
-
-palette/*.wav      — Original 1B Run sound palette. Synthesized from scratch (no samples,
+palette/*.wav, reel-spin.wav
+                   — Original 1B Run sound palette. Synthesized from scratch (no samples,
                    no third-party recordings) by scripts/generate-sound-palette.mjs.
                    Owned by 1B Run; no attribution or license restrictions.
                    Regenerate: npm run generate:sound-palette

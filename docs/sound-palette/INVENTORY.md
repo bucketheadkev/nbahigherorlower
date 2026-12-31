@@ -11,7 +11,6 @@ no samples, no third-party recordings — owned outright (see `public/sounds/CRE
 
 | Asset | Why |
 |---|---|
-| `public/sounds/wheel-spin.mp3` (team/era wheel loop) | Preserved by request. Same sample, same gain (0.42 × 0.55 × SFX volume), same iOS GainNode / MediaElementSource path. |
 | `public/audio/h2h/*.mp3` (1v1 emoji reactions) | Character sounds (goat, laugh, rocket…) chosen per emoji; not part of the UI palette. Now silent at SFX volume 0. |
 | Background music | Untouched. |
 
@@ -30,20 +29,25 @@ no samples, no third-party recordings — owned outright (see `public/sounds/CRE
 | Settings Save / Sign out / Delete | `settings_confirm` | SoundSettings |
 | Account success | `success` | SoundSettings, AccountAuthSheet |
 | Rejected / unavailable action | `error` | `useSound().playReject` |
-| SPIN press (wheel loop follows) | `spin_press` | BallionTicketMachine (Classic + 1v1, both variants) |
+| SPIN press | `spin_press` | BallionTicketMachine (Classic + 1v1, both variants) |
+| Team / Era spin and rerolls | `public/sounds/reel-spin.wav` | Clicks follow `lib/tradeup/spinCurve.ts`, the curve the reels turn by. Render: `node scripts/generate-sound-palette.mjs --wheel`. Gain 0.42 × 0.55 × SFX volume through the iOS GainNode / MediaElementSource path. |
+| First reel locks / last reel locks | `reel_lock` / `reel_lock_final` | BallionTicketMachine |
 | Reroll team / era | `reroll` | BillionTradeEngine |
 | Player offer selected | `player_select` | BillionTradeEngine, Onboarding |
 | Any jersey tap (place, auto-pick, Player Swap, pick up, move, cancel): one identical click | `jersey_tap` | BillionTradeEngine, Onboarding |
 | Perks tray open / close, perk used | `perk_tray_open` / `perk_tray_close` / `perk_activate` | Perks tray |
-| Fifth pick → evaluation (lights out) | `ev_lights` | Classic evaluation |
-| Players introduced PG→C | `ev_pick_0..4` | Classic evaluation |
-| Beat before the last seat, final count, held at $999,999,999 | `ev_hold`, `ev_climb`, `ev_brink` | Classic evaluation |
-| $1B crossed / short | `ev_billion`, `ev_short` | Classic evaluation |
+| Fifth pick → evaluation (the arena turns over) | `ec_roll` | Classic evaluation |
+| Cards PG→PF seat, wheels run | `ec_step_0..3` | Classic evaluation |
+| Fifth card and the long count | `ec_final` (after `ev_hold` when four players total $790M) | Classic evaluation |
+| $999,999,999 → rollover → the 1 slams in | `ec_billion` | Classic evaluation |
+| Short of $1B | `ec_short` | Classic evaluation |
+| Result rows, last-row count, short, season claim | `ev_pick_0..4`, `ev_hold`, `ev_climb`, `ev_short`, `ev_billion` | 1v1, Bounty, Rivals |
 | XP ribbon tick / level / settle | `ev_xp_tick`, `ev_xp_level`, `ev_xp_land` | Classic evaluation |
 | 1v1 count | `eval_suspense` | 1v1 results |
 | Money lands (total, Bank, pot) | `total_settle` | Classic results, rewards |
 | $1B / 1v1 win / trivia win | `result_win` | ClassicRunResults, H2HV2Results, H2HMatchScreen, H2HTriviaResults, TriviaRun |
 | Short of $1B / 1v1 loss | `result_loss` | same |
+| Coins land in the coin pill | `coin_pour` → `coin_settle` | Every coin stream (`FxCanvas`, first and last coin), Daily clipboard claims, Shop coin packs. Rendered at 48 kHz: coin ring lives above the 12 kHz limit of the other cues. |
 | Reward appear / claim / icon claim | `reward_appear` / `reward_claim` / `reward_claim_icon` | Progression, trivia claim |
 | Count-up / XP fill | `meter_tick` | XP meter, reward count-ups |
 | XP level / settle, level charge / up / milestone | `xp_level`, `xp_settle`, `level_charge`, `level_up`, `level_up_major` | XP + level-up |

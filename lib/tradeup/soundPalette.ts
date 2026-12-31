@@ -1,8 +1,7 @@
 /**
  * 1B Run sound palette — the single map from game action → effect file + balance.
  *
- * Every effect except the continuous team/era wheel loop (`/sounds/wheel-spin.mp3`) and the 1v1
- * emoji reaction clips is rendered by `scripts/generate-sound-palette.mjs` (original DSP, no
+ * Every effect except the 1v1 emoji reaction clips, the Team / Era spin included, is rendered by `scripts/generate-sound-palette.mjs` (original DSP, no
  * third-party samples). Files are loudness-balanced per class at render time and carry a shared
  * +PALETTE_FILE_OFFSET_DB so they use the full 16-bit range; the runtime removes it.
  *
@@ -76,7 +75,9 @@ export const SOUND_CUES = {
   error: ui('Unavailable action / invalid move'),
 
   // Classic + 1v1 draft (same draft UI in both)
-  spin_press: draft('SPIN press (wheel loop follows)'),
+  spin_press: draft('SPIN press (the spin follows)'),
+  reel_lock: event('First of two reels locks'),
+  reel_lock_final: event('Last reel locks, board set'),
   reroll: draft('Reroll team / era'),
   jersey_tap: draft('Jersey click (every jersey tap)'),
   player_select: draft('Player selection'),
@@ -88,17 +89,23 @@ export const SOUND_CUES = {
   perk_activate: event('Perk activated'),
 
   // Evaluation + results (Classic; 1v1 and trivia share the win/loss)
-  ev_lights: event('Classic evaluation: house lights out, one lamp strikes'),
-  ev_pick_0: event('Classic evaluation: PG introduced'),
-  ev_pick_1: event('Classic evaluation: SG introduced'),
-  ev_pick_2: event('Classic evaluation: SF introduced'),
-  ev_pick_3: event('Classic evaluation: PF introduced'),
-  ev_pick_4: event('Classic evaluation: C introduced'),
-  ev_hold: event('Classic evaluation: the house dims before the last seat'),
-  ev_climb: event('Classic evaluation: final count'),
-  ev_brink: event('Classic evaluation: held at $999,999,999'),
-  ev_billion: celebration('Classic evaluation: the valuation crosses $1B'),
-  ev_short: celebration('Classic evaluation: short of $1B'),
+  ec_roll: event('Classic evaluation: the arena turns over'),
+  ec_step_0: event('Classic evaluation: PG seats, wheels run'),
+  ec_step_1: event('Classic evaluation: SG seats, wheels run'),
+  ec_step_2: event('Classic evaluation: SF seats, wheels run'),
+  ec_step_3: event('Classic evaluation: PF seats, wheels run'),
+  ec_final: event('Classic evaluation: C seats, the long count'),
+  ec_billion: celebration('Classic evaluation: $999,999,999, rollover, the 1 slams in'),
+  ec_short: celebration('Classic evaluation: the wheels lock short of $1B'),
+  ev_pick_0: event('1v1 / Bounty results: row 1'),
+  ev_pick_1: event('1v1 / Bounty results: row 2'),
+  ev_pick_2: event('1v1 / Bounty results: row 3'),
+  ev_pick_3: event('1v1 / Bounty results: row 4'),
+  ev_pick_4: event('1v1 / Bounty results: row 5'),
+  ev_hold: event('Results: one place left, everything waits'),
+  ev_climb: event('1v1 results: the last row counts'),
+  ev_billion: celebration('Rivals: season rewards claimed'),
+  ev_short: celebration('Bounty: short of the target'),
   ev_xp_tick: tick('Classic evaluation: XP ribbon tick'),
   ev_xp_level: event('Classic evaluation: XP ribbon fills a level'),
   ev_xp_land: event('Classic evaluation: XP ribbon settles'),
@@ -109,7 +116,10 @@ export const SOUND_CUES = {
 
   // Rewards, XP, levels
   reward_appear: event('Reward card appears'),
-  reward_claim: event('Claim coins / trivia reward'),
+  reward_claim: event('Reward claim chime'),
+  // Coins landing in the coin pill. The pour starts on the first coin and hands over to the settle on the last.
+  coin_pour: { ...event('Coins dropping into the coin balance'), maxLateMs: 120 },
+  coin_settle: { ...event('Last coin lands in the coin balance'), maxLateMs: 160 },
   reward_claim_icon: event('Claim profile icon'),
   meter_tick: tick('Count-up / XP fill tick'),
   xp_level: event('XP bar tops out a level'),
@@ -184,12 +194,12 @@ export function soundCueUrl(cue: SoundCue): string {
 /** Decoded first, at app start, so routine feedback is never late on first use. */
 export const SOUND_WARM_FIRST: readonly SoundCue[] = [
   'nav_tick', 'ui_tap', 'menu_open', 'menu_close', 'confirm', 'error',
-  'spin_press', 'reroll', 'jersey_tap', 'player_select', 'ball_bounce',
+  'spin_press', 'reel_lock', 'reel_lock_final', 'reroll', 'jersey_tap', 'player_select', 'ball_bounce',
   'perk_tray_open', 'perk_tray_close', 'trivia_select', 'countdown_tick', 'meter_tick',
   'settings_open', 'settings_tap', 'settings_close', 'settings_confirm',
   'splash_signature', 'splash_handoff',
-  'net_swish', 'shot_achieve', 'rivals_open',
+  'net_swish', 'shot_achieve', 'rivals_open', 'coin_pour', 'coin_settle',
 ];
 
-/** The preserved continuous wheel loop (not part of the rendered palette). */
-export const WHEEL_SPIN_SOUND_PATH = '/sounds/wheel-spin.mp3';
+/** The Team / Era spin: ratchet clicks on the reels' own curve. Plays through its own iOS-safe path. */
+export const WHEEL_SPIN_SOUND_PATH = '/sounds/reel-spin.wav';

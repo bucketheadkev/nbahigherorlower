@@ -69,6 +69,9 @@ import './game-guide.css';
 import './rivals.css';
 import './wall.css';
 import './clipboard.css';
+import './spin-3d.css';
+import './perks-dock.css';
+import './eval-machine.css';
 
 export const metadata: Metadata = {
   title: '1B Run',
