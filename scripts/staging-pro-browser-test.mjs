@@ -459,10 +459,10 @@ try {
   pass('the Bank Money bar opens Wall of Fame inside Leaderboard');
 
   await tab(page, 'cups', '.cu-main:not(.is-empty)');
-  assert.match(await page.locator('.cu').innerText(), /\$50,000,000[\s\S]*unbeatable[\s\S]*\$100,000,000/);
+  assert.match(await page.locator('.cu').innerText(), /Next Bounty In[\s\S]*\$50M[\s\S]*Submit Your Run[\s\S]*\$100M/i);
   await shot(page, '06-cups-waiting');
-  await page.locator('.cu-pro .pm-btn').click();
-  await page.locator('.rs.is-guest').waitFor();
+  await page.locator('.cu-pro').click();
+  await page.locator('.pm').waitFor();
   pass('Bounty shows both opportunities while it waits for a lineup');
   await page.context().close();
 
@@ -534,7 +534,12 @@ try {
   // --- Member -----------------------------------------------------------------
   page = await openAs(member);
   await tab(page, 'cups', '.cu-main:not(.is-empty)');
-  await page.locator('.cu-pro .pm-btn').click();
+  // Not a member yet: the card opens the offer. A run chosen from the sheet carries into it.
+  await page.locator('.cu-pro').click();
+  await page.locator('.pm.is-offer').waitFor();
+  await sleep(700);
+  await closePro(page);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('oneb:open-submit-run', { detail: null })));
   await page.locator('.rs-list button').first().click();
   await page.locator('.rs.is-preview .pm-cta').click();
   await page.locator('.pm.is-run').waitFor();
@@ -625,12 +630,11 @@ try {
   page = await openAs(player);
   await tab(page, 'cups', '.cu-main.is-live .btp-cta');
   const text = await page.locator('.cu').innerText();
-  assert.match(text, new RegExp(member.name));
-  assert.match(text, /\$50,000,000[\s\S]*Be the first to beat this lineup[\s\S]*PLAY FREE[\s\S]*unbeatable[\s\S]*\$100,000,000[\s\S]*Submit Your Run/i);
-  assert.equal(await page.locator('.btp-lineup').count(), 0, 'original picks stay hidden');
+  assert.match(text, /Live Bounty[\s\S]*\$50M[\s\S]*First to beat this lineup wins[\s\S]*Play Now[\s\S]*Submit Your Run[\s\S]*\$100M/i);
+  assert.equal(await page.locator('.btp-lineup').count(), 0, 'what the picks are worth stays hidden');
   if (!desktop) {
     const dock = await page.locator('.oneb-tabbar').boundingBox();
-    const cta = await page.locator('.cu-pro .pm-btn').boundingBox();
+    const cta = await page.locator('.cu-pro').boundingBox();
     assert.ok(cta.y + cta.height <= dock.y, 'both actions are visible without scrolling');
   }
   await shot(page, '22-cups-live');
@@ -661,6 +665,7 @@ try {
   assert.equal((await one('SELECT count(*)::int AS n FROM bank_ledger WHERE user_id = $1 AND amount = 50000000', [player.uid])).n, 1, 'paid once');
   assert.equal((await one('SELECT count(*)::int AS n FROM bank_ledger WHERE user_id = $1 AND amount = 100000000', [member.uid])).n, 0, 'one prize per competition');
   await page.locator('.btp-foot .btp-cta').click();
+  await page.locator('.cu-fold summary', { hasText: 'Last Result' }).click({ timeout: 20_000 });
   await page.locator('.btp-lineup').first().waitFor({ timeout: 20_000 });
   await sleep(1200);
   assert.equal(await page.locator('.btp-lineup').count(), 2, 'winner and original lineups are revealed');

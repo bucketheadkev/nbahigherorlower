@@ -1,57 +1,55 @@
 /* =========================================================
-   Bounty (components/tradeup/cups). Trophy arena behind, both sides of
-   Beat the Pro in front. Prize money is green; playing is orange, as on Home.
-   GSAP owns .cu-hero img, .cu-hero i and .cu-in.
+   Bounty (components/tradeup/cups). Home's cobalt court behind, deep navy
+   panels in front. Prize money is green, playing is orange, as on Home.
+   Everything is sized from --v so the whole screen sits above the dock.
+   GSAP owns .cu-in; CSS animation stays on the live light.
    ========================================================= */
 
 .cu {
+  /* 1% of the height between the notch and the home indicator. */
+  --v: calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 100);
+  --edge: rgba(96, 146, 255, 0.46);
   position: relative;
   isolation: isolate;
   height: 100dvh;
   overflow: hidden;
-  background: #020b26;
+  background: linear-gradient(180deg, #0a2cae 0%, #0a2799 34%, #061a6c 70%, #030e42 100%);
   color: #fff;
   font-family: var(--ui);
   user-select: none;
   -webkit-user-select: none;
 }
 
-/* The rim sits just under the title. */
-.cu-hero {
+/* Home's floor, with the centre circle behind the title. */
+.cu::before {
+  content: "";
   position: absolute;
-  inset: calc(env(safe-area-inset-top, 0px) + 6px) 0 auto;
+  top: 0;
+  left: 50%;
   z-index: -1;
-  height: min(66dvh, 560px);
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%, #000 58%, transparent);
-  mask-image: linear-gradient(180deg, transparent, #000 12%, #000 58%, transparent);
-}
-
-.cu-hero img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 0;
-}
-
-/* Arena light breathing on the trophy. */
-.cu-hero i {
-  position: absolute;
-  inset: 0 0 40%;
-  background: radial-gradient(46% 60% at 50% 40%, rgba(84, 160, 255, 0.4) 0%, transparent 100%);
+  width: max(100%, 560px);
+  aspect-ratio: 720 / 1280;
+  background: url('/images/home-v10/rh10-court.webp') 50% 0 / 100% 100% no-repeat;
+  background-image: image-set(
+    url('/images/home-v10/rh10-court@2x.webp') type('image/webp') 2x,
+    url('/images/home-v10/rh10-court.webp') type('image/webp') 1x
+  );
+  opacity: 0.26;
   mix-blend-mode: screen;
+  transform: translate(-50%, -40%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 38%, #000 46%, #000 60%, transparent 96%);
+  mask-image: linear-gradient(180deg, transparent 38%, #000 46%, #000 60%, transparent 96%);
 }
 
 .cu-scroll {
   position: relative;
-  isolation: isolate;
   box-sizing: border-box;
   width: min(100%, 480px);
   height: 100%;
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top, 0px) + 0.7rem) 14px calc(var(--home-tabbar-h, calc(5.6rem + env(safe-area-inset-bottom, 0px))) + 1.1rem);
+  padding: calc(env(safe-area-inset-top, 0px) + var(--v)) 14px calc(var(--home-tabbar-h, calc(5.6rem + env(safe-area-inset-bottom, 0px))) + 0.5rem);
   overflow: hidden auto;
+  scroll-padding: calc(env(safe-area-inset-top, 0px) + 10px) 0 calc(var(--home-tabbar-h, 7rem) + 0.5rem);
   overscroll-behavior: contain;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
@@ -61,13 +59,6 @@
   display: none;
 }
 
-@media (min-width: 560px) {
-  .cu-hero {
-    -webkit-mask-image: radial-gradient(50% 54% at 50% 42%, #000 40%, transparent);
-    mask-image: radial-gradient(50% 54% at 50% 42%, #000 40%, transparent);
-  }
-}
-
 .cu-head {
   position: relative;
 }
@@ -75,7 +66,7 @@
 .cu-back {
   position: absolute;
   top: 50%;
-  left: -4px;
+  left: -6px;
   display: grid;
   place-items: center;
   width: 44px;
@@ -89,136 +80,213 @@
 }
 
 .cu-back svg {
-  width: 26px;
+  width: 28px;
   fill: none;
-  stroke: #e2ebff;
-  stroke-width: 2.6;
+  stroke: #fff;
+  stroke-width: 2.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 2px 4px rgba(0, 4, 26, 0.8));
 }
 
 .cu-title {
-  font: 900 clamp(33px, 4.7dvh, 40px) / 1 var(--display);
+  font: 900 clamp(32px, calc(var(--v) * 5.6), 46px) / 1.1 var(--display);
   text-align: center;
   text-transform: uppercase;
-  text-shadow: 0 3px 14px rgba(0, 6, 34, 0.85);
+  text-shadow: 0 2px 0 rgba(3, 14, 66, 0.55);
 }
 
 /* ---------- Panels ---------- */
 
 .cu-card {
   position: relative;
-  padding: 13px 15px 12px;
-  border: 1.5px solid transparent;
-  border-radius: 22px;
-  background:
-    linear-gradient(180deg, rgba(16, 52, 136, 0.93) 0%, rgba(5, 23, 70, 0.97) 100%) padding-box,
-    var(--steel-edge) border-box;
-  box-shadow: 0 12px 26px rgba(0, 4, 26, 0.55);
+  box-sizing: border-box;
+  padding: calc(var(--v) * 1.7) 16px;
+  border: 1.5px solid var(--edge);
+  border-radius: 20px;
+  background: linear-gradient(180deg, #061650 0%, #030b30 100%);
+  box-shadow: 0 8px 20px rgba(1, 6, 40, 0.38);
 }
 
-/* What is left over once both panels fit goes to the trophy. */
 .cu-main {
-  margin-top: clamp(14px, calc(100dvh - 752px), 150px);
-}
-
-.cu-card > header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.cu-card h2 {
-  font: 900 clamp(23px, 3.3dvh, 28px) / 1.05 var(--display);
-}
-
-.cu-clock {
-  display: grid;
-  justify-items: end;
-}
-
-.cu-clock em {
-  color: var(--soft);
-  font: 600 12.5px/1.2 var(--ui);
-}
-
-.cu-clock time {
-  font: 900 23px/1.05 var(--display);
-  font-variant-numeric: tabular-nums;
-}
-
-.cu-target {
-  padding-top: clamp(6px, 1.3dvh, 12px);
-  text-align: center;
-}
-
-.cu-target p {
-  color: var(--soft);
-  font: 600 16px/1.25 var(--ui);
-}
-
-.cu-target p b {
-  color: #fff;
-  font-weight: 800;
-}
-
-.cu-target > strong {
-  display: block;
-  font: 900 min(10vw, 5.1dvh, 44px) / 1.06 var(--display);
-  font-variant-numeric: tabular-nums;
-}
-
-.cu-target .cu-target__was {
-  font-size: 14px;
-}
-
-.cu-prize {
   display: grid;
   justify-items: center;
-  padding: clamp(5px, 1dvh, 10px) 0 clamp(9px, 1.4dvh, 13px) !important;
+  margin-top: calc(var(--v) * 1.5);
   text-align: center;
 }
 
-.cu-prize strong {
-  color: var(--cash);
-  font: 900 min(11vw, 5.4dvh, 48px) / 1.03 var(--display);
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 22px rgba(41, 228, 144, 0.36);
+.cu-main > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
 }
 
-.cu-prize span {
-  color: #e6eeff;
-  font: 700 15px/1.3 var(--ui);
-  text-wrap: balance;
+.cu-live,
+.cu-clock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.cu-main .btp-cta {
-  height: 56px;
-}
-
-.cu-main .btp-cta span {
-  font-size: 25px;
+.cu-live {
+  font: 800 15px/1.2 var(--display);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-.cu-meta {
-  min-height: 18px;
-  padding-top: 9px !important;
-  color: var(--soft);
-  font: 600 13.5px/1.35 var(--ui);
+.cu-live i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff6f1f;
+  animation: cu-live 1.6s ease-in-out infinite;
+}
+
+@keyframes cu-live {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.cu-clock svg {
+  width: 19px;
+  fill: none;
+  stroke: #dce6ff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cu-clock time {
+  font: 800 19px/1.2 var(--display);
   font-variant-numeric: tabular-nums;
-  text-align: center;
+}
+
+.cu-main h2 {
+  padding-top: calc(var(--v) * 1.1);
+  font: 900 clamp(26px, calc(var(--v) * 4.3), 36px) / 1.08 var(--display);
+}
+
+.cu-reward {
+  color: var(--rh9-bank-green, #35e95a);
+  font: 900 clamp(58px, calc(var(--v) * 9.8), 82px) / 0.96 var(--display);
+  letter-spacing: -0.01em;
+}
+
+.cu-sub {
+  font: 700 clamp(14.5px, calc(var(--v) * 2.1), 17px) / 1.25 var(--ui);
+}
+
+.cu-five {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px;
+  width: min(100%, calc(var(--v) * 45));
+  padding-top: calc(var(--v) * 1.7) !important;
+}
+
+.cu-five li {
+  position: relative;
+  aspect-ratio: 114 / 142;
+}
+
+.cu-five .aj__text {
+  font-size: 34cqw;
+  font-weight: 900;
+}
+
+/* Nobody drawn yet: shirts in the dark. */
+.cu-five .is-unknown .aj__text {
+  font-size: 46cqw;
+  color: rgba(168, 194, 255, 0.62);
+  text-shadow: none;
+}
+
+.cu-five .is-unknown .aj {
+  --aj-trim: #24428f !important;
+}
+
+.cu-score {
+  width: 100%;
+  margin-top: calc(var(--v) * 1.7);
+  padding-top: calc(var(--v) * 1.1);
+  border-top: 1px solid var(--line);
+}
+
+.cu-score p {
+  font: 700 clamp(14px, calc(var(--v) * 2), 16px) / 1.2 var(--ui);
+}
+
+.cu-score strong {
+  display: block;
+  font: 900 min(9.6vw, clamp(31px, calc(var(--v) * 4.9), 42px)) / 1.12 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.cu-main .btp-cta {
+  height: clamp(50px, calc(var(--v) * 7.4), 60px);
+  margin-top: calc(var(--v) * 1.1);
+}
+
+.cu-main .btp-cta span {
+  font-size: clamp(25px, calc(var(--v) * 3.9), 31px);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.cu-main .btp-cta.is-resume span {
+  font-size: clamp(21px, calc(var(--v) * 3.1), 25px);
+}
+
+.cu-meta {
+  padding-top: calc(var(--v) * 1) !important;
+  color: var(--soft);
+  font: 600 13.5px/1.3 var(--ui);
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+
+/* ---------- No bounty running ---------- */
+
+.cu-main.is-waiting h2 {
+  padding-top: 0;
+  font-size: clamp(21px, calc(var(--v) * 3.3), 27px);
+}
+
+.cu-count {
+  font: 900 clamp(46px, calc(var(--v) * 7.4), 62px) / 1.05 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.is-waiting .cu-reward {
+  padding-top: calc(var(--v) * 0.8);
+  font-size: clamp(42px, calc(var(--v) * 6.6), 56px);
+}
+
+.is-waiting .cu-five {
+  width: min(100%, calc(var(--v) * 38));
+}
+
+.cu-wait {
+  width: 100%;
+  margin-top: calc(var(--v) * 1.7) !important;
+  padding-top: calc(var(--v) * 1.5) !important;
+  border-top: 1px solid var(--line);
+  color: #dbe6ff;
+  font: 600 15px/1.35 var(--ui);
   text-wrap: balance;
 }
 
 .cu-main.is-empty {
-  text-align: center;
+  gap: 12px;
+  padding-block: 26px;
+}
+
+.cu-main.is-empty h2 {
+  padding: 0;
 }
 
 .cu-main.is-empty > p {
-  padding: 14px 0 !important;
   color: var(--soft);
   font: 600 15.5px/1.4 var(--ui);
 }
@@ -226,43 +294,185 @@
 /* ---------- The Pro side ---------- */
 
 .cu-pro {
-  margin-top: 11px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  margin-top: calc(var(--v) * 1.4);
+  padding: calc(var(--v) * 1.2) 14px;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease-out;
+}
+
+.cu-pro:active {
+  transform: scale(0.985);
+}
+
+:is(.cu-pro, .cu-fold summary):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Home's Pro tile, with the game's name over it. */
+.cu-plate {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 60px;
+  height: 56px;
+  border: 2px solid transparent;
+  border-radius: 14px;
   background:
-    radial-gradient(70% 90% at 100% 0%, rgba(44, 128, 255, 0.72) 0%, transparent 100%) padding-box,
-    linear-gradient(180deg, #0b3ba4 0%, #061f62 100%) padding-box,
+    radial-gradient(110% 80% at 50% 0%, #15409c 0%, rgba(13, 45, 122, 0) 72%) padding-box,
+    linear-gradient(180deg, #0a2670 0%, #04143f 100%) padding-box,
     var(--steel-edge) border-box;
 }
 
-.cu-pro__emblem {
-  position: absolute;
-  top: 9px;
-  right: 11px;
-  width: 76px;
-  height: auto;
-  filter: drop-shadow(0 5px 7px rgba(0, 4, 30, 0.6));
+.cu-plate b {
+  font: italic 900 13px/1 var(--display);
+  white-space: nowrap;
 }
 
-.cu-pro h2 {
-  max-width: calc(100% - 84px);
-  font-size: min(5.9vw, 27px);
-  text-wrap: balance;
+.cu-plate svg {
+  display: block;
+  width: 45px;
 }
 
-.cu-pro .cu-prize {
-  justify-items: start;
-  text-align: left;
+.cu-pro__text {
+  padding-left: 13px;
+  border-left: 1px solid var(--line);
 }
 
-.cu-pro .cu-prize strong {
-  max-width: calc(100% - 80px);
-  font-size: min(9.6vw, 4.8dvh, 42px);
+.cu-pro__text strong {
+  display: block;
+  font: 900 20px/1.15 var(--display);
 }
 
-/* ---------- Results, more cups, rules ---------- */
-
-.cu-reveal {
-  padding-top: 4px;
+.cu-pro__text span,
+.cu-pro__text em {
+  display: block;
+  padding-top: 2px;
+  color: #dbe6ff;
+  font: 600 min(3.45vw, 13.5px) / 1.28 var(--ui);
 }
+
+.cu-pro__text em {
+  color: var(--rh9-bank-green, #35e95a);
+}
+
+.cu-pro .pm-chev {
+  width: 10px;
+}
+
+/* ---------- Rules and the last result ---------- */
+
+.cu-fold {
+  margin: calc(var(--v) * 1.2) 4px 0;
+  border-top: 1px solid var(--line);
+}
+
+.cu-fold + .cu-fold {
+  margin-top: 0;
+}
+
+.cu-fold summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 8px;
+  font: 800 16px/1.25 var(--ui);
+  cursor: pointer;
+  list-style: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cu-fold summary::-webkit-details-marker {
+  display: none;
+}
+
+.cu-fold summary em {
+  padding-left: 8px;
+  color: var(--soft);
+  font: 600 14px/1.25 var(--ui);
+}
+
+.cu-fold .pm-chev {
+  flex: none;
+  transform: rotate(90deg);
+  transition: transform 0.2s;
+}
+
+.cu-fold[open] .pm-chev {
+  transform: rotate(-90deg);
+}
+
+.cu-fold > ul {
+  display: grid;
+  gap: 8px;
+  padding: 2px 8px 12px !important;
+}
+
+.cu-fold > ul li {
+  color: #dbe6ff;
+  font: 500 15px/1.4 var(--ui);
+  text-wrap: pretty;
+}
+
+.cu-fold .btp-lineup {
+  padding: 4px 0 14px;
+}
+
+/* iPhone SE: the same screen, a little tighter. */
+@media (max-height: 700px) {
+  .cu-title {
+    font-size: 30px;
+  }
+
+  .cu-main {
+    margin-top: 5px;
+  }
+
+  .cu-reward {
+    font-size: 56px;
+  }
+
+  .cu-five {
+    width: min(100%, 272px);
+  }
+
+  .cu-main .btp-cta {
+    height: 48px;
+  }
+
+  .cu-meta {
+    padding-top: 5px !important;
+  }
+
+  .cu-fold {
+    margin-top: 5px;
+  }
+
+  .cu-fold summary {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-full-motion]) .cu-live i {
+    animation: none;
+  }
+}
+
+/* ---------- More cups ---------- */
 
 .cu-more {
   padding-top: 24px;
@@ -275,7 +485,7 @@
 
 .cu-event {
   display: grid;
-  grid-template-columns: 62px minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 12px 14px;
 }
@@ -308,49 +518,4 @@
 
 .cu-event .pm-btn {
   grid-column: 1 / -1;
-}
-
-.cu-rules,
-.cu .btp-prev {
-  margin-top: 16px;
-  border-top: 1px solid var(--line);
-}
-
-.cu .btp-prev + .cu-rules {
-  margin-top: 0;
-}
-
-.cu-rules summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 54px;
-  font: 800 16px/1.3 var(--ui);
-  cursor: pointer;
-  list-style: none;
-}
-
-.cu-rules summary::-webkit-details-marker {
-  display: none;
-}
-
-.cu-rules .pm-chev {
-  transform: rotate(90deg);
-  transition: transform 0.2s;
-}
-
-.cu-rules[open] .pm-chev {
-  transform: rotate(-90deg);
-}
-
-.cu-rules ul {
-  display: grid;
-  gap: 9px;
-  padding-bottom: 12px !important;
-}
-
-.cu-rules li {
-  color: var(--soft);
-  font: 500 15px/1.4 var(--ui);
-  text-wrap: pretty;
 }

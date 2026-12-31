@@ -5,7 +5,6 @@ import { enterCashCup, proErrorText, type CashCup } from '@/lib/pro/api';
 import { formatCash } from '@/lib/tradeup/bank';
 import { playAccountSuccessSound, playErrorSound, playUiConfirmSound } from '@/lib/tradeup/gameAudio';
 import { hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
-import { PRO_ART } from '../pro/art';
 import { clock, useCountdown } from '../pro/useCountdown';
 import { RunCoinIcon } from '../xp/RunCoinIcon';
 
@@ -63,8 +62,10 @@ export function CashCupCard({
 
   return (
     <article className="cu-card cu-event" data-cup={cup.slug}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={cup.art ?? PRO_ART.cup} alt="" draggable={false} />
+      {cup.art ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={cup.art} alt="" draggable={false} />
+      ) : null}
       <div>
         <h3>{cup.title}</h3>
         {top?.bank ? <strong className="cu-event__prize">{formatCash(top.bank)}</strong> : null}

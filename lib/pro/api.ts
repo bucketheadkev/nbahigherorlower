@@ -158,6 +158,9 @@ export interface BtpCompetition {
   starts_at: string;
   ends_at: string;
   settled_at: string | null;
+  /** Who is in the featured lineup, without values. Missing on servers that still keep it hidden while live. */
+  jerseys?: LineupSeat[] | null;
+  /** The full lineup, once the competition has ended. */
   pro_lineup: LineupSeat[] | null;
   winner: { name: string; total: number; is_me?: boolean; lineup: LineupSeat[] } | null;
 }
