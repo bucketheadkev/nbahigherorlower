@@ -61,6 +61,7 @@ import './progression-stage.css';
 import './h2h-arena.css';
 import './no-ads.css';
 import './home-tiles.css';
+import './home-cta.css';
 import './pro.css';
 import './beat-the-pro.css';
 import './player-hub.css';

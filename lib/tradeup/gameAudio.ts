@@ -1282,7 +1282,17 @@ export function playMenuOpenSound(): void {
   playCue('menu_open');
 }
 
-/** Primary actions: PLAY, mode picks, Save, Log In, Create, Confirm. Call from the tap. */
+/** Home's PLAY: a soft, glossy squish that sinks and springs back. Call from the tap. */
+export function playHomePlaySound(): void {
+  playCue('home_play');
+}
+
+/** Home's MODES. Call from the tap. */
+export function playHomeModesSound(): void {
+  playCue('home_modes');
+}
+
+/** Primary actions: mode picks, Save, Log In, Create, Confirm. Call from the tap. */
 export function playUiConfirmSound(): void {
   playCue('confirm');
 }

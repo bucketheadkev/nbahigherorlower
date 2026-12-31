@@ -1,0 +1,137 @@
+/* =========================================================
+   Home's PLAY and MODES (components/tradeup/home/HomeCtaFace.tsx).
+   One idea: a solid cap standing on its own side, and the cap goes down when you press it.
+   One color each, one lit edge, big words and a close halo. No texture, no ornament, no wide bloom.
+   --u is one pixel when the row is 346 wide, so the row scales as one piece.
+   GSAP owns .rh9-cta (entrance), .hcta__cap (press) and .hcta__light.
+   The level-up and reward buttons still use .rh9-cta__* in home-rh9.css.
+   ========================================================= */
+
+.rh9-actions {
+  container-type: inline-size;
+  grid-template-columns: 230fr 106fr;
+  gap: 2.89%;
+}
+
+.rh9-actions .rh9-cta {
+  --u: calc(100cqw / 346);
+  height: calc(var(--u) * 71);
+}
+
+.hcta {
+  --r: calc(var(--u) * 20);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hcta--play {
+  --top: linear-gradient(180deg, #ff8424 0%, #ff5f0a 100%);
+  --edge: rgba(255, 214, 168, 0.75);
+  --depth: #a93400;
+}
+
+.hcta--modes {
+  --top: linear-gradient(180deg, #2f79ff 0%, #1454ee 100%);
+  --edge: rgba(172, 206, 255, 0.6);
+  --depth: #0a2a9c;
+}
+
+/* A close halo in the button's own color. PLAY carries more of it. */
+.hcta__glow {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r);
+  opacity: 0.85;
+  transform-origin: 50% 100%;
+  transition: opacity 0.3s ease-out, transform 0.16s ease-out;
+}
+
+.hcta--play .hcta__glow {
+  box-shadow:
+    0 0 calc(var(--u) * 10) rgba(255, 132, 40, 0.6),
+    0 0 calc(var(--u) * 26) rgba(255, 98, 16, 0.5);
+}
+
+.hcta--modes .hcta__glow {
+  box-shadow:
+    0 0 calc(var(--u) * 8) rgba(70, 140, 255, 0.5),
+    0 0 calc(var(--u) * 20) rgba(30, 100, 255, 0.38);
+}
+
+/* It shrinks with the cap (7 of 71 units), so no gap opens above it. */
+.rh9-cta:active .hcta__glow,
+.rh9.is-launching .hcta--play .hcta__glow {
+  opacity: 1;
+  transform: scaleY(0.9);
+  transition-duration: 0.06s;
+}
+
+/* What it stands on. Same outline as the cap, nine units lower. */
+.hcta__side {
+  position: absolute;
+  inset: calc(var(--u) * 9) 0 0;
+  border-radius: var(--r);
+  background: var(--depth);
+}
+
+.hcta__cap {
+  position: absolute;
+  inset: 0 0 calc(var(--u) * 9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 9);
+  overflow: hidden;
+  border-radius: var(--r);
+  background: var(--top);
+  box-shadow: inset 0 calc(var(--u) * 1.5) 0 var(--edge);
+}
+
+.hcta__word {
+  --word: 34;
+  /* Slanted letters lean past their box: this puts them back in the middle. */
+  margin-right: 0.2em;
+  position: relative;
+  color: #fff;
+  font-family: var(--rh7-display);
+  font-size: calc(var(--u) * var(--word));
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 0.055em 0 var(--depth);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.hcta__tri {
+  position: relative;
+  flex: none;
+  width: calc(var(--u) * 27);
+  overflow: visible;
+  fill: #fff;
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 calc(var(--u) * 2.4) 0 var(--depth));
+}
+
+/* Now and then one soft band of light crosses PLAY. */
+.hcta__light {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 18%;
+  background: linear-gradient(90deg, transparent, rgba(255, 240, 214, 0.3), transparent);
+  transform: translateX(-160%);
+}
+
+.rh9-actions .rh9-cta:focus-visible {
+  outline: none;
+}
+
+.rh9-cta:focus-visible .hcta__cap {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}

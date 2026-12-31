@@ -895,11 +895,6 @@ html:not([data-hub-dock='visible']) .rh9-vault__glow {
   html:not([data-full-motion]) .rh9-vault__rail-fill::after {
     animation: none;
   }
-
-  html:not([data-full-motion]) .rh9-cta__aura,
-  html:not([data-full-motion]) .rh9-cta__sheen {
-    display: none;
-  }
 }
 /* ---------- CTAs — glossy arcade pills ---------- */
 
@@ -938,34 +933,6 @@ html:not([data-hub-dock='visible']) .rh9-vault__glow {
   transform-origin: 50% 55%;
   will-change: transform;
   pointer-events: none;
-}
-
-.rh9-cta__aura {
-  position: absolute;
-  inset: -22% -16%;
-  z-index: 0;
-  border-radius: 1.8rem;
-  opacity: 0;
-  transform: skewX(-8deg) scale(0.94);
-  /* Soft halo without animated blur — transform/opacity only for 60fps. */
-  background: radial-gradient(
-    65% 75% at 50% 55%,
-    rgba(255, 170, 90, 0.5) 0%,
-    rgba(229, 86, 34, 0.28) 38%,
-    rgba(229, 86, 34, 0.08) 58%,
-    transparent 74%
-  );
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-
-.rh9-cta--modes .rh9-cta__aura {
-  background: radial-gradient(
-    70% 80% at 50% 55%,
-    rgba(70, 110, 190, 0.28) 0%,
-    rgba(9, 29, 96, 0.14) 42%,
-    transparent 72%
-  );
 }
 
 .rh9-cta__body {
@@ -1021,16 +988,6 @@ html:not([data-hub-dock='visible']) .rh9-vault__glow {
     -1px -1px 0 #9a3404,
     0 3px 0 #8a2c02,
     0 5px 10px rgba(80, 20, 0, 0.4);
-}
-
-.rh9-cta__sheen {
-  position: absolute;
-  top: -20%;
-  bottom: -20%;
-  left: -30%;
-  width: 22%;
-  background: linear-gradient(90deg, transparent, rgba(255, 244, 230, 0.4), transparent);
-  will-change: transform;
 }
 
 .rh9-cta--modes .rh9-cta__body {

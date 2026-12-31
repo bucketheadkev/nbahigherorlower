@@ -708,12 +708,8 @@ export function DailyClipboardButton({ onOpen }: { onOpen: (e: ReactMouseEvent<H
   return (
     <button type="button" className="home-tile home-tile--daily ui-tap" onClick={onOpen} aria-label="Coach’s clipboard: daily rewards">
       <span className="home-tile__icon" aria-hidden>
-        <svg viewBox="0 0 32 32">
-          <rect className="cc-entry__board" x="6" y="5" width="20" height="24" rx="3" />
-          <rect className="cc-entry__paper" x="9" y="9" width="14" height="17" rx="1.5" />
-          <rect className="cc-entry__clip" x="11" y="3" width="10" height="5" rx="1.5" />
-          <path className="cc-entry__ink" d="M12 14h8M12 18h8M12 22h5" />
-        </svg>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="home-tile__art" src="/images/home-v2/daily.webp" alt="" width={148} height={192} draggable={false} />
       </span>
       <span className="home-tile__label">Daily</span>
       {attention ? <span className="home-tile__dot" aria-hidden /> : null}

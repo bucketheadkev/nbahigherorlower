@@ -25,6 +25,8 @@ import { hasAdFreeAccess } from '@/lib/purchases';
 import { preloadClassicArena } from '@/lib/tradeup/classicArenaAssets';
 import {
   playBallBounceSound,
+  playHomeModesSound,
+  playHomePlaySound,
   playMenuOpenSound,
   playUiConfirmSound,
   playUiTapSound,
@@ -36,6 +38,7 @@ import { INTRO_BALL_HOVER, INTRO_FLIGHT_MS, introBallFrame } from './BallionSpla
 import { HomeModesSheet } from './HomeModesSheet';
 import { CoachClipboardSheet, DailyClipboardButton } from './daily/CoachClipboard';
 import { HomeRisingBubbles } from './home/HomeRisingBubbles';
+import { CAP_TRAVEL, ModesFace, PlayFace } from './home/HomeCtaFace';
 import { HomeVault } from './home/HomeVault';
 import { BountyButton } from './home/BountyButton';
 import { NoAdsButton } from './noads/NoAdsButton';
@@ -324,65 +327,12 @@ export const TradeUpHome = memo(function TradeUpHome({
           .to(cone, { autoAlpha: 0.7, duration: 4.4, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0.6)
           .to(orb, { y: -7, duration: 2.4, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0)
           .to(shadow, { scale: 0.9, autoAlpha: 0.75, duration: 2.4, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0)
+          /* PLAY: a band of light crosses the face now and then. Nothing else on the buttons moves at rest. */
           .fromTo(
-            q('.rh9-cta__sheen'),
-            { xPercent: 0 },
-            { xPercent: 520, duration: 1.15, ease: 'power2.inOut', repeat: -1, repeatDelay: 3.6 },
-            1.2,
-          )
-          /* PLAY breath — soft scale + aura so the eye lands here without a flashy pulse. */
-          .to(
-            q('.rh9-cta--play .rh9-cta__live'),
-            {
-              scale: 1.028,
-              duration: 2.65,
-              ease: 'sine.inOut',
-              yoyo: true,
-              repeat: -1,
-              force3D: true,
-            },
-            0.2,
-          )
-          .fromTo(
-            q('.rh9-cta--play .rh9-cta__aura'),
-            { autoAlpha: 0.28, scale: 0.94 },
-            {
-              autoAlpha: 0.72,
-              scale: 1.06,
-              duration: 2.65,
-              ease: 'sine.inOut',
-              yoyo: true,
-              repeat: -1,
-              force3D: true,
-            },
-            0.2,
-          )
-          /* MODES — quieter, phase-offset breath so both feel alive. */
-          .to(
-            q('.rh9-cta--modes .rh9-cta__live'),
-            {
-              scale: 1.014,
-              duration: 3.2,
-              ease: 'sine.inOut',
-              yoyo: true,
-              repeat: -1,
-              force3D: true,
-            },
-            1.1,
-          )
-          .fromTo(
-            q('.rh9-cta--modes .rh9-cta__aura'),
-            { autoAlpha: 0.12, scale: 0.96 },
-            {
-              autoAlpha: 0.36,
-              scale: 1.03,
-              duration: 3.2,
-              ease: 'sine.inOut',
-              yoyo: true,
-              repeat: -1,
-              force3D: true,
-            },
-            1.1,
+            q('.hcta__light'),
+            { xPercent: -160, x: 0 },
+            { xPercent: 620, duration: 1.15, ease: 'sine.inOut', repeat: -1, repeatDelay: 3.4 },
+            0.8,
           );
         return idle;
       };
@@ -555,18 +505,42 @@ export const TradeUpHome = memo(function TradeUpHome({
     });
   });
 
-  /** Soft press + full-screen navy veil — no camera shake. */
+  /* PLAY and MODES are real push buttons: the cap goes straight down, then springs back up. */
+  const capDownAt = useRef(0);
+  const capIn = contextSafe((e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0) return;
+    capDownAt.current = performance.now();
+    gsap.to(e.currentTarget.querySelector('.hcta__cap'), {
+      yPercent: CAP_TRAVEL,
+      duration: reduceMotion ? 0 : 0.06,
+      ease: 'power2.in',
+      overwrite: true,
+    });
+  });
+
+  const capOut = contextSafe((e: ReactPointerEvent<HTMLButtonElement>) => {
+    /* "up" is followed by "leave" on touch: only the first one lets go. */
+    if (!capDownAt.current) return;
+    const held = (performance.now() - capDownAt.current) / 1000;
+    capDownAt.current = 0;
+    gsap.to(e.currentTarget.querySelector('.hcta__cap'), {
+      yPercent: 0,
+      /* A quick tap still goes all the way down first. */
+      delay: Math.max(0, 0.11 - held),
+      duration: reduceMotion ? 0 : 0.4,
+      ease: 'back.out(2.4)',
+    });
+  });
+
+  /** PLAY goes down and stays down under a full-screen navy veil — no camera shake. */
   const playLaunchFx = contextSafe(() => {
     if (reduceMotion) return;
-    const cta = rootRef.current?.querySelector('.rh9-cta--play');
+    const cap = rootRef.current?.querySelector('.rh9-cta--play .hcta__cap');
     const veil = document.querySelector('.rh9-play-veil');
     const tl = gsap.timeline({ defaults: { overwrite: 'auto' } });
-    if (cta) {
-      tl.to(cta, { scale: 0.94, y: 2, duration: 0.1, ease: 'power3.out', force3D: true }, 0).to(
-        cta,
-        { scale: 1, y: 0, duration: 0.55, ease: 'elastic.out(1.05, 0.4)', force3D: true },
-        0.1,
-      );
+    if (cap) {
+      gsap.killTweensOf(cap);
+      tl.to(cap, { yPercent: CAP_TRAVEL, duration: 0.06, ease: 'power2.in' }, 0).set(cap, { yPercent: 0 }, 0.6);
     }
     if (veil) {
       tl.fromTo(veil, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.32, ease: 'power2.inOut' }, 0.04);
@@ -589,11 +563,11 @@ export const TradeUpHome = memo(function TradeUpHome({
   };
 
   /** Clean fade bridge into Classic — no shake, no splash loader flash. */
-  const launchClassic = () => {
+  const launch = (sound: () => void) => {
     if (launching || navLockRef.current) return;
     navLockRef.current = true;
     resume();
-    playUiConfirmSound();
+    sound();
     setLaunching(true);
     playLaunchFx();
     const delay = reduceMotion ? 40 : 340;
@@ -604,6 +578,9 @@ export const TradeUpHome = memo(function TradeUpHome({
       onPlay();
     }, delay);
   };
+
+  /** From the ball, the Modes sheet or the clipboard. PLAY itself has its own sound. */
+  const launchClassic = () => launch(playUiConfirmSound);
 
   const openSheet = (view: AccountSheetView) => {
     setPromptOpen(false);
@@ -676,37 +653,29 @@ export const TradeUpHome = memo(function TradeUpHome({
             <button
               type="button"
               className="rh9-cta rh9-cta--play"
-              onPointerDown={pressIn}
-              onPointerUp={pressOut}
-              onPointerLeave={pressOut}
-              onPointerCancel={pressOut}
+              aria-label={t('home.playButton')}
+              onPointerDown={capIn}
+              onPointerUp={capOut}
+              onPointerLeave={capOut}
+              onPointerCancel={capOut}
               onClick={(e) => {
                 if (e.button !== 0) return;
-                launchClassic();
+                launch(playHomePlaySound);
               }}
             >
-              <span className="rh9-cta__live">
-                <span className="rh9-cta__aura" aria-hidden />
-                <span className="rh9-cta__body" aria-hidden>
-                  <span className="rh9-cta__sheen" />
-                </span>
-                <span className="rh9-cta__label">{t('home.playButton')}</span>
-              </span>
+              <PlayFace label={t('home.playButton')} />
             </button>
             <button
               type="button"
               className="rh9-cta rh9-cta--modes"
-              onPointerDown={pressIn}
-              onPointerUp={pressOut}
-              onPointerLeave={pressOut}
-              onPointerCancel={pressOut}
-              onClick={go(() => setModesOpen(true), playUiConfirmSound)}
+              aria-label={t('home.modesButton')}
+              onPointerDown={capIn}
+              onPointerUp={capOut}
+              onPointerLeave={capOut}
+              onPointerCancel={capOut}
+              onClick={go(() => setModesOpen(true), playHomeModesSound)}
             >
-              <span className="rh9-cta__live">
-                <span className="rh9-cta__aura" aria-hidden />
-                <span className="rh9-cta__body" aria-hidden />
-                <span className="rh9-cta__label">{t('home.modesButton')}</span>
-              </span>
+              <ModesFace label={t('home.modesButton')} />
             </button>
           </div>
         </main>

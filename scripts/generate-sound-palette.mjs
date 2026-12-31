@@ -1165,6 +1165,28 @@ const CUES = {
     bigDrum(b, { t0: 0.42, a: 0.4, tau: 0.16 });
     [58.27, 116.54, N.D3, N.F3].forEach((f, i) => brass(b, { t0: 0.42, f, a: [0.2, 0.17, 0.11, 0.09][i], attack: 0.05, tau: 0.42, bite: 0.3 }));
   } },
+  // Home's PLAY. A soft, glossy squish: the cushion gives and sinks, then springs back up under the finger.
+  home_play: { len: 0.34, sr: 44100, target: -34.8, fx: { lp: 6500, hp: 120, wet: 0.03 }, build: (b) => {
+    // The give: a rounded body sinking, with a damp squeeze closing over it.
+    tone(b, { f: 700, to: 360, sweep: 0.055, a: 0.6, attack: 0.003, tau: 0.036, partials: [[1, 1, 1], [2, 0.3, 0.7], [3, 0.1, 0.5]] });
+    noise(b, { dur: 0.07, a: 0.42, attack: 0.007, tau: 0.02, type: 'bp', f: 2200, to: 760, q: 2.6 });
+    // The spring back: same body, rising and tighter, with the squeeze letting go.
+    tone(b, { t0: 0.058, f: 390, to: 784, sweep: 0.042, a: 0.56, attack: 0.009, tau: 0.038, partials: [[1, 1, 1], [2, 0.26, 0.7], [3, 0.08, 0.5]] });
+    noise(b, { t0: 0.06, dur: 0.05, a: 0.24, attack: 0.012, tau: 0.012, type: 'bp', f: 950, to: 2700, q: 2.4 });
+    // The polish: one faint clean note where it settles.
+    tine(b, { t0: 0.096, f: 783.99, a: 0.1, tau: 0.05, shine: 0.6 });
+  } },
+  // Home's MODES. Four quick steps up, one for each square on the button, over a low solid press.
+  home_modes: { len: 0.62, sr: 32000, target: -34.8, fx: { lp: 9000, hp: 70, wet: 0.08 }, build: (b) => {
+    noise(b, { dur: 0.006, a: 0.34, attack: 0.0002, tau: 0.0012, type: 'bp', f: 3000, q: 0.8 });
+    tone(b, { f: 210, to: 118, sweep: 0.03, a: 0.55, attack: 0.001, tau: 0.045 });
+    [N.D4, N.A4, N.D5, N.Fs5].forEach((f, i) => {
+      const t0 = 0.012 + i * 0.042;
+      noise(b, { t0, dur: 0.006, a: 0.13 + i * 0.02, attack: 0.0002, tau: 0.0014, type: 'bp', f: 2300 + i * 500, q: 0.9 });
+      mallet(b, { t0, f, a: [0.36, 0.33, 0.32, 0.26][i], attack: 0.0015, tau: i === 3 ? 0.17 : 0.09, bright: 0.9 });
+    });
+    [N.D4, N.A4].forEach((f) => tine(b, { t0: 0.138, f, a: 0.13, tau: 0.15, shine: 0.6 }));
+  } },
 };
 /* ---------- render ---------- */
 

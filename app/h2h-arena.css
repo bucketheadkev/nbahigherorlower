@@ -407,7 +407,8 @@
 /* ---------- Lobby ---------- */
 
 .vx-lob {
-  --c: min(46vw, 18.3dvh, 200px);
+  /* Avatar size. */
+  --a: min(29vw, 14.6dvh, 128px);
 }
 
 .vx-lob__main {
@@ -422,176 +423,146 @@
   padding: 0 18px var(--vx-bottom);
 }
 
-.vx-lob__duel {
-  position: relative;
-}
-
+/* Level with the back button and the balance. */
 .vx-lob__title {
   display: flex;
   justify-content: center;
-  height: calc(var(--c) * 0.5);
-  font: 900 calc(var(--c) * 0.98) / 0.72 var(--vx-display);
+  align-self: center;
+  height: 0.76em;
+  margin-top: -34px !important;
+  font: 900 clamp(68px, 11dvh, 98px) / 0.76 var(--vx-display);
   letter-spacing: -0.01em;
+  pointer-events: none;
 }
 
 .vx-lob__title span {
   display: block;
   height: 1em;
-  background: linear-gradient(180deg, #fff 10%, #dfe9ff 34%, #8fb0f4 66%, #3f68c4 84%);
+  background: linear-gradient(180deg, #fff 22%, #d5e2ff 62%, #a9c2f7 80%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 5px 12px rgba(0, 5, 34, 0.6));
 }
 
 .vx-lob__title .is-v {
-  margin: 0 0.05em;
-  background-image: linear-gradient(180deg, #fff3c9 8%, #ffd76a 34%, #eba62c 60%, #b97512 82%);
+  margin: 0 0.04em;
+  background-image: linear-gradient(180deg, #ffe9a8 8%, #ffcf5a 40%, #eba62c 80%);
 }
 
-/* The crests stand in front of the title. */
+/* The matchup and what it is played for are one object. */
+.vx-lob__match {
+  overflow: hidden;
+  border-radius: 24px;
+  background:
+    radial-gradient(58% 74% at 20% 26%, rgba(58, 124, 255, 0.42), transparent),
+    linear-gradient(180deg, #0d2a72 0%, #081c56 58%, #061544 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(150, 184, 255, 0.34),
+    0 14px 30px rgba(0, 4, 32, 0.5);
+}
+
 .vx-lob__seats {
-  position: relative;
-  display: flex;
-  justify-content: space-between;
-  margin: 0 -10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  padding: clamp(12px, 2.5dvh, 24px) 12px clamp(9px, 1.7dvh, 16px);
 }
 
 .vx-lob__seat {
-  width: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
+  min-width: 0;
 }
 
-.vx-lob__seat .vx-crest img {
-  filter: drop-shadow(0 12px 16px rgba(0, 4, 30, 0.6));
+.vx-lob__face {
+  display: block;
+  width: var(--a);
+  height: var(--a);
 }
 
-.vx-lob__seat.is-open .vx-crest b {
-  color: rgba(150, 182, 246, 0.8);
-  text-shadow: 0 2px 0 rgba(0, 6, 40, 0.8);
+.vx-lob__face .pe {
+  box-shadow: 0 0 0 4px rgba(3, 12, 48, 0.55), 0 0 22px rgba(96, 156, 255, 0.4), 0 10px 18px rgba(0, 4, 30, 0.45);
+}
+
+/* The seat still to be filled: the same circle, unlit. */
+.vx-lob__empty {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: calc(var(--a) * 0.05) solid #5f7fc4;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #0a1f5a, #06133c);
+  box-shadow: 0 0 0 4px rgba(3, 12, 48, 0.55), 0 10px 18px rgba(0, 4, 30, 0.45);
+  color: #9db8f2;
+  font: 900 calc(var(--a) * 0.5) / 1 var(--vx-display);
+}
+
+.vx-lob__vs {
+  align-self: start;
+  color: #fff;
+  font: 900 clamp(26px, 3.8dvh, 32px) / var(--a) var(--vx-display);
+  letter-spacing: -0.01em;
 }
 
 .vx-lob__who {
-  width: calc(100% - 20px);
-  margin-top: 2px;
+  width: 100%;
+  margin-top: clamp(7px, 1.2dvh, 12px);
   text-align: center;
 }
 
 .vx-lob__who strong {
   display: inline-block;
-  font: 900 21px/1.1 var(--vx-display);
+  font: 900 22px/1.1 var(--vx-display);
   white-space: nowrap;
 }
 
 .vx-lob__who small {
   display: block;
-  margin-top: 1px;
+  margin-top: 2px;
   color: var(--vx-soft);
-  font: 700 13px/1.25 var(--vx-ui);
+  font: 700 14px/1.2 var(--vx-ui);
 }
 
 .is-open .vx-lob__who strong {
-  color: rgba(178, 202, 250, 0.82);
+  color: #a9c0f2;
 }
 
 /* ---------- Winnings ---------- */
 
 .vx-lob__prize {
-  position: relative;
-  /* The numerals fill their line, so the heading below needs a little more air than the even spacing gives. */
-  padding-bottom: clamp(2px, 2.8dvh - 16px, 10px);
-  text-align: center;
-}
-
-.vx-lob__takes {
-  color: #dbe6ff;
-  font: 800 17px/1.1 var(--vx-display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.vx-lob__pot {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 11px;
+  gap: 14px;
+  padding: clamp(7px, 1.3dvh, 13px) 12px;
+  background: rgba(1, 8, 36, 0.55);
+  box-shadow: inset 0 1.5px 0 rgba(150, 184, 255, 0.2), inset 0 0 0 1.5px rgba(150, 184, 255, 0.1);
+}
+
+.vx-lob__takes {
+  font: 900 min(5.4vw, 2.9dvh, 24px) / 1 var(--vx-display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.vx-lob__pot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   font-variant-numeric: tabular-nums;
 }
 
-/* The gold lights what it stands on. */
-.vx-lob__pot::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -26px;
-  width: 340px;
-  height: 128px;
-  margin-left: -170px;
-  background:
-    radial-gradient(42% 15% at 50% 78%, rgba(255, 206, 104, 0.5), transparent),
-    radial-gradient(50% 50% at 50% 52%, rgba(255, 184, 72, 0.2), rgba(255, 170, 60, 0.07) 54%, transparent);
-}
-
-/* A few flecks of gold drifting up off the winnings. */
-.vx-lob__fleck {
-  position: absolute;
-  bottom: 0;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: #ffe19a;
-  opacity: 0;
-  animation: vx-fleck 7s linear infinite;
-}
-
-.vx-lob__fleck:nth-of-type(1) { left: 21%; animation-delay: -0.6s; }
-.vx-lob__fleck:nth-of-type(2) { left: 34%; width: 2px; height: 2px; animation-delay: -4.1s; animation-duration: 8.5s; }
-.vx-lob__fleck:nth-of-type(3) { left: 52%; width: 2px; height: 2px; animation-delay: -2.3s; animation-duration: 9s; }
-.vx-lob__fleck:nth-of-type(4) { left: 68%; animation-delay: -5.4s; animation-duration: 8s; }
-.vx-lob__fleck:nth-of-type(5) { left: 81%; width: 2px; height: 2px; animation-delay: -3.2s; }
-
-@keyframes vx-fleck {
-  0% { transform: translate3d(0, 0, 0); opacity: 0; }
-  18% { opacity: 0.85; }
-  70% { opacity: 0.35; }
-  100% { transform: translate3d(10px, -104px, 0); opacity: 0; }
-}
-
 .vx-lob__pot .gcoin {
-  width: clamp(44px, 6.8dvh, 62px) !important;
-  height: clamp(44px, 6.8dvh, 62px) !important;
-  filter: drop-shadow(0 6px 10px rgba(0, 4, 30, 0.6));
+  width: min(10vw, 5.2dvh, 42px) !important;
+  height: min(10vw, 5.2dvh, 42px) !important;
 }
 
 .vx-lob__pot strong {
-  position: relative;
-  font: 900 clamp(64px, 10dvh, 96px) / 0.88 var(--vx-display);
+  color: #ffd35f;
+  font: 900 min(12.4vw, 6.6dvh, 54px) / 0.9 var(--vx-display);
   letter-spacing: -0.015em;
-  background: linear-gradient(180deg, #fffbe6 14%, #ffe28a 36%, #ffc940 52%, #e59a1e 74%, #ffd772 90%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 2px 0 #7a4300) drop-shadow(0 8px 12px rgba(0, 4, 30, 0.6));
-}
-
-/* The same light that crosses the button, a beat earlier. */
-.vx-lob__pot strong::after {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(106deg, transparent 42%, rgba(255, 255, 255, 0.95) 50%, transparent 58%) 130% 0 / 260% 100% no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: vx-gleam 6.4s ease-in-out 1.5s infinite;
-}
-
-@keyframes vx-gleam {
-  0% { background-position: 130% 0; }
-  22%, 100% { background-position: -30% 0; }
 }
 
 /* ---------- Abilities ---------- */
@@ -684,7 +655,7 @@
   align-self: stretch;
   margin: 7px -4px 0;
   padding: 5px 0 6px;
-  background: rgba(1, 8, 34, 0.62);
+  background: #010822;
   box-shadow: inset 0 1px 0 rgba(150, 184, 255, 0.2);
   color: #ffdc7c;
   font: 900 17px/1 var(--vx-display);
@@ -1993,8 +1964,7 @@
 
 /* Short phones (iPhone SE). */
 @media (max-height: 700px) {
-  .vx-lob__who strong { font-size: 18px; }
-  .vx-lob__takes { font-size: 15px; }
+  .vx-lob__who strong { font-size: 19px; }
   .vx-lob__perks h2 { margin-bottom: 8px; font-size: 16px; }
   .vx-tile__name { margin-top: 3px; font-size: 13px; }
   .vx-tile__price { margin-top: 5px; padding: 4px 0 5px; font-size: 15px; }

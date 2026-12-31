@@ -79,10 +79,16 @@
   place-items: center;
 }
 
-.home-tile__icon svg {
+.home-tile__art {
   display: block;
-  width: 2.1rem;
-  height: 2.1rem;
+  width: auto;
+  height: 2.45rem;
+  margin: -0.1rem 0 -0.05rem;
+  filter: drop-shadow(0 2px 3px rgba(0, 4, 30, 0.55));
+}
+
+.home-tile--bounty .home-tile__art {
+  height: 2.25rem;
 }
 
 /* The No Ads mark without its own tile, wherever it already sits on a navy panel. */

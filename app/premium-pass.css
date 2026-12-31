@@ -29,11 +29,12 @@
 
 /* ---------- Home arena atmosphere (replaces the court photo) ---------- */
 
+/* Create, join, and the private room use the same deep navy field as Home and Play with friends. */
 html body .h2h-lobby.h2h-lobby--v2 {
   background:
-    radial-gradient(90% 46% at 50% -6%, rgba(61, 107, 255, 0.55) 0%, rgba(61, 107, 255, 0) 70%),
-    radial-gradient(70% 40% at 50% 112%, rgba(0, 6, 55, 0.7) 0%, rgba(0, 6, 55, 0) 70%),
-    linear-gradient(180deg, var(--pp-cb) 0%, var(--pp-cb-royal) 34%, var(--pp-cb-mid) 72%, var(--pp-cb-deep) 100%) !important;
+    radial-gradient(70% 24% at 50% 0%, rgba(40, 90, 180, 0.18) 0%, rgba(20, 50, 120, 0.06) 48%, transparent 100%),
+    radial-gradient(85% 32% at 50% 0%, rgba(26, 70, 160, 0.22) 0%, rgba(26, 70, 160, 0) 70%),
+    linear-gradient(180deg, #03102c 0%, #020b1c 36%, #010814 72%, #00040c 100%) !important;
 }
 
 /* Play with friends uses the same deep navy field as Home. */

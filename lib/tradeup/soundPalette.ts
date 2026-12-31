@@ -6,7 +6,7 @@
  * +PALETTE_FILE_OFFSET_DB so they use the full 16-bit range; the runtime removes it.
  *
  * One action = one cue everywhere: e.g. every bottom-nav / tab switch is `nav_tick`, every
- * primary PLAY / mode pick / Save is `confirm`, every sheet open is `menu_open`.
+ * mode pick / Save is `confirm`, every sheet open is `menu_open`.
  */
 
 /** Shared offset baked into every palette file (printed by the generator). */
@@ -70,7 +70,9 @@ export const SOUND_CUES = {
   ui_tap: ui('Secondary button / list row tap'),
   menu_open: ui('Settings / menu / sheet open'),
   menu_close: ui('Menu close / back / cancel (short dry tick)'),
-  confirm: ui('PLAY / mode pick / primary confirm'),
+  confirm: ui('Mode pick / primary confirm'),
+  home_play: { ...event('Home: PLAY'), maxLateMs: 160 },
+  home_modes: ui('Home: MODES'),
   success: event('Account action complete (signed in, saved)'),
   error: ui('Unavailable action / invalid move'),
 
@@ -193,7 +195,7 @@ export function soundCueUrl(cue: SoundCue): string {
 
 /** Decoded first, at app start, so routine feedback is never late on first use. */
 export const SOUND_WARM_FIRST: readonly SoundCue[] = [
-  'nav_tick', 'ui_tap', 'menu_open', 'menu_close', 'confirm', 'error',
+  'nav_tick', 'ui_tap', 'menu_open', 'menu_close', 'confirm', 'home_play', 'home_modes', 'error',
   'spin_press', 'reel_lock', 'reel_lock_final', 'reroll', 'jersey_tap', 'player_select', 'ball_bounce',
   'perk_tray_open', 'perk_tray_close', 'trivia_select', 'countdown_tick', 'meter_tick',
   'settings_open', 'settings_tap', 'settings_close', 'settings_confirm',

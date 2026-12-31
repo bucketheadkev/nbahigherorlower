@@ -1639,26 +1639,3 @@
 .rh10-modes .rh3-mode:nth-child(3) {
   animation-delay: 0.14s;
 }
-
-/* =========================================================
-   Coach's Clipboard: the Home tile's icon (the sheet is in clipboard.css)
-   ========================================================= */
-
-.cc-entry__board {
-  fill: #7c2304;
-}
-
-.cc-entry__paper {
-  fill: #f4f6fc;
-}
-
-.cc-entry__clip {
-  fill: #cfd7e6;
-}
-
-.cc-entry__ink {
-  fill: none;
-  stroke: #0820a0;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-}

@@ -132,11 +132,7 @@ function makeTile(tone: keyof typeof TONES, digit: number | null, scale: number)
     const base = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
     g.fillStyle = t.drop;
     g.fillText(String(digit), 0, base + 2.6);
-    const face = g.createLinearGradient(0, -base, 0, base);
-    face.addColorStop(0, '#ffffff');
-    face.addColorStop(0.55, '#ffffff');
-    face.addColorStop(1, tone === 'wheel' ? '#dbe5ff' : tone === 'win' ? '#ecfff5' : '#ffeae7');
-    g.fillStyle = face;
+    g.fillStyle = '#ffffff';
     g.fillText(String(digit), 0, base);
     g.restore();
   }
@@ -194,6 +190,8 @@ export const ValueMachine = forwardRef<ValueMachineHandle, { onProgress?: (value
     let onePlate = 0;
     let open = 0;
     let tone: PlateTone = 'win';
+    /** 0 while counting: the blue wheels sit on the dark window. 1 once the total is final: the whole window is the tone. */
+    let flood = 0;
     let value = 0;
     const tracks = new Set<Track>();
     const timers = new Set<number>();
@@ -276,7 +274,7 @@ export const ValueMachine = forwardRef<ValueMachineHandle, { onProgress?: (value
       g.textBaseline = 'alphabetic';
       g.fillStyle = 'rgba(0,4,30,0.8)';
       g.fillText(text, 0, 2.4);
-      g.fillStyle = lit > 0 ? (tone === 'win' ? '#5cf5b0' : '#ff7a70') : '#dfe8ff';
+      g.fillStyle = '#ffffff';
       g.fillText(text, 0, 0);
       g.restore();
     };
@@ -285,6 +283,17 @@ export const ValueMachine = forwardRef<ValueMachineHandle, { onProgress?: (value
       const px = el.width / WIN_W;
       g.setTransform(px, 0, 0, px, 0, 0);
       g.clearRect(0, 0, WIN_W, WIN_H);
+      if (flood > 0) {
+        const t = TONES[tone];
+        const body = g.createLinearGradient(0, 0, 0, WIN_H);
+        body.addColorStop(0, t.stops[0]);
+        body.addColorStop(0.48, t.stops[1]);
+        body.addColorStop(1, t.stops[2]);
+        g.globalAlpha = flood;
+        g.fillStyle = body;
+        g.fillRect(0, 0, WIN_W, WIN_H);
+        g.globalAlpha = 1;
+      }
       const at = layout(open);
       wheels.forEach((w, i) => {
         const x = at.wheels[i]!;
@@ -498,6 +507,11 @@ export const ValueMachine = forwardRef<ValueMachineHandle, { onProgress?: (value
 
       plates: (next) => {
         tone = next;
+        run(timed(240, (u) => {
+          flood = u;
+        }, () => {
+          flood = 1;
+        }));
         wheels.forEach((w, i) => {
           after((i + (next === 'win' ? 1 : 0)) * 26, () => {
             run(timed(230, (u) => {
@@ -519,6 +533,7 @@ export const ValueMachine = forwardRef<ValueMachineHandle, { onProgress?: (value
             w.pos = 10 + digitAt(v, 8 - i);
           });
         }
+        flood = next ? 1 : 0;
         if (next) {
           tone = next;
           wheels.forEach((w) => {

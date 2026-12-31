@@ -20,11 +20,11 @@ import {
   quickClosePending,
   readActiveQuickMatch,
 } from '@/lib/multiplayer/h2hQuickMatch';
-import { monogram, OPEN_CREST, PLAYER_CREST } from '@/lib/multiplayer/h2hRivals';
+import { ProfileEmblem } from '../../progression/ProfileEmblem';
 import { CoinBalance } from '../../xp/CoinBalance';
 import { RunCoinIcon } from '../../xp/RunCoinIcon';
 import { FitText } from './H2HFaceOff';
-import { H2HCrest, H2HField } from './H2HField';
+import { H2HField } from './H2HField';
 import { H2HCoinsSheet, H2HPerkSheet, H2H_PERKS } from './H2HPerkSheet';
 
 gsap.registerPlugin(useGSAP);
@@ -38,7 +38,7 @@ interface H2HModeGateProps {
   buyPerk?: (id: PerkId) => Promise<SinglePerkResult>;
 }
 
-/** The 1v1 lobby: your crest facing an open seat, what the winner takes, three abilities, one big button. */
+/** The 1v1 lobby: you facing an open seat and what the winner takes, three abilities, one big button. */
 export function H2HModeGate({ myName, onQuickMatch, onPlayFriend, onGetCoins, onBack, buyPerk }: H2HModeGateProps) {
   const root = useRef<HTMLDivElement>(null);
   const { coins } = useXpProfile();
@@ -56,17 +56,8 @@ export function H2HModeGate({ myName, onQuickMatch, onPlayFriend, onGetCoins, on
   const { contextSafe } = useGSAP(
     () => {
       if (getPrefersReducedMotion()) return;
-      gsap
-        .timeline({ defaults: { ease: 'power3.out' } })
-        .from('.vx-field__plate', { opacity: 0, duration: 0.9, ease: 'power1.out' }, 0)
-        .from('.vx-lob__title', { y: 26, opacity: 0, duration: 0.7 }, 0.06)
-        .from('.vx-lob__seat.is-me .vx-crest', { x: -90, opacity: 0, duration: 0.75 }, 0.12)
-        .from('.vx-lob__seat.is-open .vx-crest', { x: 90, opacity: 0, duration: 0.75 }, 0.12)
-        .from('.vx-lob__who', { y: 10, opacity: 0, duration: 0.4 }, 0.5)
-        .from('.vx-lob__prize > *', { y: 16, opacity: 0, duration: 0.5, stagger: 0.07 }, 0.36)
-        .from('.vx-lob__perks > h2', { opacity: 0, duration: 0.4 }, 0.52)
-        .from('.vx-tile', { y: 22, opacity: 0, duration: 0.5, stagger: 0.07, clearProps: 'transform,opacity' }, 0.54)
-        .from('.vx-lob__go > *', { y: 24, opacity: 0, duration: 0.5, stagger: 0.08, clearProps: 'transform,opacity' }, 0.66);
+      // One move for the whole page: nothing arrives after anything else.
+      gsap.from('.vx-lob__main', { opacity: 0, scale: 0.985, duration: 0.2, ease: 'power2.out', clearProps: 'transform,opacity' });
     },
     { scope: root },
   );
@@ -81,8 +72,7 @@ export function H2HModeGate({ myName, onQuickMatch, onPlayFriend, onGetCoins, on
     }
     gsap
       .timeline({ onComplete: then, defaults: { ease: 'power2.in', duration: 0.22, overwrite: true } })
-      .to('.vx-lob__duel', { opacity: 0, y: toMatch ? 30 : 0, scale: toMatch ? 0.94 : 1 }, 0)
-      .to('.vx-lob__prize', { opacity: 0 }, 0)
+      .to('.vx-lob__match', { opacity: 0, y: toMatch ? 30 : 0, scale: toMatch ? 0.94 : 1 }, 0)
       .to('.vx-lob__perks', { opacity: 0, y: 12 }, 0.02)
       .to('.vx-lob__go', { opacity: 0, y: 18 }, 0.04);
   });
@@ -125,38 +115,42 @@ export function H2HModeGate({ myName, onQuickMatch, onPlayFriend, onGetCoins, on
       </header>
 
       <main className="vx-lob__main">
-        <section className="vx-lob__duel">
-          <h1 className="vx-lob__title" aria-label="1v1">
-            <span>1</span>
-            <span className="is-v">V</span>
-            <span>1</span>
-          </h1>
+        <h1 className="vx-lob__title" aria-label="1v1">
+          <span>1</span>
+          <span className="is-v">V</span>
+          <span>1</span>
+        </h1>
+
+        <section className="vx-lob__match">
           <div className="vx-lob__seats">
             <div className="vx-lob__seat is-me">
-              <H2HCrest src={PLAYER_CREST.src} letters={monogram(myName)} />
+              <span className="vx-lob__face">
+                <ProfileEmblem />
+              </span>
               <div className="vx-lob__who">
                 <FitText text={myName} />
                 <small>Level {level}</small>
               </div>
             </div>
+            <b className="vx-lob__vs" aria-hidden>
+              VS
+            </b>
             <div className="vx-lob__seat is-open" aria-hidden>
-              <H2HCrest src={OPEN_CREST} letters="?" />
+              <span className="vx-lob__face">
+                <span className="vx-lob__empty">?</span>
+              </span>
               <div className="vx-lob__who">
                 <strong>Opponent</strong>
               </div>
             </div>
           </div>
-        </section>
-
-        <section className="vx-lob__prize" aria-label={`Winner takes ${H2H_QUICK_WIN_PAYOUT} coins`}>
-          <p className="vx-lob__takes">Winner takes</p>
-          <p className="vx-lob__pot">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <i key={i} className="vx-lob__fleck" aria-hidden />
-            ))}
-            <RunCoinIcon size={62} />
-            <strong data-text={H2H_QUICK_WIN_PAYOUT}>{H2H_QUICK_WIN_PAYOUT}</strong>
-          </p>
+          <div className="vx-lob__prize" role="group" aria-label={`Winner takes ${H2H_QUICK_WIN_PAYOUT} coins`}>
+            <span className="vx-lob__takes">Winner takes</span>
+            <span className="vx-lob__pot">
+              <RunCoinIcon size={40} />
+              <strong>{H2H_QUICK_WIN_PAYOUT}</strong>
+            </span>
+          </div>
         </section>
 
         <section className="vx-lob__perks" aria-labelledby="vx-perks-h">

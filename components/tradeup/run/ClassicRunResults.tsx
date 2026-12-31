@@ -54,6 +54,7 @@ import type { XpGain } from '@/lib/tradeup/xp/gain';
 import { FxCanvas, type FxHandle } from '../progression/stage/FxCanvas';
 import { CoinBalance } from '../xp/CoinBalance';
 import { RunCoinIcon } from '../xp/RunCoinIcon';
+import { HomeRisingBubbles } from '../home/HomeRisingBubbles';
 import { markCoinFlightSeen } from './ClassicRunRewards';
 import { BillionFx } from './evaluation/BillionFx';
 import { RunXpLine } from './evaluation/RunXpLine';
@@ -569,6 +570,7 @@ export function ClassicRunResults({
             </>
           ) : null}
         </div>
+        {!reduceMotion ? <HomeRisingBubbles /> : null}
         <span className="ec-dark" aria-hidden />
         {party ? <BillionFx machine={() => body.current?.getBoundingClientRect() ?? null} onDone={() => setParty(false)} /> : null}
         <div className="cr__stage">
