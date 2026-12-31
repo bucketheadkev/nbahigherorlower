@@ -14,7 +14,7 @@ export const CAP_TRAVEL = 11.3;
  * One word, as large as `width` and `max` allow (both in --u). The display face is much narrower on an iPhone
  * than its stand-in elsewhere, so a fixed size would leave the button half empty on one of them.
  */
-function Word({ children, width, max }: { children: string; width: number; max: number }) {
+export function Word({ children, width, max }: { children: string; width: number; max: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;

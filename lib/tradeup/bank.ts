@@ -2,7 +2,7 @@
  * In-game Bank. Game cash only — not real money.
  *
  * Achievement / challenge Cash rewards are retired. Guest display uses the on-device
- * ledger only (trivia, run bonuses, rank rewards). Signed-in players use the server ledger.
+ * ledger only (trivia, rank rewards). Signed-in players use the server ledger.
  */
 
 import { getBillionRuns } from './billionRuns';
@@ -39,7 +39,7 @@ export function formatCash(value: number): string {
 }
 
 /**
- * On-device Cash movements (Rollover, Run Bonuses, rank rewards, trivia). The
+ * On-device Cash movements (Rollover, rank rewards, trivia). The
  * cash_table_* kinds are history from the retired guest wagers. Signed-in players'
  * authoritative balance is the server ledger.
  *

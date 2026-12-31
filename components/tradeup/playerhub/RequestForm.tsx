@@ -8,11 +8,14 @@ import { playAccountSuccessSound, playErrorSound, playUiBackSound, playUiConfirm
 import { hapticLight, hapticSelection, hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
 import { TEAMS } from '@/lib/tradeup/teams';
 import type { Position } from '@/lib/tradeup/types';
+import { TeamFilter } from '../communityVoting/TeamFilter';
 import { ProTag } from '../pro/RunSubmitSheet';
 
 const POSITIONS: Position[] = ['PG', 'SG', 'SF', 'PF', 'C'];
 const EMPTY = { name: '', team: '', era: '', position: null as Position | null, millions: '', reasoning: '' };
-const TEAM_LIST = [...TEAMS].sort((a, b) => a.fullName.localeCompare(b.fullName));
+const TEAM_LIST: Array<[string, string]> = [...TEAMS]
+  .sort((a, b) => a.fullName.localeCompare(b.fullName))
+  .map((team) => [team.id, team.fullName]);
 
 /** Kept while the player looks at Pro, plays a run or changes tabs. */
 let draft = EMPTY;
@@ -125,17 +128,19 @@ export function RequestForm({
           />
         </label>
         <div className="fo-row">
-          <label>
+          <div className="fo-team">
             <span>Team</span>
-            <select value={form.team} onChange={(e) => patch({ team: e.target.value })} data-empty={!form.team || undefined}>
-              <option value="">Choose</option>
-              {TEAM_LIST.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.fullName}
-                </option>
-              ))}
-            </select>
-          </label>
+            <TeamFilter
+              value={form.team}
+              options={TEAM_LIST}
+              emptyLabel="Choose"
+              includeEmpty={false}
+              onToggle={() => {
+                hapticLight();
+              }}
+              onChange={(team) => patch({ team })}
+            />
+          </div>
           <label>
             <span>Era</span>
             <select value={form.era} onChange={(e) => patch({ era: e.target.value })} data-empty={!form.era || undefined}>

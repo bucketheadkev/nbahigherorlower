@@ -11458,22 +11458,6 @@ html[data-hub-dock='hidden'] .oneb-tabbar-host {
   line-height: 1.2;
 }
 
-/* The Run Bonus card adds height above the court: let the court shrink (keeping its shape) instead of overflowing. */
-.billion-draft-layout--classic-hub:has(.rb-card) {
-  container-type: inline-size;
-}
-
-.billion-draft-layout--classic-hub:has(.rb-card) .draft-hub-court {
-  flex: 1 1 0;
-  min-height: 0;
-  width: auto;
-  height: auto;
-  max-width: min(100%, 26rem);
-  max-height: calc(min(100cqw, 26rem) * 0.82);
-  aspect-ratio: 1 / 0.82;
-  margin-bottom: calc(0.6rem + env(safe-area-inset-bottom, 0px));
-}
-
 /* =========================================================
    Classic results — run earnings + Surplus Spin
    ========================================================= */

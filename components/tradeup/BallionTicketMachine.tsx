@@ -68,6 +68,9 @@ interface BallionTicketMachineProps {
   rollLocked?: boolean;
   /** Server-decided spin (Franchise drafts). Null result = roll failed; the board stays idle. */
   resolveRoll?: () => Promise<SpinPair | null>;
+  /** Classic: a missing server board must not land the local reels. */
+  requireResolvedRoll?: boolean;
+  onRollFailed?: () => void;
   onAutoRerollConsumed?: () => void;
   onPrint: () => void;
   onResult: (pair: SpinPair) => void;
@@ -235,6 +238,8 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
   goalCopy = null,
   rollLocked = false,
   resolveRoll,
+  requireResolvedRoll = false,
+  onRollFailed,
   onAutoRerollConsumed,
   onPrint,
   onResult,
@@ -434,6 +439,18 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
       if (resolvingRef.current !== roll) return;
       resolvingRef.current = 0;
       window.clearTimeout(giveUp);
+      if (!pair && requireResolvedRoll) {
+        busyRef.current = false;
+        reportedRef.current = false;
+        pendingRef.current = null;
+        setPressed(false);
+        setMode('idle');
+        setSpinTeam(false);
+        setSpinEra(false);
+        stopWheelSpinSound();
+        onRollFailed?.();
+        return;
+      }
       const same = !pair || (pair.team.id === localPair.team.id && pair.era === localPair.era);
       if (same) {
         tryFinish();
@@ -449,7 +466,7 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
     };
     const giveUp = window.setTimeout(() => settle(null), ROLL_WAIT_MS);
     resolveRoll().then(settle, () => settle(null));
-  }, [allPairs, arena, beginSpin, mode, onPrint, resolveRoll, retargetSpin, rollLocked, tryFinish]);
+  }, [allPairs, arena, beginSpin, mode, onPrint, onRollFailed, requireResolvedRoll, resolveRoll, retargetSpin, rollLocked, tryFinish]);
 
   const autoRollSeenRef = useRef(0);
   useEffect(() => {

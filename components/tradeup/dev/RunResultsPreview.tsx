@@ -18,7 +18,7 @@ import { NoAdsPreview } from './NoAdsPreview';
 
 /**
  * Dev-only `?runResultsPreview=1`: the real end-of-run screen for a lineup over $1B with its
- * Rollover and a completed sample Run Bonus. `?runResultsPreview=classic` plays the Classic results
+ * Rollover. `?runResultsPreview=classic` plays the Classic results
  * reveal with the same $1B+ five. `?runResultsPreview=exact` lands on $1,000,000,000.
  * `?runResultsPreview=fail` is under $1B. Nothing here
  * is submitted or credited.
@@ -131,7 +131,6 @@ export function RunResultsPreview() {
                 achievementIds: ['hit-1b'],
                 submit: 'ok',
                 local: false,
-                runBonus: { status: 'completed', bonusId: 'triple_threat', payout: 3_000_000 },
               }}
               reduceMotion={getPrefersReducedMotion()}
             />

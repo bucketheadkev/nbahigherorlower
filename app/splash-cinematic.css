@@ -1,13 +1,12 @@
 /* =========================================================
-   Launch splash — "Under the Lights"
-   A macro navy game ball in the dark; two stadium banks strike
-   and rake across its seams. The Home wordmark is cut in by a
-   blade of light, the tagline settles in, then the brand flies
-   to its real Home position while the arena comes up behind it.
+   Launch splash — "The Throw"
+   Dark navy. A game ball comes in over the top-left corner, winds
+   up until its seams blur, then throws itself at the camera and
+   down onto Home's floor. The wordmark flies to its Home position.
 
    Wordmark + tagline use Home's own .rh9-logo / .rh9-tagline
    rules — nothing about the type is restyled here.
-   GSAP owns every transform/opacity below. Art: scripts/render-splash-leather.mjs
+   GSAP owns every transform/opacity below. Ball: components/tradeup/introBall.ts
    ========================================================= */
 
 .oneb-intro.cs {
@@ -21,95 +20,88 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: #010814;
-  will-change: transform, opacity;
-}
-
-.cs__scene > * {
-  position: absolute;
-  inset: 0;
-}
-
-.cs__art img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  object-fit: cover;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
-.cs__art {
-  position: absolute;
-  inset: 0;
-}
-
-/* Overscan (INTRO_OVERSCAN): the pull-back never shows an edge of the leather. */
-.cs__scene > .cs__push {
-  inset: -8%;
-  will-change: transform;
-}
-
-.cs__art--left,
-.cs__art--right {
-  opacity: 0;
+  background: var(--brand-navy, #03102c);
   will-change: opacity;
 }
 
-/* Everything outside the travelling pool of light. Drawn small and scaled up: one cheap layer. */
-.cs__dark {
-  background: radial-gradient(
-    30% 24% at 50% 50%,
-    rgba(1, 6, 16, 0) 0%,
-    rgba(1, 6, 16, 0.14) 34%,
-    rgba(1, 6, 16, 0.5) 66%,
-    rgba(1, 6, 16, 0.86) 100%
-  );
-  will-change: transform;
-}
-
-/* Bank glare falling in from the rig. */
-.cs__glare {
+/* The arena behind the ball: light falling from the corner it came in over, a cool floor below. */
+.cs__sky {
+  position: absolute;
+  inset: 0;
   opacity: 0;
-  will-change: opacity, transform;
+  background:
+    radial-gradient(90% 60% at 0% 0%, rgba(77, 163, 255, 0.2) 0%, rgba(26, 125, 255, 0.07) 46%, transparent 78%),
+    radial-gradient(86% 46% at 50% 56%, rgba(16, 62, 168, 0.62) 0%, rgba(7, 32, 86, 0.4) 48%, transparent 100%),
+    linear-gradient(0deg, rgba(1, 8, 20, 0.88) 0%, rgba(1, 8, 20, 0) 34%);
+  will-change: opacity;
 }
 
-.cs__glare--left {
-  transform-origin: 0 0;
-  background: radial-gradient(90% 46% at -6% -4%, rgba(176, 208, 255, 0.5) 0%, rgba(84, 140, 255, 0.16) 42%, transparent 74%);
+/* ---------- Ball ---------- */
+
+.cs__ball {
+  --size: min(80vw, 43vh);
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  will-change: transform, opacity;
 }
 
-.cs__glare--right {
-  transform-origin: 100% 0;
-  background: radial-gradient(82% 40% at 108% 12%, rgba(255, 158, 92, 0.46) 0%, rgba(229, 86, 34, 0.15) 44%, transparent 74%);
+.cs__ball-in {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 96%;
+}
+
+.cs__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cs__flat {
+  display: none;
+  position: absolute;
+  inset: 2%;
+  width: 96%;
+  height: 96%;
+}
+
+.cs.is-flat .cs__canvas {
+  display: none;
+}
+
+.cs.is-flat .cs__flat {
+  display: block;
+}
+
+/* Heat coming off it at speed. */
+.cs__glow {
+  position: absolute;
+  inset: -34%;
+  opacity: 0;
+  transform: scale(0.8);
+  background: radial-gradient(closest-side, rgba(229, 86, 34, 0.42) 0%, rgba(229, 86, 34, 0.3) 56%, rgba(26, 125, 255, 0.12) 74%, transparent 100%);
+  will-change: transform, opacity;
+}
+
+.cs:not(.is-lit) .cs__ball {
+  visibility: hidden;
 }
 
 .cs__win--tag {
   opacity: 0;
 }
 
-/* Keeps the type clean against the grain and seats the loader. */
-.cs__vignette {
-  background:
-    radial-gradient(74% 20% at 50% 50%, rgba(1, 7, 20, 0.62) 0%, rgba(1, 7, 20, 0.34) 52%, transparent 100%),
-    linear-gradient(0deg, rgba(0, 4, 12, 0.86) 0%, rgba(1, 8, 20, 0.34) 24%, transparent 42%);
-}
-
-@media (min-aspect-ratio: 1/1) {
-  .cs__vignette {
-    background:
-      radial-gradient(34% 30% at 50% 50%, rgba(1, 7, 20, 0.56) 0%, rgba(1, 7, 20, 0.28) 52%, transparent 100%),
-      linear-gradient(0deg, rgba(0, 4, 12, 0.82) 0%, rgba(1, 8, 20, 0.3) 22%, transparent 40%);
-  }
-}
-
 /* ---------- Brand ---------- */
 
 .cs__stage {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  height: 40%;
+  padding-top: env(safe-area-inset-top, 0px);
   display: grid;
   place-items: center;
 }
@@ -219,8 +211,7 @@
   background: rgba(168, 196, 255, 0.2);
 }
 
-.cs__fill,
-.cs__fill-win {
+.cs__fill {
   position: absolute;
   inset: 0;
   border-radius: inherit;
@@ -228,10 +219,6 @@
   transform-origin: 0 50%;
   background: linear-gradient(90deg, #b9390c 0%, #e55622 50%, #ff9a5c 100%);
   will-change: transform;
-}
-
-.cs__fill-win {
-  display: none;
 }
 
 .cs__ember {
@@ -269,7 +256,7 @@
 }
 
 html[data-splash-handoff] .oneb-tabbar-host {
-  animation: cs-dock-in 0.5s ease-out 0.18s backwards;
+  animation: cs-dock-in 0.45s ease-out 0.5s backwards;
 }
 
 html[data-splash-handoff] .oneb-tabbar-host .oneb-tabbar {
@@ -284,14 +271,10 @@ html[data-splash-handoff] .oneb-tabbar-host .oneb-tabbar {
 
 /* ---------- Reduced motion: one lit still, brand already home ---------- */
 
-.cs--reduced .cs__art--left {
+.cs--reduced .cs__sky {
   opacity: 1;
 }
 
 .cs--reduced .cs__win--tag {
   opacity: 1;
-}
-
-.cs--reduced .cs__dark {
-  transform: scale(3.4);
 }

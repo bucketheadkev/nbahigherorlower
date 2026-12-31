@@ -40,7 +40,7 @@ const COPY = {
     en: 'One franchise per player now — refunded in full, already in your Bank',
     es: 'Ahora es una franquicia por jugador: reembolso total, ya en tu Banco',
   },
-  runBonus: { en: 'Run bonus', es: 'Bono de corrida' },
+  runBonus: { en: 'Lineup surplus', es: 'Excedente del equipo' },
   runLine: { en: '{total} run', es: 'Corrida de {total}' },
   inBank: { en: 'Already in your Bank', es: 'Ya en tu Banco' },
   collect: { en: 'COLLECT {amount}', es: 'COBRAR {amount}' },

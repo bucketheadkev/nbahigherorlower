@@ -2,7 +2,7 @@
 
 import { LeaderboardBackdrop } from './LeaderboardBackdrop';
 import { motion, AnimatePresence } from 'framer-motion';
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useLocale } from '@/hooks/useLocale';
 import {
@@ -237,6 +237,34 @@ function PodiumSlot({
 }) {
   // Third rises first and first place last, as on Rivals.
   const at = 0.08 + (3 - place) * 0.13;
+  const moneyRef = useRef<HTMLParagraphElement>(null);
+
+  /* Shrink the total to its column. Container-query sizing painted the cash off the podium until a reflow. */
+  useLayoutEffect(() => {
+    const el = moneyRef.current;
+    const stand = el?.parentElement?.parentElement;
+    if (!el || !stand) return;
+
+    const fit = () => {
+      el.style.fontSize = '';
+      const max = parseFloat(getComputedStyle(el).fontSize);
+      if (!Number.isFinite(max) || el.clientWidth < 8) return;
+      el.style.fontSize = `${max}px`;
+      if (el.scrollWidth <= el.clientWidth + 1) return;
+      const fitted = Math.max(9, max * (el.clientWidth / el.scrollWidth));
+      el.style.fontSize = `${fitted}px`;
+      if (el.scrollWidth > el.clientWidth + 1) {
+        el.style.fontSize = `${Math.max(9, fitted * (el.clientWidth / el.scrollWidth))}px`;
+      }
+    };
+
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(stand);
+    void document.fonts?.ready.then(fit);
+    return () => observer.disconnect();
+  }, [scoreText, place]);
+
   return (
     <article className={`rv-stand is-p${place}${isYou ? ' is-me' : ''}`} data-place={place}>
       <motion.div
@@ -257,10 +285,7 @@ function PodiumSlot({
           <span>{entry.username}</span>
           {isYou ? <em className="wb-you">{youLabel}</em> : null}
         </h2>
-        <p
-          className={`rv-stand__money${isBank ? ' is-bank' : ' is-wins'}`}
-          style={{ '--chars': scoreText.length } as CSSProperties}
-        >
+        <p ref={moneyRef} className={`rv-stand__money${isBank ? ' is-bank' : ' is-wins'}`}>
           {scoreText}
         </p>
       </motion.div>

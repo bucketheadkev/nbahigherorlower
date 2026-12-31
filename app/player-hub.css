@@ -1,5 +1,5 @@
 /* =========================================================
-   Player Hub (components/tradeup/playerhub) and the two-way switch it
+   Player Hub (components/tradeup/playerhub) and the switch it
    shares with Leaderboard. Voting's own styles are in community-voting.css.
    ========================================================= */
 
@@ -59,6 +59,9 @@
 /* ---------- Screen ---------- */
 
 .ph {
+  --display: "Avenir Next Condensed", "AvenirNextCondensed-Heavy", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  --ui: "Avenir Next", "Avenir", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --soft: rgba(208, 222, 255, 0.84);
   position: relative;
   isolation: isolate;
   display: flex;
@@ -73,6 +76,13 @@
   font-family: var(--ui);
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Three modes share the switch. Keep the labels on one line on a phone. */
+.ph .hub-seg button {
+  padding: 0 2px;
+  font-size: 15px;
+  letter-spacing: 0.02em;
 }
 
 .ph-bg {
@@ -149,8 +159,10 @@ button.ph-power {
   -webkit-tap-highlight-color: transparent;
 }
 
-.ph-power img {
-  width: 46px;
+.ph-power__pro {
+  display: block;
+  flex: none;
+  width: 52px;
   height: auto;
 }
 
@@ -326,4 +338,139 @@ button.ph-power {
 
 .rq-form__head h2 {
   font: 900 25px/1 var(--display);
+}
+
+/* ---------- Values ---------- */
+
+.pv-tools {
+  flex: none;
+  padding: 0 1rem;
+}
+
+.pv-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 6px 0 40px;
+  border-radius: 14px;
+  background: rgba(1, 9, 40, 0.72);
+  box-shadow: inset 0 0 0 1.5px rgba(122, 164, 236, 0.4);
+}
+
+.pv-search:focus-within {
+  box-shadow: inset 0 0 0 1.5px rgba(196, 222, 255, 0.82);
+}
+
+.pv-search > svg {
+  position: absolute;
+  left: 14px;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: rgba(205, 222, 255, 0.7);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.pv-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #fff;
+  font: 600 16px/1 var(--ui);
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* The field lights up on focus, so the website-wide green ring would only double it. */
+.pv-search input:is(:focus, :focus-visible) {
+  outline: 0 !important;
+}
+
+.pv-search input::placeholder {
+  color: rgba(205, 222, 255, 0.5);
+}
+
+.pv-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.pv-search__clear {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(205, 222, 255, 0.8);
+  cursor: pointer;
+}
+
+.pv-search__clear svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.pv-eras {
+  margin: 0 -1rem;
+  padding: 10px 1rem 8px;
+}
+
+.pv-scroll {
+  padding-bottom: calc(var(--home-tabbar-h, calc(5.6rem + env(safe-area-inset-bottom, 0px))) + 1.25rem);
+}
+
+.pv-count {
+  padding: 2px 0 4px;
+  color: var(--soft);
+  font: 600 13.5px/1.3 var(--ui);
+}
+
+.pv-list .rq-list__end b {
+  font-size: 16px;
+}
+
+.pv-lock {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 300px;
+  margin: 1.4rem auto 0;
+  padding: 0 1rem;
+  text-align: center;
+}
+
+.pv-lock__pro {
+  display: block;
+  width: clamp(132px, 38vw, 176px);
+  height: auto;
+  margin-bottom: 14px;
+}
+
+.pv-lock h2 {
+  font: 900 28px/1 var(--display);
+  text-transform: uppercase;
+}
+
+.pv-lock p {
+  color: var(--soft);
+  font: 600 16px/1.45 var(--ui);
+  text-wrap: balance;
+}
+
+.pv-lock .pm-btn {
+  width: 100%;
+  margin-top: 6px;
 }

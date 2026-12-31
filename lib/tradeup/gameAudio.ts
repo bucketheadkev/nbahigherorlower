@@ -1292,6 +1292,11 @@ export function playHomeModesSound(): void {
   playCue('home_modes');
 }
 
+/** Home's four tiles, each with its own sound. Call from the tap. */
+export function playHomeTileSound(tile: 'bounty' | 'daily' | 'pro' | 'no_ads'): void {
+  playCue(`home_${tile}`);
+}
+
 /** Primary actions: mode picks, Save, Log In, Create, Confirm. Call from the tap. */
 export function playUiConfirmSound(): void {
   playCue('confirm');
@@ -1386,7 +1391,7 @@ export function playPlayerSelectSound(): void {
   playCue('player_select');
 }
 
-/** Every jersey tap: placing a pick, swapping, picking up, moving or cancelling. One identical click. Call from the tap. */
+/** Every jersey tap: placing a pick, swapping, picking up, moving or cancelling. One soft press. Call from the tap. */
 export function playJerseyTapSound(): void {
   playCue('jersey_tap');
 }

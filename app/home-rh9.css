@@ -338,17 +338,7 @@
   will-change: transform, opacity;
 }
 
-/* Arena key light from above + cobalt bounce on the underside. */
-.rh9-vault__ball-light {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 36% 24%, rgba(255, 248, 238, 0.3) 0%, rgba(255, 248, 238, 0) 34%),
-    radial-gradient(circle at 50% 42%, transparent 56%, rgba(30, 6, 0, 0.32) 80%, rgba(0, 30, 160, 0.5) 100%);
-}
-
+/* Baked from the intro's ball with its light in it. Nothing may tint it here or the two stop matching. */
 .rh9-vault__ball {
   display: block;
   width: 100%;

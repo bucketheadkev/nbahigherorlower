@@ -20,6 +20,10 @@ let activeSessionId: string | null = null;
 let sessionGeneration = 0;
 /** In-flight pick/swap commits — must settle before classic_run_submit. */
 const pendingCommits = new Set<Promise<unknown>>();
+/** One spin id until that board is accepted, so a lost reply can be retried safely. */
+let spinActionId: string | null = null;
+/** Pick ids stay stable across retries of the same seat. */
+const pickActionIds = new Map<string, string>();
 
 export function getActiveClassicRunId(): string | null {
   return activeSessionId;
@@ -37,6 +41,8 @@ export function setActiveClassicRunId(id: string | null): void {
 export function clearClassicRunSession(): void {
   sessionGeneration += 1;
   activeSessionId = null;
+  spinActionId = null;
+  pickActionIds.clear();
 }
 
 /**
@@ -108,15 +114,22 @@ export async function beginClassicRunSession(_clientHint?: string): Promise<stri
   }
 }
 
+/** Hold one spin action id across the retries for this roll. */
+export function armClassicSpin(): void {
+  spinActionId = actionId('spin');
+}
+
 /** Server-authored spin (uniform team then era among valid open-seat pairs). */
 export async function requestClassicSpin(): Promise<SpinPair | null> {
   const session = activeSessionId;
   if (!session) return null;
+  if (!spinActionId) spinActionId = actionId('spin');
+  const action = spinActionId;
   try {
     if (!(await permanentReady())) return null;
     const { data, error } = await getSupabaseBrowserClient().rpc('classic_spin', {
       p_session: session,
-      p_action_id: actionId('spin'),
+      p_action_id: action,
     });
     if (error) {
       if (error.code && MISSING_RPC.has(error.code)) return null;
@@ -127,7 +140,9 @@ export async function requestClassicSpin(): Promise<SpinPair | null> {
     const team = String(row.spin_team ?? '');
     const era = String(row.spin_era ?? '');
     if (!team || !era) return null;
-    return pairFromServer(team, era);
+    const pair = pairFromServer(team, era);
+    if (pair) spinActionId = null;
+    return pair;
   } catch {
     return null;
   }
@@ -141,22 +156,29 @@ export async function commitClassicSpin(_teamId: string, _era: string): Promise<
 export async function commitClassicPick(playerId: string, slot: string): Promise<boolean> {
   const session = activeSessionId;
   if (!session) return false;
+  const key = `${session}:${slot}:${playerId}`;
+  const action = pickActionIds.get(key) ?? actionId('pick');
+  pickActionIds.set(key, action);
   return trackCommit(
     (async () => {
       try {
         if (!(await permanentReady())) return false;
-        const { error } = await getSupabaseBrowserClient().rpc('classic_pick_commit', {
-          p_session: session,
-          p_player_id: playerId,
-          p_slot: slot,
-          p_action_id: actionId('pick'),
-        });
-        if (error) {
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          const { error } = await getSupabaseBrowserClient().rpc('classic_pick_commit', {
+            p_session: session,
+            p_player_id: playerId,
+            p_slot: slot,
+            p_action_id: action,
+          });
+          if (!error) {
+            pickActionIds.delete(key);
+            return true;
+          }
           if (error.code && MISSING_RPC.has(error.code)) return false;
           console.warn('[classic-session] pick', error.message);
-          return false;
+          await new Promise((resolve) => window.setTimeout(resolve, 180 * (attempt + 1)));
         }
-        return true;
+        return false;
       } catch {
         return false;
       }

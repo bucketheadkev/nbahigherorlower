@@ -2,24 +2,21 @@
 
 import { useState } from 'react';
 
-const DRIFT_S = 26;
+const DRIFT_S = 7;
 
 /**
- * The room public 1v1 happens in: Home's navy with its own light. The lobby, the search and the
- * versus all stand on this one background, and its drift runs on page time, so moving between them
- * never shows a cut. `still` drops the moving light for copies that sit on top of the live one.
+ * The room public 1v1 happens in: Home's navy under the arena rig that Pro and Rivals use. The lobby,
+ * the search and the versus all stand on this one background, and its light breathes on page time, so
+ * moving between them never shows a cut. `still` holds the light for copies that sit on the live one.
  */
 export function H2HField({ still = false }: { still?: boolean }) {
   const [delay] = useState(() => (typeof performance === 'undefined' ? 0 : -((performance.now() / 1000) % (DRIFT_S * 2))));
   return (
     <span className="vx-field" aria-hidden>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="vx-field__plate" src="/images/h2h/lobby-plate.webp" alt="" width={720} height={1280} draggable={false} />
+      <img className="vx-field__plate" src="/images/noads/arena.webp" alt="" width={1080} height={1920} draggable={false} />
       {still ? null : (
-        <>
-          <i className="vx-field__drift is-a" style={{ animationDuration: `${DRIFT_S}s`, animationDelay: `${delay}s` }} />
-          <i className="vx-field__drift is-b" style={{ animationDuration: `${DRIFT_S}s`, animationDelay: `${delay}s` }} />
-        </>
+        <i className="vx-field__breath" style={{ animationDuration: `${DRIFT_S}s`, animationDelay: `${delay}s` }} />
       )}
     </span>
   );

@@ -1,7 +1,10 @@
 'use client';
 
-/** Deterministic spread so server and client markup match. */
-const BUBBLES = Array.from({ length: 22 }, (_, i) => {
+/**
+ * Deterministic spread so server and client markup match.
+ * Eight is enough to read as a field; twenty-two animated layers dropped phone frames on Home.
+ */
+const BUBBLES = Array.from({ length: 8 }, (_, i) => {
   const r = (n: number) => {
     const x = Math.sin((i + 1) * 12.9898 + n * 78.233) * 43758.5453;
     return x - Math.floor(x);

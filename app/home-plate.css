@@ -240,10 +240,6 @@ html[data-platform="native"] .rh5-fx__subtitle {
   contain: strict;
 }
 
-.rh5-bubbles--slow .rh5-bubble {
-  will-change: transform, opacity;
-}
-
 .rh5-bubble {
   position: absolute;
   bottom: -12px;
@@ -252,7 +248,6 @@ html[data-platform="native"] .rh5-fx__subtitle {
   animation-name: rh5-bubble-rise;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
-  will-change: transform, opacity;
 }
 
 .rh5-bubble--white {
@@ -262,7 +257,6 @@ html[data-platform="native"] .rh5-fx__subtitle {
     rgba(190, 214, 255, 0.55) 60%,
     rgba(190, 214, 255, 0.1)
   );
-  box-shadow: 0 0 0 0.5px rgba(220, 234, 255, 0.4);
 }
 
 .rh5-bubble--green {

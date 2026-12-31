@@ -1,22 +1,13 @@
 'use client';
 
-import { motion } from 'framer-motion';
 import { useEffect, useRef } from 'react';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useBankBalance } from '@/hooks/useBankBalance';
 import { useLocale } from '@/hooks/useLocale';
 import { formatCash } from '@/lib/tradeup/bank';
 import { rolloverFor } from '@/lib/tradeup/rollover';
-import { RUN_BONUS_BY_ID, type RunBonusId } from '@/lib/tradeup/runBonuses';
 import { TickerNumber } from '../onboarding/ticker';
 import { RolloverPanel } from './RolloverPanel';
-
-export interface RunBonusOutcome {
-  /** pending = waiting on the server's verdict for this run. */
-  status: 'none' | 'pending' | 'completed' | 'missed' | 'error';
-  bonusId: RunBonusId | null;
-  payout: number;
-}
 
 export interface RunEarningsData {
   /** Stable per run; also the server client_run_id. */
@@ -29,7 +20,6 @@ export interface RunEarningsData {
   verifiedValue?: number | null;
   /** Guest runs are paid on this device right away. */
   local: boolean;
-  runBonus: RunBonusOutcome;
   /** Set when this run is a Cash Cups entry. */
   circuit?: { name: string } | null;
 }
@@ -46,10 +36,6 @@ const COPY = {
     en: 'This run couldn’t be verified, so nothing was deposited.',
     es: 'No se pudo verificar la partida, así que no se depositó nada.',
   },
-  bonusDone: { en: 'RUN BONUS COMPLETE', es: 'BONO DE PARTIDA COMPLETADO' },
-  bonusMissed: { en: 'Run Bonus · not completed this time', es: 'Bono de partida · no completado esta vez' },
-  bonusChecking: { en: 'Checking your Run Bonus…', es: 'Revisando tu bono de partida…' },
-  bonusError: { en: 'Run Bonus result will show on your next run.', es: 'El resultado del bono se verá en tu próxima partida.' },
   circuit: { en: 'Cash Cups · {name}', es: 'Copas de efectivo · {name}' },
   circuitPending: { en: 'Submitting your official entry…', es: 'Enviando tu entrada oficial…' },
   circuitOk: { en: 'Official entry recorded · standings update live', es: 'Entrada oficial registrada · la tabla se actualiza en vivo' },
@@ -74,10 +60,7 @@ export function RunEarnings({ data, reduceMotion }: { data: RunEarningsData; red
   const balance = useBankBalance(account.status);
   const rollover = rolloverFor(data.verifiedValue ?? data.runValue);
   const rolloverCounts = data.local || data.submit === 'ok';
-  const bonus = data.runBonus;
-  const bonusDef = bonus.bonusId ? RUN_BONUS_BY_ID[bonus.bonusId] : null;
-  const bonusCash = bonus.status === 'completed' ? bonus.payout : 0;
-  const change = (rolloverCounts ? rollover : 0) + bonusCash;
+  const change = rolloverCounts ? rollover : 0;
   const ref = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -87,8 +70,7 @@ export function RunEarnings({ data, reduceMotion }: { data: RunEarningsData; red
     return () => window.clearTimeout(id);
   }, [reduceMotion]);
 
-  const showBonus = bonus.status !== 'none' && bonusDef != null;
-  if (rollover <= 0 && !data.circuit && !showBonus) return null;
+  if (rollover <= 0 && !data.circuit) return null;
 
   const rolloverStatus = data.local
     ? pick(COPY.deposited, locale)
@@ -103,36 +85,6 @@ export function RunEarnings({ data, reduceMotion }: { data: RunEarningsData; red
       <p className="run-earn__title">{pick(COPY.title, locale)}</p>
 
       {rollover > 0 ? <RolloverPanel amount={rollover} status={rolloverStatus} reduceMotion={reduceMotion} /> : null}
-
-      {showBonus ? (
-        bonus.status === 'completed' ? (
-          <motion.div
-            className={`rb-result rb-result--t${bonusDef!.tier}`}
-            initial={reduceMotion ? false : { opacity: 0, scale: 0.94, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 20, delay: 0.25 }}
-          >
-            <span className="rb-result__gem" aria-hidden>
-              <svg viewBox="0 0 16 16">
-                <path d="M8 1.5 14 6l-6 8.5L2 6Z" />
-              </svg>
-            </span>
-            <div className="rb-result__copy">
-              <span className="rb-result__kicker">{pick(COPY.bonusDone, locale)}</span>
-              <strong>{pick(bonusDef!.short, locale)}</strong>
-            </div>
-            <strong className="rb-result__amount">+{formatCash(bonus.payout)}</strong>
-          </motion.div>
-        ) : (
-          <p className={`rb-result-note${bonus.status === 'missed' ? ' is-missed' : ''}`}>
-            {bonus.status === 'pending'
-              ? pick(COPY.bonusChecking, locale)
-              : bonus.status === 'missed'
-                ? `${pick(COPY.bonusMissed, locale)} — ${pick(bonusDef!.short, locale)}`
-                : pick(COPY.bonusError, locale)}
-          </p>
-        )
-      ) : null}
 
       {data.circuit ? (
         <ul className="run-earn__rows">

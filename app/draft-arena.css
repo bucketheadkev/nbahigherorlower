@@ -89,17 +89,6 @@
     opacity: 0.35;
   }
 
-  .billion-shell--picking .rb-card {
-    margin-top: 0.5rem !important;
-  }
-
-  .billion-shell--picking .rb-card__bar,
-  .billion-shell--picking .rb-card.is-loading {
-    min-height: 1.95rem;
-    padding-top: 0.08rem;
-    padding-bottom: 0.08rem;
-  }
-
   .billion-shell--picking .barrel-window--pair {
     border: 1.5px solid rgba(42, 128, 255, 0.85) !important;
     background: linear-gradient(180deg, #031b3f 0%, #02132e 100%) !important;
@@ -108,7 +97,7 @@
       inset 0 0 18px rgba(20, 80, 200, 0.16) !important;
   }
 
-  /* The arena wall rises behind the booth: keep the booth (reels, SPIN, Run Bonus) on top. */
+  /* The arena wall rises behind the booth: keep the booth (reels, SPIN) on top. */
   .billion-draft-layout--classic-hub .billion-main--draft {
     position: relative;
     z-index: 2;
@@ -159,7 +148,7 @@
 
   /* Own GPU layer: the static court is decoded once, not repainted under the jerseys. */
   /* The art is the 576×584 court plus 130 units of arena wall above it, which rises behind the
-     Run Bonus bar and fades into the page navy: no image edge anywhere. */
+     reels and fades into the page navy: no image edge anywhere. */
   .billion-draft-layout--classic-hub .arena-court {
     display: block;
     position: absolute;
@@ -301,10 +290,6 @@
 
   .billion-shell--picking .ter__stage {
     row-gap: 0.4rem !important;
-  }
-
-  .billion-shell--picking .rb-card {
-    margin-top: 0.3rem !important;
   }
 
   .billion-draft-layout--classic-hub .draft-hub-court {

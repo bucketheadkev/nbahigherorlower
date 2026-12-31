@@ -1,7 +1,11 @@
+import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
+
 /**
- * The device's Reduce Motion setting, read directly. Gameplay overrides it app-wide
- * (see motionPreference.ts); the guide is reading material, so it follows the device.
+ * Same motion rule as the rest of the game. 1B Run keeps theatrical motion on
+ * even when the device asks for reduced motion, unless the player opts out
+ * with ?motion=reduce. The How to Play jerseys and the Bank Money count-up
+ * follow that rule so those sequences still play.
  */
 export function guideReducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return getPrefersReducedMotion();
 }

@@ -9,6 +9,7 @@ import { mirrorProUntil } from '@/lib/purchases';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { deferCoinSync, getCoinRevision, hasInFlightCoinSpends, setXpCoins } from '@/lib/tradeup/xp/storage';
 import type { Position } from '@/lib/tradeup/types';
+import { fillRunLineups } from '@/lib/pro/runLineups';
 
 export interface LineupSeat {
   slot: Position;
@@ -307,8 +308,11 @@ export async function checkRun(runId: string): Promise<Result<BtpRunCheck>> {
   return rpc<BtpRunCheck>('btp_check_run', { p_session: runId });
 }
 /** The account's best eligible-or-not $1B+ runs. `runId` makes sure one particular run is among them. */
-export const fetchMyRuns = (runId: string | null) =>
-  rpc<MyRuns>('btp_my_runs', { p_session: runId && UUID.test(runId) ? runId : null });
+export async function fetchMyRuns(runId: string | null): Promise<Result<MyRuns>> {
+  const res = await rpc<MyRuns>('btp_my_runs', { p_session: runId && UUID.test(runId) ? runId : null });
+  if (!res.ok) return res;
+  return { ok: true, data: { ...res.data, runs: await fillRunLineups(res.data.runs ?? []) } };
+}
 export const submitRun = (runId: string) => rpc<BtpSubmission>('btp_submit_run', { p_session: runId });
 export const withdrawSubmission = () => rpc<unknown>('btp_withdraw_submission');
 
@@ -369,4 +373,24 @@ const INELIGIBLE: Record<string, string> = {
 
 export function ineligibleText(reason: string | null): string {
   return INELIGIBLE[reason ?? ''] ?? 'This run can’t be featured.';
+}
+
+/** Short card label for a run that can't enter the draw. */
+export function ineligibleLabel(reason: string | null): string {
+  switch (reason) {
+    case 'perks_used':
+      return 'Perks used';
+    case 'paid_rerolls':
+      return 'Paid rerolls';
+    case 'below_goal':
+      return 'Under $1B today';
+    case 'already_featured':
+      return 'Already featured';
+    case 'not_reproducible':
+      return 'Can’t be replayed';
+    case 'not_verified':
+      return 'Not recorded';
+    default:
+      return 'Can’t be featured';
+  }
 }

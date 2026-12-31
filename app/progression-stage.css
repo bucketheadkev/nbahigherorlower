@@ -533,8 +533,7 @@
   white-space: nowrap;
 }
 
-.rcp.is-made .rcp__row.is-shot dd,
-.rcp__row.is-bonus dd {
+.rcp.is-made .rcp__row.is-shot dd {
   color: var(--stg-green);
 }
 

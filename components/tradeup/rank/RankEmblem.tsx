@@ -145,13 +145,6 @@ function Superstar({ id, c }: { id: string; c: RankDef }) {
 }
 
 function Legend({ id, c }: { id: string; c: RankDef }) {
-  const wing = (
-    <>
-      <path d="M36 34 C24 22 10 20 2 24 C12 30 22 36 32 44 Z" />
-      <path d="M34 47 C22 40 9 40 3 44 C13 50 23 54 33 56 Z" />
-      <path d="M35 60 C25 57 14 59 8 64 C18 68 28 69 36 67 Z" />
-    </>
-  );
   return (
     <>
       <defs>
@@ -159,10 +152,6 @@ function Legend({ id, c }: { id: string; c: RankDef }) {
           <stop offset="0" stopColor="#ecd6ff" />
           <stop offset="0.5" stopColor={c.color} />
           <stop offset="1" stopColor={c.deep} />
-        </linearGradient>
-        <linearGradient id={`${id}wing`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#e2c4ff" stopOpacity="0.55" />
-          <stop offset="1" stopColor={c.color} />
         </linearGradient>
         <linearGradient id={`${id}core`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#5a24a6" />
@@ -176,12 +165,6 @@ function Legend({ id, c }: { id: string; c: RankDef }) {
           <feGaussianBlur stdDeviation="3.5" />
         </filter>
       </defs>
-      <g fill={`url(#${id}wing)`} stroke="#f1e2ff" strokeOpacity="0.5" strokeWidth="0.8">
-        {wing}
-      </g>
-      <g fill={`url(#${id}wing)`} stroke="#f1e2ff" strokeOpacity="0.5" strokeWidth="0.8" transform="translate(100 0) scale(-1 1)">
-        {wing}
-      </g>
       <path d="M50 14 L72 24 V52 C72 69 62 80 50 88 C38 80 28 69 28 52 V24 Z" fill={`url(#${id}rim)`} stroke="#f5eaff" strokeOpacity="0.75" strokeWidth="2" strokeLinejoin="round" />
       <path d="M50 22 L65 29 V52 C65 64 58 73 50 79 C42 73 35 64 35 52 V29 Z" fill={`url(#${id}core)`} />
       <polygon points={starPoints(50, 50, 16, 6.6, 5)} fill={c.color} filter={`url(#${id}glow)`} />

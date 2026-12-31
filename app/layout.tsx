@@ -109,21 +109,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       style={{ background: '#010814' }}
     >
       <head>
-        {/* Launch splash key light: the intro starts as soon as this one image is decoded. */}
-        <link
-          rel="preload"
-          as="image"
-          href="/images/splash/leather-portrait-left.webp"
-          media="(max-aspect-ratio: 9999/10000)"
-          fetchPriority="high"
-        />
-        <link
-          rel="preload"
-          as="image"
-          href="/images/splash/leather-landscape-left.webp"
-          media="(min-aspect-ratio: 1/1)"
-          fetchPriority="high"
-        />
+        {/* Home's ball: the intro throws its own copy onto this one. */}
+        <link rel="preload" as="image" href="/images/home-v11/ball.webp" />
         <link rel="preload" as="image" href="/images/1b-run-app-icon-squircle.png?v=1" />
         <link rel="preload" as="image" href="/images/1b-run-logo-cobalt.webp?v=1" />
         <link rel="preload" as="image" href="/images/arena/draft-court.jpg" media="(max-width: 767px)" />

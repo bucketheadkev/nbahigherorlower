@@ -1,7 +1,9 @@
 /**
  * 1B Run sound palette — the single map from game action → effect file + balance.
  *
- * Every effect except the 1v1 emoji reaction clips, the Team / Era spin included, is rendered by `scripts/generate-sound-palette.mjs` (original DSP, no
+ * The launch intro (splash_*) is rendered by `scripts/generate-intro-sound.mjs`, the four Home tiles by
+ * `scripts/generate-home-tile-sounds.mjs`; both use `scripts/sound-engine.mjs`.
+ * Every other effect except the 1v1 emoji reaction clips, the Team / Era spin included, is rendered by `scripts/generate-sound-palette.mjs` (original DSP, no
  * third-party samples). Files are loudness-balanced per class at render time and carry a shared
  * +PALETTE_FILE_OFFSET_DB so they use the full 16-bit range; the runtime removes it.
  *
@@ -73,6 +75,10 @@ export const SOUND_CUES = {
   confirm: ui('Mode pick / primary confirm'),
   home_play: { ...event('Home: PLAY'), maxLateMs: 160 },
   home_modes: ui('Home: MODES'),
+  home_bounty: ui('Home: Bounty (crosshair clicks in, locks on)'),
+  home_daily: ui('Home: Daily (clipboard, clip, marker tick)'),
+  home_pro: ui('Home: Pro (heavy door, the room opens)'),
+  home_no_ads: ui('Home: No Ads (the noise is shut out)'),
   success: event('Account action complete (signed in, saved)'),
   error: ui('Unavailable action / invalid move'),
 
@@ -174,12 +180,12 @@ export const SOUND_CUES = {
 
   // Launch intro
   splash_signature: {
-    ...celebration('Splash score: light banks, wordmark, money sweep'),
+    ...celebration('Intro score: ball rushes in, winds up, wordmark'),
     cooldownMs: 5000,
     maxLateMs: 2000,
   },
   splash_handoff: {
-    ...celebration('Splash brand lands on Home'),
+    ...celebration('Intro: the throw, the hit on Home, two settling bounces'),
     cooldownMs: 5000,
     maxLateMs: 500,
   },
@@ -196,6 +202,7 @@ export function soundCueUrl(cue: SoundCue): string {
 /** Decoded first, at app start, so routine feedback is never late on first use. */
 export const SOUND_WARM_FIRST: readonly SoundCue[] = [
   'nav_tick', 'ui_tap', 'menu_open', 'menu_close', 'confirm', 'home_play', 'home_modes', 'error',
+  'home_bounty', 'home_daily', 'home_pro', 'home_no_ads',
   'spin_press', 'reel_lock', 'reel_lock_final', 'reroll', 'jersey_tap', 'player_select', 'ball_bounce',
   'perk_tray_open', 'perk_tray_close', 'trivia_select', 'countdown_tick', 'meter_tick',
   'settings_open', 'settings_tap', 'settings_close', 'settings_confirm',

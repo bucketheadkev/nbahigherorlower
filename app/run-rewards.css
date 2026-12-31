@@ -1,5 +1,5 @@
 /* =========================================================
-   Rollover · Run Bonus · Rank-up rewards
+   Rollover · Rank-up rewards
    ========================================================= */
 
 /* ── Rollover (results + intro) ── */
@@ -85,179 +85,6 @@
   100% {
     transform: scale(1);
   }
-}
-
-/* ── Run Bonus card (under the Spin button) ── */
-.rb-card {
-  --rb: #3cf09c;
-  align-self: center;
-  width: min(100%, 22rem);
-  margin: var(--classic-hub-spin-gap, 0.45rem) auto 0;
-  border-radius: 0.95rem;
-  border: 1px solid color-mix(in srgb, var(--rb) 38%, transparent);
-  background: linear-gradient(180deg, rgba(10, 24, 46, 0.92) 0%, rgba(5, 13, 28, 0.94) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 14px color-mix(in srgb, var(--rb) 12%, transparent);
-  overflow: hidden;
-  box-sizing: border-box;
-}
-
-.rb-card--t2 {
-  --rb: #5aa8ff;
-}
-
-.rb-card--t3 {
-  --rb: #b48bff;
-}
-
-.rb-card--t4 {
-  --rb: #ffcf5c;
-}
-
-.rb-card.is-loading {
-  display: flex;
-  align-items: center;
-  min-height: 2rem;
-  padding: 0 0.75rem;
-}
-
-.rb-card__loading {
-  font-size: 0.66rem;
-  font-weight: 700;
-  color: rgba(214, 228, 255, 0.5);
-  animation: rb-pulse 1.2s ease-in-out infinite;
-}
-
-/* One row: the challenge on the left, the reward on the right. */
-.rb-card__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  width: 100%;
-  min-height: 2rem;
-  padding: 0.15rem 0.75rem;
-  box-sizing: border-box;
-}
-
-.rb-card__name {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 0.76rem;
-  font-weight: 800;
-  line-height: 1.2;
-  white-space: nowrap;
-  color: #f2f6ff;
-}
-
-.rb-card.is-complete .rb-card__name {
-  color: #3cf09c;
-}
-
-.rb-card__reward {
-  flex: 0 0 auto;
-  font-family: "Avenir Next Condensed", "Avenir Next", "SF Pro Display", "Helvetica Neue", sans-serif;
-  font-size: 0.84rem;
-  font-weight: 850;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  color: #3cf09c;
-}
-
-@keyframes rb-pulse {
-  50% {
-    opacity: 0.45;
-  }
-}
-
-/* ── Run Bonus result (results screen) ── */
-.rb-result {
-  --rb: #3cf09c;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.7rem 0.8rem;
-  border-radius: 0.95rem;
-  border: 1px solid color-mix(in srgb, var(--rb) 55%, transparent);
-  background:
-    radial-gradient(120% 140% at 0% 50%, color-mix(in srgb, var(--rb) 18%, transparent) 0%, transparent 60%),
-    rgba(6, 16, 34, 0.9);
-  box-shadow: 0 0 20px color-mix(in srgb, var(--rb) 18%, transparent);
-}
-
-.rb-result--t2 {
-  --rb: #5aa8ff;
-}
-
-.rb-result--t3 {
-  --rb: #b48bff;
-}
-
-.rb-result--t4 {
-  --rb: #ffcf5c;
-}
-
-.rb-result__gem {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--rb) 22%, transparent);
-  color: var(--rb);
-}
-
-.rb-result__gem svg {
-  width: 1rem;
-  height: 1rem;
-  fill: currentColor;
-}
-
-.rb-result__copy {
-  display: flex;
-  flex-direction: column;
-  gap: 0.08rem;
-  min-width: 0;
-}
-
-.rb-result__kicker {
-  font-size: 0.52rem;
-  font-weight: 900;
-  letter-spacing: 0.16em;
-  color: var(--rb);
-}
-
-.rb-result__copy strong {
-  font-size: 0.86rem;
-  font-weight: 850;
-  color: #f2f6ff;
-}
-
-.rb-result__copy em {
-  font-style: normal;
-  font-size: 0.62rem;
-  line-height: 1.35;
-  color: rgba(214, 228, 255, 0.6);
-}
-
-.rb-result__amount {
-  font-family: "Avenir Next Condensed", "Avenir Next", "SF Pro Display", "Helvetica Neue", sans-serif;
-  font-size: 1.15rem;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  color: #3cf09c;
-}
-
-.rb-result-note {
-  margin: 0;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.8rem;
-  background: rgba(255, 255, 255, 0.03);
-  font-size: 0.68rem;
-  font-weight: 650;
-  text-align: center;
-  color: rgba(214, 228, 255, 0.6);
 }
 
 /* ── Rank-up notification ── */
@@ -481,8 +308,7 @@
 @media (prefers-reduced-motion: reduce) {
   html:not([data-full-motion]) .rollover__shine,
   html:not([data-full-motion]) .rollover__amount,
-  html:not([data-full-motion]) .rankup__halo,
-  html:not([data-full-motion]) .rb-card__loading {
+  html:not([data-full-motion]) .rankup__halo {
     animation: none;
   }
 }

@@ -153,69 +153,6 @@
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
 }
 
-/* Run Bonus (not in the reference's art; it rides the empty middle of the top bar). */
-.rb-chip {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  font-family: var(--cj-font);
-}
-
-.rb-chip__pill {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--u) * 6);
-  height: calc(var(--u) * 24);
-  margin: 0;
-  padding: 0 calc(var(--u) * 10);
-  border: 1px solid rgba(60, 240, 143, 0.55);
-  border-radius: 999px;
-  background: rgba(2, 14, 30, 0.82);
-  color: #ffffff;
-  font-family: inherit;
-  font-size: calc(var(--u) * 11);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.rb-chip__label {
-  text-transform: uppercase;
-  color: rgba(200, 220, 255, 0.85);
-}
-
-.rb-chip__reward {
-  color: #3cf08f;
-}
-
-.rb-chip.is-complete .rb-chip__pill {
-  border-color: #3cf08f;
-  box-shadow: 0 0 calc(var(--u) * 8) rgba(60, 240, 143, 0.45);
-}
-
-.rb-chip__pop {
-  position: absolute;
-  top: calc(100% + var(--u) * 6);
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(var(--u) * 320);
-  margin: 0;
-  padding: calc(var(--u) * 7) calc(var(--u) * 10);
-  border: 1px solid rgba(60, 240, 143, 0.45);
-  border-radius: calc(var(--u) * 10);
-  background: rgba(2, 12, 28, 0.95);
-  color: #ffffff;
-  font-size: calc(var(--u) * 12.5);
-  font-weight: 700;
-  line-height: 1.35;
-  text-align: center;
-  white-space: normal;
-}
-
 /* ── Jumbotron displays and SPIN ── */
 .cj {
   position: fixed;

@@ -2,6 +2,7 @@
 
 import { useMemo, type CSSProperties } from 'react';
 import type { LineupSeat } from '@/lib/pro/api';
+import { boardOf } from '@/lib/pro/runLineups';
 import { buildEraRoster, type DecadeEra } from '@/lib/tradeup/billionDollar';
 import { LINEUP_POSITIONS } from '@/lib/tradeup/startingLineup';
 import { teamRowStyle } from '@/lib/tradeup/teamColors';
@@ -9,8 +10,12 @@ import { getTeam } from '@/lib/tradeup/teams';
 
 /** The player behind a server lineup seat, from the game's own rosters. */
 export const playerOf = (seat: LineupSeat) => {
-  const team = getTeam(seat.team.toUpperCase());
-  return { team, player: team ? buildEraRoster(team, seat.era as DecadeEra).find((p) => p.id === seat.player_id) : undefined };
+  const board = boardOf(seat.player_id, seat.team, seat.era);
+  const team = getTeam(board.team.toUpperCase());
+  return {
+    team,
+    player: team ? buildEraRoster(team, board.era as DecadeEra).find((p) => p.id === seat.player_id) : undefined,
+  };
 };
 
 const millions = (n: number) => `$${Math.round(n / 1_000_000)}M`;
@@ -25,8 +30,8 @@ const surname = (name: string) => {
 export function LineupTiles({ seats }: { seats: LineupSeat[] }) {
   const row = useMemo(
     () => LINEUP_POSITIONS.flatMap((slot) => {
-      const seat = seats.find((s) => s.slot === slot);
-      return seat ? [{ seat, ...playerOf(seat) }] : [];
+      const seat = seats.find((s) => String(s.slot).toUpperCase() === slot);
+      return seat ? [{ seat: { ...seat, slot }, ...playerOf(seat) }] : [];
     }),
     [seats],
   );

@@ -3,7 +3,7 @@
 import { playWallTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight } from '@/lib/tradeup/haptics';
 
-/** The two-way switch at the top of a hub tab: Leaderboard | Wall of Fame, Vote | Request. */
+/** The switch at the top of a hub tab: Leaderboard | Wall of Fame, Vote | Request | Values. */
 export function HubSegments<T extends string>({
   label,
   value,

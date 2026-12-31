@@ -2,12 +2,12 @@
  * 1B Run Pro, Player Hub and Cash Cups artwork.
  *   node scripts/build-pro-art.mjs <folder with pro-emblem-src, xp-emblem-src, cup-icon-src and cup-hero-src .jpg>
  *
- * New art is keyed off its green screen. The voting card and the request crest are cut from
- * pictures the game already has.
+ * New art is keyed off its green screen. The voting card is cut from a picture the game already has.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
+import { writeWinglessProEmblems } from './strip-pro-wings.mjs';
 
 const from = process.argv[2];
 if (!from) {
@@ -47,6 +47,7 @@ const save = async (buf, file, width, quality = 90) => {
 const emblem = await key('pro-emblem-src.jpg');
 await save(emblem, `${PRO}/emblem.webp`, 720);
 await save(emblem, `${PRO}/emblem-sm.webp`, 200, 92);
+await writeWinglessProEmblems(`${PRO}/emblem.webp`, `${PRO}/emblem-sm.webp`);
 await save(await key('xp-emblem-src.jpg'), `${PRO}/xp2.webp`, 300);
 
 const cup = await key('cup-icon-src.jpg');
@@ -65,16 +66,16 @@ const card = Buffer.from(
 const vote = await sharp('public/images/vote/mode.jpg').ensureAlpha().composite([{ input: card, blend: 'dest-in' }]).png().toBuffer();
 await save(await sharp(vote).trim().png().toBuffer(), `${PRO}/vote.webp`, 300);
 
-// The 1v1 lobby's empty crest with a player to be added.
-const crest = await sharp('public/images/h2h/crest-open.webp').png().toBuffer();
-const { width: w, height: h } = await sharp(crest).metadata();
+// Request Missing Players: the player mark only, with no crest behind it.
 const player = Buffer.from(
-  `<svg width="${w}" height="${h}" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-   <stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#b9c9e8"/></linearGradient></defs>
-   <circle cx="50" cy="31" r="9.4" fill="url(#g)"/><path d="M31.5 63c.8-12.500 8.300-19.500 18.500-19.500S67.700 50.500 68.500 63Z" fill="url(#g)"/>
-   <path d="M50 66.500v12M44 72.500h12" stroke="#29e490" stroke-width="4.200" stroke-linecap="round"/></svg>`,
+  `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="310" viewBox="0 0 100 100">
+   <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+   <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c5d4f0"/></linearGradient></defs>
+   <circle cx="50" cy="30" r="13.2" fill="url(#g)"/>
+   <path d="M22 68c1.2-16.4 11.2-25.6 28-25.6S76.8 51.6 78 68Z" fill="url(#g)"/>
+   <path d="M50 74.5v16M42 82.5h16" stroke="#29e490" stroke-width="5.4" stroke-linecap="round"/></svg>`,
 );
-await save(await sharp(crest).composite([{ input: player }]).png().toBuffer(), `${PRO}/request.webp`, 300);
+await save(await sharp(player).png().toBuffer(), `${PRO}/request.webp`, 300);
 
 for (const old of ['ball.webp', 'ball-sm.webp', 'beat-the-pro.webp']) fs.rmSync(`${PRO}/${old}`, { force: true });
 for (const d of [PRO, CUPS]) for (const f of fs.readdirSync(d)) console.log(d, f, fs.statSync(path.join(d, f)).size);

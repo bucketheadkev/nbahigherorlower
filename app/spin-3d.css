@@ -6,10 +6,11 @@
 /* ---------- Drum ---------- */
 
 .billion-shell--arena .cj--v7 .drum {
-  --drum-r: calc(var(--u) * 82);
+  /* Full-height faces sit on a 12-sided drum. Radius = panel height / (2 * sin(15deg)). */
+  --drum-r: calc(var(--u) * 189.32);
   background: #020824 !important;
   border-radius: inherit !important;
-  perspective: calc(var(--u) * 400);
+  perspective: calc(var(--drum-r) * 4.88);
   perspective-origin: 50% 50%;
 }
 
@@ -32,6 +33,11 @@
   animation: drum-breathe 2.6s ease-in-out infinite alternate;
 }
 
+/* Before the first spin, only the TEAM / ERA face fills the window. */
+.drum.is-idle .drum__face:not(.is-ready) {
+  visibility: hidden;
+}
+
 .drum.has-plate .drum__axle {
   animation: none;
 }
@@ -42,18 +48,14 @@
 }
 
 .drum__face {
-  --fs: 34;
+  --fs: 36.5;
   position: absolute;
-  left: calc(var(--u) * 7);
-  right: calc(var(--u) * 7);
-  top: 50%;
-  height: calc(var(--u) * 44.4);
-  margin-top: calc(var(--u) * -22.2);
+  inset: 0;
   display: grid;
   place-items: center;
   overflow: hidden;
   box-sizing: border-box;
-  border-radius: calc(var(--u) * 3);
+  border-radius: inherit;
   background: linear-gradient(180deg, #17349f 0%, #0c2079 100%);
   color: #ffffff;
   transform: rotateX(calc(var(--slot) * 30deg)) translateZ(var(--drum-r));
@@ -86,21 +88,22 @@
 }
 
 .drum__face.is-ready {
-  --fs: 27;
+  --fs: 42;
   background: linear-gradient(180deg, #2c57ea 0%, #1636b4 100%) !important;
-  letter-spacing: 0.22em;
-  padding-left: 0.22em;
+  letter-spacing: 0.18em;
+  padding-left: 0.18em;
 }
 
-.drum__face[data-len="7"] { --fs: 30; }
-.drum__face[data-len="8"] { --fs: 26; }
-.drum__face[data-len="9"] { --fs: 22.5; }
-.drum__face[data-len="10"] { --fs: 20.5; }
-.drum__face[data-len="11"] { --fs: 18.5; }
-.drum__face[data-len="12"] { --fs: 17; }
+.drum__face[data-len="6"] { --fs: 36.5; }
+.drum__face[data-len="7"] { --fs: 33; }
+.drum__face[data-len="8"] { --fs: 28.5; }
+.drum__face[data-len="9"] { --fs: 25.5; }
+.drum__face[data-len="10"] { --fs: 23; }
+.drum__face[data-len="11"] { --fs: 21; }
+.drum__face[data-len="12"] { --fs: 19; }
 .drum__face[data-len="13"],
 .drum__face[data-len="14"],
-.drum__face[data-len="15"] { --fs: 15.5; }
+.drum__face[data-len="15"] { --fs: 17; }
 
 /* Light on the cylinder: one soft band across the front, night above and below. */
 .drum__shade,

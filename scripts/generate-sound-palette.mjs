@@ -564,16 +564,13 @@ const CUES = {
     mallet(b, { t0: 0.17, f: N.A4, a: 0.14, tau: 0.1, bright: 0.3 });
     mallet(b, { t0: 0.21, f: N.D5, a: 0.12, tau: 0.14, bright: 0.3 });
   } },
-  // Every jersey tap: a snap button closing. A tiny press, then a dense, bright seat 14 ms later.
-  // Nothing rings on and nothing sits under 250 Hz, so it reads as a click and never as a drum.
-  jersey_tap: { len: 0.13, target: -40, fx: { lp: 10500, hp: 220, wet: 0.02 }, build: (b) => {
-    noise(b, { dur: 0.003, a: 0.12, attack: 0.0002, tau: 0.0006, type: 'hp', f: 3600 });
-    tone(b, { f: 2750, to: 2600, sweep: 0.003, a: 0.1, attack: 0.0003, tau: 0.0028 });
-    const at = 0.014;
-    noise(b, { t0: at, dur: 0.008, a: 0.62, attack: 0.0002, tau: 0.0016, type: 'bp', f: 3900, q: 0.8 });
-    tone(b, { t0: at, f: 1245, to: N.D6, sweep: 0.004, a: 0.34, attack: 0.0004, tau: 0.009, partials: [[1, 1, 1], [1.53, 0.62, 0.7], [2.37, 0.44, 0.5]] });
-    tone(b, { t0: at, f: 625, to: N.D5, sweep: 0.006, a: 0.32, attack: 0.0007, tau: 0.0125 });
-    tone(b, { t0: at + 0.001, f: N.A5, a: 0.06, attack: 0.003, tau: 0.022 });
+  // Every jersey tap: a soft cloth press. Rounded attack, low-mid body, no bright snap.
+  // Short enough to repeat on every seat, quiet enough that a full lineup never nags.
+  jersey_tap: { len: 0.16, target: -42, fx: { lp: 3800, hp: 120, wet: 0.06 }, build: (b) => {
+    noise(b, { dur: 0.022, a: 0.18, attack: 0.004, tau: 0.007, type: 'bp', f: 1280, q: 0.65 });
+    tone(b, { f: 540, to: 430, sweep: 0.028, a: 0.34, attack: 0.005, tau: 0.032 });
+    tone(b, { f: 860, to: 760, sweep: 0.02, a: 0.12, attack: 0.006, tau: 0.024, partials: [[1, 1, 1], [2, 0.16, 0.45]] });
+    tone(b, { t0: 0.006, f: 196, a: 0.08, attack: 0.008, tau: 0.028 });
   } },
   // Heard on every row tap, so it is short, round and low: a note that leans up into place, no click on the front.
   player_select: { len: 0.42, target: -40.6, fx: { lp: 4600, hp: 90, wet: 0.07 }, build: (b) => {
@@ -885,8 +882,9 @@ const CUES = {
     tone(b, { t0: 0.035, f: N.A5, a: 0.22, attack: 0.002, tau: 0.08, partials: [[1, 1, 1], [2, 0.1, 0.5]] });
   } },
 
-  // Launch score, cut to INTRO_MARKS in components/tradeup/BallionSplash.tsx.
-  splash_signature: { len: 3.4, target: -31.8, fx: { lp: 9500, hp: 32, wet: 0.2 }, build: (b) => {
+  // The launch intro ships from scripts/generate-intro-sound.mjs. These old takes are never written; they
+  // stay so the cues below keep the noise they shipped with.
+  splash_signature: { retired: true, len: 3.4, target: -31.8, fx: { lp: 9500, hp: 32, wet: 0.2 }, build: (b) => {
     // Dark arena: air and a low room tone under everything
     noise(b, { dur: 2.6, a: 0.05, attack: 0.5, tau: 1.1, type: 'lp', f: 420, q: 0.6 });
     tone(b, { f: 36.7, a: 0.2, attack: 0.3, tau: 1.2 });
@@ -919,7 +917,7 @@ const CUES = {
     mallet(b, { t0: 2.52, f: N.D6, a: 0.1, tau: 0.3, bright: 0.5 });
   } },
   // Brand flight: air swells with the move, then a soft D resolve as it seats (0.80 s).
-  splash_handoff: { len: 2.1, target: -35, fx: { lp: 8000, hp: 36, wet: 0.2 }, build: (b) => {
+  splash_handoff: { retired: true, len: 2.1, target: -35, fx: { lp: 8000, hp: 36, wet: 0.2 }, build: (b) => {
     noise(b, { dur: 0.82, a: 0.34, attack: 0.4, tau: 0.14, type: 'bp', f: 380, to: 2400, q: 0.7 });
     tone(b, { f: 55, to: 73.42, sweep: 0.7, a: 0.2, attack: 0.36, tau: 0.16 });
     tone(b, { t0: 0.78, f: 92, to: 55, sweep: 0.08, a: 0.34, attack: 0.003, tau: 0.13 });

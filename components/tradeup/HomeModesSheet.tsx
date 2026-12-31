@@ -113,23 +113,6 @@ export function HomeModesSheet({
             </span>
             <Chevron />
           </button>
-          {onTrivia ? (
-            <button type="button" className="rh3-mode rh3-mode--trivia" onClick={pick(onTrivia)}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                className="rh3-mode__art"
-                src="/images/trivia/mode-card.jpg"
-                alt=""
-                aria-hidden
-                decoding="async"
-                draggable={false}
-              />
-              <span className="rh3-mode__copy">
-                <strong>1B Trivia</strong>
-              </span>
-              <Chevron />
-            </button>
-          ) : null}
           <button type="button" className="rh3-mode rh3-mode--h2h" onClick={pick(onHeadToHead)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -158,6 +141,23 @@ export function HomeModesSheet({
               />
               <span className="rh3-mode__copy">
                 <strong>{t('nav.bounty')}</strong>
+              </span>
+              <Chevron />
+            </button>
+          ) : null}
+          {onTrivia ? (
+            <button type="button" className="rh3-mode rh3-mode--trivia" onClick={pick(onTrivia)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                className="rh3-mode__art"
+                src="/images/trivia/mode-card.jpg"
+                alt=""
+                aria-hidden
+                decoding="async"
+                draggable={false}
+              />
+              <span className="rh3-mode__copy">
+                <strong>1B Trivia</strong>
               </span>
               <Chevron />
             </button>

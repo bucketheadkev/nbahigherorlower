@@ -27,14 +27,15 @@ import {
   playBallBounceSound,
   playHomeModesSound,
   playHomePlaySound,
-  playMenuOpenSound,
+  playHomeTileSound,
   playUiConfirmSound,
   playUiTapSound,
 } from '@/lib/tradeup/gameAudio';
+import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
+import { INTRO_THROW } from '@/lib/tradeup/introClock';
 import { COINS_WELCOME, ensureWelcomeCoins } from '@/lib/tradeup/xp';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
 import { AccountProgressPrompt } from './AccountProgressPrompt';
-import { INTRO_BALL_HOVER, INTRO_FLIGHT_MS, introBallFrame } from './BallionSplash';
 import { HomeModesSheet } from './HomeModesSheet';
 import { CoachClipboardSheet, DailyClipboardButton } from './daily/CoachClipboard';
 import { HomeRisingBubbles } from './home/HomeRisingBubbles';
@@ -356,8 +357,7 @@ export const TradeUpHome = memo(function TradeUpHome({
 
       /* Brand arrives with the splash: skip our own cover + type reveal, bring the rest in under it. */
       const handoff = brandHeldRef.current;
-      const beat = handoff ? 0.52 : 0;
-      const flight = INTRO_FLIGHT_MS / 1000;
+      const beat = handoff ? 0.4 : 0;
 
       gsap.set(lift, { autoAlpha: handoff ? 0 : 1 });
       gsap.set(plate, { scale: 1.14, transformOrigin: '50% 47%' });
@@ -368,17 +368,10 @@ export const TradeUpHome = memo(function TradeUpHome({
         gsap.set(tagline, { y: 10, autoAlpha: 0 });
       }
       gsap.set(orb, { clearProps: 'transform' });
-      const orbBox = handoff ? orb[0]?.getBoundingClientRect() : null;
-      if (orbBox?.width) {
-        /* The splash leather is this ball in macro: start oversized, seams lined up, then pull back. */
-        const macro = introBallFrame();
-        gsap.set(orb, {
-          x: macro.x - (orbBox.left + orbBox.width / 2),
-          y: macro.y - (orbBox.top + orbBox.height / 2),
-          scale: (macro.radius * 2) / orbBox.width,
-          autoAlpha: 1,
-        });
-        gsap.set(ball, { rotation: macro.tilt });
+      if (handoff) {
+        /* The splash throws its ball into this exact spot; ours takes over once that one has settled. */
+        gsap.set(orb, { autoAlpha: 0 });
+        gsap.set(ball, { rotation: 0 });
       } else {
         gsap.set(orb, { y: -260, autoAlpha: 0 });
         gsap.set(ball, { rotation: -120 });
@@ -416,14 +409,9 @@ export const TradeUpHome = memo(function TradeUpHome({
           .to(ctas, { y: 0, autoAlpha: 1, duration: 0.9, stagger: 0.08, ease: 'back.out(1.4)' }, 1.3 - beat);
 
         if (handoff) {
-          const fall = 0.62;
-          tl.to(orb, { x: 0, y: -INTRO_BALL_HOVER, scale: 1, duration: flight, ease: 'power3.inOut' }, 0)
-            .to(ball, { rotation: 0, duration: flight, ease: 'power3.inOut' }, 0)
-            .to(orb, { y: 0, duration: fall, ease: 'bounce.out' }, flight)
-            .to(shadow, { scale: 1, autoAlpha: 1, duration: 0.42, ease: 'power2.out' }, flight - 0.2)
-            /* First two floor contacts of bounce.out, on the ball itself. */
-            .call(() => playBallBounceSound(0.5), [], flight + fall / 2.75)
-            .call(() => playBallBounceSound(0.24), [], flight + (fall * 2) / 2.75);
+          const hit = INTRO_THROW.contact / 1000;
+          tl.set(orb, { autoAlpha: 1 }, INTRO_THROW.swap / 1000)
+            .to(shadow, { scale: 1, autoAlpha: 1, duration: 0.2, ease: 'power2.in' }, hit - 0.2);
         } else {
           tl.to(orb, { autoAlpha: 1, duration: 0.12, ease: 'none' }, 0.5)
             .to(orb, { y: 0, duration: 0.95, ease: 'bounce.out' }, 0.5)
@@ -509,6 +497,9 @@ export const TradeUpHome = memo(function TradeUpHome({
   const capDownAt = useRef(0);
   const capIn = contextSafe((e: ReactPointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
+    /* Same tap as the press, before any await — native haptics drop after one. */
+    if (e.currentTarget.classList.contains('rh9-cta--play')) hapticMedium();
+    else hapticLight();
     capDownAt.current = performance.now();
     gsap.to(e.currentTarget.querySelector('.hcta__cap'), {
       yPercent: CAP_TRAVEL,
@@ -693,15 +684,15 @@ export const TradeUpHome = memo(function TradeUpHome({
       {active && revealed ? (
         <DailyClipboardButton
           signedIn={isPermanent}
-          onOpen={go(() => setDailyOpen(true), playMenuOpenSound)}
+          onOpen={go(() => setDailyOpen(true), () => playHomeTileSound('daily'))}
         />
       ) : null}
-      {active && revealed ? <BountyButton label={t('nav.bounty')} onOpen={go(onOpenBounty, playMenuOpenSound)} /> : null}
+      {active && revealed ? <BountyButton label={t('nav.bounty')} onOpen={go(onOpenBounty, () => playHomeTileSound('bounty'))} /> : null}
       {active && revealed ? (
         <div className="home-tiles">
           <ProButton accountId={isPermanent ? accountState.profile.user_id : null} />
           {adFree === false ? (
-            <NoAdsButton onReady={preloadNoAdsArt} onOpen={go(() => setNoAdsOpen(true), playMenuOpenSound)} />
+            <NoAdsButton onReady={preloadNoAdsArt} onOpen={go(() => setNoAdsOpen(true), () => playHomeTileSound('no_ads'))} />
           ) : null}
         </div>
       ) : null}

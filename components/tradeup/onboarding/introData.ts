@@ -154,7 +154,7 @@ export const STEPS = {
   },
   bank: {
     title: { en: 'BEAT $1B. BUILD YOUR BANK.', es: 'SUPERA $1B. HAZ CRECER TU BANCO.' },
-    line: { en: 'Earn more through Run Bonuses and achievements.', es: 'Gana más con Bonos de partida y logros.' },
+    line: { en: 'Every dollar above $1B goes into your Bank.', es: 'Cada dólar por encima de $1B va a tu Banco.' },
   },
   done: {
     title: { en: 'PRACTICE COMPLETE!', es: '¡PRÁCTICA COMPLETA!' },

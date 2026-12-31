@@ -191,7 +191,7 @@ export function TradeUpApp() {
   useEffect(() => {
     initAdaptiveQuality();
     retireLocalGambling();
-    // Decode Home art, fonts, and the Classic engine before the intro may hand off.
+    // Decode Home art and fonts before the intro may hand off. The Classic engine only gets a head start.
     const artDecoded = Promise.all(
       HOME_ART.map((src) => {
         const img = new Image();
@@ -200,10 +200,7 @@ export function TradeUpApp() {
       }),
     );
     const artReady = artDecoded;
-    const engineReady = import('./BillionTradeEngine').then(
-      () => undefined,
-      () => undefined,
-    );
+    void import('./BillionTradeEngine').catch(() => undefined);
     const fontsReady = document.fonts?.ready?.then(() => undefined) ?? Promise.resolve();
 
     const idle =
@@ -225,7 +222,7 @@ export function TradeUpApp() {
 
     const readyId = window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
-        void Promise.all([artReady, engineReady, fontsReady]).then(() => {
+        void Promise.all([artReady, fontsReady]).then(() => {
           if (!bootCancelled) setAppReady(true);
         });
       });

@@ -1639,3 +1639,7 @@
 .rh10-modes .rh3-mode:nth-child(3) {
   animation-delay: 0.14s;
 }
+
+.rh10-modes .rh3-mode:nth-child(4) {
+  animation-delay: 0.21s;
+}

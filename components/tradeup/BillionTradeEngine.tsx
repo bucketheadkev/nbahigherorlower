@@ -40,9 +40,6 @@ import { isDynastyPreview, previewRecordRun } from '@/lib/account/dynastyPreview
 import { announceOptimisticBankCreditForRun, BANK_CHANGED_EVENT } from '@/lib/tradeup/bank';
 import { classicRolloverOptimisticAmount } from '@/lib/tradeup/bankOptimistic';
 import { payLocalRollover, rolloverFor } from '@/lib/tradeup/rollover';
-import { runBonusFacts } from '@/lib/tradeup/runBonuses';
-import { settleLocalRunBonus } from '@/lib/tradeup/runBonusLocal';
-import { settleRunBonus } from '@/lib/account/runBonusCloud';
 import {
   awardClassicRunXp,
   awardClassicRunCoins,
@@ -67,8 +64,8 @@ import {
 import { playedXpMultiplier } from '@/lib/tradeup/xp/proBoost';
 import { watchRewardedRerollAd } from '@/lib/tradeup/rewardedRerollAd';
 import {
+  armClassicSpin,
   beginClassicRunSession,
-  clearClassicRunSession,
   commitClassicPick,
   commitClassicSwap,
   completeClassicRunSession,
@@ -107,7 +104,6 @@ import {
   type ClassicSubmitStatus,
   type TriviaEligibility,
 } from '@/lib/tradeup/trivia/triviaGate';
-import { useRunBonus } from '@/hooks/useRunBonus';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { contrastOnPrimary, getTeamColors, teamGlowColor, teamRingColor } from '@/lib/tradeup/teamColors';
 import { hapticMedium, hapticSelection, hapticSlam, hapticSlotConfirm, hapticTap } from '@/lib/tradeup/haptics';
@@ -129,10 +125,8 @@ import { useLocale } from '@/hooks/useLocale';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { GameBackground } from './game/GameBackground';
 import { BallionTicketMachine } from './BallionTicketMachine';
-import { RunBonusCard } from './run/RunBonusCard';
 import { CircuitRunCard } from './circuit/CircuitRunCard';
 import type { CircuitRunConfig } from '@/lib/account/circuitCloud';
-import type { RunEarningsData, RunBonusOutcome } from './run/RunEarnings';
 import { preloadClassicArena } from '@/lib/tradeup/classicArenaAssets';
 import { isFranchiseTycoonUiEnabled } from '@/lib/tradeup/tycoon/featureFlag';
 import { ClassicRunResults } from './run/ClassicRunResults';
@@ -352,7 +346,7 @@ export function BillionTradeEngine({
       !isSynced && aSlot !== bSlot && playerFitsSlot(a, bSlot) && playerFitsSlot(b, aSlot),
     [isSynced],
   );
-  /** A real Classic Run: Run Bonus, run records, achievements, Rollover. */
+  /** A real Classic Run: run records, achievements, Rollover. */
   const isClassicRun = !isH2H && !isSynced;
   /** Classic and 1V1 draft in the arena: scoreboard, court, and a sheet docked below the court. */
   const arenaLayout = isClassicRun || isOnline || Boolean(isFranchise && franchise?.arena);
@@ -476,24 +470,10 @@ export function BillionTradeEngine({
   const runRefRef = useRef<string | null>(circuit?.attemptId ?? null);
   const runRecordedRef = useRef(false);
   const [runStarted, setRunStarted] = useState(false);
-  // Drop any module session owned by a prior engine instance (Build Another remount race).
-  useEffect(() => {
-    if (!isClassicRun || circuit) return;
-    return () => {
-      clearClassicRunSession();
-    };
-  }, [circuit, isClassicRun]);
-  /** This run's payouts and verification (recorded server-side; the results screen stays clean). */
-  const [, setEarnings] = useState<RunEarningsData | null>(null);
+  // A new Classic run clears the previous session in beginClassicRunSession.
+  // Clearing on unmount was dropping the live session while picks were still saving.
   const { state: account } = useAccountAuth();
 
-  /** This run's one optional objective (Classic runs only — never Cash Cups). */
-  const runBonus = useRunBonus(
-    isClassicRun && !circuit,
-    account.status === 'loading' ? null : account.status === 'permanent',
-  );
-  const runBonusRef = useRef(runBonus);
-  runBonusRef.current = runBonus;
   const teamRerollUsedRef = useRef(false);
   const eraRerollUsedRef = useRef(false);
   const rerollsUsedCountRef = useRef(0);
@@ -621,10 +601,6 @@ export function BillionTradeEngine({
   const filled = useMemo(() => rosterList(slots), [slots]);
   const teamValue = useMemo(() => sumTeamValue(filled), [filled]);
   const filledCount = filled.length;
-  const seatedValues = useMemo(
-    () => pricedLineup(slots).map((p) => ({ playerId: p.id, value: p.dollarValue })),
-    [slots],
-  );
   useEffect(() => {
     if (!isOnline || !onOnlineProgress) return;
     onOnlineProgress(filledCount);
@@ -856,15 +832,17 @@ export function BillionTradeEngine({
     // The first spin and the session start in the same tap. Without this wait the spin is local, the
     // server refuses the first pick (no_spin) and the run is never verified.
     await classicBeginRef.current;
+    await flushClassicPickCommits();
     // Permanent + live session: server spin only. A local fallback leaves spin_team
     // null on the session so classic_pick_commit fails (no Bank / no Trivia path).
     if (account.status === 'permanent' && getActiveClassicRunId()) {
-      for (let i = 0; i < 3; i += 1) {
+      armClassicSpin();
+      for (let i = 0; i < 4; i += 1) {
         const server = await requestClassicSpin();
         if (server) return server;
         await new Promise((r) => window.setTimeout(r, 200 * (i + 1)));
       }
-      setStatus('Couldn’t lock this roll — tap Print again.');
+      setStatus('Couldn’t lock this roll — tap Spin again.');
       return null;
     }
     const server = await requestClassicSpin();
@@ -1494,12 +1472,20 @@ export function BillionTradeEngine({
 
       // Double Draft: stay on the same team/era for the second pick.
       if (doubleDraftLeft > 1) {
+        if (isClassicRun && account.status === 'permanent') {
+          const saved = await pickPromise;
+          if (!saved) setStatus('Couldn’t save that pick. Tap the player again.');
+        }
         setDoubleDraftLeft((n) => Math.max(0, n - 1));
         setOffers((prev) => prev.filter((p) => p.id !== player.id));
         setSheetDismissed(false);
         setSheetOpen(true);
         unlockInteractions();
-        setStatus('Double Draft — pick your second player from this roll.');
+        setStatus((current) =>
+          current?.startsWith('Couldn’t save')
+            ? current
+            : 'Double Draft — pick your second player from this roll.',
+        );
         return;
       }
       if (doubleDraftLeft === 1) {
@@ -1518,7 +1504,15 @@ export function BillionTradeEngine({
           ? 40
           : 160;
       resetTimerRef.current = window.setTimeout(
-        () => resetTableForNextPick(),
+        () => {
+          void (async () => {
+            if (isClassicRun && account.status === 'permanent') {
+              const saved = await pickPromise;
+              if (!saved) setStatus('Couldn’t save that pick. The next spin will retry.');
+            }
+            resetTableForNextPick();
+          })();
+        },
         resetMs,
       );
     },
@@ -1547,8 +1541,6 @@ export function BillionTradeEngine({
     runRefRef.current ??= newRunRef();
     return runRefRef.current;
   }, []);
-
-  const rerollsUsed = () => rerollsUsedCountRef.current > 0;
 
   const applyPerk = useCallback(
     (id: PerkId) => {
@@ -1747,10 +1739,8 @@ export function BillionTradeEngine({
       setTriviaOpen(true);
       return;
     }
-    // Skip Trivia: Run Rewards for $1B+ finishes, and under $1B when a Run Bonus paid Bank money.
-    const bonus = runRewardsRef.current;
+    // Skip Trivia: Run Rewards for $1B+ finishes. A failed run opens no shot.
     if (settledTeamValueRef.current >= BILLION_GOAL) goRewards();
-    else if (bonus?.runBonusPending || (bonus?.runBonus ?? 0) > 0) goRewards();
     else buildAnother();
   }, [account.status, isClassicRun, onExit, onPlayAgain, runPayoutRef, triviaOpen, submitTick]);
 
@@ -1782,8 +1772,6 @@ export function BillionTradeEngine({
               ),
               franchiseBonus: 0,
               triviaBonus: bonus,
-              runBonus: 0,
-              runBonusPending: false,
               shot: payload.shot,
               deposit: account.status === 'permanent' ? 'pending' : 'confirmed',
               coinsBefore: getXpCoins(),
@@ -1819,7 +1807,6 @@ export function BillionTradeEngine({
   /**
    * Once per Classic run: Rollover is always written to the on-device ledger (guests display
    * it directly; signed-in keep a persisted floor until the server trigger catches up).
-   * Run Bonus verdict for guests + earnings panel also land here.
    */
   const recordClassicRun = useCallback(
     (total: number, achievementIds: string[], finalSlots: RosterSlots) => {
@@ -1832,31 +1819,6 @@ export function BillionTradeEngine({
       if (local) {
         payLocalRollover(runRef, total);
       }
-      const bonus = circuit ? null : runBonusRef.current;
-      let runBonusOutcome: RunBonusOutcome = { status: 'none', bonusId: null, payout: 0 };
-      if (bonus?.mode === 'local') {
-        const seats = LINEUP_POSITIONS.flatMap((pos) => {
-          const player = finalSlots[pos];
-          return player
-            ? [{ playerId: player.id, slot: pos, primary: player.primaryPosition, value: getDollarValueForSlot(player, pos) }]
-            : [];
-        });
-        const verdict = settleLocalRunBonus(runBonusFacts(seats, rerollsUsed()));
-        runBonusOutcome = verdict
-          ? { status: verdict.completed ? 'completed' : 'missed', bonusId: verdict.bonusId, payout: verdict.payout }
-          : runBonusOutcome;
-      } else if (bonus) {
-        runBonusOutcome = { status: 'pending', bonusId: bonus.bonusId, payout: 0 };
-      }
-      setEarnings({
-        runRef,
-        runValue: total,
-        achievementIds,
-        submit: 'pending',
-        local,
-        runBonus: runBonusOutcome,
-        circuit: circuit ? { name: circuit.name } : null,
-      });
       // XP / coins credit here (idempotent on runRef). Presentation moves to Run Rewards.
       const coinsBefore = getXpCoins();
       const award = awardClassicRunXp(runRef, total);
@@ -1873,8 +1835,6 @@ export function BillionTradeEngine({
         bankRollover: rolloverFor(total),
         franchiseBonus: 0,
         triviaBonus: 0,
-        runBonus: runBonusOutcome.status === 'completed' ? Math.max(0, Math.round(runBonusOutcome.payout)) : 0,
-        runBonusPending: runBonusOutcome.status === 'pending',
         shot: 'skipped',
         // Guests bank on this device, which just happened. Accounts wait for the server ledger.
         deposit: local ? 'confirmed' : 'pending',
@@ -1887,7 +1847,7 @@ export function BillionTradeEngine({
         if (ids.length === 5) previewRecordRun(runRef, ids, total);
       }
     },
-    [account.status, circuit, isClassicRun, runPayoutRef],
+    [account.status, isClassicRun, runPayoutRef],
   );
 
   const finishRun = useCallback(
@@ -1971,7 +1931,7 @@ export function BillionTradeEngine({
           classicSubmitStatusRef.current = nextStatus;
           setRunRewards((prev) =>
             prev && prev.deposit === 'pending'
-              ? { ...prev, deposit: result.ok ? 'posted' : 'failed', runBonusPending: result.ok ? prev.runBonusPending : false }
+              ? { ...prev, deposit: result.ok ? 'posted' : 'failed' }
               : prev,
           );
           classicVerifiedValueRef.current = result.ok ? result.verifiedValue : null;
@@ -1982,37 +1942,10 @@ export function BillionTradeEngine({
             setTriviaWaiting(false);
           }
           setSubmitTick((n) => n + 1);
-          setEarnings((current) =>
-            current
-              ? {
-                  ...current,
-                  submit: result.ok ? 'ok' : skipped ? 'skipped' : 'failed',
-                  verifiedValue: result.ok ? result.verifiedValue : null,
-                }
-              : current,
-          );
           const creditedRef =
             result.ok && 'clientRunId' in result && typeof result.clientRunId === 'string' && result.clientRunId
               ? result.clientRunId
               : runRefRef.current ?? runRef;
-          if (!circuit && runBonusRef.current?.mode === 'server') {
-            const verdict = result.ok ? settleRunBonus(creditedRef, rerollsUsed()) : Promise.resolve(null);
-            void verdict.then((res) => {
-              const a = res && res.ok ? res.assignment : null;
-              const mine = Boolean(a && a.clientRunId === creditedRef && a.status !== 'open');
-              const payout = mine && a!.status === 'completed' ? Math.max(0, Math.round(a!.payout)) : 0;
-              setEarnings((current) => {
-                if (!current) return current;
-                return {
-                  ...current,
-                  runBonus: mine
-                    ? { status: a!.status as 'completed' | 'missed', bonusId: a!.bonusId, payout: a!.payout }
-                    : { ...current.runBonus, status: 'error' },
-                };
-              });
-              setRunRewards((prev) => (prev ? { ...prev, runBonus: payout, runBonusPending: false } : prev));
-            });
-          }
           if (result.ok) {
             void awardClassicRunCoins(creditedRef);
             // Server classic_rollover_pay uses verified_value only — never inflate with
@@ -2951,6 +2884,11 @@ export function BillionTradeEngine({
                   }
                   autoRollToken={turnControl?.autoSpinToken ?? 0}
                   resolveRoll={franchise?.resolveRoll ?? (isClassicRun ? resolveClassicRoll : undefined)}
+                  requireResolvedRoll={isClassicRun && !franchise && account.status === 'permanent'}
+                  onRollFailed={() => {
+                    setTicketPrinting(false);
+                    unlockInteractions();
+                  }}
                   onAutoRerollConsumed={clearBoothReroll}
                   onPrint={handleTicketPrint}
                   onResult={handleTicketResult}
@@ -2974,8 +2912,6 @@ export function BillionTradeEngine({
                 />
                 {circuit ? (
                   <CircuitRunCard name={circuit.name} rerollsAllowed={circuit.rerollsAllowed} />
-                ) : isClassicRun && !arenaDraft ? (
-                  <RunBonusCard bonus={runBonus} seated={seatedValues} reduceMotion={reduceMotion} />
                 ) : null}
               </div>
             ) : spunTeam && spunEra ? (

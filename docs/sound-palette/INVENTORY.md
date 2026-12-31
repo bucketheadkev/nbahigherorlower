@@ -20,10 +20,11 @@ no samples, no third-party recordings — owned outright (see `public/sounds/CRE
 |---|---|---|
 | Bottom nav tab, Shop tabs, Leaderboard tile, coin "+" | `nav_tick` | MobileBottomNav, ShopScreen, TradeUpHome, HomeHubChromeHost |
 | Secondary row / button | `ui_tap` | Profile, progression, Wall of Fame, 1v1 hub join/edit |
-| Settings / menu / profile card / daily clipboard open | `menu_open` | HomeHubChromeHost, TradeUpHome |
+| Settings / menu / profile card open | `menu_open` | HomeHubChromeHost |
 | Close / back / cancel / sheet scrim | `menu_close` | AccountAuthSheet, HomeModesSheet, CommunityVoting back, 1v1 hub back, matchmaking cancel, trivia leave |
 | Home PLAY | `home_play` | TradeUpHome |
 | Home MODES | `home_modes` | TradeUpHome |
+| Home tiles: Bounty / Daily / Pro / No Ads | `home_bounty` / `home_daily` / `home_pro` / `home_no_ads` | TradeUpHome, ProButton. Render: `node scripts/generate-home-tile-sounds.mjs` |
 | Mode pick, primary confirm, rematch, play vs AI | `confirm` | TradeUpHome, HomeModesSheet, H2HHub, H2HMatchmaking, H2HTriviaMatch, Account confirms |
 | Settings gear / toggle open | `settings_open` | SoundSettings |
 | Settings rows and buttons | `settings_tap` | SoundSettings |
@@ -36,7 +37,7 @@ no samples, no third-party recordings — owned outright (see `public/sounds/CRE
 | First reel locks / last reel locks | `reel_lock` / `reel_lock_final` | BallionTicketMachine |
 | Reroll team / era | `reroll` | BillionTradeEngine |
 | Player offer selected | `player_select` | BillionTradeEngine, Onboarding |
-| Any jersey tap (place, auto-pick, Player Swap, pick up, move, cancel): one identical click | `jersey_tap` | BillionTradeEngine, Onboarding |
+| Any jersey tap (place, auto-pick, Player Swap, pick up, move, cancel): one identical soft press | `jersey_tap` | BillionTradeEngine, Onboarding |
 | Perks tray open / close, perk used | `perk_tray_open` / `perk_tray_close` / `perk_activate` | Perks tray |
 | Fifth pick → evaluation (the arena turns over) | `ec_roll` | Classic evaluation |
 | Cards PG→PF seat, wheels run | `ec_step_0..3` | Classic evaluation |

@@ -57,10 +57,6 @@ export type ClassicRunRewardsModel = {
   franchiseBonus: number;
   /** Bonus Bank money from the bonus shot this run (0 if skipped/missed). */
   triviaBonus: number;
-  /** Confirmed Run Bonus payout for this Classic run. 0 until it is settled. */
-  runBonus?: number;
-  /** Server is still judging the Run Bonus. The deposit waits for that result. */
-  runBonusPending?: boolean;
   /** How the bonus shot ended. */
   shot: BonusShotOutcome;
   /** Only `confirmed` may be shown as deposited. */
@@ -144,9 +140,7 @@ export function ClassicRunRewards({ model, reduceMotion: reduceMotionProp, onBui
   const rollover = Math.max(0, Math.round(model.bankRollover));
   const franchise = isFranchiseTycoonUiEnabled() ? Math.max(0, Math.round(model.franchiseBonus || 0)) : 0;
   const shot = Math.max(0, Math.round(model.triviaBonus));
-  const bonusPending = Boolean(model.runBonusPending);
-  const bonus = bonusPending ? 0 : Math.max(0, Math.round(model.runBonus || 0));
-  const total = rollover + franchise + shot + bonus;
+  const total = rollover + franchise + shot;
   const made = shot > 0;
   const teamValue = model.teamValue && model.teamValue > 0 ? model.teamValue : null;
   const underBillion = teamValue != null && teamValue < BILLION_GOAL;
@@ -155,16 +149,13 @@ export function ClassicRunRewards({ model, reduceMotion: reduceMotionProp, onBui
   const level = progressFromTotalXp(model.toTotalXp).level;
 
   const credited =
-    !bonusPending && (model.deposit === 'posted' || model.deposit === 'confirmed') && bank != null && bank >= total;
-  // The shot and a settled Run Bonus can be in the balance before the rollover is.
+    (model.deposit === 'posted' || model.deposit === 'confirmed') && bank != null && bank >= total;
+  // The shot can be in the balance before the rollover is.
   let alreadyIn = 0;
   if (credited) alreadyIn = total;
-  else if (bank != null) {
-    if (model.deposit === 'pending' && shot > 0 && bank >= shot) alreadyIn += shot;
-    if (bonus > 0 && bank >= alreadyIn + bonus) alreadyIn += bonus;
-  }
+  else if (bank != null && model.deposit === 'pending' && shot > 0 && bank >= shot) alreadyIn += shot;
   const bankBefore = bank == null ? null : Math.max(0, bank - alreadyIn);
-  const confirmed = !bonusPending && model.deposit === 'confirmed' && bank != null && bank >= total;
+  const confirmed = model.deposit === 'confirmed' && bank != null && bank >= total;
 
   useEffect(() => holdInterruptions(), []);
 
@@ -282,11 +273,6 @@ export function ClassicRunRewards({ model, reduceMotion: reduceMotionProp, onBui
       if (franchise > 0) {
         t.from(q('.rcp__row.is-franchise'), { x: -16, opacity: 0, duration: 0.34 }, at);
         t.add(() => void surge(rollover + franchise, 0.5), at);
-        at += 0.5;
-      }
-      if (bonus > 0) {
-        t.from(q('.rcp__row.is-bonus'), { x: -16, opacity: 0, duration: 0.34 }, at);
-        t.add(() => void surge(rollover + franchise + bonus, 0.5), at);
         at += 0.5;
       }
       if (made) {
@@ -501,7 +487,7 @@ export function ClassicRunRewards({ model, reduceMotion: reduceMotionProp, onBui
 
         <header className="rcp__head">
           <p className="rcp__kicker">
-            {made ? 'Bonus shot made' : underBillion ? (bonus > 0 || bonusPending ? 'Run bonus' : 'Run complete') : 'Cleared $1 billion'}
+            {made ? 'Bonus shot made' : underBillion ? 'Run complete' : 'Cleared $1 billion'}
           </p>
           <p className="rcp__label">Total earnings</p>
           <p className="rcp__hero" aria-label={formatCash(total)}>
@@ -525,12 +511,6 @@ export function ClassicRunRewards({ model, reduceMotion: reduceMotionProp, onBui
             <div className="rcp__row is-franchise">
               <dt>Franchise bonus</dt>
               <dd>+{formatCash(franchise)}</dd>
-            </div>
-          ) : null}
-          {bonus > 0 ? (
-            <div className="rcp__row is-bonus">
-              <dt>Run bonus</dt>
-              <dd>+{formatCash(bonus)}</dd>
             </div>
           ) : null}
           {showShot ? (

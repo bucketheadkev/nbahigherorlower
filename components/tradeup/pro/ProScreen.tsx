@@ -344,7 +344,6 @@ export function ProScreen({ forRun = false, onClose }: { forRun?: boolean; onClo
               ) : (
                 <>
                   <span className="pm-cta__go">Unlock Pro</span>
-                  <i className="pm-cta__rule" aria-hidden />
                   <span className="pm-cta__price">
                     <b>{price}</b>/month
                   </span>

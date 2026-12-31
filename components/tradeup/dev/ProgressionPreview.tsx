@@ -38,8 +38,6 @@ const RECAPS: Record<string, ClassicRunRewardsModel> = {
   missed: MISS,
   skipped: { ...MISS, shot: 'skipped' },
   franchise: { ...BASE, franchiseBonus: 20_000_000 },
-  runbonus: { ...MISS, bankRollover: 0, triviaBonus: 0, shot: 'skipped', runBonus: 3_000_000, teamValue: 864_000_000 },
-  madebonus: { ...BASE, runBonus: 3_000_000 },
   even: { ...MISS, bankRollover: 0, teamValue: 1_000_000_000 },
   pending: { ...BASE, deposit: 'pending' },
   slow: { ...BASE, deposit: 'pending' },

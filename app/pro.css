@@ -563,9 +563,13 @@
 
 /* ---------- UNLOCK PRO: Home's PLAY button ---------- */
 
+/* The word and its price share a baseline. */
 .pm .pm-cta {
   isolation: isolate;
-  gap: 13px;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: baseline;
+  gap: 0 15px;
   overflow: visible;
   width: calc(100% - 10px);
   height: clamp(56px, 8.2dvh, 68px);
@@ -580,7 +584,6 @@
   content: "";
   position: absolute;
   z-index: -1;
-  transform: skewX(-8deg);
   animation: none;
 }
 
@@ -611,12 +614,6 @@
     1px -1px 0 #9a3404,
     -1px -1px 0 #9a3404,
     0 3px 0 #8a2c02;
-}
-
-.pm-cta__rule {
-  width: 1.5px;
-  height: 46%;
-  background: rgba(255, 236, 214, 0.7);
 }
 
 .pm .pm-cta__price {
@@ -1037,45 +1034,112 @@
 
 .rs-list {
   display: grid;
-  gap: 9px;
+  gap: 0.6rem;
 }
 
-.rs-list button {
+.rs-run {
+  position: relative;
   display: grid;
-  gap: 9px;
+  gap: 0.15rem;
   width: 100%;
-  padding: 11px 11px 12px;
-  border: 1.5px solid transparent;
-  border-radius: 17px;
-  background: var(--steel-panel) padding-box, linear-gradient(180deg, rgba(132, 176, 246, 0.8), rgba(70, 114, 196, 0.45)) border-box;
+  margin: 0;
+  padding: 0.8rem 0.95rem 0.8rem 1.05rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 1rem;
+  background: linear-gradient(180deg, #091d60 0%, #06132e 100%);
+  box-shadow: var(--rh10-card-edge);
   color: #fff;
   text-align: left;
   cursor: pointer;
 }
 
-.rs-list button:active {
-  filter: brightness(1.12);
+.rs-run::before {
+  content: "";
+  position: absolute;
+  inset: 0.7rem auto 0.7rem 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #4ae08c, #0a7a40);
 }
 
-.rs-list .is-off {
-  opacity: 0.6;
+.rs-run:active {
+  transform: scale(0.99);
 }
 
-.rs-list__head {
+.rs-run.is-off::before {
+  background: linear-gradient(180deg, rgba(190, 208, 250, 0.55), rgba(90, 116, 170, 0.7));
+}
+
+.rs-run__kicker {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: 0 2px;
+  gap: 0.6rem;
+  font-family: var(--ui);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(190, 208, 250, 0.72);
 }
 
-.rs-list__head strong {
-  font: 900 21px/1 var(--display);
+.rs-run__kicker em {
+  font-style: normal;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: rgba(214, 228, 255, 0.88);
+}
+
+.rs-run.is-off .rs-run__kicker em {
+  color: rgba(255, 196, 160, 0.92);
+}
+
+.rs-run__value {
+  display: block;
+  margin-top: 0.12rem;
+  font-family: var(--display);
+  font-size: clamp(1.45rem, 6.4vw, 1.7rem);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
+  color: #4ae08c;
+  text-shadow: 0 1px 0 rgba(0, 40, 20, 0.6);
 }
 
-.rs-list__head em {
-  color: var(--soft);
-  font: 600 13.5px/1 var(--ui);
+.rs-run__roster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.55rem;
+}
+
+.rs-run__chip {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.85rem;
+  height: 1.45rem;
+  padding: 0 0.35rem;
+  border-radius: 0.4rem;
+  font-family: var(--ui);
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.rs-run__names {
+  margin-top: 0.38rem;
+  font-family: var(--ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: rgba(214, 228, 255, 0.9);
 }
 
 .rs-lineup {
@@ -1336,6 +1400,7 @@
 }
 
 .fo-form label > span:first-child,
+.fo-form .fo-team > span,
 .fo-form legend {
   display: block;
   padding-bottom: 6px;
@@ -1382,6 +1447,17 @@
 .fo-form select option {
   background: #061943;
   color: #fff;
+}
+
+.fo-form .fo-team {
+  position: relative;
+  z-index: 4;
+  min-width: 0;
+}
+
+.fo-form .fo-team .cv-select {
+  width: 100%;
+  min-height: 48px;
 }
 
 .fo-form ::placeholder,

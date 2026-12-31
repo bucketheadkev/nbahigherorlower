@@ -162,57 +162,40 @@
 
 /* ---------- Public 1v1: one room for the lobby, the search and the versus ---------- */
 
-/* Home's navy, stop for stop as it renders on screen, with its own light instead of Home's court. */
+/* Home's navy field under the arena's own overhead rig. Only the lights are kept: the floor is masked away. */
 .vx-field {
   position: absolute;
   inset: 0;
   overflow: hidden;
   background:
-    radial-gradient(52% 10% at 50% 0%, rgba(26, 58, 128, 0.42), transparent),
-    radial-gradient(62% 19% at 50% 54%, rgba(74, 138, 188, 0.2), transparent),
-    linear-gradient(180deg, #031660 0%, #041858 7%, #031446 14%, #031238 21%, #02133b 28%, #021644 35%, #02194a 45%, #021849 56%, #021541 63%, #011035 70%, #010d2e 77%, #010a24 84%, #01091e 91%, #01081e 100%);
+    radial-gradient(90% 34% at 50% 36%, rgba(26, 82, 196, 0.4) 0%, rgba(18, 60, 156, 0.16) 52%, transparent 100%),
+    linear-gradient(180deg, #03102c 0%, #041338 34%, #020b22 66%, #010814 100%);
 }
 
 .vx-field__plate {
   position: absolute;
   left: 0;
-  top: -15%;
+  top: -7%;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.62;
+  object-position: 50% 0;
+  opacity: 0.85;
   mix-blend-mode: screen;
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 52%);
+  mask-image: linear-gradient(180deg, #000 30%, transparent 52%);
 }
 
-.vx-field__drift {
+.vx-field__breath {
   position: absolute;
-  top: -12%;
-  width: 72%;
-  height: 96%;
-  opacity: 0.75;
-  will-change: transform;
+  inset: 0;
+  background: radial-gradient(80% 30% at 50% 12%, rgba(77, 163, 255, 0.24), transparent);
+  animation: vx-breath 7s ease-in-out infinite alternate;
 }
 
-.vx-field__drift.is-a {
-  left: -34%;
-  background: linear-gradient(104deg, transparent 34%, rgba(104, 156, 255, 0.1) 47%, rgba(150, 190, 255, 0.13) 50%, transparent 57%);
-  animation: vx-drift-a 26s ease-in-out infinite alternate;
-}
-
-.vx-field__drift.is-b {
-  right: -34%;
-  background: linear-gradient(76deg, transparent 43%, rgba(150, 190, 255, 0.13) 50%, rgba(104, 156, 255, 0.1) 53%, transparent 66%);
-  animation: vx-drift-b 26s ease-in-out infinite alternate;
-}
-
-@keyframes vx-drift-a {
-  from { transform: translate3d(-10%, 0, 0); }
-  to { transform: translate3d(34%, 0, 0); }
-}
-
-@keyframes vx-drift-b {
-  from { transform: translate3d(10%, 0, 0); }
-  to { transform: translate3d(-34%, 0, 0); }
+@keyframes vx-breath {
+  from { opacity: 0.25; }
+  to { opacity: 1; }
 }
 
 /* ---------- Crest ---------- */
@@ -354,61 +337,13 @@
     0 10px 22px rgba(0, 6, 55, 0.55);
 }
 
-.vx-btn--find {
-  min-height: clamp(62px, 8.8dvh, 80px);
-  padding: 0 8px 4px;
-  border-radius: 21px;
-}
-
-.vx-btn--find::before {
-  border-radius: 17px 17px 40% 40% / 17px 17px 16px 16px;
-}
-
-/* A slow pass of light across the enamel. */
-.vx-btn--find::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(106deg, transparent 43%, rgba(255, 244, 224, 0.44) 50%, transparent 57%);
-  transform: translateX(-100%);
-  animation: vx-sheen 6.4s ease-in-out 2.2s infinite;
-}
-
-@keyframes vx-sheen {
-  0% { transform: translateX(-100%); }
-  24%, 100% { transform: translateX(100%); }
-}
-
-.vx-btn > .vx-btn__stack {
-  flex-direction: column;
-  gap: 5px;
-}
-
-.vx-btn__stack strong {
-  font: 900 min(8.2vw, 4dvh, 36px) / 0.94 var(--vx-display);
-  letter-spacing: 0.012em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.vx-btn__stack small {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: #fff3e2;
-  font: 700 15px/1 var(--vx-ui);
-  text-shadow: 0 1px 2px rgba(110, 30, 0, 0.7);
-}
-
-.vx-btn__stack small b {
-  font: 900 18px/1 var(--vx-display);
-}
-
-/* ---------- Lobby ---------- */
+/* ---------- Lobby ----------
+   Nothing on the stage is boxed: two seats under their own spotlights and the prize between them.
+   The tray is Home's Bank Money plate and the buttons are Home's PLAY and MODES (home-cta.css). */
 
 .vx-lob {
-  /* Avatar size. */
-  --a: min(29vw, 14.6dvh, 128px);
+  --a: min(37.5vw, 18.5dvh, 172px);
+  --rh7-display: var(--vx-display);
 }
 
 .vx-lob__main {
@@ -416,286 +351,432 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   width: min(100%, 460px);
   height: calc(100% - var(--vx-top) - 46px);
   margin: 0 auto;
-  padding: 0 18px var(--vx-bottom);
+  padding: 0 18px calc(var(--vx-bottom) + 6px);
 }
 
-/* Level with the back button and the balance. */
+/* Home's wordmark: white face, cobalt side. */
 .vx-lob__title {
-  display: flex;
-  justify-content: center;
   align-self: center;
-  height: 0.76em;
-  margin-top: -34px !important;
-  font: 900 clamp(68px, 11dvh, 98px) / 0.76 var(--vx-display);
-  letter-spacing: -0.01em;
+  margin-top: -6px !important;
+  color: #fff;
+  font: 900 clamp(66px, 11dvh, 104px) / 0.86 var(--vx-display);
+  letter-spacing: -0.015em;
+  text-shadow:
+    0 0.016em 0 #dfe7ff,
+    0 0.034em 0 #2a52ec,
+    0 0.05em 0 #2247e0,
+    0 0.066em 0 #1a3cd0,
+    0 0.082em 0 #1332bd,
+    0 0.098em 0 #0c28a6,
+    0 0.114em 0 #071f92,
+    0 0.15em 0.12em rgba(0, 6, 55, 0.6);
   pointer-events: none;
 }
 
-.vx-lob__title span {
-  display: block;
-  height: 1em;
-  background: linear-gradient(180deg, #fff 22%, #d5e2ff 62%, #a9c2f7 80%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.vx-lob__title .is-v {
-  margin: 0 0.04em;
-  background-image: linear-gradient(180deg, #ffe9a8 8%, #ffcf5a 40%, #eba62c 80%);
-}
-
-/* The matchup and what it is played for are one object. */
-.vx-lob__match {
-  overflow: hidden;
-  border-radius: 24px;
-  background:
-    radial-gradient(58% 74% at 20% 26%, rgba(58, 124, 255, 0.42), transparent),
-    linear-gradient(180deg, #0d2a72 0%, #081c56 58%, #061544 100%);
-  box-shadow:
-    inset 0 0 0 1.5px rgba(150, 184, 255, 0.34),
-    0 14px 30px rgba(0, 4, 32, 0.5);
-}
-
-.vx-lob__seats {
+.vx-lob__stage {
+  flex: none;
+  margin: auto 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  padding: clamp(12px, 2.5dvh, 24px) 12px clamp(9px, 1.7dvh, 16px);
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-self: center;
+  width: calc(var(--a) * 2.42);
+  max-width: 100%;
+  /* Room for the amount, which hangs below the names. */
+  padding-bottom: calc(var(--a) * 0.38 + 36px);
 }
 
 .vx-lob__seat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
   min-width: 0;
 }
 
 .vx-lob__face {
+  position: relative;
   display: block;
   width: var(--a);
   height: var(--a);
 }
 
-.vx-lob__face .pe {
-  box-shadow: 0 0 0 4px rgba(3, 12, 48, 0.55), 0 0 22px rgba(96, 156, 255, 0.4), 0 10px 18px rgba(0, 4, 30, 0.45);
+/* Where the spotlight lands. */
+.vx-lob__face::before {
+  content: "";
+  position: absolute;
+  left: -32%;
+  right: -32%;
+  bottom: -19%;
+  height: 40%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(140, 186, 255, 0.55), rgba(60, 120, 255, 0.2) 52%, transparent);
 }
 
-/* The seat still to be filled: the same circle, unlit. */
+.vx-lob__seat.is-open .vx-lob__face::before {
+  opacity: 0.55;
+}
+
+.vx-lob__face .pe {
+  position: relative;
+  box-shadow: 0 0 26px rgba(120, 172, 255, 0.45), 0 10px 20px rgba(0, 4, 30, 0.6);
+}
+
+.vx-lob__light,
+.vx-lob__light > i {
+  position: absolute;
+  pointer-events: none;
+}
+
+.vx-lob__light {
+  left: 50%;
+  bottom: 4%;
+  width: calc(var(--a) * 2.6);
+  height: 46dvh;
+  margin-left: calc(var(--a) * -1.3);
+}
+
+.vx-lob__light > i,
+.is-me .vx-lob__light {
+  background: conic-gradient(
+    from 166deg at 50% 0%,
+    transparent 0deg,
+    rgba(170, 204, 255, 0.12) 6deg,
+    rgba(220, 234, 255, 0.42) 14deg,
+    rgba(170, 204, 255, 0.12) 22deg,
+    transparent 28deg
+  );
+  -webkit-mask-image: linear-gradient(180deg, transparent 4%, #000 46%, #000 72%, transparent);
+  mask-image: linear-gradient(180deg, transparent 4%, #000 46%, #000 72%, transparent);
+}
+
+/* The other seat's light is still looking for someone. */
+.vx-lob__light > i {
+  inset: 0;
+  opacity: 0.6;
+  transform-origin: 50% 0;
+  animation: vx-look 5.5s ease-in-out infinite alternate;
+}
+
+@keyframes vx-look {
+  from { transform: rotate(-4.5deg); }
+  to { transform: rotate(4.5deg); }
+}
+
 .vx-lob__empty {
-  display: grid;
-  place-items: center;
+  position: relative;
+  display: block;
   width: 100%;
   height: 100%;
-  border: calc(var(--a) * 0.05) solid #5f7fc4;
   border-radius: 50%;
-  background: linear-gradient(180deg, #0a1f5a, #06133c);
-  box-shadow: 0 0 0 4px rgba(3, 12, 48, 0.55), 0 10px 18px rgba(0, 4, 30, 0.45);
-  color: #9db8f2;
-  font: 900 calc(var(--a) * 0.5) / 1 var(--vx-display);
+  box-shadow: 0 10px 20px rgba(0, 4, 30, 0.6);
 }
 
-.vx-lob__vs {
-  align-self: start;
-  color: #fff;
-  font: 900 clamp(26px, 3.8dvh, 32px) / var(--a) var(--vx-display);
-  letter-spacing: -0.01em;
+.vx-lob__empty circle {
+  fill: #071c4e;
+  stroke: #2c55ac;
+  stroke-width: 2.4;
+}
+
+.vx-lob__empty path {
+  fill: #2b509f;
+}
+
+/* One arc of light runs round the empty seat. */
+.vx-lob__seek {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(transparent 0deg 210deg, rgba(120, 182, 255, 0.5) 300deg, #fff 358deg, transparent 360deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 90%, #000 91.5% 98.5%, transparent 100%);
+  mask: radial-gradient(closest-side, transparent 90%, #000 91.5% 98.5%, transparent 100%);
+  animation: vx-seek 3.4s linear infinite;
+}
+
+@keyframes vx-seek {
+  to { transform: rotate(360deg); }
+}
+
+.vx-lob__lv {
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #2f79ff, #1454ee);
+  box-shadow: 0 0 0 2.5px #04112f;
+  font: 900 14px/1 var(--vx-display);
+  white-space: nowrap;
+  transform: translateX(-50%);
 }
 
 .vx-lob__who {
-  width: 100%;
-  margin-top: clamp(7px, 1.2dvh, 12px);
+  width: calc(var(--a) * 1.02);
+  margin-top: 15px;
   text-align: center;
 }
 
 .vx-lob__who strong {
   display: inline-block;
-  font: 900 22px/1.1 var(--vx-display);
+  font: 900 22px/26px var(--vx-display);
   white-space: nowrap;
-}
-
-.vx-lob__who small {
-  display: block;
-  margin-top: 2px;
-  color: var(--vx-soft);
-  font: 700 14px/1.2 var(--vx-ui);
 }
 
 .is-open .vx-lob__who strong {
-  color: #a9c0f2;
+  color: #a9c4f8;
 }
 
-/* ---------- Winnings ---------- */
+/* ---------- The prize: in front of both of them ---------- */
 
 .vx-lob__prize {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: clamp(7px, 1.3dvh, 13px) 12px;
-  background: rgba(1, 8, 36, 0.55);
-  box-shadow: inset 0 1.5px 0 rgba(150, 184, 255, 0.2), inset 0 0 0 1.5px rgba(150, 184, 255, 0.1);
-}
-
-.vx-lob__takes {
-  font: 900 min(5.4vw, 2.9dvh, 24px) / 1 var(--vx-display);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  white-space: nowrap;
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 0;
+  display: grid;
+  justify-items: center;
+  transform: translateX(-50%);
 }
 
 .vx-lob__pot {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-variant-numeric: tabular-nums;
+  display: grid;
+  justify-items: center;
 }
 
 .vx-lob__pot .gcoin {
-  width: min(10vw, 5.2dvh, 42px) !important;
-  height: min(10vw, 5.2dvh, 42px) !important;
+  width: calc(var(--a) * 0.54) !important;
+  height: calc(var(--a) * 0.54) !important;
+  filter: drop-shadow(0 8px 14px rgba(0, 4, 30, 0.75));
 }
 
 .vx-lob__pot strong {
-  color: #ffd35f;
-  font: 900 min(12.4vw, 6.6dvh, 54px) / 0.9 var(--vx-display);
-  letter-spacing: -0.015em;
+  height: calc(var(--a) * 0.38);
+  margin-top: 44px;
+  font: 900 calc(var(--a) * 0.44) / calc(var(--a) * 0.38) var(--vx-display);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0.05em 0 #1a3cd0, 0 0.12em 0.2em rgba(0, 6, 55, 0.7);
 }
 
-/* ---------- Abilities ---------- */
+.vx-lob__prize small {
+  margin-top: 8px;
+  color: #cfdffd;
+  font: 700 14px/18px var(--vx-ui);
+  white-space: nowrap;
+}
 
-.vx-lob__perks h2 {
+.vx-lob__stake,
+.vx-lob__flash {
+  position: absolute;
+  top: calc(var(--a) * 0.27);
+  left: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vx-lob__stake {
+  margin: -17px 0 0 -17px;
+}
+
+.vx-lob__flash {
+  width: calc(var(--a) * 1.3);
+  height: calc(var(--a) * 1.3);
+  margin: calc(var(--a) * -0.65) 0 0 calc(var(--a) * -0.65);
+  background: radial-gradient(closest-side, rgba(255, 236, 180, 0.8), rgba(255, 196, 84, 0.25) 46%, transparent);
+}
+
+/* ---------- Perks: one tray, Home's Bank Money plate ---------- */
+
+.vx-lob__perks {
+  position: relative;
+  flex: none;
+  padding: 12px 8px 10px;
+  border: 1.25px solid transparent;
+  border-radius: 18px;
+  background:
+    linear-gradient(180deg, #071c40 0%, #03122e 46%, #020b1e 100%) padding-box,
+    linear-gradient(180deg, #5b96e6 0%, #245ba8 45%, #123f7e 100%) border-box;
+  box-shadow: 0 0 16px rgba(64, 140, 255, 0.18), 0 10px 22px rgba(0, 4, 30, 0.5);
+}
+
+.vx-lob__perks header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-  font: 800 18px/1.1 var(--vx-display);
-  letter-spacing: 0.045em;
-  text-transform: uppercase;
+  justify-content: space-between;
+  padding: 0 8px;
 }
 
-.vx-lob__perks h2::before,
-.vx-lob__perks h2::after {
-  content: "";
-  flex: 1;
-  height: 1.5px;
-  background: linear-gradient(90deg, transparent, rgba(150, 184, 255, 0.6));
+.vx-lob__perks h2 {
+  font: 800 17px/1.2 var(--vx-ui);
 }
 
-.vx-lob__perks h2::after {
-  transform: scaleX(-1);
+.vx-lob__perks header span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #cfdffd;
+  font: 700 14px/1 var(--vx-ui);
+}
+
+.vx-lob__perks header b {
+  color: #fff;
+  font: 900 18px/1 var(--vx-display);
 }
 
 .vx-lob__tiles {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 8px;
 }
 
-/* A lit metal edge, a dark seam, then the face. */
 .vx-tile {
   position: relative;
-  display: block;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
   min-width: 0;
-  padding: 1.5px;
+  padding: 4px 0 5px;
   border: 0;
-  border-radius: 18px;
-  background: linear-gradient(180deg, rgba(214, 228, 255, 0.92) 0%, rgba(var(--tint), 0.72) 26%, rgba(52, 86, 164, 0.62) 62%, rgba(var(--tint), 0.6) 100%);
-  box-shadow: 0 0 0 1.5px #020a2a, 0 9px 18px rgba(0, 4, 32, 0.55);
+  border-radius: 12px;
+  background: none;
   color: #fff;
-  transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.3, 1), filter 0.14s ease-out;
+  transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.vx-tile + .vx-tile::before {
+  content: "";
+  position: absolute;
+  left: -0.5px;
+  top: 12%;
+  bottom: 8%;
+  width: 1px;
+  background: rgba(120, 170, 255, 0.24);
 }
 
 .vx button.vx-tile:active {
-  transform: translateY(2px) scale(0.965);
-  filter: brightness(1.12);
-}
-
-.vx-tile__in {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  overflow: hidden;
-  padding: 7px 4px 0;
-  border-radius: 16.5px;
-  background:
-    radial-gradient(74% 46% at 50% 34%, rgba(var(--tint), 0.36), transparent),
-    linear-gradient(180deg, #14347a 0%, #0a2060 40%, #061544 72%, #040e30 100%);
-  box-shadow: inset 0 0 0 1.5px rgba(2, 10, 42, 0.75), inset 0 3px 0 -1px rgba(190, 212, 255, 0.24);
+  transform: scale(0.95);
 }
 
 .vx-tile__art {
+  position: relative;
   display: block;
-  width: clamp(54px, 8.6dvh, 84px);
-  height: clamp(54px, 8.6dvh, 84px);
+  width: clamp(54px, 8.8dvh, 80px);
+  height: clamp(54px, 8.8dvh, 80px);
 }
 
 .vx-tile__art img {
   display: block;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 6px 7px rgba(0, 4, 30, 0.6));
+  filter: drop-shadow(0 6px 7px rgba(0, 4, 30, 0.65));
 }
 
 .vx-tile__name {
-  margin-top: 5px;
   font: 700 14px/1.15 var(--vx-ui);
   white-space: nowrap;
 }
 
-.vx-tile__price {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  align-self: stretch;
-  margin: 7px -4px 0;
-  padding: 5px 0 6px;
-  background: #010822;
-  box-shadow: inset 0 1px 0 rgba(150, 184, 255, 0.2);
-  color: #ffdc7c;
-  font: 900 17px/1 var(--vx-display);
-}
-
-/* In stock: the edge turns gold and the count is pinned to the corner. */
-.vx-tile.is-owned {
-  background: linear-gradient(180deg, #fff3cd 0%, #ffd76a 24%, #b87c1c 62%, #ffd06a 100%);
+/* The corner says what you have: a count, or a plus when there is none yet. */
+.vx-tile__own,
+.vx-tile__add {
+  position: absolute;
+  right: -9px;
+  bottom: -1px;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 2.5px #03122e;
 }
 
 .vx-tile__own {
-  position: absolute;
-  top: -7px;
-  right: -5px;
-  min-width: 29px;
-  padding: 5px 7px 6px;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #fff0bd, #ffcf5a 45%, #e3a228);
-  box-shadow: 0 0 0 2px #020a2a, inset 0 0 0 1px rgba(255, 252, 232, 0.7), 0 4px 8px rgba(0, 4, 30, 0.5);
-  color: #2f1c00;
-  font: 900 16px/1 var(--vx-display);
+  padding: 0 7px;
+  background: #fff;
+  color: #0a2a9c;
+  font: 900 15px/1 var(--vx-display);
 }
 
-/* Out of reach for now: the light is lower, the tile still opens. */
-.vx-tile.is-short {
-  background: linear-gradient(180deg, rgba(196, 212, 246, 0.62) 0%, rgba(var(--tint), 0.4) 26%, rgba(48, 78, 148, 0.5) 62%, rgba(var(--tint), 0.32) 100%);
+.vx-tile__add {
+  background: linear-gradient(180deg, #2f79ff, #1454ee);
 }
 
-.vx-tile.is-short .vx-tile__price {
-  color: rgba(255, 220, 124, 0.66);
+.vx-tile__add svg {
+  width: 12px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-linecap: round;
 }
 
-.vx-tile.is-open {
-  background: linear-gradient(180deg, #fff, rgba(var(--tint), 1) 40%, #fff);
-  filter: brightness(1.14);
-}
+/* ---------- Home's push buttons ---------- */
 
 .vx-lob__go {
+  flex: none;
   display: grid;
-  gap: 11px;
+  grid-template-columns: 236fr 100fr;
+  gap: 2.89%;
+  margin-top: 22px;
+  container-type: inline-size;
+}
+
+.vx-lob__go > button {
+  --u: calc(100cqw / 346);
+  position: relative;
+  height: calc(var(--u) * 74);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+}
+
+.vx-lob__go .hcta__cap {
+  flex-direction: column;
+  gap: calc(var(--u) * 4);
+  transition: transform 0.34s cubic-bezier(0.3, 1.9, 0.5, 1);
+}
+
+.vx-lob__go > button:active .hcta__cap {
+  transform: translateY(11.3%);
+  transition: transform 0.06s ease-in;
+}
+
+.vx-lob__go > button:active .hcta__glow {
+  opacity: 1;
+  transform: scaleY(0.9);
+}
+
+.vx-lob__go .hcta__word {
+  margin-right: 0;
+  font-style: normal;
+}
+
+.vx-lob__go .hcta__cap small {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 700 14px/1 var(--vx-ui);
+  text-shadow: 0 1px 1px rgba(140, 40, 0, 0.8);
+}
+
+.vx-lob__go .hcta__cap small b {
+  font: 900 17px/1 var(--vx-display);
+}
+
+.vx-lob__go .hcta__light {
+  animation: vx-pass 5.2s ease-in-out 1.6s infinite;
+}
+
+@keyframes vx-pass {
+  0% { transform: translateX(-160%); }
+  24%, 100% { transform: translateX(620%); }
+}
+
+.vx button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
 }
 
 /* ---------- Perk and coin pop-ups ---------- */
@@ -1964,12 +2045,12 @@
 
 /* Short phones (iPhone SE). */
 @media (max-height: 700px) {
+  .vx-lob__title { margin-top: -38px !important; }
   .vx-lob__who strong { font-size: 19px; }
-  .vx-lob__perks h2 { margin-bottom: 8px; font-size: 16px; }
-  .vx-tile__name { margin-top: 3px; font-size: 13px; }
-  .vx-tile__price { margin-top: 5px; padding: 4px 0 5px; font-size: 15px; }
-  .vx-lob__go { gap: 9px; }
-  .vx-lob .vx-btn--navy { min-height: 46px; }
+  .vx-lob__perks { padding: 9px 8px 7px; }
+  .vx-lob__tiles { margin-top: 5px; }
+  .vx-tile { gap: 4px; }
+  .vx-lob__go { margin-top: 15px; }
   .vx-mi__id strong { font-size: 26px; }
   .vx-mi__vs { top: calc(var(--mid) - 41px); font-size: 80px; }
   .vx-mi__n { top: calc(var(--mid) - 56px); font-size: 112px; }

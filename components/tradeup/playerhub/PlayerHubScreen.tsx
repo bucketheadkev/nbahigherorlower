@@ -9,14 +9,16 @@ import { playMenuOpenSound } from '@/lib/tradeup/gameAudio';
 import { hapticTap } from '@/lib/tradeup/haptics';
 import { CommunityVotingScreen } from '../communityVoting/CommunityVotingScreen';
 import { HubSegments } from '../HubSegments';
-import { PRO_ART } from '../pro/art';
+import { ProWord } from '../pro/ProWord';
 import { RequestDesk } from './RequestDesk';
+import { ValueDesk } from './ValueDesk';
 
-export type PlayerHubSection = 'vote' | 'request';
+export type PlayerHubSection = 'vote' | 'request' | 'values';
 
 const SECTIONS = [
   { id: 'vote', text: 'Vote' },
   { id: 'request', text: 'Request' },
+  { id: 'values', text: 'Values' },
 ] as const;
 
 /** Where players shape the player pool: vote on values, and ask for who's missing. */
@@ -31,7 +33,9 @@ export const PlayerHubScreen = memo(function PlayerHubScreen({
 }) {
   const { state: account } = useAccountAuth();
   const accountId = account.status === 'permanent' ? account.profile.user_id : null;
-  const member = usePro(accountId).state?.active === true;
+  const pro = usePro(accountId);
+  const member = pro.state?.active === true;
+  const checking = accountId != null && pro.state == null && pro.error == null;
 
   return (
     <div className="ph" data-section={section}>
@@ -50,6 +54,8 @@ export const PlayerHubScreen = memo(function PlayerHubScreen({
         ) : (
           <p className="ph-empty">Community Vote is paused right now.</p>
         )
+      ) : section === 'values' ? (
+        <ValueDesk member={member} checking={checking} />
       ) : (
         <RequestDesk active={active} accountId={accountId} member={member} />
       )}
@@ -60,8 +66,7 @@ export const PlayerHubScreen = memo(function PlayerHubScreen({
 function VotePower({ member }: { member: boolean }) {
   const inner = (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={PRO_ART.emblemSmall} alt="Pro" width={200} height={156} draggable={false} />
+      <ProWord id="pro-hub-vote-" className="ph-power__pro" />
       <span>
         {member ? (
           <>

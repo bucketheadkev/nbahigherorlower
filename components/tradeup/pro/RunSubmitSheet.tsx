@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
-import { fetchBtpState, fetchMyRuns, ineligibleText, proErrorText, submitRun, type MyRuns, type SubmittableRun } from '@/lib/pro/api';
+import { fetchBtpState, fetchMyRuns, ineligibleLabel, ineligibleText, proErrorText, submitRun, type MyRuns, type SubmittableRun } from '@/lib/pro/api';
 import { chosenRun, requestOpenBeatThePro, requestOpenPro, setChosenRun } from '@/lib/pro/open';
 import { noteServerTime, refreshPro, usePro } from '@/lib/pro/store';
 import { formatCash } from '@/lib/tradeup/bank';
@@ -15,7 +15,9 @@ import { holdInterruptions } from '@/lib/tradeup/interruptions';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { AccountAuthSheet } from '../AccountAuthSheet';
 import { PRO_ART } from './art';
-import { LineupTiles } from './LineupTiles';
+import { LineupTiles, playerOf } from './LineupTiles';
+import { LINEUP_POSITIONS } from '@/lib/tradeup/startingLineup';
+import { teamRowStyle } from '@/lib/tradeup/teamColors';
 import { clock, useCountdown } from './useCountdown';
 
 gsap.registerPlugin(useGSAP);
@@ -204,18 +206,44 @@ export function RunSubmitSheet({
                       <li key={r.session_id} className="rs-in">
                         <button
                           type="button"
-                          className={r.eligible || entered ? '' : 'is-off'}
+                          className={`rs-run${r.eligible || entered ? '' : ' is-off'}`}
                           onClick={() => {
                             hapticLight();
                             playWallTapSound();
                             setRun(r);
                           }}
                         >
-                          <span className="rs-list__head">
-                            <strong>{formatCash(r.value)}</strong>
-                            <em>{entered ? (active!.status === 'featured' ? 'Featured now' : 'In the draw') : r.eligible ? when(r.completed_at) : 'Can’t be featured'}</em>
+                          <span className="rs-run__kicker">
+                            <span>{when(r.completed_at)}</span>
+                            <em>
+                              {entered
+                                ? active!.status === 'featured'
+                                  ? 'Featured now'
+                                  : 'In the draw'
+                                : r.eligible
+                                  ? 'Ready to submit'
+                                  : ineligibleLabel(r.reason)}
+                            </em>
                           </span>
-                          <LineupTiles seats={r.lineup} />
+                          <strong className="rs-run__value">{formatCash(r.value)}</strong>
+                          <span className="rs-run__roster" aria-hidden>
+                            {LINEUP_POSITIONS.map((slot) => {
+                              const seat = r.lineup.find((item) => String(item.slot).toUpperCase() === slot);
+                              const who = seat ? playerOf(seat) : null;
+                              return (
+                                <span key={slot} className="rs-run__chip" style={teamRowStyle(who?.team?.id)}>
+                                  {slot}
+                                </span>
+                              );
+                            })}
+                          </span>
+                          <span className="rs-run__names">
+                            {LINEUP_POSITIONS.map((slot) => {
+                              const seat = r.lineup.find((item) => String(item.slot).toUpperCase() === slot);
+                              const who = seat ? playerOf(seat) : null;
+                              return who?.player?.name?.trim().split(/\s+/).pop() ?? '—';
+                            }).join('  ·  ')}
+                          </span>
                         </button>
                       </li>
                     );

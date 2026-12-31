@@ -254,13 +254,22 @@ html[data-platform="native"][data-hub-dock="visible"] body::after {
 }
 
 /*
- * Native WKWebView: skip painting inactive hub panes. Website keeps layers warm;
- * iPhone was paying for three full hub trees under opacity:0 (lag / dropped frames).
+ * Skip painting inactive hub panes on the phone. Website desktop keeps layers warm;
+ * a phone was paying for three full hub trees under opacity:0 (lag / dropped frames).
  */
-html[data-platform='native'] .hub-pane:not(.is-active) {
+html[data-platform='native'] .hub-pane:not(.is-active),
+html[data-platform='web'] .hub-pane:not(.is-active) {
   visibility: hidden;
   content-visibility: hidden;
   contain: strict;
+}
+
+@media (min-width: 900px) and (pointer: fine) {
+  html[data-platform='web'] .hub-pane:not(.is-active) {
+    visibility: visible;
+    content-visibility: visible;
+    contain: none;
+  }
 }
 
 /*

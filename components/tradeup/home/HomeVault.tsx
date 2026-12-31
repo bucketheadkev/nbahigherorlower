@@ -505,13 +505,12 @@ export function HomeVault({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               className="rh9-vault__ball"
-              src="/images/home-v9/rh9-ball.webp"
+              src="/images/home-v11/ball.webp"
               alt=""
               width={720}
               height={720}
               draggable={false}
             />
-            <span className="rh9-vault__ball-light" />
           </span>
         </button>
       </div>

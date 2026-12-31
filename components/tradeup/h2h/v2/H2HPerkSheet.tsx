@@ -77,10 +77,10 @@ function ArenaSheet({
       gsap
         .timeline()
         .from('.vx-sheet__dim', { opacity: 0, duration: 0.26, ease: 'power1.out' }, 0)
-        .from('.vx-sheet__card', { y: 34, scale: 0.95, opacity: 0, duration: 0.44, ease: 'power3.out' }, 0.03)
-        .from('.vx-sheet__art img', { y: 26, scale: 0.8, opacity: 0, duration: 0.6, ease: 'power3.out' }, 0.12)
-        .from('.vx-sheet__glow', { scale: 0.5, opacity: 0, duration: 0.7, ease: 'power2.out' }, 0.12)
-        .from('.vx-sheet__body > *', { y: 12, opacity: 0, duration: 0.34, stagger: 0.045, ease: 'power2.out', clearProps: 'transform,opacity' }, 0.18)
+        .from('.vx-sheet__card', { opacity: 0, duration: 0.28, ease: 'power2.out' }, 0.02)
+        .from('.vx-sheet__art img', { scale: 0.92, opacity: 0, duration: 0.4, ease: 'power2.out' }, 0.06)
+        .from('.vx-sheet__glow', { scale: 0.7, opacity: 0, duration: 0.45, ease: 'power2.out' }, 0.06)
+        .from('.vx-sheet__body > *', { opacity: 0, duration: 0.22, stagger: 0.03, ease: 'power1.out', clearProps: 'opacity' }, 0.08)
         // One pass of light around the frame as it settles.
         .fromTo('.vx-sheet__gleam', { xPercent: -130 }, { xPercent: 130, duration: 0.95, ease: 'power1.inOut' }, 0.3);
     },
