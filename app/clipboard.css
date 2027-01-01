@@ -123,12 +123,19 @@
 }
 
 .cc-head__sub {
-  margin: 0.3rem 0 0;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0.45rem 0 0;
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   color: #a9bddf;
+}
+
+.cc-head__sub p {
+  margin: 0;
 }
 
 .cc-head__close {
@@ -437,12 +444,27 @@
   background: rgba(2, 10, 34, 0.78);
 }
 
-/* ---------- Login streak ---------- */
+/* ---------- Login streak: seven dated tickets, today's one lit ---------- */
+
+.cc-streak {
+  margin: 0.2rem 0 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: #a9bddf;
+}
+
+.cc-streak b {
+  font-weight: 800;
+  color: #ffffff;
+}
 
 .cc-days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  margin: 0.5rem 0 0;
+  gap: 0.3rem;
+  margin: 0.6rem 0 0;
   padding: 0;
   list-style: none;
 }
@@ -451,20 +473,30 @@
   display: grid;
   justify-items: center;
   gap: 0.4rem;
+  padding: 0.5rem 0 0.55rem;
+  border-radius: 0.7rem;
+  background: rgba(130, 170, 255, 0.12);
+}
+
+.cc-day__name {
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  color: #a9bddf;
 }
 
 .cc-day__disc {
   display: grid;
   place-items: center;
-  width: 2.35rem;
-  height: 2.35rem;
+  width: 1.625rem;
+  height: 1.625rem;
   border-radius: 50%;
-  background: rgba(130, 170, 255, 0.13);
 }
 
 .cc-day__disc svg {
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.05rem;
+  height: 1.05rem;
   stroke-width: 3.2;
 }
 
@@ -473,6 +505,14 @@
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+
+.cc-day.is-done {
+  background: rgba(41, 228, 144, 0.14);
+}
+
+.cc-day.is-done strong {
   color: #a9bddf;
 }
 
@@ -481,12 +521,19 @@
   background: var(--rh10-green);
 }
 
-.cc-day.is-now .cc-day__disc {
-  background: rgba(229, 86, 34, 0.35);
-  box-shadow: 0 0 0 2.5px var(--rh10-orange-hi);
+.cc-day.is-now {
+  box-shadow: 0 0 0 2px var(--rh10-orange-hi);
 }
 
-.cc-day.is-now strong {
+.cc-day.is-now:not(.is-done) {
+  background: rgba(229, 86, 34, 0.35);
+}
+
+.cc-day.is-now.is-done {
+  box-shadow: 0 0 0 2px var(--rh10-green);
+}
+
+.cc-day.is-now :is(.cc-day__name, strong) {
   font-weight: 800;
   color: #ffffff;
 }
@@ -819,9 +866,12 @@
     padding-inline: 0.8rem;
   }
 
-  .cc-day__disc {
-    width: 2.05rem;
-    height: 2.05rem;
+  .cc-days {
+    gap: 0.2rem;
+  }
+
+  .cc-day__name {
+    font-size: 0.6875rem;
   }
 
   .cc-btn--quiet {

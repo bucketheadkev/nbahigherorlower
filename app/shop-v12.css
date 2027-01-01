@@ -76,6 +76,24 @@
   isolation: isolate;
 }
 
+/* Each box is one tap target, price button included. */
+.shop-screen .shop-tap {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.shop-screen .shop-tap .shop-buy {
+  pointer-events: none;
+}
+
+.shop-screen .shop-tap:active {
+  transform: scale(0.985);
+}
+
+.shop-screen .shop-tap:active .shop-buy:not(:disabled),
 .shop-screen .shop-buy:active:not(:disabled) {
   transform: translateY(2px);
   box-shadow:
@@ -102,6 +120,7 @@
   letter-spacing: 0.03em;
 }
 
+.shop-screen .shop-tap:active .shop-buy--watch:not(:disabled),
 .shop-screen .shop-buy--watch:active:not(:disabled) {
   box-shadow:
     inset 0 1px 0 rgba(255, 250, 220, 0.95),

@@ -1,9 +1,13 @@
 'use client';
 
-import { useState } from 'react';
-import { getDollarValueForSlot } from '@/lib/tradeup/billionDollar';
+import { useEffect, useState } from 'react';
+import type { H2HOppSpin } from '@/lib/multiplayer/h2hTurnControl';
+import { SPIN_MS } from '@/lib/tradeup/spinCurve';
+import { getDollarValueForSlot, listValidSpinPairs } from '@/lib/tradeup/billionDollar';
 import { getHistPlayerById } from '@/lib/tradeup/decadeRosters';
 import type { H2HQuickOpponent } from '@/lib/multiplayer/h2hQuickAi';
+import { H2HHub } from '../h2h/v2/H2HHub';
+import { H2HOpponentLive } from '../h2h/v2/H2HOpponentLive';
 import { H2HModeGate } from '../h2h/v2/H2HModeGate';
 import { H2HQuickSearch, type H2HQuickError } from '../h2h/v2/H2HQuickSearch';
 import { H2HVersusIntro } from '../h2h/v2/H2HVersusIntro';
@@ -27,7 +31,7 @@ const THEIRS = [
 const RIVAL: H2HQuickOpponent = { name: 'FadeawayDrew', level: 17, personality: 'balanced', skill: 0.6 };
 
 /**
- * Dev only: `?runResultsPreview=h2h&h2h=home|search|rematch|error|intro|win|loss|close|tie|bank|private|forfeit`.
+ * Dev only: `?runResultsPreview=h2h&h2h=home|friends|live|search|rematch|error|intro|win|loss|close|tie|bank|private|forfeit`.
  * The real 1v1 screens with sample data. Nothing is charged, credited or sent.
  */
 export function H2HPreview() {
@@ -35,6 +39,7 @@ export function H2HPreview() {
   const mode = params.get('h2h') ?? 'win';
   const [key] = useState(() => `preview:h2h:${Date.now()}`);
   const [gone, setGone] = useState(false);
+  const [name, setName] = useState(params.get('me') ?? 'swang');
   const noop = () => undefined;
 
   if (mode === 'home') {
@@ -49,6 +54,20 @@ export function H2HPreview() {
       />
     );
   }
+  if (mode === 'friends') {
+    return (
+      <H2HHub
+        playerName={name}
+        onNameChange={setName}
+        notice={params.get('notice')}
+        onCreateLobby={noop}
+        onJoinCode={noop}
+        onMoreModes={params.has('bounty') ? noop : undefined}
+        onBack={noop}
+      />
+    );
+  }
+  if (mode === 'live') return <LivePreview />;
   if (mode === 'search' || mode === 'rematch' || mode === 'error') {
     return gone ? null : (
       <H2HQuickSearch
@@ -182,3 +201,47 @@ export function H2HPreview() {
     />
   );
 }
+
+/** The opponent's strip alone: a spin, a one-reel reroll, then a board that arrived with no spin seen. */
+function LivePreview() {
+  const [start, setStart] = useState<H2HOppSpin | null>(null);
+  const [board, setBoard] = useState<{ teamId: string; teamName: string; era: string } | null>(null);
+  useEffect(() => {
+    const pairs = listValidSpinPairs();
+    const timers: number[] = [];
+    const at = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
+    const spin = (ms: number, n: number, team: boolean, eraReel: boolean) => {
+      const p = pairs[n % pairs.length]!;
+      const b = { teamId: p.team.id, teamName: p.team.fullName, era: p.era };
+      at(ms, () => setStart({ ...b, id: `p${ms}`, team, eraReel, at: performance.now() }));
+      at(ms + SPIN_MS + 250, () => setBoard(b));
+    };
+    spin(1000, 40, true, true);
+    const same = pairs.findIndex((p, i) => i !== 40 && p.team.id === pairs[40]!.team.id);
+    spin(4500, same, false, true);
+    at(8000, () => {
+      const p = pairs[90]!;
+      setBoard({ teamId: p.team.id, teamName: p.team.fullName, era: p.era });
+    });
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, []);
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: '#031030', padding: '80px 8px' }}>
+      <H2HOpponentLive
+        opponentName="Marcus"
+        opponentIsAI={false}
+        picks={NO_PICKS}
+        myTurn={false}
+        onClock
+        phase={null}
+        opponentSpinStart={start}
+        opponentSpin={board}
+        deadline={null}
+        done={false}
+        reduceMotion={false}
+      />
+    </div>
+  );
+}
+
+const NO_PICKS: [] = [];

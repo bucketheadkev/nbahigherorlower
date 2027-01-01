@@ -8,7 +8,7 @@ import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useBankBalance } from '@/hooks/useBankBalance';
 import { formatCash } from '@/lib/tradeup/bank';
 import {
-  playFinalTotalSettleSound,
+  playBankCashSound,
   playRewardClaimSound,
   playRewardTickSound,
   playUiConfirmSound,
@@ -352,7 +352,8 @@ export function ClassicRunRewards({ model, reduceMotion: reduceMotionProp, onBui
     gsap
       .timeline()
       .add(() => {
-        playFinalTotalSettleSound();
+        // Its stack lands as the first bill does.
+        playBankCashSound();
         hapticLight();
       }, lead)
       .to(v, { n: to, duration: 0.92, ease: 'power2.inOut', onUpdate: () => writeBank(Math.round(v.n)) }, lead)

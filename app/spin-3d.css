@@ -256,7 +256,7 @@
   color: #ffffff;
 }
 
-/* Pressed: down in one frame's worth of motion, and it stays in while the drums turn. */
+/* Pressed: down in one frame's worth of motion, then back up after half a second. */
 .billion-shell--arena .cj--v7 .cj__spin:active .cj__spin-cap,
 .billion-shell--arena .cj--v7 .cj__spin.is-down .cj__spin-cap {
   transform: translate3d(0, var(--travel), 0);
@@ -264,13 +264,13 @@
 }
 
 .billion-shell--arena .cj--v7 .cj__spin.is-off.is-down,
-.billion-shell--arena .cj--v7.is-spinning .cj__spin.is-off.is-down {
+.billion-shell--arena .cj--v7.is-spinning .cj__spin.is-off {
   opacity: 1;
   transform: none !important;
   animation: none !important;
 }
 
-/* The lock lets it go: it springs back up, then leaves. */
+/* The lock leaves the raised button for the player list. */
 .billion-shell--arena .cj--v7.is-landed .cj__spin.is-off {
   animation: v7-spin-out 0.26s cubic-bezier(0.4, 0, 0.7, 0.2) 0.2s both !important;
 }

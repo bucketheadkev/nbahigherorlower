@@ -1,6 +1,6 @@
 /**
  * Award Classic-run XP once per runRef. Safe to call from recordClassicRun.
- * Credits XP immediately. Coins: guests local; permanent accounts server-only.
+ * Credits XP immediately. A finished run pays the guest coins here; signed-in coins are posted by the server.
  */
 
 import { calculateClassicRunRewards, XP_COMPLETED_RUN } from './config';
@@ -112,14 +112,6 @@ export function awardClassicRunXp(runRef: string, teamValue: number): ClassicXpA
   const profile = applied.profile;
   const displayCoins = breakdown.coins;
   const coinsFromRun = permanent ? 0 : displayCoins;
-  if (permanent && breakdown.coins > 0) {
-    void import('./cloudCoins')
-      .then((mod) => mod.awardClassicRunCoins(ref))
-      .catch(() => {
-        /* offline — server remains SST when connectivity returns */
-      });
-  }
-
   return {
     awarded: true,
     breakdown: { ...breakdown, coins: coinsFromRun },

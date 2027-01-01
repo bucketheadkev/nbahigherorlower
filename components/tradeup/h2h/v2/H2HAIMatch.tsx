@@ -18,6 +18,8 @@ import {
 } from '@/lib/multiplayer/h2hRelease';
 import { awardH2HMatchXp } from '@/lib/tradeup/xp';
 import { h2hXpGain, type XpGain } from '@/lib/tradeup/xp/gain';
+import type { H2HOppSpin } from '@/lib/multiplayer/h2hTurnControl';
+import { SPIN_MS as REEL_MS } from '@/lib/tradeup/spinCurve';
 import { hapticLight } from '@/lib/tradeup/haptics';
 import { H2HTurnMatchView, type H2HTurnState } from './H2HTurnMatchView';
 import { H2HV2Results } from './H2HV2Results';
@@ -74,6 +76,7 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
   const [myPicks, setMyPicks] = useState<SyncedH2HPick[]>([]);
   const [aiPicks, setAiPicks] = useState<AIPick[]>([]);
   const [aiSpin, setAiSpin] = useState<SpinPair | null>(null);
+  const [aiSpinStart, setAiSpinStart] = useState<H2HOppSpin | null>(null);
   const [xpAwarded, setXpAwarded] = useState(0);
   const [xpGain, setXpGain] = useState<XpGain | null>(null);
   const xpKeyRef = useRef('');
@@ -131,9 +134,23 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
           for (let i = 0; i < 30 && !aiChoose(pair, open, owned); i += 1) {
             pair = pairs[Math.floor(Math.random() * pairs.length)]!;
           }
-          setAiSpin(pair);
-          setTurn((t) => ({ ...t, phase: 'pick', deadline: Date.now() + PICK_MS }));
-        }, (turn.seq === 0 ? VERSUS_INTRO_MS : 0) + 1400 + Math.random() * 1100),
+          const at = performance.now();
+          setAiSpinStart({
+            id: `ai:${Math.round(at)}`,
+            teamId: pair.team.id,
+            teamName: pair.team.fullName,
+            era: pair.era,
+            team: true,
+            eraReel: true,
+            at,
+          });
+          timers.push(
+            window.setTimeout(() => {
+              setAiSpin(pair);
+              setTurn((t) => ({ ...t, phase: 'pick', deadline: Date.now() + PICK_MS }));
+            }, REEL_MS),
+          );
+        }, (turn.seq === 0 ? VERSUS_INTRO_MS : 0) + 500 + Math.random() * 900),
       );
     } else if (aiSpin) {
       timers.push(
@@ -274,6 +291,7 @@ export function H2HAIMatch({ myName, onExit, onFindRealMatch }: H2HAIMatchProps)
     key: `${round}:${turn.seq}:${turn.phase}`,
     totalMs: turn.phase === 'spin' ? SPIN_MS : PICK_MS,
     opponentOnClock: turn.who === 'ai',
+    opponentSpinStart: turn.who === 'ai' ? aiSpinStart : null,
     opponentSpin:
       turn.who === 'ai' && turn.phase === 'pick' && aiSpin
         ? { teamId: aiSpin.team.id, teamName: aiSpin.team.fullName, era: aiSpin.era }

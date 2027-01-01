@@ -11,7 +11,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { SPIN_MS, spinSpeed, spinTicks } from '../lib/tradeup/spinCurve.ts';
+import { FIRST_REEL_MS, SPIN_MS, spinSpeed, spinTicks } from '../lib/tradeup/spinCurve.ts';
 import {
   BRINK_MS, CARD_SEAT_MS, countTicks, FINAL_COUNT_MS, lowWheelLock, ROLL_LOCK, ROLL_MS, rollAngle, ROLL_STEP,
   ROLLOVER_MS, ROLLOVER_STAGGER_MS, STEP_COUNT_MS, WIN_BEATS_MS,
@@ -258,6 +258,25 @@ function coinDrop(b, o) {
   coin(b, { t0: t0 + 0.0007, f: under, a: a * 0.5, ring: ring * 0.6 });
   tone(b, { t0, f: 1180, to: 1020, sweep: 0.004, a: a * 0.14, attack: 0.0004, tau: 0.007 });
   if (hop) coin(b, { t0: t0 + hop, f: f * 1.004, a: a * 0.26, ring: ring * 0.7 });
+}
+
+/**
+ * A heavy gold coin, struck. Same free-disc modes as `coin`, with more of them. Every mode is a split
+ * pair, because no real coin is perfectly round, and the two halves drift against each other as it rings.
+ * The contact is a fraction of a millisecond, which is where the metal-on-metal bite comes from.
+ */
+const GOLD_MODES = [[1, 0.62, 1], [1.68, 0.5, 0.86], [2.32, 1, 0.8], [3.82, 0.62, 0.56], [4.08, 0.5, 0.5], [5.94, 0.3, 0.34], [6.26, 0.24, 0.3]];
+function goldCoin(b, o) {
+  const { t0 = 0, f = 2700, a = 0.5, ring = 0.07, bite = 1, vary = 0.5 } = o;
+  noise(b, { t0, dur: 0.003, a: a * 0.55 * bite, attack: 0.00006, tau: 0.00035, type: 'bp', f: 8600, q: 0.5 });
+  for (const [ratio, amp, life] of GOLD_MODES) {
+    const hz = f * ratio;
+    if (hz > SR * 0.42) continue;
+    const level = a * amp * (1 - vary / 2 + rand() * vary) * 0.3;
+    const split = 1.0012 + rand() * 0.0026;
+    tone(b, { t0, f: hz, a: level, attack: 0.00015, tau: ring * life });
+    tone(b, { t0, f: hz * split, a: level * 0.62, attack: 0.00015, tau: ring * life * 1.12 });
+  }
 }
 
 /** The spin's own ratchet click, for the value machine. `slow` 0..1 adds body as the wheels slow down. */
@@ -564,13 +583,16 @@ const CUES = {
     mallet(b, { t0: 0.17, f: N.A4, a: 0.14, tau: 0.1, bright: 0.3 });
     mallet(b, { t0: 0.21, f: N.D5, a: 0.12, tau: 0.14, bright: 0.3 });
   } },
-  // Every jersey tap: a soft cloth press. Rounded attack, low-mid body, no bright snap.
-  // Short enough to repeat on every seat, quiet enough that a full lineup never nags.
-  jersey_tap: { len: 0.16, target: -42, fx: { lp: 3800, hp: 120, wet: 0.06 }, build: (b) => {
-    noise(b, { dur: 0.022, a: 0.18, attack: 0.004, tau: 0.007, type: 'bp', f: 1280, q: 0.65 });
-    tone(b, { f: 540, to: 430, sweep: 0.028, a: 0.34, attack: 0.005, tau: 0.032 });
-    tone(b, { f: 860, to: 760, sweep: 0.02, a: 0.12, attack: 0.006, tau: 0.024, partials: [[1, 1, 1], [2, 0.16, 0.45]] });
-    tone(b, { t0: 0.006, f: 196, a: 0.08, attack: 0.008, tau: 0.028 });
+  // Every jersey tap: grab, then let go. The cloth snaps tight over a soft thump, and 44 ms later it
+  // springs back with a small bright click. Two single snaps, never a rustle.
+  jersey_tap: { len: 0.13, sr: 48000, target: -39.5, fx: { lp: 13000, hp: 80, wet: 0 }, build: (b) => {
+    noise(b, { dur: 0.03, a: 0.62, attack: 0.0006, tau: 0.0048, type: 'bp', f: 2300, to: 3300, q: 0.6 });
+    noise(b, { dur: 0.012, a: 0.2, attack: 0.0004, tau: 0.002, type: 'hp', f: 5200 });
+    noise(b, { dur: 0.045, a: 0.5, attack: 0.0012, tau: 0.009, type: 'bp', f: 820, q: 0.8 });
+    tone(b, { f: 215, to: 118, sweep: 0.024, a: 0.5, attack: 0.0016, tau: 0.021 });
+    tone(b, { f: 430, to: 300, sweep: 0.016, a: 0.24, attack: 0.0014, tau: 0.013 });
+    noise(b, { t0: 0.044, dur: 0.02, a: 0.2, attack: 0.0005, tau: 0.003, type: 'bp', f: 3400, to: 4400, q: 0.7 });
+    tone(b, { t0: 0.045, f: 2490, to: 2790, sweep: 0.006, a: 0.055, attack: 0.0006, tau: 0.0085, partials: [[1, 1, 1], [2.01, 0.25, 0.6]] });
   } },
   // Heard on every row tap, so it is short, round and low: a note that leans up into place, no click on the front.
   player_select: { len: 0.42, target: -40.6, fx: { lp: 4600, hp: 90, wet: 0.07 }, build: (b) => {
@@ -818,14 +840,13 @@ const CUES = {
     mallet(b, { t0: 0.33, f: N.Fs5, a: 0.2, tau: 0.3, bright: 0.6 });
     mallet(b, { t0: 0.36, f: N.A5, a: 0.2, tau: 0.35, bright: 0.6 });
   } },
-  h2h_opp_reel: { len: 1.15, target: -38, fx: { lp: 3500, wet: 0.06 }, build: (b) => {
-    let t = 0;
-    let gap = 0.045;
-    while (t < 1.1) {
-      knock(b, { t0: t, f: 900, a: 0.22, tau: 0.008, click: 0.4, clickF: 2000 });
-      t += gap;
-      gap *= 1.11;
-    }
+  // The opponent's machine, heard from across the court: the same ratchet and the same two locks as yours, far
+  // quieter and with the top rolled off. On the spin's own clock (lib/tradeup/spinCurve.ts), locks included.
+  h2h_opp_reel: { len: SPIN_MS / 1000 + 0.3, target: -50, fx: { lp: 1700, hp: 120, wet: 0.12 }, build: (b) => {
+    const spin = SPIN_MS / 1000;
+    spinTicks().forEach((u) => knock(b, { t0: u * spin, f: 560, a: 0.1 + 0.08 * u, tau: 0.007, click: 0.5, clickF: 1500 }));
+    knock(b, { t0: FIRST_REEL_MS / 1000, f: 210, a: 0.2, tau: 0.02, click: 0.25, clickF: 900 });
+    knock(b, { t0: spin, f: 180, a: 0.26, tau: 0.028, click: 0.25, clickF: 900 });
   } },
   h2h_clash: { len: 0.58, target: -33, fx: { lp: 5500, wet: 0.1 }, build: (b) => {
     noise(b, { dur: 0.2, a: 0.3, attack: 0.15, tau: 0.03, type: 'bp', f: 900, to: 3500, q: 1.2 });
@@ -1034,9 +1055,9 @@ const CUES = {
     claps(b, { t0: 0.27, a: 0.13 });
   } },
 
-  // Coins reach the coin pill: coin after coin onto a small stack. The level stays even because the
-  // game ends it on the last coin (coin_settle), wherever in the pour that falls.
-  coin_pour: { len: 1.4, sr: 48000, target: -35, fx: { lp: 17000, hp: 700, wet: 0.018 }, build: (b) => {
+  // The first coin deposit, replaced by coin_clink_* and coin_ching below. Never written; it stays so the
+  // cues after it keep the noise they shipped with.
+  coin_pour: { retired: true, len: 1.4, sr: 48000, target: -35, fx: { lp: 17000, hp: 700, wet: 0.018 }, build: (b) => {
     const sizes = [3010, 3420, 2790, 3240, 3610, 2900, 3330, 3080, 3520];
     let t = 0;
     for (let i = 0; t < 1.16; i += 1) {
@@ -1045,8 +1066,7 @@ const CUES = {
       t += 0.058 + rand() * 0.036;
     }
   } },
-  // The last coin: one clear clink left to ring, then it rattles flat on the stack.
-  coin_settle: { len: 0.85, sr: 48000, target: -32.8, fx: { lp: 17000, hp: 600, wet: 0.03 }, build: (b) => {
+  coin_settle: { retired: true, len: 0.85, sr: 48000, target: -32.8, fx: { lp: 17000, hp: 600, wet: 0.03 }, build: (b) => {
     coinDrop(b, { f: 2860, under: 3380, a: 0.62, ring: 0.125, hop: 0 });
     [[0.074, 0.3, 0.07], [0.124, 0.17, 0.055], [0.157, 0.1, 0.045], [0.179, 0.055, 0.04]].forEach(([t0, a, ring]) =>
       coin(b, { t0, f: 2866, a, ring }));
@@ -1164,6 +1184,7 @@ const CUES = {
     [58.27, 116.54, N.D3, N.F3].forEach((f, i) => brass(b, { t0: 0.42, f, a: [0.2, 0.17, 0.11, 0.09][i], attack: 0.05, tau: 0.42, bite: 0.3 }));
   } },
   // Home's PLAY. A soft, glossy squish: the cushion gives and sinks, then springs back up under the finger.
+  // `layer` goes over the top: a crisp snap that sweeps up and is gone, with a little more chest under it.
   home_play: { len: 0.34, sr: 44100, target: -34.8, fx: { lp: 6500, hp: 120, wet: 0.03 }, build: (b) => {
     // The give: a rounded body sinking, with a damp squeeze closing over it.
     tone(b, { f: 700, to: 360, sweep: 0.055, a: 0.6, attack: 0.003, tau: 0.036, partials: [[1, 1, 1], [2, 0.3, 0.7], [3, 0.1, 0.5]] });
@@ -1173,6 +1194,12 @@ const CUES = {
     noise(b, { t0: 0.06, dur: 0.05, a: 0.24, attack: 0.012, tau: 0.012, type: 'bp', f: 950, to: 2700, q: 2.4 });
     // The polish: one faint clean note where it settles.
     tine(b, { t0: 0.096, f: 783.99, a: 0.1, tau: 0.05, shine: 0.6 });
+  }, layer: (b) => {
+    noise(b, { dur: 0.012, a: 0.62, attack: 0.0004, tau: 0.0021, type: 'bp', f: 3400, q: 0.7 });
+    tone(b, { f: 1174.66, to: 1760, sweep: 0.05, a: 0.3, attack: 0.0008, tau: 0.026, partials: [[1, 1, 1], [2, 0.24, 0.6], [2.76, 0.1, 0.35]] });
+    tone(b, { f: 587.33, to: 880, sweep: 0.05, a: 0.2, attack: 0.0012, tau: 0.032, partials: [[1, 1, 1], [2, 0.2, 0.6]] });
+    noise(b, { t0: 0.004, dur: 0.06, a: 0.16, attack: 0.012, tau: 0.015, type: 'bp', f: 2000, to: 5200, q: 1.1 });
+    tone(b, { f: 216, to: 132, sweep: 0.03, a: 0.36, attack: 0.0014, tau: 0.042 });
   } },
   // Home's MODES. Four quick steps up, one for each square on the button, over a low solid press.
   home_modes: { len: 0.62, sr: 32000, target: -34.8, fx: { lp: 9000, hp: 70, wet: 0.08 }, build: (b) => {
@@ -1184,6 +1211,39 @@ const CUES = {
       mallet(b, { t0, f, a: [0.36, 0.33, 0.32, 0.26][i], attack: 0.0015, tau: i === 3 ? 0.17 : 0.09, bright: 0.9 });
     });
     [N.D4, N.A4].forEach((f) => tine(b, { t0: 0.138, f, a: 0.13, tau: 0.15, shine: 0.6 }));
+  } },
+  // One gold coin landing on the others. Four different coins; the game plays one for every coin that
+  // reaches the balance and pitches it up as the balance fills (playCoinClink in gameAudio.ts).
+  ...Object.fromEntries(
+    [
+      // pitch, ring, the coin it lands on, [delay, level] of each bounce before it lies flat
+      [2700, 0.074, 2290, [[0.019, 0.3], [0.031, 0.13]]],
+      [2765, 0.06, 2420, [[0.014, 0.36], [0.024, 0.18], [0.031, 0.08]]],
+      [2645, 0.084, 2210, [[0.026, 0.24]]],
+      [2725, 0.066, 2350, [[0.011, 0.28], [0.029, 0.2], [0.041, 0.09]]],
+    ].map(([f, ring, under, bounces], i) => [
+      `coin_clink_${i}`,
+      { len: 0.5, sr: 48000, target: -37, fx: { lp: 18500, hp: 650, wet: 0.014 }, build: (b) => {
+        goldCoin(b, { f, a: 0.6, ring });
+        goldCoin(b, { t0: 0.0006, f: under, a: 0.26, ring: ring * 0.42, bite: 0.4 });
+        // The weight of it: the stack takes the hit.
+        tone(b, { f: 1240, to: 1090, sweep: 0.004, a: 0.1, attack: 0.0003, tau: 0.008 });
+        bounces.forEach(([t0, level]) => goldCoin(b, { t0, f: f * 1.003, a: 0.6 * level, ring: ring * 0.6, bite: 0.8 }));
+      } },
+    ]),
+  ),
+  // The last coin. Struck clean and left to ring: a sharp "ch" as the edges meet, then the "ing".
+  coin_ching: { len: 1.7, sr: 48000, target: -32.4, fx: { lp: 18500, hp: 550, wet: 0.032 }, build: (b) => {
+    // Edges scrape for a few milliseconds before the coin is free to sound.
+    noise(b, { dur: 0.03, a: 0.34, attack: 0.0002, tau: 0.0058, type: 'hp', f: 5600, q: 0.7 });
+    goldCoin(b, { f: 3080, a: 0.34, ring: 0.07 });
+    const hit = 0.017;
+    goldCoin(b, { t0: hit, f: 3940, a: 0.6, ring: 0.27, vary: 0.2 });
+    goldCoin(b, { t0: hit + 0.0008, f: 3115, a: 0.3, ring: 0.2, bite: 0.4, vary: 0.2 });
+    tone(b, { t0: hit, f: 1310, to: 1130, sweep: 0.005, a: 0.13, attack: 0.0003, tau: 0.013 });
+    // Sparkle: the thin top of the ring, a breath behind the strike.
+    [[0.05, 9870, 0.022], [0.083, 11640, 0.016], [0.124, 10730, 0.012], [0.178, 12910, 0.007]].forEach(([at, f, a]) =>
+      tone(b, { t0: hit + at, f, a, attack: 0.004, tau: 0.075, partials: [[1, 1, 1], [1.0031, 0.7, 1.1]] }));
   } },
 };
 /* ---------- render ---------- */
@@ -1220,7 +1280,15 @@ for (const [id, def] of Object.entries(CUES)) {
   const x = finish(b, def.fx);
   if (def.retired) continue;
   const gain = Math.pow(10, (def.target - maxMomentaryLkfs(x)) / 20);
-  rendered[id] = trimTail(x.map((v) => v * gain));
+  let y = x;
+  if (def.layer) {
+    // Added on top: the cue underneath keeps its own level, and later cues keep their noise.
+    const cueSeed = seed;
+    def.layer(b);
+    seed = cueSeed;
+    y = finish(b, def.fx);
+  }
+  rendered[id] = trimTail(y.map((v) => v * gain));
 }
 SR = BASE_SR;
 

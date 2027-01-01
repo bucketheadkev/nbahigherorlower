@@ -13,6 +13,7 @@ import {
   XP_PERFORMANCE_BONUS_MAX,
   COINS_COMPLETED_RUN,
   COINS_BILLION_BONUS,
+  COINS_LOSS_RUN,
 } from '../lib/tradeup/xp/config';
 
 // Baseline completed run (near-zero value)
@@ -23,6 +24,7 @@ import {
   assert.equal(r.billion, 0);
   assert.equal(r.total, 50);
   assert.equal(r.coins, COINS_COMPLETED_RUN);
+  assert.equal(COINS_LOSS_RUN, COINS_COMPLETED_RUN);
 }
 
 // Mid performance (~50% of $1B → ~50 bonus)
@@ -99,9 +101,9 @@ assert.ok(xpToAdvance(10) > xpToAdvance(5));
   const expectedCoins = COINS_COMPLETED_RUN + COINS_BILLION_BONUS;
   // Level-ups pay through milestone rewards (claimed separately), never inside the run award.
   assert.ok((first.toLevel ?? 1) > (first.fromLevel ?? 1), 'first $1B run crosses a level');
-  const withLevel = expectedCoins;
-  assert.equal(first.breakdown?.coins, withLevel);
-  assert.equal(getXpProfile().coins, withLevel);
+  assert.equal(first.breakdown?.coins, expectedCoins);
+  assert.equal(first.displayCoins, expectedCoins);
+  assert.equal(getXpProfile().coins, expectedCoins);
   // Rewards surface on the evaluation screen — no deferred hub XP reveal queue.
   assert.equal(first.pending, null);
   assert.equal(getPendingXpReveals().length, 0);
@@ -109,12 +111,22 @@ assert.ok(xpToAdvance(10) > xpToAdvance(5));
   const dup = awardClassicRunXp('run_a', BILLION_GOAL);
   assert.equal(dup.awarded, false);
   assert.equal(dup.reason, 'duplicate');
-  assert.equal(getXpProfile().coins, withLevel);
+  assert.equal(getXpProfile().coins, expectedCoins);
   assert.equal(getPendingXpReveals().length, 0);
 
   const second = awardClassicRunXp('run_b', BILLION_GOAL);
   assert.equal(second.awarded, true);
+  assert.equal(second.breakdown?.coins, expectedCoins);
+  assert.equal(getXpProfile().coins, expectedCoins * 2);
   assert.equal(getPendingXpReveals().length, 0);
+
+  const loss = awardClassicRunXp('run_loss', BILLION_GOAL - 1);
+  assert.equal(loss.awarded, true);
+  assert.equal(loss.breakdown?.coins, COINS_LOSS_RUN);
+  assert.equal(getXpProfile().coins, expectedCoins * 2 + COINS_LOSS_RUN);
+  const lossDup = awardClassicRunXp('run_loss', BILLION_GOAL - 1);
+  assert.equal(lossDup.awarded, false);
+  assert.equal(getXpProfile().coins, expectedCoins * 2 + COINS_LOSS_RUN);
 }
 
 console.log('check-xp-rewards: ok');

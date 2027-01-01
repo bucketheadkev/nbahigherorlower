@@ -228,6 +228,19 @@
   mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.55) 30%, #000 70%);
 }
 
+/* The whole subject has to read, so these two come out of the fade sooner. */
+.rh10-modes .rh3-mode--h2h .rh3-mode__art {
+  width: 68%;
+  object-position: 50% 50%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 22%);
+}
+
+.rh10-modes .rh3-mode--btp .rh3-mode__art {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 34%);
+}
+
 .rh10-modes .rh3-mode__copy {
   gap: 0.35rem;
 }

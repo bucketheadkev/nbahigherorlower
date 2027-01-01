@@ -18,7 +18,7 @@ import { useBankBalance } from '@/hooks/useBankBalance';
 import { useLocale } from '@/hooks/useLocale';
 import { useProgression } from '@/hooks/useProgression';
 import { formatCash, readBankGainPreview } from '@/lib/tradeup/bank';
-import { playFinalTotalSettleSound } from '@/lib/tradeup/gameAudio';
+import { BANK_COLLECT_LAND, playBankCollectSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
 import { holdInterruptions, interruptionsHeld } from '@/lib/tradeup/interruptions';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
@@ -278,10 +278,9 @@ export function HomeVault({
         /* The slot ends at the top of the balance, so the amount drops into the digits and out of sight. */
         if (still) tl.to(plus ?? [], { autoAlpha: 0, duration: 0.2, ease: 'none' }, land - 0.2);
         else tl.to(plus ?? [], { y: plus?.parentElement?.offsetHeight ?? 0, duration: 0.46, ease: 'power2.in' }, land - 0.46).set(plus ?? [], { autoAlpha: 0 }, land);
-        tl.add(() => {
-            playFinalTotalSettleSound();
-            hapticLight();
-          }, land - 0.06)
+        /* The bills slide while it falls; the soft landing is on the touch. */
+        tl.add(() => playBankCollectSound(), land - 0.06 - BANK_COLLECT_LAND)
+          .add(() => hapticLight(), land - 0.06)
           .to(count, { v: to, duration: still ? 0.01 : 1.35, ease: 'power3.out', onUpdate: write }, land - 0.08);
         if (!still) {
           tl.fromTo(value ?? [], { filter: 'brightness(1)' }, { filter: 'brightness(1.28)', duration: 0.22, ease: 'power2.out' }, land - 0.08)

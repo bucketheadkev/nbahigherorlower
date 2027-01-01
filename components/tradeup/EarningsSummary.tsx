@@ -19,7 +19,7 @@ import {
   type BankPayoutDetail,
 } from '@/lib/tradeup/bank';
 import { OPEN_EARNINGS_EVENT } from '@/lib/tradeup/earningsSummary';
-import { playFinalTotalSettleSound } from '@/lib/tradeup/gameAudio';
+import { playBankCashSound } from '@/lib/tradeup/gameAudio';
 import { hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
 import { holdInterruptions, INTERRUPTIONS_CHANGED_EVENT, interruptionsHeld } from '@/lib/tradeup/interruptions';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
@@ -336,7 +336,7 @@ function EarningsSheet({
 
   useEffect(() => {
     hapticSuccess();
-    playFinalTotalSettleSound();
+    playBankCashSound();
     buttonRef.current?.focus({ preventScroll: true });
   }, []);
 

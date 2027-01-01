@@ -204,7 +204,7 @@ const SEQUENCES: { id: string; label: string; steps: Step[] }[] = [
   },
 ];
 
-const GROUP_ORDER: SoundGroup[] = ['ui', 'draft', 'tick', 'event', 'celebration'];
+const GROUP_ORDER: SoundGroup[] = ['ui', 'draft', 'tick', 'coins', 'event', 'celebration'];
 
 type Measure = { lufs: number; peakDb: number; durationMs: number; runtimeLufs: number };
 

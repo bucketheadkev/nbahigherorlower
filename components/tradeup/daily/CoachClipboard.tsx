@@ -28,6 +28,9 @@ import {
 } from '@/lib/tradeup/gameAudio';
 import { hapticError, hapticLight, hapticSelection, hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
+import { holdCoinBalance, releaseCoinBalance } from '@/lib/tradeup/xp/coinFlight';
+import { FxCanvas, type FxHandle } from '@/components/tradeup/progression/stage/FxCanvas';
+import { CoinBalance } from '@/components/tradeup/xp/CoinBalance';
 import { RunCoinIcon } from '@/components/tradeup/xp/RunCoinIcon';
 import { isHalfCourtShotEnabled } from '@/lib/tradeup/halfcourt/featureFlag';
 import { GuestDailyShot, HalfCourtDailyPrepRow } from '@/components/tradeup/halfcourt/HalfCourtDailyPrepRow';
@@ -122,6 +125,38 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
   const [toast, setToast] = useState<string | null>(null);
   /** The question takes over the whole paper while it is live. */
   const [qotdFocus, setQotdFocus] = useState(false);
+  const sheet = useRef<HTMLDivElement>(null);
+  const fx = useRef<FxHandle>(null);
+
+  const coinPill = useCallback(() => sheet.current?.querySelector('.coin-bal') ?? null, []);
+  /** Keeps the old balance up until the coins land in it. Call before the reward is credited. */
+  const holdCoins = useCallback(() => (getPrefersReducedMotion() ? null : holdCoinBalance(coinPill())), [coinPill]);
+  /** Settles a hold: coins fly from `from` into the balance, or the balance just updates when nothing was paid. */
+  const settleCoins = useCallback(
+    (token: number | null, from: string | null, coins: number) => {
+      const pill = coinPill();
+      const start = from ? sheet.current?.querySelector(from) : null;
+      if (coins <= 0 || token == null || !pill || !start || !fx.current) {
+        releaseCoinBalance(pill, token);
+        if (coins > 0) playCoinDepositSound();
+        return;
+      }
+      fx.current.stream({
+        from: fx.current.point(start),
+        to: fx.current.point(pill, 0.2, 0.5),
+        target: pill,
+        holdToken: token,
+        count: 11,
+        sprite: 'coin',
+        size: 24,
+        duration: 0.62,
+        stagger: 0.045,
+        arc: 50,
+        spread: 16,
+      });
+    },
+    [coinPill],
+  );
 
   const apply = useCallback((next: DailyEngagementState | null | undefined) => {
     if (!next) return;
@@ -187,14 +222,16 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
     unlockGameAudio();
     hapticTap();
     setBusy('login');
+    const token = holdCoins();
     const res = await claimDailyLogin();
     setBusy(null);
     if ('state' in res && res.state) apply(res.state);
     if ('error' in res) {
+      settleCoins(token, null, 0);
       setToast(res.error === 'already_claimed' ? 'Already claimed today.' : 'Couldn’t claim. Try again.');
       return;
     }
-    playCoinDepositSound();
+    settleCoins(token, `.cc-day:nth-child(${res.day}) .cc-day__disc`, res.coins);
     hapticSuccess();
     setToast(`+${res.coins} coins and ${res.xp} XP`);
   };
@@ -204,11 +241,13 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
     unlockGameAudio();
     hapticTap();
     setBusy('challenges');
+    const token = holdCoins();
     // Kind is ignored — payout requires the full set (guest + permanent).
     const res = await claimDailyChallenge(state.challenges[0]!.kind);
     setBusy(null);
     if ('state' in res && res.state) apply(res.state);
     if ('error' in res) {
+      settleCoins(token, null, 0);
       setToast(
         res.error === 'incomplete'
           ? 'Finish all 3 plays first.'
@@ -218,7 +257,7 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
       );
       return;
     }
-    playCoinDepositSound();
+    settleCoins(token, '.cc-plays', res.coins);
     hapticSuccess();
     setToast(`+${res.coins} coins and ${res.xp} XP`);
   };
@@ -234,6 +273,7 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
 
   return createPortal(
     <div
+      ref={sheet}
       className="cc-sheet"
       role="dialog"
       aria-modal="true"
@@ -249,9 +289,10 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
               <h2 id="cc-title" className="cc-head__title">
                 {qotdFocus ? 'Question of the day' : 'Coach’s Clipboard'}
               </h2>
-              {state && !qotdFocus ? (
-                <p className="cc-head__sub">Resets in {resetsIn(state.resets_at, state.server_now)}</p>
-              ) : null}
+              <div className="cc-head__sub">
+                <CoinBalance />
+                {state && !qotdFocus ? <p>Resets in {resetsIn(state.resets_at, state.server_now)}</p> : null}
+              </div>
             </div>
             <button type="button" className="cc-head__close ui-tap" onClick={close} aria-label="Close clipboard">
               <svg viewBox="0 0 24 24" aria-hidden>
@@ -275,6 +316,8 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
                 onSignIn={onSignIn}
                 onState={apply}
                 onToast={setToast}
+                holdCoins={holdCoins}
+                settleCoins={settleCoins}
                 focus={qotdFocus}
                 onFocusChange={setQotdFocus}
               />
@@ -287,6 +330,7 @@ export function CoachClipboardSheet({ open, onClose, signedIn, onSignIn, onPlayC
           </p>
         ) : null}
       </section>
+      <FxCanvas ref={fx} className="bd-fx" />
     </div>,
     document.body,
   );
@@ -296,25 +340,33 @@ function StreakRow({ state, busy, onClaim }: { state: DailyEngagementState; busy
   const coins = state.login.rewards_coins?.length === 7 ? state.login.rewards_coins : [...DAILY_LOGIN_COINS];
   const claimable = state.login.claimable;
   const doneCount = claimable ? state.login.next_day - 1 : state.streak_day;
+  const today = claimable ? state.login.next_day : state.streak_day;
 
   return (
     <section className="cc-sec" aria-label="Login streak" onClick={claimable && !busy ? onClaim : undefined}>
       <div className="cc-sec__row">
-        <h3 className="cc-sec__title">Login streak</h3>
+        <div>
+          <h3 className="cc-sec__title">Login streak</h3>
+          <p className="cc-streak">
+            Day <b>{today}</b> of 7
+          </p>
+        </div>
         {claimable ? <ClaimButton coins={coins[state.login.next_day - 1] ?? state.login.coins} busy={busy} /> : <Claimed />}
       </div>
       <ol className="cc-days">
         {coins.map((amt, i) => {
           const day = i + 1;
           const done = day <= doneCount;
-          const now = claimable && day === state.login.next_day;
+          const now = day === today;
           return (
             <li
               key={day}
-              className={`cc-day${done ? ' is-done' : now ? ' is-now' : ''}`}
-              aria-label={`Day ${day}, ${amt} coins${done ? ', claimed' : now ? ', ready' : ''}`}
+              className={`cc-day${done ? ' is-done' : ''}${now ? ' is-now' : ''}`}
+              aria-label={`Day ${day}${now ? ', today' : ''}, ${amt} coins${done ? ', claimed' : now ? ', ready' : ''}`}
+              aria-current={now ? 'date' : undefined}
             >
-              <span className="cc-day__disc">{done ? <Check /> : <RunCoinIcon size={22} glint={false} />}</span>
+              <span className="cc-day__name">{now ? 'Today' : `Day ${day}`}</span>
+              <span className="cc-day__disc">{done ? <Check /> : <RunCoinIcon size={26} glint={false} />}</span>
               <strong>{amt}</strong>
             </li>
           );
@@ -387,6 +439,8 @@ function DailyQuestion({
   onSignIn,
   onState,
   onToast,
+  holdCoins,
+  settleCoins,
   focus,
   onFocusChange,
 }: {
@@ -395,6 +449,8 @@ function DailyQuestion({
   onSignIn?: () => void;
   onState: (s: DailyEngagementState | null) => void;
   onToast: (m: string) => void;
+  holdCoins: () => number | null;
+  settleCoins: (token: number | null, from: string | null, coins: number) => void;
   focus: boolean;
   onFocusChange: (v: boolean) => void;
 }) {
@@ -421,6 +477,8 @@ function DailyQuestion({
       state={state}
       onState={onState}
       onToast={onToast}
+      holdCoins={holdCoins}
+      settleCoins={settleCoins}
       focus={focus}
       onFocusChange={onFocusChange}
     />
@@ -434,12 +492,16 @@ function DailyQuestionLive({
   state,
   onState,
   onToast,
+  holdCoins,
+  settleCoins,
   focus,
   onFocusChange,
 }: {
   state: DailyEngagementState;
   onState: (s: DailyEngagementState | null) => void;
   onToast: (m: string) => void;
+  holdCoins: () => number | null;
+  settleCoins: (token: number | null, from: string | null, coins: number) => void;
   focus: boolean;
   onFocusChange: (v: boolean) => void;
 }) {
@@ -519,8 +581,10 @@ function DailyQuestionLive({
         playTriviaSelectSound();
         hapticSelection();
       }
+      const token = holdCoins();
       const res = await dailyTriviaAnswer(choice);
       setBusy(false);
+      if (!res.correct || res.coins <= 0) settleCoins(token, null, 0);
       if (!res.ok && res.error) {
         lockRef.current = false;
         onToast('Couldn’t submit. Try again.');
@@ -537,7 +601,7 @@ function DailyQuestionLive({
         playTriviaCorrectSound();
         hapticSuccess();
         // The coins drop in behind the correct chime.
-        if (res.coins > 0) window.setTimeout(playCoinDepositSound, 450);
+        if (res.coins > 0) settleCoins(token, `.cc-ans:nth-child(${choice + 1})`, res.coins);
         onToast(`Correct · +${res.coins} coins · +${res.xp} XP`);
       } else {
         playTriviaIncorrectSound();
@@ -546,7 +610,7 @@ function DailyQuestionLive({
       const next = await fetchDailyEngagement();
       onState(next);
     },
-    [onState, onToast, q],
+    [holdCoins, onState, onToast, q, settleCoins],
   );
 
   const open = Boolean(q?.status === 'open' && !result && clockArmed);

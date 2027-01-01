@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
-import { startCoinDepositSound } from '@/lib/tradeup/gameAudio';
+import { playCoinLandSound } from '@/lib/tradeup/gameAudio';
 import { nextCoinFlightId, sendCoinFlight } from '@/lib/tradeup/xp/coinFlight';
 
 /**
@@ -313,9 +313,8 @@ export const FxCanvas = forwardRef<FxHandle, { className?: string; onReady?: () 
         );
       },
       stream: ({ from, to, count, sprite, size, duration, stagger, arc = 60, spread = 30, colors = ['#ffffff'], target, holdToken, onArrive }) => {
-        // Every coin stream ends in a coin balance, so the deposit sound rides on the landings.
+        // Every coin stream ends in a coin balance, so every landing is heard.
         const coins = sprite === 'coin';
-        let deposit: ReturnType<typeof startCoinDepositSound> | null = null;
         const tracked = count > 0 && (target != null || onArrive != null || coins);
         const id = tracked ? nextCoinFlightId() : 0;
         let landed = 0;
@@ -324,13 +323,7 @@ export const FxCanvas = forwardRef<FxHandle, { className?: string; onReady?: () 
         const land = tracked
           ? (cancelled?: boolean) => {
               landed += 1;
-              if (cancelled) {
-                deposit?.cancel();
-                deposit = null;
-              } else if (coins) {
-                if (landed === 1) deposit = startCoinDepositSound();
-                if (landed >= count) deposit?.land();
-              }
+              if (coins && !cancelled) playCoinLandSound(landed, count);
               if (landed >= count) {
                 if (target) sendCoinFlight(target, { type: 'end', id });
                 onArrive?.(count, count);

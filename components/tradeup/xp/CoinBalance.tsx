@@ -1,12 +1,22 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { getXpCoins, XP_CHANGED_EVENT } from '@/lib/tradeup/xp';
-import { COIN_FLIGHT_EVENT, type CoinFlightDetail } from '@/lib/tradeup/xp/coinFlight';
+import { COIN_FLIGHT_EVENT, COINS_SPENT_EVENT, nextCoinFlightId, type CoinFlightDetail } from '@/lib/tradeup/xp/coinFlight';
 import { RunCoinIcon } from './RunCoinIcon';
 
 const COUNT_MS = 520;
+/** Spending drains slower than earning, so the player sees the coins go. */
+const SPEND_MS = 1000;
+/** Coins that tip out of the pill on a spend: sideways drift, fall, spin and delay. */
+const SPILL = [
+  { x: -24, y: 38, r: -200, d: 0 },
+  { x: -6, y: 50, r: 160, d: 110 },
+  { x: -16, y: 54, r: -120, d: 230 },
+  { x: 2, y: 44, r: 220, d: 340 },
+  { x: -20, y: 46, r: -180, d: 460 },
+];
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener(XP_CHANGED_EVENT, onChange);
@@ -48,7 +58,7 @@ function visualValue(v: Visual): number {
 
 /**
  * The player's coin balance during a run or match. Display only: opening Shop would leave the game.
- * Spent coins disappear immediately; earned coins count up. `hold` keeps an older balance up until a
+ * Spent coins drain out of the pill; earned coins count up. `hold` keeps an older balance up until a
  * payout has landed on screen, so an early settlement can't give the result away.
  */
 export function CoinBalance({ className = '', hold = null }: { className?: string; hold?: number | null }) {
@@ -71,14 +81,14 @@ export function CoinBalance({ className = '', hold = null }: { className?: strin
   const [shown, setShown] = useState(coins);
   const [previous, setPrevious] = useState(coins);
   const shownRef = useRef(coins);
-  const targetRef = useRef(coins);
   const displayedRef = useRef(coins);
   const mounted = useRef(false);
+  const [spends, setSpends] = useState<{ id: number; amount: number }[]>([]);
   const controlled = current != null;
 
   if (coins !== previous) {
     setPrevious(coins);
-    if (coins < previous || controlled) setShown(coins);
+    if (controlled) setShown(coins);
   }
 
   const displayed = controlled ? coins : shown;
@@ -146,7 +156,6 @@ export function CoinBalance({ className = '', hold = null }: { className?: strin
 
       if (finished) {
         shownRef.current = value;
-        targetRef.current = value;
         setShown(value);
       }
     };
@@ -155,23 +164,34 @@ export function CoinBalance({ className = '', hold = null }: { className?: strin
   }, []);
 
   useEffect(() => {
+    const onSpent = (event: Event) => {
+      const amount = (event as CustomEvent<number>).detail;
+      if (!(amount > 0) || getPrefersReducedMotion()) return;
+      setSpends((list) => [...list.slice(-2), { id: nextCoinFlightId(), amount }]);
+    };
+    window.addEventListener(COINS_SPENT_EVENT, onSpent);
+    return () => window.removeEventListener(COINS_SPENT_EVENT, onSpent);
+  }, []);
+
+  useEffect(() => {
     const from = shownRef.current;
-    const decreased = coins < targetRef.current;
-    targetRef.current = coins;
     const show = (v: number) => {
       shownRef.current = v;
       setShown(v);
     };
-    if (!mounted.current || from === coins || decreased || controlled || getPrefersReducedMotion()) {
+    if (!mounted.current || from === coins || controlled || getPrefersReducedMotion()) {
       mounted.current = true;
       show(coins);
       return;
     }
+    const spending = coins < from;
+    const ms = spending ? SPEND_MS : COUNT_MS;
     const start = performance.now();
     let raf = 0;
     const step = (now: number) => {
-      const t = Math.min(1, Math.max(0, (now - start) / COUNT_MS));
-      show(Math.round(from + (coins - from) * (1 - (1 - t) ** 3)));
+      const t = Math.min(1, Math.max(0, (now - start) / ms));
+      const eased = spending ? t * t * (3 - 2 * t) : 1 - (1 - t) ** 3;
+      show(Math.round(from + (coins - from) * eased));
       if (t < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
@@ -182,6 +202,28 @@ export function CoinBalance({ className = '', hold = null }: { className?: strin
     <div ref={root} className={`coin-bal${className ? ` ${className}` : ''}`} role="img" aria-label={`Your coins: ${coins.toLocaleString('en-US')}`}>
       {className.includes('coin-bal--jumbotron') ? <RunCoinIcon size={24} tone="gold" /> : <RunCoinIcon size={18} glint={false} />}
       <span className="coin-bal__n">{displayed.toLocaleString('en-US')}</span>
+      {spends.map((s) => (
+        <span
+          key={s.id}
+          className="coin-spend"
+          aria-hidden
+          onAnimationEnd={(e) => {
+            if (e.target === e.currentTarget) setSpends((list) => list.filter((x) => x.id !== s.id));
+          }}
+        >
+          {SPILL.map((c, i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={i}
+              src="/images/coins/coin@2x.webp"
+              alt=""
+              draggable={false}
+              style={{ '--x': `${c.x}px`, '--y': `${c.y}px`, '--r': `${c.r}deg`, '--d': `${c.d}ms` } as CSSProperties}
+            />
+          ))}
+          <b>−{s.amount.toLocaleString('en-US')}</b>
+        </span>
+      ))}
     </div>
   );
 }

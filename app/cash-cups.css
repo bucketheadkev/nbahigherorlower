@@ -13,7 +13,7 @@
   isolation: isolate;
   height: 100dvh;
   overflow: hidden;
-  background: linear-gradient(180deg, #0a2cae 0%, #0a2799 34%, #061a6c 70%, #030e42 100%);
+  background: linear-gradient(180deg, #072484 0%, #061c6c 34%, #04144e 70%, #020a32 100%);
   color: #fff;
   font-family: var(--ui);
   user-select: none;

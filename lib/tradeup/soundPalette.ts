@@ -1,7 +1,7 @@
 /**
  * 1B Run sound palette — the single map from game action → effect file + balance.
  *
- * The launch intro (splash_*) is rendered by `scripts/generate-intro-sound.mjs`, the four Home tiles by
+ * The launch intro (splash_*) is rendered by `scripts/generate-intro-sound.mjs`, the four Home tiles, the Shop tap and Bank money by
  * `scripts/generate-home-tile-sounds.mjs`; both use `scripts/sound-engine.mjs`.
  * Every other effect except the 1v1 emoji reaction clips, the Team / Era spin included, is rendered by `scripts/generate-sound-palette.mjs` (original DSP, no
  * third-party samples). Files are loudness-balanced per class at render time and carry a shared
@@ -32,6 +32,8 @@ export const SOUND_GROUPS = {
   draft: { maxVoices: 2 },
   tick: { maxVoices: 2 },
   event: { maxVoices: 3 },
+  /** Falling coins ring over each other, so they get their own room and never cut another sound short. */
+  coins: { maxVoices: 8 },
   celebration: { maxVoices: 2 },
 } as const;
 export type SoundGroup = keyof typeof SOUND_GROUPS;
@@ -62,6 +64,9 @@ const tick = (label: string, cooldownMs = 28): SoundCueDef => ({
 const event = (label: string, cooldownMs = 120): SoundCueDef => ({
   label, group: 'event', gainDb: 0, cooldownMs, chokeSelf: true, maxLateMs: 400,
 });
+const clink = (label: string): SoundCueDef => ({
+  label, group: 'coins', gainDb: 0, cooldownMs: 0, chokeSelf: false, maxLateMs: 60,
+});
 const celebration = (label: string): SoundCueDef => ({
   label, group: 'celebration', gainDb: 0, cooldownMs: 600, chokeSelf: true, maxLateMs: 600,
 });
@@ -75,10 +80,11 @@ export const SOUND_CUES = {
   confirm: ui('Mode pick / primary confirm'),
   home_play: { ...event('Home: PLAY'), maxLateMs: 160 },
   home_modes: ui('Home: MODES'),
-  home_bounty: ui('Home: Bounty (crosshair clicks in, locks on)'),
-  home_daily: ui('Home: Daily (clipboard, clip, marker tick)'),
-  home_pro: ui('Home: Pro (heavy door, the room opens)'),
-  home_no_ads: ui('Home: No Ads (the noise is shut out)'),
+  home_bounty: ui('Home: Bounty (deep punch, steel lock-in)'),
+  home_daily: ui('Home: Daily (two bright notes with a bubbly bounce)'),
+  home_pro: ui('Home: Pro (gold shimmer, rising chime)'),
+  home_no_ads: ui('Home: No Ads (airy swipe, digital snap)'),
+  shop_tap: ui('Shop: any box or buy button (soft click, glass pop)'),
   success: event('Account action complete (signed in, saved)'),
   error: ui('Unavailable action / invalid move'),
 
@@ -87,7 +93,7 @@ export const SOUND_CUES = {
   reel_lock: event('First of two reels locks'),
   reel_lock_final: event('Last reel locks, board set'),
   reroll: draft('Reroll team / era'),
-  jersey_tap: draft('Jersey click (every jersey tap)'),
+  jersey_tap: draft('Jersey tap (cloth snap, soft thump, small click)'),
   player_select: draft('Player selection'),
   reel_land: event('Reel lands (prize reels, opponent reels)'),
 
@@ -120,14 +126,18 @@ export const SOUND_CUES = {
   eval_suspense: event('1v1 results count'),
   result_win: celebration('Result: 1v1 win / trivia win'),
   result_loss: celebration('Result: 1v1 loss / trivia loss'),
-  total_settle: event('Money lands (total, Bank, pot, rank reward)', 600),
+  total_settle: event('A total lands (team value, pot)', 600),
+  bank_cash: event('Bank money earned or claimed (banknote riffle, stack lands, gold rises)', 600),
 
   // Rewards, XP, levels
   reward_appear: event('Reward card appears'),
   reward_claim: event('Reward claim chime'),
-  // Coins landing in the coin pill. The pour starts on the first coin and hands over to the settle on the last.
-  coin_pour: { ...event('Coins dropping into the coin balance'), maxLateMs: 120 },
-  coin_settle: { ...event('Last coin lands in the coin balance'), maxLateMs: 160 },
+  // Coins landing in the coin pill: one clink per coin, rising with the balance, then the ching on the last.
+  coin_clink_0: clink('Coin lands in the coin balance (coin 1)'),
+  coin_clink_1: clink('Coin lands in the coin balance (coin 2)'),
+  coin_clink_2: clink('Coin lands in the coin balance (coin 3)'),
+  coin_clink_3: clink('Coin lands in the coin balance (coin 4)'),
+  coin_ching: { ...event('Last coin lands in the coin balance'), maxLateMs: 160 },
   reward_claim_icon: event('Claim profile icon'),
   meter_tick: tick('Count-up / XP fill tick'),
   xp_level: event('XP bar tops out a level'),
@@ -170,6 +180,7 @@ export const SOUND_CUES = {
   rivals_open: { ...event('Rivals opens: clap + basketball slam on the burst'), maxLateMs: 90 },
 
   // Home
+  bank_collect: { ...event('Home: the +$ drops into Bank money', 600), maxLateMs: 160 },
   ball_bounce: { ...ui('Home basketball tap'), cooldownMs: 40, chokeSelf: false },
 
   // Settings sheet only (gear button + everything inside Settings)
@@ -202,12 +213,13 @@ export function soundCueUrl(cue: SoundCue): string {
 /** Decoded first, at app start, so routine feedback is never late on first use. */
 export const SOUND_WARM_FIRST: readonly SoundCue[] = [
   'nav_tick', 'ui_tap', 'menu_open', 'menu_close', 'confirm', 'home_play', 'home_modes', 'error',
-  'home_bounty', 'home_daily', 'home_pro', 'home_no_ads',
+  'home_bounty', 'home_daily', 'home_pro', 'home_no_ads', 'shop_tap',
   'spin_press', 'reel_lock', 'reel_lock_final', 'reroll', 'jersey_tap', 'player_select', 'ball_bounce',
   'perk_tray_open', 'perk_tray_close', 'trivia_select', 'countdown_tick', 'meter_tick',
   'settings_open', 'settings_tap', 'settings_close', 'settings_confirm',
   'splash_signature', 'splash_handoff',
-  'net_swish', 'shot_achieve', 'rivals_open', 'coin_pour', 'coin_settle',
+  'net_swish', 'shot_achieve', 'rivals_open',
+  'coin_clink_0', 'coin_clink_1', 'coin_clink_2', 'coin_clink_3', 'coin_ching', 'bank_cash', 'bank_collect',
 ];
 
 /** The Team / Era spin: ratchet clicks on the reels' own curve. Plays through its own iOS-safe path. */

@@ -30,16 +30,16 @@ assert.equal(completedCycleSteps(999_999_999), 0);
 assert.equal(completedCycleSteps(1_000_000_000), 4);
 assert.equal(completedCycleSteps(10_000_000_000), 4);
 
-// Intended bank milestone coin payouts: 100 / 250 / 400 / 500 (1,250 total).
-assert.deepEqual([...BANK_STEP_COINS], [100, 250, 400, 500]);
+// Intended bank milestone coin payouts: 25 / 50 / 75 / 100 (250 total).
+assert.deepEqual([...BANK_STEP_COINS], [25, 50, 75, 100]);
 assert.equal(
   BANK_STEP_COINS.reduce((sum, n) => sum + n, 0),
-  1_250,
+  250,
 );
-assert.equal(bankMilestoneDef(1)?.coins, 100);
-assert.equal(bankMilestoneDef(2)?.coins, 250);
-assert.equal(bankMilestoneDef(3)?.coins, 400);
-assert.equal(bankMilestoneDef(4)?.coins, 500);
+assert.equal(bankMilestoneDef(1)?.coins, 25);
+assert.equal(bankMilestoneDef(2)?.coins, 50);
+assert.equal(bankMilestoneDef(3)?.coins, 75);
+assert.equal(bankMilestoneDef(4)?.coins, 100);
 assert.equal(bankMilestoneDef(4)?.major, true);
 
 // Intended level coin payouts (bank-money steps unchanged / ignored here).

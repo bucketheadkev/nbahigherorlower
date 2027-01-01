@@ -3,6 +3,7 @@
  * Coins here are the home-screen currency (not Bank cash / legacy credits).
  */
 
+import { sendCoinsSpent } from './coinFlight';
 import { progressFromTotalXp, XP_STARTING_LEVEL, type LevelProgress } from './config';
 
 export const XP_PROFILE_KEY = 'oneb_xp_profile_v1';
@@ -224,38 +225,6 @@ export function getXpProfile(): XpProfile {
   return sanitizeProfile(readJson(XP_PROFILE_KEY));
 }
 
-/**
- * Grant the one-time welcome gift if missing. Safe to call on home mount.
- * Returns coins granted (0 if already claimed).
- */
-export function ensureWelcomeCoins(amount: number): number {
-  const gift = Math.max(0, Math.floor(amount));
-  if (gift <= 0) return 0;
-  const profile = getXpProfile();
-  const guest = getActiveXpOwner() === GUEST_OWNER;
-  const claim = () => {
-    void import('./cloudCoins')
-      .then((mod) => mod.claimWelcomeCoins())
-      .catch(() => {});
-  };
-  // A local welcome flag is not proof the server ledger has the gift.
-  if (profile.welcomeGranted) {
-    if (guest) claim();
-    return 0;
-  }
-  // Existing players who already earned coins keep progress — still mark gift claimed
-  // only when granting, or when they clearly already play (have XP/runs).
-  if (profile.totalXp > 0 || profile.awardedRunRefs.length > 0 || profile.coins > 0) {
-    saveXpProfile({ ...profile, welcomeGranted: true });
-    if (guest) claim();
-    return 0;
-  }
-  // Server is the source of truth. Guests used to mint 200 locally while 1v1 charged 0.
-  if (!guest) saveXpProfile({ ...profile, welcomeGranted: true });
-  claim();
-  return 0;
-}
-
 /** Spend coins once. Returns false if balance is insufficient. */
 export function spendXpCoins(amount: number, ref?: string, opts?: { mirror?: boolean }): boolean {
   const cost = Math.max(0, Math.floor(amount));
@@ -264,6 +233,7 @@ export function spendXpCoins(amount: number, ref?: string, opts?: { mirror?: boo
   if (profile.coins < cost) return false;
   coinRevision += 1;
   saveXpProfile({ ...profile, coins: profile.coins - cost });
+  sendCoinsSpent(cost);
   // Permanent accounts: mirror to cloud so web ↔ app stay aligned.
   // Perk activations apply the server balance themselves, so a sync here would
   // briefly restore the pre-debit total.

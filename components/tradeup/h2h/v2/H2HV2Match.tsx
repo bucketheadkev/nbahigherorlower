@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useH2HMatch } from '@/hooks/useH2HMatch';
+import { useH2HSpinSignal } from '@/hooks/useH2HSpinSignal';
 import { useH2HV2State } from '@/hooks/useH2HV2State';
 import { clearActiveRoom } from '@/lib/multiplayer/activeRoom';
 import { clearPendingH2HJoinCode } from '@/lib/multiplayer/h2hInvite';
@@ -68,6 +69,7 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
   const [bankReward, setBankReward] = useState<H2HBankRewardStatus | null>(null);
 
   const me = v2?.my_player_number ?? 1;
+  const { oppSpin, announce: announceSpin } = useH2HSpinSignal(roomId, me);
   const oppRow = v2?.players.find((p) => p.player_number !== me) ?? null;
   if (oppRow?.display_name) opponentNameRef.current = oppRow.display_name;
   const opponentName = oppRow?.display_name ?? opponentNameRef.current;
@@ -149,8 +151,7 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
       key: `${v2?.match_seq ?? 0}:${v2?.draft_round ?? 0}:${v2?.turn_seq ?? 0}:${myPhase ?? '-'}`,
       totalMs: ((phase === 'spin' ? v2?.spin_seconds : v2?.turn_seconds) ?? 20) * 1000,
       opponentOnClock: opponentDrafting,
-      // Their reels move when a spin lands, not for the whole time they still owe one.
-      opponentPhase: oppPhase === 'pick' ? 'pick' : null,
+      opponentSpinStart: opponentDrafting ? oppSpin : null,
       opponentSpin:
         opponentDrafting && oppPhase === 'pick' ? (v2?.opponent_spin ?? null) : null,
       mySpin: myTurn && phase === 'pick' ? (v2?.my_spin ?? v2?.turn_spin ?? null) : null,
@@ -171,6 +172,7 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
       opponentDrafting,
       opponentReady,
       oppPhase,
+      oppSpin,
       phase,
       spinRejectToken,
       v2,
@@ -407,6 +409,7 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
       onReplace={onReplace}
       onMove={onMove}
       onSpun={onSpun}
+      onSpinStart={announceSpin}
       onActivateDoubleDraft={onActivateDoubleDraft}
       onOpponentOverdue={onOpponentOverdue}
       onExit={() => void leave()}

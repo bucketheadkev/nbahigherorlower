@@ -70,6 +70,9 @@ export const TRIVIA_RUN_CONTINUES_MAX = 2;
 export const DAILY_LOGIN_COINS = [25, 50, 75, 100, 150, 300, 500] as const;
 export const DAILY_LOGIN_XP = [10, 12, 15, 18, 22, 28, 50] as const;
 
+/** Question of the day (server game_feature_config.daily.daily_trivia_coins is authoritative). */
+export const DAILY_QUESTION_COINS = 50;
+
 export const DAILY_CHALLENGE_COPY: Record<'classic' | 'trivia_clear' | 'trivia_correct', { title: string; detail: string }> = {
   classic: { title: 'Classic run', detail: 'Complete one verified Classic Run today' },
   trivia_clear: { title: 'Trivia win', detail: 'Finish a full 10-rung Trivia Run on any difficulty' },

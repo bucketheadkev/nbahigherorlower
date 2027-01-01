@@ -11,7 +11,7 @@
 
 .rh10-modes .rh3-mode--btp .rh3-mode__art {
   object-fit: cover;
-  object-position: 50% 40%;
+  object-position: 50% 50%;
 }
 
 :is(.btp, .cu, .ph, .rs) {

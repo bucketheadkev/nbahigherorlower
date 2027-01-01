@@ -94,6 +94,8 @@ interface Props {
   xpKey?: string | null;
   /** Coins this run credited (shown with the XP). */
   coins?: number | null;
+  /** Balance before this run's coins, so the pill can count up as they land. */
+  coinsBefore?: number | null;
   /** Value over $1B that rolls into the Bank. */
   bankRollover?: number;
 }
@@ -180,6 +182,7 @@ export function ClassicRunResults({
   xpGain = null,
   xpKey = null,
   coins = null,
+  coinsBefore = null,
   bankRollover = 0,
 }: Props) {
   const rows = useMemo<Row[]>(
@@ -361,11 +364,11 @@ export function ClassicRunResults({
   // Keep hub XP / earnings from covering Build Another while results are up.
   useEffect(() => holdInterruptions(), []);
 
-  // Hold before the run award lands. Under $1B the coins fly in here. A $1B run keeps the
-  // hold, because those coins fly in on the earnings screen instead.
+  // Hold the balance from before this run. Under $1B the coins fly in here. A $1B run keeps
+  // the hold, because those coins fly in on the earnings screen instead.
   useLayoutEffect(() => {
-    setCoinsHeld(getXpCoins());
-  }, []);
+    setCoinsHeld(coinsBefore ?? getXpCoins());
+  }, [coinsBefore]);
 
   useEffect(() => {
     warmResultsRevealSounds();

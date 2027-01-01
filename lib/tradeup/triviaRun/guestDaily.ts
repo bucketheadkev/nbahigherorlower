@@ -4,7 +4,7 @@
  */
 
 import { applyXpAward, getActiveXpOwner, grantXpCoins, XP_CHANGED_EVENT } from '@/lib/tradeup/xp/storage';
-import { DAILY_CHALLENGE_REWARDS, DAILY_LOGIN_COINS, DAILY_LOGIN_XP } from './config';
+import { DAILY_CHALLENGE_REWARDS, DAILY_LOGIN_COINS, DAILY_LOGIN_XP, DAILY_QUESTION_COINS } from './config';
 import type { DailyChallengeKind, DailyEngagementState } from './api';
 
 const KEY_BASE = 'oneb:daily_engagement:v1';
@@ -176,7 +176,7 @@ function toState(row: GuestDailyRow): DailyEngagementState {
     challenges,
     daily_trivia: {
       status: 'unissued',
-      coins: 100,
+      coins: DAILY_QUESTION_COINS,
       xp: 30,
       seconds: 30,
     },

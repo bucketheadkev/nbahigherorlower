@@ -502,7 +502,9 @@ export function BallionSplash({ onDone, onHandoff, reduceMotion = false, appRead
 
       <div className="cs__load">
         <span ref={railRef} className="cs__rail">
-          <span ref={fillRef} className="cs__fill" />
+          <span className="cs__rail-clip">
+            <span ref={fillRef} className="cs__fill" />
+          </span>
           <span ref={emberRef} className="cs__ember" />
         </span>
         <span ref={countRef} className="cs__count">

@@ -111,12 +111,20 @@ function coinArt(coins: number): string {
   return `/images/shop/tier-${tier}.webp`;
 }
 
-export function CoinPile({ coins, className = '' }: { coins: number; className?: string }) {
+export function CoinPile({ coins, className = '', src }: { coins: number; className?: string; src?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img className={`coin-pile ${className}`.trim()} src={coinArt(coins)} alt="" draggable={false} decoding="async" />
+    <img className={`coin-pile ${className}`.trim()} src={src ?? coinArt(coins)} alt="" draggable={false} decoding="async" />
   );
 }
+
+/** Bank steps: the pile grows with the milestone, not the coin amount. */
+const STEP_COIN_ART: Record<number, string> = {
+  1: '/images/shop/tier-600.webp',
+  2: '/images/shop/tier-1200.webp',
+  3: '/images/shop/tier-2600.webp',
+  4: '/images/shop/tier-6000.webp',
+};
 
 const STEP_TONE: Record<number, BadgeTone> = { 1: 'steel', 2: 'cobalt', 3: 'gold', 4: 'gold' };
 
@@ -131,7 +139,7 @@ export function RewardArt({ def, compact = false }: { def: RewardDef; compact?: 
         <LevelBadge tone={STEP_TONE[step] ?? 'gold'} label="Bank" className="lvb--money">
           {formatBankStepLabel(def)}
         </LevelBadge>
-        {def.coins > 0 ? <CoinPile coins={def.coins} className="rwa__coins" /> : null}
+        {def.coins > 0 ? <CoinPile coins={def.coins} src={STEP_COIN_ART[step]} className="rwa__coins" /> : null}
       </span>
     );
   }

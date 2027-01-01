@@ -113,7 +113,12 @@
   stroke: #fff;
   stroke-width: 4;
   stroke-linejoin: round;
-  filter: drop-shadow(0 calc(var(--u) * 2.4) 0 var(--depth));
+}
+
+/* Its shadow is a second shape: a CSS filter here stalls the first press. */
+.hcta__tri-side {
+  fill: var(--depth);
+  stroke: var(--depth);
 }
 
 /* Now and then one soft band of light crosses PLAY. */
@@ -125,6 +130,52 @@
   width: 18%;
   background: linear-gradient(90deg, transparent, rgba(255, 240, 214, 0.3), transparent);
   transform: translateX(-160%);
+}
+
+/* PLAY fires (home/PlayBurst.tsx). GSAP owns these. Flat on purpose: a fading gradient here stalls the first press. */
+.hcta__hot {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: #ffdca0;
+}
+
+.pburst {
+  position: fixed;
+  z-index: 199;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.pburst > * {
+  position: absolute;
+  opacity: 0;
+}
+
+.pburst__wave {
+  inset: 0;
+  border: 3px solid #ffd9a4;
+  border-radius: 20px;
+}
+
+.pburst__flood {
+  left: 50%;
+  top: 50%;
+  width: 44vmax;
+  height: 44vmax;
+  margin: -22vmax 0 0 -22vmax;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff1d2 0%, #ffb04e 22%, #ff6e14 52%, rgba(255, 90, 10, 0.55) 76%, rgba(255, 90, 10, 0) 100%);
+}
+
+.pburst__spark {
+  left: 50%;
+  top: 50%;
+  width: 30px;
+  height: 3px;
+  margin: -1.5px 0 0 -15px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgba(255, 122, 24, 0), #ffa23c 50%, #fff4dc);
 }
 
 .rh9-actions .rh9-cta:focus-visible {

@@ -20,20 +20,20 @@ export const XP_BILLION_BONUS = 100;
  */
 export const XP_PER_COIN = 10;
 
-/** Coins for finishing any Classic run. */
-export const COINS_COMPLETED_RUN = 20;
+/** Every finished Classic run pays this many coins, win or loss. */
+export const COINS_LOSS_RUN = 15;
 
-/** Extra coins when the roster clears $1B. */
-export const COINS_BILLION_BONUS = 30;
+/** Every finished Classic run pays this many coins, win or loss. */
+export const COINS_COMPLETED_RUN = 15;
+
+/** No extra coins for clearing $1B. The run itself already pays COINS_COMPLETED_RUN. */
+export const COINS_BILLION_BONUS = 0;
 
 /**
  * @deprecated Level-ups no longer pay a flat amount — see LEVEL_REWARDS in
  * lib/tradeup/progression/config.ts. Kept so older imports compile.
  */
 export const COINS_LEVEL_UP = 50;
-
-/** One-time new-player welcome gift. */
-export const COINS_WELCOME = 200;
 
 /** Coin price for each perk activation and each paid Team/Era reroll. */
 export const COINS_PERK_COST = 100;
@@ -100,8 +100,7 @@ export function calculateClassicRunRewards(teamValue: number, multiplier = 1): C
   const billion = teamValue >= BILLION_GOAL ? XP_BILLION_BONUS : 0;
   const pro = (completed + performance + billion) * (multiplier - 1);
   const total = completed + performance + billion + pro;
-  const coins =
-    COINS_COMPLETED_RUN + (teamValue >= BILLION_GOAL ? COINS_BILLION_BONUS : 0);
+  const coins = COINS_COMPLETED_RUN + (teamValue >= BILLION_GOAL ? COINS_BILLION_BONUS : 0);
   return { completed, performance, billion, pro, total, coins };
 }
 

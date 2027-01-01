@@ -151,7 +151,7 @@ const boshTor = card({
   stats: { ppg: 20.2, rpg: 9.4, apg: 2.2, spg: 1, bpg: 1 },
 });
 const boshTorValue = resolveAuthoritativePlayerValue(boshTor);
-assert.ok(boshTorValue <= 189_000_000); // $185M → $184M cut → $189M (+$5M pub raise)
+assert.ok(boshTorValue <= 186_000_000); // $185M → $184M cut → $189M raise → $186M (−$3M on $185–199M)
 assert.notEqual(boshTorValue, correctionValues[0]); // not the same as 2010s MIA Bosh
 
 const redick2010 = card({

@@ -29,6 +29,7 @@ import {
   playLevelUpSound,
   playMenuOpenSound,
   playNavTickSound,
+  playBankCashSound,
   playRewardClaimSound,
   playUiBackSound,
   playUiConfirmSound,
@@ -1089,7 +1090,7 @@ export function FranchiseScreen({ active = true }: FranchiseScreenProps) {
   }, [bankActual, later, model, mutating, owned, pulseBank, reduced, state?.bank.balance]);
 
   const onFlightArrive = useCallback(() => {
-    playRewardClaimSound('bank');
+    playBankCashSound(true);
     hapticSuccess();
     setBankFreeze(null);
     pulseBank();

@@ -1,18 +1,22 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
 import { useProgression } from '@/hooks/useProgression';
 import { hubH2HModes, type H2HGameMode } from '@/lib/multiplayer/gameModes';
 import { isValidH2HUsername, sanitizeH2HUsername } from '@/lib/tradeup/h2hUsername';
 import { hapticLight, hapticMedium, hapticTap } from '@/lib/tradeup/haptics';
-import {
-  playUiBackSound,
-  playUiConfirmSound,
-  playUiTapSound,
-} from '@/lib/tradeup/gameAudio';
-import { DEFAULT_PROFILE_ICON } from '@/lib/tradeup/progression/config';
+import { playUiBackSound, playUiConfirmSound, playUiTapSound } from '@/lib/tradeup/gameAudio';
+import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
+import { Word } from '../../home/HomeCtaFace';
 import { ProfileEmblem } from '../../progression/ProfileEmblem';
 import { CoinBalance } from '../../xp/CoinBalance';
+import { FitText } from './H2HFaceOff';
+import { H2HField } from './H2HField';
+import { H2HModePicker, modeRule } from './H2HModePicker';
+
+gsap.registerPlugin(useGSAP);
 
 interface H2HHubProps {
   playerName: string;
@@ -26,18 +30,7 @@ interface H2HHubProps {
   onBack: () => void;
 }
 
-/** Thumbnail per mode. New modes only need an entry here (falls back to a cobalt plate). */
-const MODE_ART: Partial<Record<H2HGameMode, { src: string; fit: 'contain' | 'cover' }>> = {
-  classic: { src: '/images/h2h/mode-classic.jpg', fit: 'cover' },
-  trivia: { src: '/images/h2h/mode-trivia.jpg', fit: 'cover' },
-};
-
-const MODE_BLURB: Partial<Record<H2HGameMode, string>> = {
-  classic: 'Draft five jerseys. Higher team value wins.',
-  trivia: 'Same 10 questions. More right answers wins.',
-};
-
-/** 1V1 party screen — your seat, an invite seat, and a mode picker that grows with new modes. */
+/** 1v1 with a friend: the 1v1 home's own room, with the other seat yours to fill. */
 export function H2HHub({
   playerName,
   onNameChange,
@@ -47,25 +40,23 @@ export function H2HHub({
   onMoreModes,
   onBack,
 }: H2HHubProps) {
-  const progression = useProgression();
+  const root = useRef<HTMLDivElement>(null);
+  const { level } = useProgression();
   const modes = hubH2HModes();
   const [selected, setSelected] = useState<H2HGameMode>(modes[0]?.id ?? 'classic');
+  const [picking, setPicking] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(playerName);
   const [nameError, setNameError] = useState<string | null>(null);
+  const mode = modes.find((m) => m.id === selected) ?? modes[0];
 
-  const selectedDef = modes.find((m) => m.id === selected) ?? modes[0];
-
-  const pickMode = (id: H2HGameMode) => {
-    if (id === selected) {
-      hapticLight();
-      playUiTapSound();
-      return;
-    }
-    hapticMedium();
-    playUiConfirmSound();
-    setSelected(id);
-  };
+  useGSAP(
+    () => {
+      if (getPrefersReducedMotion()) return;
+      gsap.from('.vx-lob__main', { opacity: 0, duration: 0.2, ease: 'power1.out', clearProps: 'opacity' });
+    },
+    { scope: root },
+  );
 
   const create = () => {
     hapticMedium();
@@ -73,16 +64,12 @@ export function H2HHub({
     onCreateLobby(selected);
   };
 
-  const join = () => {
-    hapticLight();
+  const editName = () => {
+    hapticTap();
     playUiTapSound();
-    onJoinCode();
-  };
-
-  const back = () => {
-    hapticLight();
-    playUiBackSound();
-    onBack();
+    setDraft(playerName);
+    setNameError(null);
+    setEditing((on) => !on);
   };
 
   const saveName = (e: FormEvent) => {
@@ -93,167 +80,166 @@ export function H2HHub({
       return;
     }
     playUiConfirmSound();
-    setNameError(null);
     onNameChange(clean);
     setEditing(false);
   };
 
   return (
-    <div className="h2h-hub h2h-hub--lobby h2h-hub--v3" aria-label="1V1">
-      <header className="h2x-top">
-        <button type="button" className="h2x-back ui-tap" onClick={back} aria-label="Back">
+    <div ref={root} className="vx vx-lob vx-pal" aria-label="1v1 with a friend">
+      <H2HField />
+
+      <header className="vx-top">
+        <button
+          type="button"
+          className="vx-back"
+          onClick={() => {
+            hapticLight();
+            playUiBackSound();
+            onBack();
+          }}
+          aria-label="Back"
+        >
           <svg viewBox="0 0 24 24" aria-hidden>
             <path d="M15 5 8 12l7 7" />
           </svg>
         </button>
-        <h1 className="h2x-title">
-          1<span>V</span>1
-        </h1>
         <CoinBalance />
       </header>
 
-      <section className="h2x-party" aria-label="Players">
-        <div className="h2x-seat h2x-seat--you">
-          <span className="h2x-seat__icon">
-            <ProfileEmblem icon={DEFAULT_PROFILE_ICON} />
-            <span className="h2x-seat__lv">LV {progression.level}</span>
-          </span>
+      <main className="vx-lob__main">
+        <h1 className="vx-lob__title">1V1</h1>
+
+        <div className="vx-pal__mid">
+          <section className="vx-pal__seats" aria-label="Players">
+            <button type="button" className="vx-pal__seat" onClick={editName} aria-label={`${playerName}. Edit name`}>
+              <span className="vx-lob__face">
+                <ProfileEmblem />
+                <b className="vx-lob__lv">LV {level}</b>
+              </span>
+              <span className="vx-pal__who">
+                <span>
+                  <FitText text={playerName} />
+                </span>
+                <svg viewBox="0 0 24 24" aria-hidden>
+                  <path d="M4 16.800V20h3.200L18.600 8.600l-3.200-3.200L4 16.800z" />
+                </svg>
+              </span>
+            </button>
+
+            <span className="vx-pal__vs" aria-hidden>
+              VS
+            </span>
+
+            <button type="button" className="vx-pal__seat is-open" onClick={create} aria-label="Invite friend">
+              <span className="vx-lob__face">
+                <svg className="vx-pal__plus" viewBox="0 0 48 48" aria-hidden>
+                  <circle cx="24" cy="24" r="22.500" />
+                  <path d="M24 15v18M15 24h18" />
+                </svg>
+              </span>
+              <span className="vx-pal__who">
+                <span>
+                  <FitText text="Invite friend" />
+                </span>
+              </span>
+            </button>
+          </section>
+
           {editing ? (
-            <form className="h2x-seat__form" onSubmit={saveName}>
-              <input
-                className="h2x-seat__input"
-                value={draft}
-                maxLength={24}
-                autoFocus
-                autoCapitalize="words"
-                autoCorrect="off"
-                spellCheck={false}
-                onChange={(e) => {
-                  setDraft(e.target.value);
-                  setNameError(null);
-                }}
-                aria-label="1V1 display name"
-              />
-              <button type="submit" className="h2x-seat__save ui-tap">
-                Save
-              </button>
+            <form className="vx-pal__edit" onSubmit={saveName}>
+              <div>
+                <input
+                  value={draft}
+                  maxLength={24}
+                  autoFocus
+                  autoCapitalize="words"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  onChange={(e) => {
+                    setDraft(e.target.value);
+                    setNameError(null);
+                  }}
+                  aria-label="1v1 name"
+                  aria-invalid={Boolean(nameError)}
+                />
+                <button type="submit">Save</button>
+              </div>
+              {nameError ? <p role="alert">{nameError}</p> : null}
             </form>
           ) : (
-            <button
-              type="button"
-              className="h2x-seat__name ui-tap"
-              onClick={() => {
-                hapticTap();
-                playUiTapSound();
-                setDraft(playerName);
-                setEditing(true);
-              }}
-              aria-label={`${playerName}. Edit 1V1 name`}
-            >
-              <strong>{playerName}</strong>
-              <svg viewBox="0 0 24 24" aria-hidden>
-                <path d="M4 16.8V20h3.2L18.6 8.6l-3.2-3.2L4 16.8z" />
-              </svg>
-            </button>
+            <section className="vx-pal__mode" aria-live="polite">
+              <h2>{mode?.title}</h2>
+              <p>{mode ? modeRule(mode.id) || mode.tagline : null}</p>
+              <p className="vx-pal__xp">
+                <b>3×</b> XP to the winner
+              </p>
+            </section>
           )}
         </div>
 
-        <span className="h2x-vs" aria-hidden>
-          VS
-        </span>
+        {notice ? (
+          <p className="vx-pal__notice" role="status">
+            {notice}
+          </p>
+        ) : null}
 
-        <button type="button" className="h2x-seat h2x-seat--open ui-tap" onClick={create}>
-          <span className="h2x-seat__icon h2x-seat__icon--open" aria-hidden>
-            <svg viewBox="0 0 24 24">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </span>
-          <span className="h2x-seat__name h2x-seat__name--static">
-            <strong>Invite friend</strong>
-          </span>
-        </button>
-      </section>
-
-      {nameError ? <p className="h2x-error">{nameError}</p> : null}
-
-      <section className="h2x-modes" aria-label="Game mode">
-        <div className="h2x-modes__head">
-          <h2>Game mode</h2>
-          <span className="h2x-xp" aria-label="Winner earns 3 times base XP">
-            <b>3×</b> XP to the winner
-          </span>
-        </div>
-
-        <div className="h2x-modes__grid" role="radiogroup" aria-label="Game mode">
-          {modes.map((mode) => {
-            const on = selected === mode.id;
-            const art = MODE_ART[mode.id];
-            return (
-              <button
-                key={mode.id}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                className={`h2x-mode h2x-mode--${mode.id} ui-tap${on ? ' is-on' : ''}`}
-                onClick={() => pickMode(mode.id)}
-              >
-                <span className="h2x-mode__art" aria-hidden>
-                  {art ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={art.src}
-                      alt=""
-                      decoding="async"
-                      draggable={false}
-                      className={`h2x-mode__img h2x-mode__img--${art.fit}`}
-                    />
-                  ) : null}
-                </span>
-                <span className="h2x-mode__copy">
-                  <strong>{mode.title}</strong>
-                  <span>{MODE_BLURB[mode.id] ?? mode.tagline}</span>
-                </span>
-                <span className="h2x-mode__check" aria-hidden>
-                  <svg viewBox="0 0 16 16">
-                    <path d="M3.5 8.4l3 3 6-6.6" />
-                  </svg>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <div className="h2x-actions">
-        <button type="button" className="h2x-create ui-tap" onClick={create}>
-          <span>Create lobby</span>
-          {selectedDef ? <em>{selectedDef.title}</em> : null}
-        </button>
-        <button type="button" className="h2x-join ui-tap" onClick={join}>
-          Join with code
-        </button>
-      </div>
-
-      {notice ? (
-        <p className="h2x-notice" role="status">
-          {notice}
-        </p>
-      ) : null}
-
-      {onMoreModes ? (
-        <footer className="h2x-foot">
+        <div className="vx-lob__go">
+          <button type="button" onClick={create} aria-label={`Create lobby. ${mode?.title ?? ''}`}>
+            <span className="hcta hcta--play" aria-hidden>
+              <span className="hcta__glow" />
+              <span className="hcta__side" />
+              <span className="hcta__cap">
+                <span className="hcta__light" />
+                <Word width={206} max={33}>
+                  Create lobby
+                </Word>
+                <small>{mode?.title}</small>
+              </span>
+            </span>
+          </button>
           <button
             type="button"
-            className="h2x-link ui-tap"
+            aria-label="Modes"
+            aria-haspopup="dialog"
             onClick={() => {
-              hapticTap();
-              playUiTapSound();
-              onMoreModes();
+              hapticMedium();
+              playUiConfirmSound();
+              setEditing(false);
+              setPicking(true);
             }}
           >
-            Bounty mode
+            <span className="hcta hcta--modes" aria-hidden>
+              <span className="hcta__glow" />
+              <span className="hcta__side" />
+              <span className="hcta__cap">
+                <Word width={80} max={28}>
+                  Modes
+                </Word>
+              </span>
+            </span>
           </button>
-        </footer>
+        </div>
+
+        <button
+          type="button"
+          className="vx-pal__join"
+          onClick={() => {
+            hapticLight();
+            playUiTapSound();
+            onJoinCode();
+          }}
+        >
+          Join with code
+        </button>
+      </main>
+
+      {picking ? (
+        <H2HModePicker
+          selected={selected}
+          onSelect={setSelected}
+          onBounty={onMoreModes}
+          onClose={() => setPicking(false)}
+        />
       ) : null}
     </div>
   );

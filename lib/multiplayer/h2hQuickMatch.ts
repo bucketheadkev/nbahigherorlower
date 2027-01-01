@@ -6,7 +6,7 @@
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { ensureAnonymousSession } from '@/lib/supabase/auth';
-import { claimWelcomeCoins, syncCloudCoinsIntoLocal } from '@/lib/tradeup/xp/cloudCoins';
+import { syncCloudCoinsIntoLocal } from '@/lib/tradeup/xp/cloudCoins';
 import { cancelCoinSpend, type CoinSpend } from '@/lib/tradeup/xp/storage';
 import { finishServerCoinSpend, reserveServerCoinSpend } from '@/lib/tradeup/xp/serverSpend';
 import { waitForH2HRerollCharges } from '@/lib/multiplayer/h2hRerollCoins';
@@ -151,8 +151,6 @@ export function cancelQuickStart(savedId: string | null): boolean {
 
 async function requestStart(opts: H2HQuickStartOptions): Promise<H2HQuickStartResult> {
   await ensureAnonymousSession();
-  // Welcome must land on the server before the entry is charged.
-  await claimWelcomeCoins();
   const supabase = getSupabaseBrowserClient();
   const { data, error } = await supabase.rpc('h2h_quick_start', {
     stake: H2H_QUICK_ENTRY_FEE,

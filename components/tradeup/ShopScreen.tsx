@@ -23,7 +23,7 @@ import {
   syncPendingPurchases,
   type ShopCatalogProduct,
 } from '@/lib/purchases';
-import { playCoinDepositSound, playMenuOpenSound, playNavTickSound, warmUiTapSound } from '@/lib/tradeup/gameAudio';
+import { playCoinDepositSound, playMenuOpenSound, playNavTickSound, playShopTapSound, warmUiTapSound } from '@/lib/tradeup/gameAudio';
 import { requestOpenPro } from '@/lib/pro/open';
 import { hapticLight, hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
 import { ConfirmSpendSheet } from './ConfirmSpendSheet';
@@ -49,6 +49,11 @@ type ShopTab = 'coins' | 'perks';
 const PACKS = [...COIN_PACKS];
 const BEST_PACK_ID = PACKS.reduce((best, p) => ((p.coins ?? 0) > (best.coins ?? 0) ? p : best)).productId;
 
+/*
+ * Every box is one tap target: the click lives on the box, and the price button inside lets touches
+ * through to it (.shop-tap in shop-v12.css). The button stays for keyboards and VoiceOver; its click bubbles up.
+ */
+
 /** Heavy coin piles — memoized so Perks↔Coins never rebuilds SVG trees. */
 const ShopCoinsPanel = memo(function ShopCoinsPanel({
   busyId,
@@ -61,7 +66,7 @@ const ShopCoinsPanel = memo(function ShopCoinsPanel({
 }) {
   return (
     <section className="shop-panel shop-panel--coins" aria-label="Coin packs">
-      <article className="shop-starter">
+      <article className="shop-starter shop-tap" onClick={() => onPurchase(PREMIUM_PRODUCT)}>
         <span className="shop-starter__scene" aria-hidden>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="shop-starter__hero" src="/images/shop/starter-hero.webp" alt="" draggable={false} />
@@ -105,14 +110,13 @@ const ShopCoinsPanel = memo(function ShopCoinsPanel({
           type="button"
           className="shop-buy shop-buy--wide"
           disabled={busyId != null}
-          onClick={() => onPurchase(PREMIUM_PRODUCT)}
         >
           {busyId === PREMIUM_PRODUCT.productId ? '…' : PREMIUM_PRODUCT.displayPrice}
         </button>
       </article>
 
       <div className="shop-coin-grid">
-        <article className="shop-pack shop-pack--ad">
+        <article className="shop-pack shop-pack--ad shop-tap" onClick={onWatch}>
           <div className="shop-pack__art">
             <ShopCoinPile coins={WATCH_AD_COINS} />
           </div>
@@ -121,7 +125,6 @@ const ShopCoinsPanel = memo(function ShopCoinsPanel({
             type="button"
             className="shop-buy shop-buy--watch ui-tap"
             disabled={busyId != null}
-            onClick={onWatch}
           >
             <span className="shop-buy__label">
               <svg className="shop-buy__play" viewBox="0 0 12 12" aria-hidden>
@@ -135,7 +138,11 @@ const ShopCoinsPanel = memo(function ShopCoinsPanel({
           const amount = p.coins ?? 0;
           const isBest = p.productId === BEST_PACK_ID;
           return (
-            <article key={p.productId} className={`shop-pack${isBest ? ' shop-pack--best' : ''}`}>
+            <article
+              key={p.productId}
+              className={`shop-pack shop-tap${isBest ? ' shop-pack--best' : ''}`}
+              onClick={() => onPurchase(p)}
+            >
               {isBest ? <span className="shop-pack__badge">Best Value</span> : null}
               <div className="shop-pack__art">
                 <ShopCoinPile coins={amount} />
@@ -145,7 +152,6 @@ const ShopCoinsPanel = memo(function ShopCoinsPanel({
                 type="button"
                 className="shop-buy ui-tap"
                 disabled={busyId != null}
-                onClick={() => onPurchase(p)}
               >
                 {busyId === p.productId ? '…' : p.displayPrice}
               </button>
@@ -185,7 +191,7 @@ const ShopPerksPanel = memo(function ShopPerksPanel({
         </ul>
       </div>
 
-      <article className="shop-ultimate">
+      <article className="shop-ultimate shop-tap" onClick={onBuyBundle}>
         <span className="shop-ultimate__badge">Save ~59%</span>
         <h2 className="shop-ultimate__title">Ultimate Perks Bundle</h2>
         <p className="shop-ultimate__save">
@@ -206,7 +212,6 @@ const ShopPerksPanel = memo(function ShopPerksPanel({
           type="button"
           className="shop-buy shop-buy--wide shop-buy--coin"
           disabled={busyId != null || coins < PERK_BUNDLE_PRICE}
-          onClick={onBuyBundle}
         >
           <RunCoinIcon size={22} />
           {busyId === 'perk:bundle' ? '…' : PERK_BUNDLE_PRICE.toLocaleString('en-US')}
@@ -217,7 +222,11 @@ const ShopPerksPanel = memo(function ShopPerksPanel({
         {PERK_DEFS.map((perk) => {
           const price = PERK_PACK_PRICE[perk.id];
           return (
-            <article key={perk.id} className={`shop-perk-pack shop-perk-pack--${perk.id}`}>
+            <article
+              key={perk.id}
+              className={`shop-perk-pack shop-perk-pack--${perk.id} shop-tap`}
+              onClick={() => onBuyPerk(perk.id)}
+            >
               <strong className="shop-perk-pack__title">{perk.shopTitle}</strong>
               <ShopPerkIcon id={perk.id} size="lg" />
               <em className="shop-perk-pack__qty">x{PERK_PACK_QTY}</em>
@@ -225,7 +234,6 @@ const ShopPerksPanel = memo(function ShopPerksPanel({
                 type="button"
                 className="shop-buy shop-buy--coin"
                 disabled={busyId != null || coins < price}
-                onClick={() => onBuyPerk(perk.id)}
               >
                 <RunCoinIcon size={18} glint={false} />
                 {busyId === `perk:${perk.id}` ? '…' : price.toLocaleString('en-US')}
@@ -318,6 +326,8 @@ export const ShopScreen = memo(function ShopScreen({ active = true }: { active?:
   );
 
   const watchAd = useCallback(() => {
+    if (busyRef.current) return;
+    playShopTapSound();
     setMessage(`Watch ads for ${WATCH_AD_COINS} coins — coming soon.`);
   }, []);
 
@@ -336,6 +346,7 @@ export const ShopScreen = memo(function ShopScreen({ active = true }: { active?:
   const purchase = useCallback(
     async (product: ShopCatalogProduct) => {
       if (busyRef.current) return;
+      playShopTapSound();
       setMessage(null);
       if (!configured) {
         setMessage('Purchases unlock on iOS once StoreKit is configured.');
@@ -414,18 +425,31 @@ export const ShopScreen = memo(function ShopScreen({ active = true }: { active?:
 
   const askBuyPerk = useCallback((id: PerkId) => {
     if (busyRef.current) return;
+    playShopTapSound();
     hapticTap();
+    if (coins < PERK_PACK_PRICE[id]) {
+      setMessage('Not enough coins.');
+      return;
+    }
+    setMessage(null);
     setConfirm(id);
-  }, []);
+  }, [coins]);
 
   const askBuyBundle = useCallback(() => {
     if (busyRef.current) return;
+    playShopTapSound();
     hapticTap();
+    if (coins < PERK_BUNDLE_PRICE) {
+      setMessage('Not enough coins.');
+      return;
+    }
+    setMessage(null);
     setConfirm('bundle');
-  }, []);
+  }, [coins]);
 
   const confirmSpend = useCallback(() => {
     const pending = confirm;
+    playShopTapSound();
     setConfirm(null);
     if (pending === 'bundle') buyBundle();
     else if (pending) buyPerk(pending);

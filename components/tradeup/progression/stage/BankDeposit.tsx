@@ -7,7 +7,7 @@ import { useGSAP } from '@gsap/react';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useBankBalance } from '@/hooks/useBankBalance';
 import { formatCash } from '@/lib/tradeup/bank';
-import { playFinalTotalSettleSound, stopFinalTotalSettleSound } from '@/lib/tradeup/gameAudio';
+import { playBankCashSound, stopFinalTotalSettleSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticSuccess } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { ROLLOVER_GOAL } from '@/lib/tradeup/rollover';
@@ -132,7 +132,8 @@ export function BankDeposit({
     flight.current = gsap
       .timeline()
       .add(() => {
-        playFinalTotalSettleSound();
+        // Its stack lands as the first bill does.
+        playBankCashSound();
         hapticLight();
       }, lead)
       .to(v, { n: to, duration: 0.92, ease: 'power2.inOut', onUpdate: () => write(Math.round(v.n)) }, lead)

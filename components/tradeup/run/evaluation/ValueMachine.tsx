@@ -42,8 +42,8 @@ export interface ValueMachineHandle {
   count: (to: number, final: boolean, onDone?: () => void) => void;
   /** Held at $999,999,999. */
   brink: (onDone: () => void) => void;
-  /** Every wheel rolls over from the right and the 1 slams in; `onSlam` is the frame it hits. */
-  rollover: (to: number, onSlam: () => void) => void;
+  /** Every wheel rolls over from the right and the 1 slams in; `onSlam` is the frame it hits. `as` is the 1's color. */
+  rollover: (to: number, onSlam: () => void, as?: PlateTone) => void;
   /** The locked wheels come forward as solid plates, left to right. */
   plates: (tone: PlateTone) => void;
   /** Straight to a finished total. */
@@ -444,7 +444,7 @@ export const ValueMachine = forwardRef<ValueMachineHandle, { onProgress?: (value
 
       brink: (onDone) => after(BRINK_MS, onDone),
 
-      rollover: (to, onSlam) => {
+      rollover: (to, onSlam, as = 'win') => {
         halt();
         value = to;
         place(BRINK_VALUE);
@@ -486,8 +486,8 @@ export const ValueMachine = forwardRef<ValueMachineHandle, { onProgress?: (value
           onSlam();
         };
         if (slab) {
-          tone = 'win';
-          const big = makeTile('win', 1, scale * 3);
+          tone = as;
+          const big = makeTile(as, 1, scale * 3);
           slab.width = big.width;
           slab.height = big.height;
           slab.getContext('2d')?.drawImage(big, 0, 0);

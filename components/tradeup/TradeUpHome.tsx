@@ -33,7 +33,6 @@ import {
 } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
 import { INTRO_THROW } from '@/lib/tradeup/introClock';
-import { COINS_WELCOME, ensureWelcomeCoins } from '@/lib/tradeup/xp';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
 import { AccountProgressPrompt } from './AccountProgressPrompt';
 import { HomeModesSheet } from './HomeModesSheet';
@@ -42,6 +41,7 @@ import { HomeRisingBubbles } from './home/HomeRisingBubbles';
 import { CAP_TRAVEL, ModesFace, PlayFace } from './home/HomeCtaFace';
 import { HomeVault } from './home/HomeVault';
 import { BountyButton } from './home/BountyButton';
+import { PlayBurst, playBurst } from './home/PlayBurst';
 import { NoAdsButton } from './noads/NoAdsButton';
 import { ProButton } from './pro/ProButton';
 import { NoAdsScreen, preloadNoAdsArt } from './noads/NoAdsScreen';
@@ -125,16 +125,12 @@ export const TradeUpHome = memo(function TradeUpHome({
   }, []);
 
   useEffect(() => {
-    ensureWelcomeCoins(COINS_WELCOME);
-  }, []);
-
-  useEffect(() => {
     const id = window.setTimeout(() => {
       preloadClassicArena();
       new Image().src = '/images/home-v2/classic.jpg';
-      new Image().src = '/images/home-v2/1v1.jpg';
+      new Image().src = '/images/modes/1v1.webp';
       new Image().src = '/images/trivia/mode-card.jpg';
-      new Image().src = '/images/cups/card.webp';
+      new Image().src = '/images/modes/bounty.webp';
     }, 1500);
     return () => window.clearTimeout(id);
   }, []);
@@ -523,9 +519,13 @@ export const TradeUpHome = memo(function TradeUpHome({
     });
   });
 
-  /** PLAY goes down and stays down under a full-screen navy veil — no camera shake. */
-  const playLaunchFx = contextSafe(() => {
+  /**
+   * Leaving for Classic. PLAY itself fires: it bottoms out, springs up hot and floods the screen (PlayBurst).
+   * From anywhere else the cap just goes down under the navy veil. No camera shake.
+   */
+  const playLaunchFx = contextSafe((fromPlay: boolean) => {
     if (reduceMotion) return;
+    if (fromPlay && rootRef.current && playBurst(rootRef.current)) return;
     const cap = rootRef.current?.querySelector('.rh9-cta--play .hcta__cap');
     const veil = document.querySelector('.rh9-play-veil');
     const tl = gsap.timeline({ defaults: { overwrite: 'auto' } });
@@ -554,14 +554,14 @@ export const TradeUpHome = memo(function TradeUpHome({
   };
 
   /** Clean fade bridge into Classic — no shake, no splash loader flash. */
-  const launch = (sound: () => void) => {
+  const launch = (sound: () => void, fromPlay = false) => {
     if (launching || navLockRef.current) return;
     navLockRef.current = true;
     resume();
     sound();
     setLaunching(true);
-    playLaunchFx();
-    const delay = reduceMotion ? 40 : 340;
+    playLaunchFx(fromPlay);
+    const delay = reduceMotion ? 40 : fromPlay ? 460 : 340;
     if (launchTimerRef.current != null) window.clearTimeout(launchTimerRef.current);
     launchTimerRef.current = window.setTimeout(() => {
       launchTimerRef.current = null;
@@ -651,7 +651,7 @@ export const TradeUpHome = memo(function TradeUpHome({
               onPointerCancel={capOut}
               onClick={(e) => {
                 if (e.button !== 0) return;
-                launch(playHomePlaySound);
+                launch(playHomePlaySound, true);
               }}
             >
               <PlayFace label={t('home.playButton')} />
@@ -676,7 +676,10 @@ export const TradeUpHome = memo(function TradeUpHome({
       <div className="rh9-impact" aria-hidden />
       {veilReady
         ? createPortal(
-            <div className={`rh9-play-veil${launching ? ' is-on' : ''}`} aria-hidden />,
+            <>
+              <PlayBurst />
+              <div className={`rh9-play-veil${launching ? ' is-on' : ''}`} aria-hidden />
+            </>,
             document.body,
           )
         : null}

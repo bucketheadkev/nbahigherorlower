@@ -8,6 +8,8 @@ import { cash, isTestDay, ordinal, tierFor, type RivalsClaimed, type RivalsTier,
 import { formatCash } from '@/lib/tradeup/bank';
 import {
   playEvalBillionSound,
+  BANK_COLLECT_LAND,
+  playBankCollectSound,
   playH2HClashSound,
   playLevelChargeSound,
   playLevelUpSound,
@@ -398,13 +400,16 @@ export function RivalsClaim({ race, more, claim, preview = false, onNext, onLate
         t.add(() => {
           const from = fx.current?.point(icon);
           const to = fx.current?.point(pill?.querySelector('.rc-pill__icon'));
-          // Coins are heard as they land in the pill.
-          if (kind !== 'coins') playRewardClaimSound(kind === 'xp' ? 'icon' : kind);
+          // Coins and cash are heard as they land in the pill.
+          if (kind === 'xp') playRewardClaimSound('icon');
           hapticLight();
           if (!from || !to) return;
           if (kind === 'xp') fx.current?.stream({ from, to, count: 22, sprite: 'spark', size: 3.4, duration: 0.55, stagger: 0.022, arc: 90, spread: 30, colors: COBALT });
           else fx.current?.stream({ from, to, count: kind === 'coins' ? 22 : 16, sprite: kind === 'bank' ? 'cash' : 'coin', size: kind === 'bank' ? 38 : 28, duration: 0.55, stagger: 0.035, arc: 110, spread: 40 });
         }, at)
+          .add(() => {
+            if (kind === 'bank') playBankCollectSound();
+          }, `home+=${i * 0.42 + 0.55 - BANK_COLLECT_LAND}`)
           .fromTo(icon ?? {}, { scale: 1 }, { scale: 0.86, duration: 0.18, yoyo: true, repeat: 1, ease: 'power1.inOut', immediateRender: false }, at)
           .to(
             v,

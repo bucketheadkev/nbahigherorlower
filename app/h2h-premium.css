@@ -239,37 +239,26 @@
   pointer-events: none;
 }
 
+/* H2HOpponentLive moves this strip on the spin's own curve. */
 .h2h-live__strip {
   position: absolute;
   inset: 0 0 auto 0;
   display: flex;
   flex-direction: column;
   will-change: transform;
-  animation: lv-reel 1.15s cubic-bezier(0.12, 0.72, 0.2, 1) both;
 }
 
-@keyframes lv-reel {
+/* A board that arrived without a spin to show drops into its notch. */
+.h2h-live__cell.is-drop {
+  animation: lv-drop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+
+@keyframes lv-drop {
   from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(0, calc(var(--mr-h) * var(--mr-steps) * -1), 0);
+    transform: translate3d(0, -60%, 0);
+    opacity: 0;
   }
 }
-
-.h2h-live__strip.is-loop {
-  animation: lv-reel-loop 0.42s linear infinite;
-}
-
-@keyframes lv-reel-loop {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(0, calc(var(--mr-h) * -4), 0);
-  }
-}
-
 .h2h-live__cell {
   flex: none;
   display: grid;

@@ -1,36 +1,51 @@
 'use client';
 
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { formatDollars } from '@/lib/tradeup/billionDollar';
+import { BILLION_GOAL, formatDollars } from '@/lib/tradeup/billionDollar';
 import { formatCash } from '@/lib/tradeup/bank';
+import {
+  BRINK_MS,
+  CARD_SEAT_MS,
+  FIRST_CARD_MS,
+  ROLL_LOCK,
+  ROLL_MS,
+  ROLL_STEP,
+  rollAngle,
+  STEP_GAP_MS,
+  SUSPENSE_MS,
+  WIN_BEATS_MS,
+} from '@/lib/tradeup/evalCurve';
 import { votingCardTeamStyle } from '@/lib/tradeup/teamColors';
 import {
-  playEvalClimbSound,
+  holdGameAudioAlive,
+  playArenaRollSound,
+  playBillionTeamSound,
+  playCardSeatSound,
   playEvalHoldSound,
-  playEvalPickSound,
-  playH2HRowWinSound,
+  playFinalCountSound,
   playH2HTotalLockSound,
-  playResultsDefeatSound,
   playResultsVictorySound,
-  stopEvaluationRevealSounds,
+  playShortTeamSound,
+  stopClassicOutcomeSounds,
+  stopClassicRevealSounds,
+  stopFinalTotalSettleSound,
   warmResultsRevealSounds,
 } from '@/lib/tradeup/gameAudio';
-import { hapticLight, hapticMedium, hapticSlam, hapticSuccess } from '@/lib/tradeup/haptics';
+import { hapticFail, hapticHeavy, hapticLight, hapticMedium, hapticSuccess } from '@/lib/tradeup/haptics';
 import { holdInterruptions } from '@/lib/tradeup/interruptions';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
-import { getXpCoins } from '@/lib/tradeup/xp';
-import type { XpGain } from '@/lib/tradeup/xp/gain';
+import { getXpCoins } from '@/lib/tradeup/xp';import type { XpGain } from '@/lib/tradeup/xp/gain';
 import type { H2HPosition } from '@/lib/multiplayer/h2hPenalty';
 import type { H2HPickSelection } from '@/lib/multiplayer/h2hState';
-import { CourtJersey } from '../../draft/CourtJersey';
 import { HomeRisingBubbles } from '../../home/HomeRisingBubbles';
 import { BankDeposit, useBankBefore } from '../../progression/stage/BankDeposit';
-import { fitText } from '../../progression/stage/fitText';
 import { FxCanvas, type FxHandle } from '../../progression/stage/FxCanvas';
+import { BillionFx } from '../../run/evaluation/BillionFx';
 import { RunXpLine } from '../../run/evaluation/RunXpLine';
+import { ValueMachine, type PlateTone, type ValueMachineHandle } from '../../run/evaluation/ValueMachine';
 import { CoinBalance } from '../../xp/CoinBalance';
 import { RunCoinIcon } from '../../xp/RunCoinIcon';
 import { FitText } from './H2HFaceOff';
@@ -38,8 +53,13 @@ import { FitText } from './H2HFaceOff';
 gsap.registerPlugin(useGSAP);
 
 const ORDER: H2HPosition[] = ['PG', 'SG', 'SF', 'PF', 'C'];
-/** A finish this near gets the held beat and the longer count, as does a lead that flips on the last player. */
+/** A finish this near gets the held beat before the last pair, as does a lead that flips on it. */
 const CLOSE_MARGIN = 60_000_000;
+/** The wheels hold here; the tenth digit has to be earned. */
+const BRINK = BILLION_GOAL - 1;
+/** Rewards and buttons rise this long after the result. */
+const END_AFTER_MS = 620;
+const END_AFTER_SLAM_MS = 1750;
 const GOLD = ['#fff3c4', '#ffd76a', '#f0ac2b', '#ffffff'] as const;
 
 export interface H2HResultSide {
@@ -88,12 +108,18 @@ const shortName = (full: string) => {
 };
 const millions = (v: number) => `$${Math.round(v / 1_000_000).toLocaleString('en-US')}M`;
 
+/** One face of the arena drum, `deg` away from the front. Same drum as the Classic results. */
+function drumFace(deg: number, h: number): string {
+  const r = Math.round(h / 2 / Math.tan((ROLL_STEP * Math.PI) / 360));
+  return `perspective(${Math.round(h * 1.9)}px) translate3d(0, 0, ${-r}px) rotateX(${deg.toFixed(3)}deg) translate3d(0, 0, ${r}px)`;
+}
+
 /**
- * The 1v1 finale. Each position is called at centre court with both totals counting live above it,
- * then drops into the final comparison below. The last player can hold; then the verdict takes the
- * stage. You are always on the left. Tap to skip ahead.
- */
-export function H2HV2Results({
+ * The 1v1 finale, on the Classic evaluation's own clock and parts: the arena turns over, then each position
+ * seats both players at once and two value machines, yours on top, count side by side. What decides it is the
+ * other machine, not $1B, so the winner's plates come up green and the loser's red whatever the totals.
+ * Tap to skip ahead.
+ */export function H2HV2Results({
   me,
   opponent,
   outcome,
@@ -118,16 +144,33 @@ export function H2HV2Results({
   const still = reduce || Boolean(forfeit);
   const root = useRef<HTMLDivElement>(null);
   const fx = useRef<FxHandle>(null);
-  const myNum = useRef<HTMLElement>(null);
-  const oppNum = useRef<HTMLElement>(null);
-  const gapRef = useRef<HTMLDivElement>(null);
-  const gapNum = useRef<HTMLElement>(null);
+  const world = useRef<HTMLDivElement>(null);
+  const court = useRef<HTMLDivElement>(null);
+  const shade = useRef<HTMLSpanElement>(null);
+  const machines = [useRef<ValueMachineHandle>(null), useRef<ValueMachineHandle>(null)] as const;
+  const bodies = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)] as const;
+  const bars = [useRef<HTMLSpanElement>(null), useRef<HTMLSpanElement>(null)] as const;
+  const leads = [useRef<HTMLElement>(null), useRef<HTMLElement>(null)] as const;
+  const counted = useRef<[number, number]>([0, 0]);
   const bankSource = useRef<Element | null>(null);
-  const timeline = useRef<gsap.core.Timeline | null>(null);
-  const stopLoop = useRef<(() => void) | null>(null);
-  const done = useRef(false);
-  const [phase, setPhase] = useState<'play' | 'verdict'>(still ? 'verdict' : 'play');
+  const timers = useRef<number[]>([]);
+  const stopHold = useRef<(() => void) | null>(null);
+  /** Past the count: the finish always plays through. */
+  const ending = useRef(false);
+  const [rolling, setRolling] = useState(!still);
   const [landed, setLanded] = useState(still ? ORDER.length : 0);
+  /** The held beat before the last pair. */
+  const [held, setHeld] = useState(false);
+  /** Held on $999,999,999. */
+  const [brink, setBrink] = useState(false);
+  const [verdict, setVerdict] = useState(still);
+  /** Hits of the win that have landed. */
+  const [beat, setBeat] = useState(still ? 3 : 0);
+  const [party, setParty] = useState(false);
+  /** Rewards and buttons are up. */
+  const [done, setDone] = useState(still);
+  /** They take taps a beat later, so the tap that skips can't also press one. */
+  const [live, setLive] = useState(false);
   const [coinsHeld, setCoinsHeld] = useState<number | null>(() => (payoutCoins === undefined ? null : getXpCoins()));
   const seenBank = useBankBefore();
   const bankBefore = balanceBefore === undefined ? seenBank : balanceBefore;
@@ -136,222 +179,293 @@ export function H2HV2Results({
   const oppBy = new Map(opponent.picks.map((p) => [p.position, p]));
   const myTotal = me.picks.reduce((s, p) => s + p.value, 0);
   const oppTotal = opponent.picks.reduce((s, p) => s + p.value, 0);
-  // GSAP writes these totals directly after mount, so React keeps the initial text unchanged.
-  const [initialTotals] = useState(() =>
-    still ? [formatDollars(myTotal), formatDollars(oppTotal)] : [formatDollars(0), formatDollars(0)],
-  );
+  const totals = [myTotal, oppTotal] as const;
   const margin = Math.abs(myTotal - oppTotal);
-  const verdict = phase === 'verdict';
+  const win = outcome === 'win';
+  const tones: readonly [PlateTone | null, PlateTone | null] =
+    outcome === 'tie' ? [null, null] : win ? ['win', 'short'] : ['short', 'win'];
+  /** The full $1B show is mine only, and only if it also won me the match. */
+  const billionWin = win && !forfeit && myTotal >= BILLION_GOAL;
   const bankGain =
     payoutBank != null && payoutBank > 0
       ? Math.round(payoutBank)
       : bankRewardAwarded
         ? Math.max(0, Math.round(bankRewardAmount))
         : 0;
+  /** A Bank deposit may follow, so its room is kept from the start and nothing moves when it arrives. */
+  const [roomy] = useState(() => win && (payoutCoins === undefined || myTotal > BILLION_GOAL || bankGain > 0));
 
   // Keep hub popups away while this plays; the XP line hands level-ups over itself.
   useEffect(() => holdInterruptions(), []);
-  useEffect(() => {
-    warmResultsRevealSounds();
+
+  const later = useCallback((fn: () => void, ms: number) => {
+    timers.current.push(window.setTimeout(fn, ms));
   }, []);
 
-  const write = useCallback((a: number, b: number) => {
-    if (myNum.current) myNum.current.textContent = formatDollars(a);
-    if (oppNum.current) oppNum.current.textContent = formatDollars(b);
-    const gap = Math.round((a - b) / 1_000_000);
-    const el = gapRef.current;
-    if (!el) return;
-    el.dataset.lead = gap > 0 ? 'me' : gap < 0 ? 'opp' : 'even';
-    root.current?.setAttribute('data-lead', el.dataset.lead);
-    if (gapNum.current) gapNum.current.textContent = gap === 0 ? 'Even' : `+${millions(Math.abs(a - b))}`;
-  }, []);
-
-  // Both totals share one size, set by the widest they will reach, so counting never resizes them.
-  useLayoutEffect(() => {
-    const fit = () => {
-      const widest = formatDollars(Math.max(myTotal, oppTotal, 888_000_000));
-      fitText(myNum.current, `${widest}0`, 28);
-      if (oppNum.current && myNum.current) oppNum.current.style.fontSize = myNum.current.style.fontSize;
-    };
-    fit();
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
-  }, [myTotal, oppTotal]);
-
-  const finish = useCallback(() => {
-    if (done.current) return;
-    done.current = true;
-    stopLoop.current?.();
-    stopLoop.current = null;
-    write(myTotal, oppTotal);
-    setLanded(ORDER.length);
-    setPhase('verdict');
-  }, [myTotal, oppTotal, write]);
-
-  useGSAP(
-    () => {
-      if (still) {
-        write(myTotal, oppTotal);
-        return undefined;
-      }
-      done.current = false;
-      write(0, 0);
-      const q = gsap.utils.selector(root);
-      const duels = q('.vx-duel');
-      const tl = gsap.timeline({ onComplete: finish });
-      timeline.current = tl;
-      tl.from('.vx-score', { y: -26, opacity: 0, duration: 0.45, ease: 'power3.out' }, 0.1).from(
-        '.vx-rows li',
-        { opacity: 0, y: 12, duration: 0.3, stagger: 0.04, ease: 'power2.out' },
-        0.2,
-      );
-
-      let a = 0;
-      let b = 0;
-      ORDER.forEach((pos, i) => {
-        const duel = duels[i];
-        if (!duel) return;
-        const mine = myBy.get(pos)?.value ?? 0;
-        const theirs = oppBy.get(pos)?.value ?? 0;
-        const fromA = a;
-        const fromB = b;
-        a += mine;
-        b += theirs;
-        const last = i === ORDER.length - 1;
-        const tense = last && (Math.abs(a - b) <= CLOSE_MARGIN || Math.sign(fromA - fromB) !== Math.sign(a - b));
-        const mySide = duel.querySelector('.is-me')!;
-        const oppSide = duel.querySelector('.is-opp')!;
-        const myVal = duel.querySelector<HTMLElement>('.is-me .vx-duel__val')!;
-        const oppVal = duel.querySelector<HTMLElement>('.is-opp .vx-duel__val')!;
-        const start = tl.duration() + (i === 0 ? 0.05 : 0);
-        const countAt = start + (tense ? 1.46 : last ? 0.74 : 0.44);
-        const countFor = tense ? 1.05 : last ? 0.8 : 0.5;
-        const called = countAt + countFor;
-
-        tl.set(duel, { autoAlpha: 1 }, start)
-          .fromTo(mySide, { x: -110, rotation: -7, autoAlpha: 0 }, { x: 0, rotation: 0, autoAlpha: 1, duration: 0.42, ease: 'back.out(1.25)' }, start)
-          .fromTo(oppSide, { x: 110, rotation: 7, autoAlpha: 0 }, { x: 0, rotation: 0, autoAlpha: 1, duration: 0.42, ease: 'back.out(1.25)' }, start)
-          .fromTo(duel.querySelector('.vx-duel__pos'), { scale: 0.4, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.3, ease: 'back.out(2)' }, start + 0.1)
-          .add(() => hapticLight(), start + 0.2);
-
-        if (tense) {
-          tl.add(() => {
-            stopLoop.current = playEvalHoldSound();
-          }, start + 0.44)
-            .to([mySide, oppSide], { scale: 1.05, duration: 1, ease: 'sine.inOut' }, start + 0.44);
-        }
-
-        const v = { k: 0 };
-        tl.add(() => {
-          stopLoop.current?.();
-          stopLoop.current = null;
-          if (tense) stopLoop.current = playEvalClimbSound();
-          else playEvalPickSound(i);
-        }, countAt)
-          .fromTo(
-            v,
-            { k: 0 },
-            {
-              k: 1,
-              duration: countFor,
-              // GSAP also renders these tweens while building the timeline; only count once this player's turn starts.
-              immediateRender: false,
-              ease: tense ? 'power1.inOut' : 'power2.out',
-              onUpdate: () => {
-                if (done.current || tl.time() < countAt) return;
-                myVal.textContent = millions(mine * v.k);
-                oppVal.textContent = millions(theirs * v.k);
-                write(fromA + mine * v.k, fromB + theirs * v.k);
-              },
-            },
-            countAt,
-          )
-          .add(() => {
-            stopLoop.current?.();
-            stopLoop.current = null;
-            if (mine !== theirs) playH2HRowWinSound(mine > theirs);
-            hapticMedium();
-            setLanded(i + 1);
-          }, called);
-        if (mine !== theirs) {
-          tl.to(mine > theirs ? mySide : oppSide, { scale: 1.09, duration: 0.28, ease: 'back.out(2.2)' }, called).to(
-            mine > theirs ? oppSide : mySide,
-            { scale: 0.93, opacity: 0.42, duration: 0.28, ease: 'power2.out' },
-            called,
-          );
-        }
-        tl.to(duel, { y: 34, scale: 0.86, autoAlpha: 0, duration: 0.24, ease: 'power2.in' }, called + (last ? 0.85 : 0.5));
-      });
-
-      return () => {
-        stopLoop.current?.();
-        stopLoop.current = null;
-      };
-    },
-    { scope: root },
-  );
-
-  useEffect(() => () => stopEvaluationRevealSounds(), []);
-
-  const skip = () => {
-    if (verdict || !timeline.current) return;
-    timeline.current.pause();
-    gsap.set(root.current?.querySelectorAll('.vx-duel') ?? [], { autoAlpha: 0 });
-    gsap.set(root.current?.querySelectorAll('.vx-score, .vx-rows li') ?? [], { clearProps: 'all' });
-    stopEvaluationRevealSounds();
-    finish();
+  /** Both race bars run to the same mark, the higher final total. The lead sits with whoever has it. */
+  const race = Math.max(1, myTotal, oppTotal);
+  const progress = (i: 0 | 1) => (value: number) => {
+    counted.current[i] = value;
+    const bar = bars[i].current;
+    if (bar) bar.style.transform = `translate3d(${(Math.min(1, value / race) - 1) * 101}%, 0, 0)`;
+    const gap = Math.round((counted.current[0] - counted.current[1]) / 1_000_000);
+    const lead = gap > 0 ? 'me' : gap < 0 ? 'opp' : 'even';
+    if (root.current && root.current.dataset.lead !== lead) root.current.dataset.lead = lead;
+    const chip = leads[gap > 0 ? 0 : 1].current;
+    if (chip && gap !== 0) chip.textContent = `+${millions(Math.abs(gap) * 1_000_000)}`;
   };
 
-  // The verdict lands.
-  useEffect(() => {
-    if (!verdict) return undefined;
-    const win = outcome === 'win';
-    playH2HTotalLockSound(win);
-    hapticSlam();
-    const t = window.setTimeout(() => {
-      if (win) {
-        playResultsVictorySound();
+  /** The machine takes the hit, as in Classic. */
+  const knock = useCallback((i: 0 | 1, force: number) => {
+    bodies[i].current?.animate(
+      [
+        { transform: 'translate3d(0, 0, 0) rotateX(0deg)', easing: 'ease-out' },
+        { transform: `translate3d(0, ${force * 3}px, 0) rotateX(${-force * 2.2}deg)`, offset: 0.14, easing: 'ease-in-out' },
+        { transform: `translate3d(0, ${-force}px, 0) rotateX(${force * 0.8}deg)`, offset: 0.46, easing: 'ease-in-out' },
+        { transform: 'translate3d(0, 0, 0) rotateX(0deg)' },
+      ],
+      { duration: 180 + force * 70 },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** The camera takes it too. It only ever pushes in, so the edges of the arena never show. */
+  const punch = useCallback((amount: number, ms: number) => {
+    const at = (k: number, y: number) => `translate3d(0, ${y * amount * 100}px, 0) scale(${1 + amount * k})`;
+    world.current?.animate(
+      [
+        { transform: at(1, 0.9), easing: 'ease-out' },
+        { transform: at(0.55, -0.5), offset: 0.16 },
+        { transform: at(0.42, 0.34), offset: 0.32 },
+        { transform: at(0.22, -0.14), offset: 0.52, easing: 'ease-out' },
+        { transform: 'translate3d(0, 0, 0) scale(1)' },
+      ],
+      { duration: ms },
+    );
+  }, []);
+
+  /** The result: plates, sound and lights. */
+  const decide = () => {
+    setBrink(false);
+    setVerdict(true);
+    tones.forEach((tone, i) => {
+      if (tone) machines[i]!.current?.plates(tone);
+      else if (totals[i]! >= BILLION_GOAL) machines[i]!.current?.plates('win');
+    });
+    if (outcome === 'loss') {
+      playShortTeamSound();
+      hapticFail();
+      knock(0, 3);
+      later(() => setDone(true), END_AFTER_MS);
+      return;
+    }
+    hapticHeavy();
+    if (outcome === 'tie') {
+      playH2HTotalLockSound(false);
+      knock(0, 3);
+      knock(1, 3);
+      later(() => setDone(true), END_AFTER_MS);
+      return;
+    }
+    if (billionWin) {
+      // Sound started with the hold; the building goes off on its four hits.
+      knock(0, 6);
+      punch(0.07, 520);
+      setParty(true);
+      ([1, 2] as const).forEach((n) =>
+        later(() => {
+          setBeat(n);
+          hapticHeavy();
+          punch(0.016, 240);
+        }, WIN_BEATS_MS[n]),
+      );
+      later(() => {
+        setBeat(3);
         hapticSuccess();
-      } else if (outcome === 'loss') playResultsDefeatSound();
+        knock(0, 3);
+        punch(0.045, 560);
+      }, WIN_BEATS_MS[3]);
+      later(() => setDone(true), END_AFTER_SLAM_MS);
+      return;
+    }
+    playH2HTotalLockSound(true);
+    knock(0, 4);
+    punch(0.03, 480);
+    later(() => {
+      setBeat(3);
+      playResultsVictorySound();
+      hapticSuccess();
+      const box = bodies[0].current;
+      const l = fx.current?.point(box, 0.08, 0.3);
+      const r = fx.current?.point(box, 0.92, 0.3);
+      if (!l || !r) return;
+      const flakes = { sprite: 'flake' as const, count: 22, colors: GOLD, size: [6, 11] as const, speed: [180, 480] as const, gravity: 300, drag: 1.6, life: [1.6, 2.8] as const };
+      fx.current?.burst({ ...flakes, at: l, angle: [-120, -60] });
+      fx.current?.burst({ ...flakes, at: r, angle: [-120, -60] });
     }, 300);
-    return () => window.clearTimeout(t);
-  }, [outcome, verdict]);
+    later(() => setDone(true), END_AFTER_MS + 200);
+  };
+
+  /** Both counts are in. A machine at $1B rolls over first, so the result never lands on a held number. */
+  const land = (hold: boolean) => {
+    if (ending.current) return;
+    ending.current = true;
+    const over = ([0, 1] as const).filter((i) => totals[i] >= BILLION_GOAL);
+    if (over.length === 0) {
+      decide();
+      return;
+    }
+    setBrink(true);
+    if (billionWin) playBillionTeamSound(hold ? 0 : BRINK_MS);
+    let left = over.length;
+    over.forEach((i) => {
+      const machine = machines[i].current;
+      const roll = () =>
+        machine?.rollover(
+          totals[i],
+          () => {
+            left -= 1;
+            if (left === 0) decide();
+          },
+          tones[i] ?? 'win',
+        );
+      if (hold) machine?.brink(roll);
+      else roll();
+    });
+  };
+
+  useEffect(() => {
+    warmResultsRevealSounds();
+    const releaseAudio = holdGameAudioAlive();
+    const pending = timers.current;
+    const wheels = machines.map((m) => m.current);
+    const leave = () => {
+      pending.forEach((id) => window.clearTimeout(id));
+      pending.length = 0;
+      wheels.forEach((m) => m?.stop());
+      stopHold.current?.();
+      stopHold.current = null;
+      stopClassicRevealSounds();
+      stopClassicOutcomeSounds();
+      stopFinalTotalSettleSound();
+      releaseAudio();
+    };
+    if (still) {
+      wheels.forEach((m, i) => m?.snap(totals[i]!, tones[i]!));
+      if (outcome === 'loss') {
+        playShortTeamSound();
+        hapticFail();
+      } else {
+        playH2HTotalLockSound(win);
+        hapticHeavy();
+      }
+      return leave;
+    }
+
+    // The arena turns over: the court rolls down and away, this face rolls in behind it.
+    ending.current = false;
+    wheels.forEach((m) => m?.snap(0, null));
+    const h = window.innerHeight;
+    const steps = Array.from({ length: 55 }, (_, i) => i / 54);
+    const timing: KeyframeAnimationOptions = { duration: ROLL_MS, easing: 'linear', fill: 'both' };
+    const turns = [
+      world.current?.animate(steps.map((u) => ({ transform: drumFace(ROLL_STEP - rollAngle(u), h) })), timing),
+      court.current?.animate(steps.map((u) => ({ transform: drumFace(-rollAngle(u), h) })), timing),
+      shade.current?.animate(steps.map((u) => ({ opacity: Math.min(0.88, Math.max(0, rollAngle(u) / ROLL_STEP) * 1.1) })), timing),
+    ];
+    playArenaRollSound();
+    hapticMedium();
+    later(() => hapticHeavy(), ROLL_MS * ROLL_LOCK);
+    later(() => {
+      setRolling(false);
+      turns[0]?.cancel();
+    }, ROLL_MS);
+
+    const sum: [number, number] = [0, 0];
+    ORDER.forEach((pos, index) => {
+      const last = index === ORDER.length - 1;
+      const before = sum[0] - sum[1];
+      sum[0] += myBy.get(pos)?.value ?? 0;
+      sum[1] += oppBy.get(pos)?.value ?? 0;
+      const to = [sum[0], sum[1]] as const;
+      const tense = last && (margin <= CLOSE_MARGIN || Math.sign(before) !== Math.sign(to[0] - to[1]));
+      const at = FIRST_CARD_MS + index * STEP_GAP_MS + (tense ? SUSPENSE_MS : 0);
+      if (tense) {
+        later(() => {
+          setHeld(true);
+          stopHold.current = playEvalHoldSound();
+        }, at - SUSPENSE_MS);
+      }
+      later(() => {
+        stopHold.current?.();
+        stopHold.current = null;
+        setHeld(false);
+        setLanded(index + 1);
+        if (last) playFinalCountSound();
+        else playCardSeatSound(index);
+      }, at);
+      later(() => {
+        if (last) hapticMedium();
+        else hapticLight();
+        let left = 2;
+        ([0, 1] as const).forEach((i) => {
+          knock(i, last ? 1.6 : 1);
+          machines[i].current?.count(
+            Math.min(to[i], BRINK),
+            last,
+            last
+              ? () => {
+                  left -= 1;
+                  if (left === 0) land(true);
+                }
+              : undefined,
+          );
+        });
+      }, at + CARD_SEAT_MS);
+    });
+    return () => {
+      turns.forEach((turn) => turn?.cancel());
+      leave();
+    };
+    // The reveal runs once per mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** Tap during the count: straight to the finished totals. The result still gets its moment. */
+  const skip = () => {
+    if (rolling || ending.current || verdict) return;
+    timers.current.forEach((id) => window.clearTimeout(id));
+    timers.current.length = 0;
+    stopHold.current?.();
+    stopHold.current = null;
+    stopClassicRevealSounds();
+    setHeld(false);
+    setLanded(ORDER.length);
+    machines.forEach((m, i) => m.current?.snap(Math.min(totals[i]!, BRINK), null));
+    land(false);
+  };
+
+  useEffect(() => {
+    if (!done) return undefined;
+    const id = window.setTimeout(() => setLive(true), 350);
+    return () => window.clearTimeout(id);
+  }, [done]);
 
   useGSAP(
     () => {
-      if (!verdict || reduce) return;
-      const win = outcome === 'win';
-      const tl = gsap.timeline();
-      tl.fromTo(
-        '.vx-verdict h1',
-        win ? { scale: 2.1, autoAlpha: 0 } : { y: -20, autoAlpha: 0 },
-        win ? { scale: 1, autoAlpha: 1, duration: 0.34, ease: 'power4.in' } : { y: 0, autoAlpha: 1, duration: 0.6, ease: 'power2.out' },
-        0,
-      )
-        .fromTo('.vx-verdict > :not(h1)', { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.4, stagger: 0.1, ease: 'power3.out' }, 0.42)
-        .fromTo('.vx-end > *', { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.42, stagger: 0.09, ease: 'power3.out' }, 0.7);
-      if (!win) return;
-      const h1 = root.current?.querySelector('.vx-verdict h1');
-      tl.add(() => {
-        const at = fx.current?.point(h1);
-        if (at) fx.current?.burst({ at, count: 44, colors: GOLD, speed: [260, 820], gravity: 360, life: [0.6, 1.2] });
-      }, 0.34)
-        .add(() => {
-          const l = fx.current?.point(h1, 0.05, 0.2);
-          const r = fx.current?.point(h1, 0.95, 0.2);
-          if (!l || !r) return;
-          const flakes = { sprite: 'flake' as const, count: 20, colors: GOLD, size: [6, 11] as const, speed: [180, 460] as const, gravity: 300, drag: 1.6, life: [1.6, 2.8] as const };
-          fx.current?.burst({ ...flakes, at: l, angle: [-120, -60] });
-          fx.current?.burst({ ...flakes, at: r, angle: [-120, -60] });
-        }, 0.62);
+      if (!done || reduce) return;
+      gsap.fromTo(
+        '.vx-end > *',
+        { y: 20, autoAlpha: 0 },
+        { y: 0, autoAlpha: 1, duration: 0.42, stagger: 0.08, ease: 'power3.out' },
+      );
     },
-    { scope: root, dependencies: [verdict] },
+    { scope: root, dependencies: [done] },
   );
-
-  // The server's payout, once both it and the verdict are here. Only then does the balance move.
+  // The server's payout, once both it and the rewards are up. Only then does the balance move.
   const paid = useRef(false);
   useEffect(() => {
-    if (!verdict || payoutCoins == null || paid.current) return undefined;
+    if (!done || payoutCoins == null || paid.current) return undefined;
     if (reduce || payoutCoins <= 0) {
       paid.current = true;
       setCoinsHeld(null);
@@ -366,7 +480,7 @@ export function H2HV2Results({
           fx.current.stream({
             from: fx.current.point(from),
             to: fx.current.point(to, 0.14, 0.5),
-          target: to,
+            target: to,
             count: 12,
             sprite: 'coin',
             size: 26,
@@ -376,20 +490,27 @@ export function H2HV2Results({
             spread: 22,
           });
         }
-      }, 1250),
+      }, 600),
       window.setTimeout(() => {
         setCoinsHeld(null);
         hapticSuccess();
-      }, 1800),
+      }, 1150),
     ];
     return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [payoutCoins, reduce, verdict]);
+  }, [done, payoutCoins, reduce]);
 
   useEffect(() => {
-    if (verdict && payoutNote) setCoinsHeld(null);
-  }, [payoutNote, verdict]);
+    if (done && payoutNote) setCoinsHeld(null);
+  }, [done, payoutNote]);
 
-  const title = outcome === 'win' ? 'Victory' : outcome === 'loss' ? 'Defeat' : 'Dead heat';
+  const title =
+    forfeit === 'opponent'
+      ? `${opponent.name} forfeited`
+      : forfeit === 'me'
+        ? 'You forfeited'
+        : outcome === 'tie'
+          ? 'Dead heat'
+          : `${win ? 'Victory' : 'Defeat'} by ${margin >= 1_000_000 ? millions(margin) : formatDollars(margin)}`;
   const showXp = Boolean(xpGain && xpKey && xpGain.gained > 0);
   const isPublic = payoutCoins !== undefined;
 
@@ -397,113 +518,120 @@ export function H2HV2Results({
   return createPortal(
     <div
       ref={root}
-      className={`vx vx-ev is-${phase} is-${outcome}${reduce ? ' is-still' : ''}`}
+      className={`vx vx-ev cr--ec is-${outcome}${roomy ? ' is-roomy' : ''}${rolling ? ' is-rolling' : ''}${reduce ? ' is-still' : ''}${
+        held ? ' is-held' : ''
+      }${brink ? ' is-brink' : ''}${verdict ? ` is-final${win ? ' is-billion is-slam' : outcome === 'loss' ? ' is-short' : ''}` : ''}${
+        win && beat > 0 ? ' is-beat-1' : ''
+      }${win && beat > 1 ? ' is-beat-2' : ''}${win && beat > 2 ? ' is-beat-3' : ''}${live ? ' is-live' : ''}`}
       aria-label="Match results"
-      onClick={skip}
+      onPointerDown={skip}
     >
-      <div className="vx-ev__world">
-        <div className="cr__bg" aria-hidden />
-        {!reduce ? <HomeRisingBubbles /> : null}
-      </div>
-
-      <div className="vx-ev__col">
-        <header className="vx-top">
-          <span />
-          <CoinBalance hold={coinsHeld} />
-        </header>
-
-        <section className="vx-score" aria-label={`${me.name} ${formatDollars(myTotal)}, ${opponent.name} ${formatDollars(oppTotal)}`}>
-          <div className="vx-score__side is-me">
-            <p>
-              <span>
-                <FitText text={me.name} />
-              </span>
-            </p>
-            <b ref={myNum}>{initialTotals[0]}</b>
-          </div>
-          <div className="vx-score__gap" ref={gapRef} data-lead={still ? undefined : 'even'}>
-            <i aria-hidden />
-            <span ref={gapNum}>{still ? null : 'Even'}</span>
-          </div>
-          <div className="vx-score__side is-opp">
-            <p>
-              <span>
-                <FitText text={opponent.name} />
-              </span>
-              {opponent.isAI ? <em className="vx-cpu">CPU</em> : null}
-            </p>
-            <b ref={oppNum}>{initialTotals[1]}</b>
-          </div>
-        </section>
-
-        <div className="vx-ev__stage">
-          {verdict ? (
-            <div className="vx-verdict" role="status">
-              <h1>
-                <FitText text={title} />
-              </h1>
-              <p className="vx-verdict__by">
-                {forfeit === 'opponent'
-                  ? `${opponent.name} forfeited`
-                  : forfeit === 'me'
-                    ? 'You forfeited'
-                    : outcome === 'tie'
-                      ? 'Identical totals'
-                      : `by ${formatDollars(margin)}`}
-              </p>
-              {payoutNote ? (
-                <p className="vx-pay is-note">{payoutNote}</p>
-              ) : isPublic ? (
-                payoutCoins == null || payoutPending ? (
-                  <p className="vx-pay is-note">Confirming result</p>
-                ) : (
-                  <p className={`vx-pay${payoutCoins > 0 ? ' is-paid' : ' is-lost'}`}>
-                    <RunCoinIcon size={payoutCoins > 0 ? 40 : 24} glint={payoutCoins > 0} />
-                    <b>{payoutCoins > 0 ? `+${payoutCoins.toLocaleString('en-US')}` : `−${entryFee.toLocaleString('en-US')}`}</b>
-                    {outcome === 'tie' ? <small>Entry returned</small> : null}
-                  </p>
-                )
-              ) : null}
-            </div>
-          ) : (
-            ORDER.map((pos) => (
-              <div key={pos} className="vx-duel">
-                <Duelist pick={myBy.get(pos)} side="me" pos={pos} />
-                <span className="vx-duel__pos">{pos}</span>
-                <Duelist pick={oppBy.get(pos)} side="opp" pos={pos} />
-              </div>
-            ))
-          )}
+      {rolling ? (
+        <div ref={court} className="vx-ev__court" aria-hidden>
+          <span ref={shade} className="ec-court-shade" />
         </div>
+      ) : null}
+      <div className="cr__world" ref={world}>
+        <div className="vx-ev__bg" aria-hidden>
+          {win ? (
+            <>
+              <span className="ec-lit ec-lit--l" />
+              <span className="ec-lit ec-lit--r" />
+            </>
+          ) : null}
+        </div>
+        {!reduce ? <HomeRisingBubbles /> : null}
+        <span className="ec-dark" aria-hidden />
+        {party ? (
+          <BillionFx machine={() => bodies[0].current?.getBoundingClientRect() ?? null} onDone={() => setParty(false)} />
+        ) : null}
 
-        <ol className="vx-rows" aria-label="Lineups compared">
-          {ORDER.map((pos, i) => {
-            const a = myBy.get(pos);
-            const b = oppBy.get(pos);
-            const on = i < landed;
-            const edge = (a?.value ?? 0) > (b?.value ?? 0) ? 'me' : (b?.value ?? 0) > (a?.value ?? 0) ? 'opp' : 'even';
-            return (
-              <li key={pos} className={on ? `is-on is-${edge}` : ''}>
-                <RowHalf pick={on ? a : undefined} side="me" empty={on} />
-                <span className="vx-rows__pos">{pos}</span>
-                <RowHalf pick={on ? b : undefined} side="opp" empty={on} />
-              </li>
-            );
-          })}
-        </ol>
+        <div className="vx-ev__col">
+          <header className="vx-ev__top">
+            <CoinBalance hold={coinsHeld} />
+          </header>
 
-        {verdict ? (
-          <div className="vx-end" onClick={(e) => e.stopPropagation()}>
-            {bankGain > 0 || bankRewardLine ? (
-              <div className="vx-bank">
-                <p
-                  ref={(el) => {
-                    bankSource.current = el;
-                  }}
-                >
-                  {payoutBank != null && payoutBank > 0 ? `+${formatCash(payoutBank)} over $1 billion` : bankRewardLine}
-                </p>
-                {bankGain > 0 ? (
+          {([me, opponent] as const).map((side, i) => (
+            <div
+              key={i}
+              className={`ec-machine is-${i === 0 ? 'me' : 'opp'}`}
+              role="img"
+              aria-label={`${side.name} ${verdict ? formatDollars(totals[i]!) : 'counting'}`}
+            >
+              <div className="ec-machine__body" ref={bodies[i]}>
+                <ValueMachine ref={machines[i]} onProgress={progress(i as 0 | 1)} />
+                <div className="vx-ev__strip" aria-hidden>
+                  <span className="vx-ev__name">
+                    <FitText text={side.name} />
+                  </span>
+                  {side.isAI ? <em className="vx-cpu">CPU</em> : null}
+                  <span className="ec-goal__track">
+                    <span className="ec-goal__fill" ref={bars[i]} />
+                  </span>
+                  <b ref={leads[i]} />
+                </div>
+                {i === 0 && win && !reduce ? (
+                  <>
+                    <span className="ec-machine__hot" />
+                    <span className="ec-burst" />
+                    <span className="ec-burst ec-burst--late" />
+                  </>
+                ) : null}
+              </div>
+            </div>
+          ))}
+
+          <div className="vx-ev__call" role="status">
+            {verdict ? <p className={`ec-verdict${!billionWin || beat > 2 ? ' is-in' : ''}`}>{title}</p> : null}
+          </div>
+
+          <ol className="vx-ev__rows" aria-label="Lineups compared">
+            {ORDER.map((pos, i) => {
+              const a = myBy.get(pos);
+              const b = oppBy.get(pos);
+              const on = i < landed;
+              const edge = (a?.value ?? 0) > (b?.value ?? 0) ? 'me' : (b?.value ?? 0) > (a?.value ?? 0) ? 'opp' : 'even';
+              return (
+                <li key={pos} className={on ? `is-on is-${edge}` : ''} style={{ '--i': i } as CSSProperties}>
+                  <Seat pick={a} side="me" on={on} />
+                  <b className="vx-ev__pos">{pos}</b>
+                  <Seat pick={b} side="opp" on={on} />
+                </li>
+              );
+            })}
+          </ol>
+
+          {done ? (
+            <div className="vx-end" onPointerDown={(e) => e.stopPropagation()}>
+              <div className="vx-ev__won">
+                {payoutNote ? (
+                  <p className="vx-pay is-note">{payoutNote}</p>
+                ) : isPublic ? (
+                  payoutCoins == null || payoutPending ? (
+                    <p className="vx-pay is-note">Confirming result</p>
+                  ) : (
+                    <p className={`vx-pay${payoutCoins > 0 ? ' is-paid' : ' is-lost'}`}>
+                      <RunCoinIcon size={payoutCoins > 0 ? 34 : 22} glint={payoutCoins > 0} />
+                      <b>{payoutCoins > 0 ? `+${payoutCoins.toLocaleString('en-US')}` : `−${entryFee.toLocaleString('en-US')}`}</b>
+                      {outcome === 'tie' ? <small>Entry returned</small> : null}
+                    </p>
+                  )
+                ) : null}
+                {bankGain > 0 || bankRewardLine ? (
+                  <p
+                    className="vx-ev__won-bank"
+                    ref={(el) => {
+                      bankSource.current = el;
+                    }}
+                  >
+                    {payoutBank != null && payoutBank > 0
+                      ? `+${payoutBank >= 1_000_000 ? millions(payoutBank) : formatCash(payoutBank)} over $1 billion`
+                      : bankRewardLine}
+                  </p>
+                ) : null}
+              </div>
+              {bankGain > 0 ? (
+                <div className="vx-bank">
                   <BankDeposit
                     amount={bankGain}
                     confirmed={payoutBank != null ? payoutBank > 0 : bankRewardAwarded}
@@ -512,18 +640,18 @@ export function H2HV2Results({
                     play
                     reduceMotion={reduce}
                   />
-                ) : null}
-              </div>
-            ) : null}
-            {showXp ? (
-              <RunXpLine gain={xpGain!} playKey={xpKey!} active={verdict} />
-            ) : xpAwarded > 0 ? (
-              <p className="vx-pay is-note">+{xpAwarded.toLocaleString('en-US')} XP</p>
-            ) : null}
-            <div className="vx-end__go">{actions}</div>
-            {footnote ? <p className="vx-end__foot">{footnote}</p> : null}
-          </div>
-        ) : null}
+                </div>
+              ) : null}
+              {showXp ? (
+                <RunXpLine gain={xpGain!} playKey={xpKey!} active={done} />
+              ) : xpAwarded > 0 ? (
+                <p className="vx-pay is-note">+{xpAwarded.toLocaleString('en-US')} XP</p>
+              ) : null}
+              <div className="vx-end__go">{actions}</div>
+              {footnote ? <p className="vx-end__foot">{footnote}</p> : null}
+            </div>
+          ) : null}
+        </div>
       </div>
       <FxCanvas ref={fx} />
     </div>,
@@ -531,43 +659,22 @@ export function H2HV2Results({
   );
 }
 
-const teamStyle = (pick: Pick) => {
-  const s = votingCardTeamStyle(pick.selection.teamId);
-  return { ...s, '--slot-primary': s['--p'], '--slot-accent': s['--a'], '--slot-ink': s['--ink'], '--slot-glow': s['--a'] } as CSSProperties;
-};
-
-/** One player at centre court: the whole jersey, then their plate in team colors. Memoized: a landing row must not redraw ten jerseys mid-animation. */
-const Duelist = memo(function Duelist({ pick, side, pos }: { pick?: Pick; side: 'me' | 'opp'; pos: H2HPosition }) {
+/** One side of a matchup: Classic's empty slot, then the player's card turning into it. */
+function Seat({ pick, side, on }: { pick?: Pick; side: 'me' | 'opp'; on: boolean }) {
   return (
-    <div className={`vx-duel__side is-${side}`} style={pick ? teamStyle(pick) : undefined}>
-      <span className="vx-duel__jersey">
-        <CourtJersey position={pos} playerName={pick?.selection.name ?? null} />
-      </span>
-      <span className="vx-duel__plate">
-        <span className="vx-duel__name">
-          <FitText text={pick?.selection.name ?? 'Open seat'} />
-        </span>
-        <b className="vx-duel__val">{'\u00a0'}</b>
-      </span>
-    </div>
-  );
-});
-
-const RowHalf = memo(function RowHalf({ pick, side, empty }: { pick?: Pick; side: 'me' | 'opp'; empty: boolean }) {
-  return (
-    <span className={`vx-half is-${side}${pick ? ' is-filled' : ''}`} style={pick ? teamStyle(pick) : undefined}>
+    <div className={`ec-seat is-${side}${on ? ' is-in' : ''}`} aria-hidden={!on || undefined}>
+      <span className="ec-seat__well">{on && !pick ? <em>Open seat</em> : null}</span>
       {pick ? (
         <>
-          <span className="vx-half__name" aria-label={pick.selection.name}>
-            <FitText text={shortName(pick.selection.name)} />
-          </span>
-          <b>{millions(pick.value)}</b>
+          <div className="vx-ev__card" style={votingCardTeamStyle(pick.selection.teamId) as CSSProperties} aria-label={pick.selection.name}>
+            <span className="vx-ev__player">
+              <FitText text={shortName(pick.selection.name)} />
+            </span>
+            <b>{millions(pick.value)}</b>
+          </div>
+          <span className="ec-seat__hit" aria-hidden />
         </>
-      ) : empty ? (
-        <span className="vx-half__name">
-          <strong>Open seat</strong>
-        </span>
       ) : null}
-    </span>
+    </div>
   );
-});
+}

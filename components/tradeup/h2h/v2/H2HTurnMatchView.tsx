@@ -5,7 +5,7 @@ import { BillionTradeEngine } from '../../BillionTradeEngine';
 import type { SpinPair } from '@/lib/tradeup/billionDollar';
 import type { H2HPosition } from '@/lib/multiplayer/h2hPenalty';
 import type { H2HPickSelection } from '@/lib/multiplayer/h2hState';
-import type { H2HTurnControl } from '@/lib/multiplayer/h2hTurnControl';
+import type { H2HOppSpin, H2HTurnControl } from '@/lib/multiplayer/h2hTurnControl';
 import type { SyncedH2HPick } from '@/lib/tradeup/h2hDraftBridge';
 import { playH2HTurnSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
@@ -29,8 +29,8 @@ export interface H2HTurnState {
   opponentOnClock: boolean;
   /** The opponent's landed spin for their current pick; never mine. */
   opponentSpin: { teamId: string; teamName: string; era: string } | null;
-  /** Opponent is on their own spin, independent of my phase. */
-  opponentPhase?: 'spin' | 'pick' | null;
+  /** The opponent's reels, from the moment they really start turning. */
+  opponentSpinStart?: H2HOppSpin | null;
   /** Spin the seat open without a tap. Quick match leaves this off so the player presses SPIN. */
   autoSpin?: boolean;
   /** Public quick match: no shared rounds, one clock for spin and pick. */
@@ -77,6 +77,8 @@ interface H2HTurnMatchViewProps {
   ) => Promise<void>;
   onMove: (from: H2HPosition, to: H2HPosition, selection: H2HPickSelection, rawValue: number) => Promise<void>;
   onSpun: (pair: SpinPair) => void;
+  /** My reels just started: tell the other side. */
+  onSpinStart?: H2HTurnControl['onSpinStart'];
   onActivateDoubleDraft?: () => void | Promise<void>;
   onOpponentOverdue?: () => void;
   onExit: () => void;
@@ -101,6 +103,7 @@ export function H2HTurnMatchView({
   onReplace,
   onMove,
   onSpun,
+  onSpinStart,
   onActivateDoubleDraft,
   onOpponentOverdue,
   onExit,
@@ -180,7 +183,7 @@ export function H2HTurnMatchView({
         myTurn={turn.myTurn}
         onClock={turn.opponentOnClock}
         phase={introDone ? turn.phase : null}
-        opponentPhase={introDone ? (turn.opponentPhase ?? null) : null}
+        opponentSpinStart={introDone ? (turn.opponentSpinStart ?? null) : null}
         opponentSpin={turn.opponentSpin}
         deadline={turn.deadline}
         done={turn.done}
@@ -200,6 +203,7 @@ export function H2HTurnMatchView({
       autoSpinToken,
       autoPickToken,
       onSpun,
+      onSpinStart,
       turnKey: turn.key,
       restoreSpin: myTurnLive && turn.phase === 'pick' ? (turn.mySpin ?? null) : null,
       turnRerollsUsed: turn.turnRerollsUsed ?? 0,
@@ -221,6 +225,7 @@ export function H2HTurnMatchView({
       myTurnLive,
       onActivateDoubleDraft,
       onSpun,
+      onSpinStart,
       opponentPicks,
       turn,
       introDone,

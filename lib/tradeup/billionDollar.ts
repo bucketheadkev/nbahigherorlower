@@ -152,6 +152,7 @@ export const MARKET_VALUE_SCALE = 1;
  * Dec 2026 market adjust (Classic / 1v1 / Community Vote share this resolver).
  * 1) Prior cut on list price: $203–210M → −$3M; $180–202M → −$1M.
  * 2) Raise on published value: $203–210M → +$1M; $180–196M → +$5M.
+ * 3) Published $185–199M → −$3M.
  */
 export function applyMarketValueCut(dollars: number): number {
   let clean = toCleanMillions(dollars);
@@ -160,6 +161,8 @@ export function applyMarketValueCut(dollars: number): number {
 
   if (clean >= 203_000_000 && clean <= 210_000_000) clean += 1_000_000;
   else if (clean >= 180_000_000 && clean <= 196_000_000) clean += 5_000_000;
+
+  if (clean >= 185_000_000 && clean <= 199_000_000) clean -= 3_000_000;
   return clean;
 }
 

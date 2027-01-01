@@ -22,8 +22,23 @@ let sessionGeneration = 0;
 const pendingCommits = new Set<Promise<unknown>>();
 /** One spin id until that board is accepted, so a lost reply can be retried safely. */
 let spinActionId: string | null = null;
+/** Last spin or reroll that opened the board still waiting for a pick. */
+let lastBoardAction: { kind: 'spin' | 'reroll_team' | 'reroll_era'; action: string } | null = null;
+/** One reroll id until that board is accepted, so a lost reply cannot reroll twice. */
+const rerollActionIds = new Map<string, string>();
 /** Pick ids stay stable across retries of the same seat. */
 const pickActionIds = new Map<string, string>();
+/** Picks whose commit finished without a save. The next spin must land these first. */
+const failedPicks = new Map<string, { session: string; playerId: string; slot: string }>();
+
+/** Drop a failed save after the draft puts that seat back on the open board. */
+export function dropFailedClassicPick(slot: string): void {
+  const session = activeSessionId;
+  if (!session) return;
+  for (const [key, pick] of failedPicks) {
+    if (pick.session === session && pick.slot === slot) failedPicks.delete(key);
+  }
+}
 
 export function getActiveClassicRunId(): string | null {
   return activeSessionId;
@@ -42,7 +57,10 @@ export function clearClassicRunSession(): void {
   sessionGeneration += 1;
   activeSessionId = null;
   spinActionId = null;
+  lastBoardAction = null;
+  rerollActionIds.clear();
   pickActionIds.clear();
+  failedPicks.clear();
 }
 
 /**
@@ -52,6 +70,9 @@ export function clearClassicRunSession(): void {
 export function prepareClassicRunSessionBegin(): number {
   sessionGeneration += 1;
   activeSessionId = null;
+  lastBoardAction = null;
+  rerollActionIds.clear();
+  failedPicks.clear();
   return sessionGeneration;
 }
 
@@ -66,6 +87,23 @@ export async function flushClassicPickCommits(): Promise<void> {
   while (pendingCommits.size > 0) {
     await Promise.allSettled([...pendingCommits]);
   }
+}
+
+/**
+ * Finish in-flight picks, then retry any that failed. classic_spin rejects with
+ * spin_pending while the previous board is still open, so the next roll must not
+ * start until every placed pick is saved.
+ */
+export async function settleClassicPickCommits(): Promise<boolean> {
+  await flushClassicPickCommits();
+  const session = activeSessionId;
+  if (!session) return failedPicks.size === 0;
+  for (const pick of [...failedPicks.values()]) {
+    if (pick.session !== session) continue;
+    const ok = await commitClassicPick(pick.playerId, pick.slot);
+    if (!ok) return false;
+  }
+  return ![...failedPicks.values()].some((pick) => pick.session === session);
 }
 
 function actionId(prefix: string): string {
@@ -134,6 +172,8 @@ export async function requestClassicSpin(): Promise<SpinPair | null> {
     if (error) {
       if (error.code && MISSING_RPC.has(error.code)) return null;
       console.warn('[classic-session] spin', error.message);
+      // The previous board is still open. Replay the action that opened it so the list can come back.
+      if (/spin_pending/i.test(error.message ?? '')) return replayOpenClassicBoard();
       return null;
     }
     const row = (data ?? {}) as Record<string, unknown>;
@@ -141,8 +181,41 @@ export async function requestClassicSpin(): Promise<SpinPair | null> {
     const era = String(row.spin_era ?? '');
     if (!team || !era) return null;
     const pair = pairFromServer(team, era);
-    if (pair) spinActionId = null;
+    if (pair) {
+      lastBoardAction = { kind: 'spin', action };
+      spinActionId = null;
+    }
     return pair;
+  } catch {
+    return null;
+  }
+}
+
+/** Re-read the board that is still open after a lost reply or a spin_pending reject. */
+export async function replayOpenClassicBoard(): Promise<SpinPair | null> {
+  const session = activeSessionId;
+  const open = lastBoardAction;
+  if (!session || !open) return null;
+  try {
+    if (!(await permanentReady())) return null;
+    const client = getSupabaseBrowserClient();
+    const reply =
+      open.kind === 'spin'
+        ? await client.rpc('classic_spin', { p_session: session, p_action_id: open.action })
+        : await client.rpc('classic_boost_reroll', {
+            p_session: session,
+            p_kind: open.kind,
+            p_action_id: open.action,
+          });
+    if (reply.error) {
+      console.warn('[classic-session] replay', reply.error.message);
+      return null;
+    }
+    const row = (reply.data ?? {}) as Record<string, unknown>;
+    const team = String(row.spin_team ?? '');
+    const era = String(row.spin_era ?? '');
+    if (!team || !era) return null;
+    return pairFromServer(team, era);
   } catch {
     return null;
   }
@@ -162,7 +235,10 @@ export async function commitClassicPick(playerId: string, slot: string): Promise
   return trackCommit(
     (async () => {
       try {
-        if (!(await permanentReady())) return false;
+        if (!(await permanentReady())) {
+          failedPicks.set(key, { session, playerId, slot });
+          return false;
+        }
         for (let attempt = 0; attempt < 3; attempt += 1) {
           const { error } = await getSupabaseBrowserClient().rpc('classic_pick_commit', {
             p_session: session,
@@ -172,14 +248,21 @@ export async function commitClassicPick(playerId: string, slot: string): Promise
           });
           if (!error) {
             pickActionIds.delete(key);
+            failedPicks.delete(key);
+            lastBoardAction = null;
             return true;
           }
-          if (error.code && MISSING_RPC.has(error.code)) return false;
+          if (error.code && MISSING_RPC.has(error.code)) {
+            failedPicks.set(key, { session, playerId, slot });
+            return false;
+          }
           console.warn('[classic-session] pick', error.message);
           await new Promise((resolve) => window.setTimeout(resolve, 180 * (attempt + 1)));
         }
+        failedPicks.set(key, { session, playerId, slot });
         return false;
       } catch {
+        failedPicks.set(key, { session, playerId, slot });
         return false;
       }
     })(),
@@ -311,7 +394,9 @@ export async function consumeClassicBoost(
         inventory: row.inventory,
       };
     }
-    const rerollAction = actionId(kind);
+    const rerollKey = `${session}:${kind}`;
+    const rerollAction = rerollActionIds.get(rerollKey) ?? actionId(kind);
+    rerollActionIds.set(rerollKey, rerollAction);
     const sendReroll = () => getSupabaseBrowserClient().rpc('classic_boost_reroll', {
       p_session: session,
       p_kind: kind,
@@ -328,9 +413,14 @@ export async function consumeClassicBoost(
     const row = (data ?? {}) as Record<string, unknown>;
     const team = String(row.spin_team ?? '');
     const era = String(row.spin_era ?? '');
+    const spin = team && era ? pairFromServer(team, era) : null;
+    if (spin) {
+      lastBoardAction = { kind, action: rerollAction };
+      rerollActionIds.delete(rerollKey);
+    }
     return {
       boostsUsed: Math.max(0, Math.floor(Number(row.boosts_used) || 0)),
-      spin: team && era ? pairFromServer(team, era) : null,
+      spin,
       coinsBalance: coinsFromRow(row),
     };
   } catch {

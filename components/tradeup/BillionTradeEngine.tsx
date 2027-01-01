@@ -42,7 +42,6 @@ import { classicRolloverOptimisticAmount } from '@/lib/tradeup/bankOptimistic';
 import { payLocalRollover, rolloverFor } from '@/lib/tradeup/rollover';
 import {
   awardClassicRunXp,
-  awardClassicRunCoins,
   calculateClassicRunRewards,
   COINS_PERK_COST,
   COINS_REROLL_COST,
@@ -64,15 +63,17 @@ import {
 import { playedXpMultiplier } from '@/lib/tradeup/xp/proBoost';
 import { watchRewardedRerollAd } from '@/lib/tradeup/rewardedRerollAd';
 import {
-  armClassicSpin,
   beginClassicRunSession,
   commitClassicPick,
   commitClassicSwap,
   completeClassicRunSession,
   consumeClassicBoost,
+  dropFailedClassicPick,
   flushClassicPickCommits,
   getActiveClassicRunId,
+  replayOpenClassicBoard,
   requestClassicSpin,
+  settleClassicPickCommits,
 } from '@/lib/tradeup/classicRunSession';
 import { useXpProfile } from '@/hooks/useXpProfile';
 import { holdInterruptions } from '@/lib/tradeup/interruptions';
@@ -370,6 +371,8 @@ export function BillionTradeEngine({
   /** True while the turn spin is waiting on the server ack — blocks picks/rerolls. */
   const [spinSyncing, setSpinSyncing] = useState(false);
   const [ticketPrinting, setTicketPrinting] = useState(false);
+  const ticketPrintingRef = useRef(false);
+  ticketPrintingRef.current = ticketPrinting;
   const restoredTurnKeyRef = useRef('');
   const [offers, setOffers] = useState<EraOfferPlayer[]>([]);
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
@@ -495,6 +498,14 @@ export function BillionTradeEngine({
   const rerollInFlightRef = useRef(false);
   /** Pre-validated pair for the in-flight reroll animation. */
   const [rerollTarget, setRerollTarget] = useState<SpinPair | null>(null);
+  /** Signed-in Classic reroll: list stays closed until the server board is the landing pair. */
+  const [rerollAwaitingServer, setRerollAwaitingServer] = useState(false);
+  const lastClassicPickRef = useRef<{
+    playerId: string;
+    slot: Position;
+    team: TeamInfo;
+    era: DecadeEra;
+  } | null>(null);
   const lockInteractions = useCallback(() => {
     interactionLockRef.current = true;
     setPickInteractionLocked(true);
@@ -690,11 +701,20 @@ export function BillionTradeEngine({
   // The booth keeps its landed reels until remounted: refresh it once the table clears
   // after a pick — never on its own landing.
   const boothHadPairRef = useRef(false);
+  const boothRemountPendingRef = useRef(false);
   useEffect(() => {
     const hasPair = Boolean(spunTeam && spunEra);
     const had = boothHadPairRef.current;
     boothHadPairRef.current = hasPair;
-    if (had && !hasPair && !ticketPrinting) setBoothKey((k) => k + 1);
+    // A new landing owns the booth. Drop a remount that was waiting on the last spin.
+    if (hasPair) boothRemountPendingRef.current = false;
+    else if (had) boothRemountPendingRef.current = true;
+    // Remount once the table is clear and the reels are idle. Clearing the pair
+    // while a spin is printing used to skip this, and SPIN then stayed dead.
+    if (boothRemountPendingRef.current && !hasPair && !ticketPrinting) {
+      boothRemountPendingRef.current = false;
+      setBoothKey((k) => k + 1);
+    }
   }, [spunTeam, spunEra, ticketPrinting]);
   const lockedPair = useMemo<SpinPair | null>(
     () => (spunTeam && spunEra ? { team: spunTeam, era: spunEra } : null),
@@ -727,6 +747,7 @@ export function BillionTradeEngine({
       // Keep AudioContext warm on the Print gesture (shared Classic + 1V1 path).
       unlockGameAudio();
       setTicketPrinting(true);
+      setSheetDismissed(false);
       setSelectedOfferId(null);
       setMovingFrom(null);
       pendingDoubleDraftRef.current = null;
@@ -769,6 +790,10 @@ export function BillionTradeEngine({
     }
   }, []);
 
+  const reportSpinStart = useCallback((pair: SpinPair, reels: { team: boolean; era: boolean }) => {
+    turnRef.current?.onSpinStart?.(pair, reels);
+  }, []);
+
   const handleTicketResult = useCallback((landed: SpinPair) => {
     if (activeH2HRerollRef.current) activeH2HRerollRef.current.landed = true;
     const rejected = rejectedH2HRerollRef.current;
@@ -785,7 +810,10 @@ export function BillionTradeEngine({
     setSpunTeam(pair.team);
     setSpunEra(pair.era);
     setTicketPrinting(false);
+    setSheetDismissed(false);
+    setSheetOpen(true);
     setBoothRerolling(false);
+    setRerollAwaitingServer(false);
     setRerollFrom(null);
     setHeaderReroll(null);
     // Spin already committed server-side via resolveRoll / boost_reroll (Classic).
@@ -832,17 +860,31 @@ export function BillionTradeEngine({
     // The first spin and the session start in the same tap. Without this wait the spin is local, the
     // server refuses the first pick (no_spin) and the run is never verified.
     await classicBeginRef.current;
-    await flushClassicPickCommits();
+    // The server keeps the last board open until that pick is saved. Retry a
+    // failed save here — otherwise classic_spin returns spin_pending and the
+    // player list never opens.
+    const picksSettled = await settleClassicPickCommits();
+    if (!picksSettled && account.status === 'permanent' && getActiveClassicRunId()) {
+      // The unsaved pick left the previous board open. Put that board back on screen
+      // so the next spin is not trapped behind spin_pending with the list closed.
+      const open = await replayOpenClassicBoard();
+      const missed = lastClassicPickRef.current;
+      if (missed) {
+        dropFailedClassicPick(missed.slot);
+        setSlots((prev) => (prev[missed.slot]?.id === missed.playerId ? { ...prev, [missed.slot]: null } : prev));
+        lastClassicPickRef.current = null;
+      }
+      return open;
+    }
     // Permanent + live session: server spin only. A local fallback leaves spin_team
     // null on the session so classic_pick_commit fails (no Bank / no Trivia path).
     if (account.status === 'permanent' && getActiveClassicRunId()) {
-      armClassicSpin();
-      for (let i = 0; i < 4; i += 1) {
+      // Keep the same spin id: if the reply was lost, the server returns the board it already chose.
+      for (let i = 0; i < 2; i += 1) {
         const server = await requestClassicSpin();
         if (server) return server;
-        await new Promise((r) => window.setTimeout(r, 200 * (i + 1)));
+        await new Promise((r) => window.setTimeout(r, 250));
       }
-      setStatus('Couldn’t lock this roll — tap Spin again.');
       return null;
     }
     const server = await requestClassicSpin();
@@ -1139,37 +1181,51 @@ export function BillionTradeEngine({
         : null;
 
     // Start reels immediately with a local destination when we have one.
+    // Signed-in Classic keeps the list closed until the server board replaces that preview.
+    if (hasServerRun) setRerollAwaitingServer(true);
     if (localNext) {
       applyReroll(localNext, hasServerRun);
     }
 
     void (async () => {
       if (hasServerRun) {
-        const server = await consumeClassicBoost(
+        let server = await consumeClassicBoost(
           getActiveClassicRunId()!,
           kind === 'team' ? 'reroll_team' : 'reroll_era',
         );
+        if (!server.spin) {
+          server = await consumeClassicBoost(
+            getActiveClassicRunId()!,
+            kind === 'team' ? 'reroll_team' : 'reroll_era',
+          );
+        }
         if (server.spin || typeof server.coinsBalance === 'number') {
           settleCoinSpend(rerollSpend, server.coinsBalance);
         }
         if (server.spin) {
           if (!localNext) applyReroll(server.spin, true);
           else setRerollTarget(server.spin);
+          setRerollAwaitingServer(false);
           return;
         }
-        // RPC missing / failed — charge locally if this wasn't a free/ad reroll.
-        if (localNext) {
-          if (typeof server.coinsBalance !== 'number') {
-            settleCoinSpend(rerollSpend);
-            if (!wasFree && payWith !== 'ad' && !rerollSpend) {
-              if (!spendXpCoins(COINS_REROLL_COST, `reroll:${kind}`, { mirror: false })) {
-                setStatus(`Need ${COINS_REROLL_COST} coins to reroll.`);
-              }
-            }
-          }
+        const open = await replayOpenClassicBoard();
+        if (open) {
+          if (!localNext) applyReroll(open, true);
+          else setRerollTarget(open);
+          setRerollAwaitingServer(false);
           return;
+        }
+        // Server never named a board. Put the previous team back and reopen its list.
+        setRerollTarget(baseline);
+        setRerollAwaitingServer(false);
+        if (!localNext) {
+          setBoothRerolling(false);
+          releaseRerollLock();
+          unlockInteractions();
         }
         if (typeof server.coinsBalance !== 'number') cancelCoinSpend(rerollSpend);
+        setStatus('Reroll did not land. Pick from this board or try again.');
+        return;
       }
       if (!localNext) {
         setStatus(
@@ -1360,6 +1416,9 @@ export function BillionTradeEngine({
       const full = LINEUP_POSITIONS.every((pos) => nextSlots[pos]);
       setSlots(nextSlots);
       // Fifth pick must land on the server before evaluation/submit (Bank + Trivia path).
+      if (isClassicRun && spunTeam && spunEra) {
+        lastClassicPickRef.current = { playerId: player.id, slot: targetSlot, team: spunTeam, era: spunEra };
+      }
       const pickPromise = commitClassicPick(player.id, targetSlot);
       if (!full) void pickPromise;
       setSelectedOfferId(null);
@@ -1456,8 +1515,17 @@ export function BillionTradeEngine({
             let ok = await pickPromise;
             if (!ok) ok = await commitClassicPick(player.id, targetSlot);
             if (!ok) {
-              console.warn('[classic] fifth pick did not commit — submit will use lineup fallback');
+              evalStartedRef.current = false;
+              dropFailedClassicPick(targetSlot);
+              lastClassicPickRef.current = null;
+              setSlots((prev) => ({ ...prev, [targetSlot]: null }));
+              setSheetDismissed(false);
+              setSheetOpen(true);
+              unlockInteractions();
+              setStatus('Couldn’t save that pick. Choose a player from this board.');
+              return;
             }
+            lastClassicPickRef.current = null;
             startReveal();
           })();
           return;
@@ -1505,13 +1573,32 @@ export function BillionTradeEngine({
           : 160;
       resetTimerRef.current = window.setTimeout(
         () => {
-          void (async () => {
-            if (isClassicRun && account.status === 'permanent') {
-              const saved = await pickPromise;
-              if (!saved) setStatus('Couldn’t save that pick. The next spin will retry.');
-            }
-            resetTableForNextPick();
-          })();
+          // Unlock SPIN as soon as the jersey is painted. The next roll waits
+          // for this save, so a slow pick no longer freezes the button.
+          resetTableForNextPick();
+          if (isClassicRun && account.status === 'permanent') {
+            void pickPromise.then((saved) => {
+              if (saved) {
+                lastClassicPickRef.current = null;
+                return;
+              }
+              const missed = lastClassicPickRef.current;
+              if (!missed) return;
+              // A new spin already started. resolveClassicRoll will put the open board back.
+              if (ticketPrintingRef.current) return;
+              dropFailedClassicPick(missed.slot);
+              lastClassicPickRef.current = null;
+              setSlots((prev) => (prev[missed.slot]?.id === missed.playerId ? { ...prev, [missed.slot]: null } : prev));
+              setSpunTeam(missed.team);
+              setSpunEra(missed.era);
+              setTicketPrinting(false);
+              setBoothRerolling(false);
+              setSheetDismissed(false);
+              setSheetOpen(true);
+              unlockInteractions();
+              setStatus('Couldn’t save that pick. Choose a player from this board.');
+            });
+          }
         },
         resetMs,
       );
@@ -1819,7 +1906,7 @@ export function BillionTradeEngine({
       if (local) {
         payLocalRollover(runRef, total);
       }
-      // XP / coins credit here (idempotent on runRef). Presentation moves to Run Rewards.
+      // XP credits here (idempotent on runRef). Presentation moves to Run Rewards.
       const coinsBefore = getXpCoins();
       const award = awardClassicRunXp(runRef, total);
       const breakdown = award.breakdown ?? calculateClassicRunRewards(total, playedXpMultiplier());
@@ -1885,7 +1972,7 @@ export function BillionTradeEngine({
         void withTimeout(
           (async () => {
             const attempt = async () => {
-              await flushClassicPickCommits();
+              await settleClassicPickCommits();
               const sessionId = getActiveClassicRunId();
               if (sessionId) {
                 // Keep the mount ref aligned with the live session before submit.
@@ -1908,9 +1995,13 @@ export function BillionTradeEngine({
               }
               // Fallback must use this mount's payout ref — not a completed session id.
               const fallbackRef = runRefRef.current ?? runRef;
-              return submitVerifiedClassicLineup(lineup, fallbackRef).then((r) =>
-                r.ok ? { ...r, clientRunId: fallbackRef } : r,
-              );
+              return submitVerifiedClassicLineup(lineup, fallbackRef).then(async (r) => {
+                if (!r.ok) return r;
+                // The fallback records the run. Pull the server balance so the 15 coins land.
+                const { syncCloudCoinsIntoLocal } = await import('@/lib/tradeup/xp');
+                await syncCloudCoinsIntoLocal({ absolute: true });
+                return { ...r, clientRunId: fallbackRef };
+              });
             };
             let result = await attempt();
             if (!result.ok && !('skipped' in result && result.skipped)) {
@@ -1947,7 +2038,6 @@ export function BillionTradeEngine({
               ? result.clientRunId
               : runRefRef.current ?? runRef;
           if (result.ok) {
-            void awardClassicRunCoins(creditedRef);
             // Server classic_rollover_pay uses verified_value only — never inflate with
             // client settled total (that phantom gap snaps Home down at ~10s floor expiry).
             const verifiedSurplus = classicRolloverOptimisticAmount(result.verifiedValue);
@@ -2359,6 +2449,7 @@ export function BillionTradeEngine({
           if (!hasOpenAlt && !hasSwap) {
             // Without a pick in hand this tap just flips the jersey — not a mistake.
             if (selectedOffer) playReject();
+            else playJerseyTapSound();
             setStatus(
               selectedOffer
                 ? `${occupant.name} has no open alternate slots — cannot free ${POSITION_LABELS[slot]}.`
@@ -2381,6 +2472,7 @@ export function BillionTradeEngine({
       }
 
       if (!selectedOffer) {
+        playJerseyTapSound();
         setStatus('Select a player from the list first.');
         return;
       }
@@ -2770,6 +2862,7 @@ export function BillionTradeEngine({
           }
           xpKey={runRewards?.xpKey ?? null}
           coins={runRewards?.coins ?? null}
+          coinsBefore={runRewards?.coinsBefore ?? null}
           bankRollover={runRewards?.bankRollover ?? 0}
         />
       ) : null}
@@ -2866,6 +2959,7 @@ export function BillionTradeEngine({
                   autoReroll={boothReroll}
                   rerollFrom={rerollFrom}
                   rerollTarget={rerollTarget}
+                  rerollAwaitingServer={rerollAwaitingServer}
                   holdTeam={spunTeam ?? rerollFrom?.team ?? null}
                   holdEra={spunEra ?? rerollFrom?.era ?? null}
                   showGoal={isClassicRun}
@@ -2880,17 +2974,19 @@ export function BillionTradeEngine({
                     filledCount >= 5 ||
                     courtAnalyze ||
                     readyToDraft ||
+                    ticketPrinting ||
                     (turnMode && !turnControl?.myTurn)
                   }
                   autoRollToken={turnControl?.autoSpinToken ?? 0}
                   resolveRoll={franchise?.resolveRoll ?? (isClassicRun ? resolveClassicRoll : undefined)}
                   requireResolvedRoll={isClassicRun && !franchise && account.status === 'permanent'}
                   onRollFailed={() => {
-                    setTicketPrinting(false);
-                    unlockInteractions();
+                    // SPIN stays locked. The booth holds this roll until the server answers.
+                    setStatus('Still locking this roll…');
                   }}
                   onAutoRerollConsumed={clearBoothReroll}
                   onPrint={handleTicketPrint}
+                  onSpinStart={reportSpinStart}
                   onResult={handleTicketResult}
                   onReroll={handleTicketReroll}
                   variant={arenaDraft ? 'arena' : 'board'}

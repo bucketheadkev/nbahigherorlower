@@ -779,6 +779,362 @@
   outline-offset: 3px;
 }
 
+/* ---------- With a friend (H2HHub): the same room, smaller seats, no boxes ---------- */
+
+.vx-pal {
+  --a: min(27vw, 14.5dvh, 124px);
+}
+
+.vx-pal__mid {
+  display: grid;
+  justify-items: center;
+  margin: auto 0;
+}
+
+.vx-pal__seats {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: start;
+  gap: calc(var(--a) * 0.16);
+}
+
+.vx-pal__seat {
+  display: grid;
+  justify-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.vx button.vx-pal__seat:active {
+  transform: scale(0.96);
+}
+
+.vx-pal__who {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: calc(var(--a) * 1.18);
+  min-width: 0;
+  margin-top: 14px;
+}
+
+.vx-pal__who > span {
+  min-width: 0;
+}
+
+.vx-pal__who strong {
+  display: inline-block;
+  font: 900 21px/23px var(--vx-display);
+  overflow-wrap: normal;
+}
+
+.is-open .vx-pal__who strong {
+  white-space: nowrap;
+}
+
+.vx-pal__who svg {
+  flex: none;
+  width: 15px;
+  fill: #a9c4f8;
+}
+
+.vx-pal__vs {
+  height: var(--a);
+  font: 900 calc(var(--a) * 0.27) / var(--a) var(--vx-display);
+  color: #a9c4f8;
+}
+
+.vx-pal__plus {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.vx-pal__plus circle {
+  fill: rgba(16, 66, 190, 0.42);
+  stroke: #5b96ff;
+  stroke-width: 1.8;
+}
+
+.vx-pal__plus path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+}
+
+.vx-pal__mode {
+  margin-top: clamp(22px, 5dvh, 46px);
+  text-align: center;
+}
+
+.vx-pal__mode h2 {
+  font: 900 34px/1 var(--vx-display);
+  text-transform: uppercase;
+}
+
+.vx-pal__mode p {
+  margin-top: 8px;
+  color: #dbe6ff;
+  font: 600 16px/1.35 var(--vx-ui);
+}
+
+.vx-pal__mode .vx-pal__xp {
+  margin-top: 6px;
+  color: var(--vx-soft);
+  font-size: 15px;
+}
+
+.vx-pal__xp b {
+  color: #ffd76a;
+  font-weight: 800;
+}
+
+.vx-pal__edit {
+  width: min(100%, 320px);
+  margin-top: clamp(22px, 5dvh, 46px);
+}
+
+.vx-pal__edit > div {
+  display: flex;
+  gap: 8px;
+}
+
+.vx-pal__edit input {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+  padding: 0 14px;
+  border: 1.5px solid #5b96ff;
+  border-radius: 13px;
+  outline: 0;
+  background: #04143a;
+  color: #fff;
+  font: 700 17px/1 var(--vx-ui);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.vx-pal__edit button {
+  height: 50px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #2f79ff, #1454ee);
+  color: #fff;
+  font: 800 17px/1 var(--vx-ui);
+}
+
+.vx-pal__edit p {
+  margin-top: 8px;
+  color: #ffb4a0;
+  font: 600 14px/1.3 var(--vx-ui);
+  text-align: center;
+}
+
+.vx-pal__notice {
+  color: #ffd2b8;
+  font: 600 15px/1.35 var(--vx-ui);
+  text-align: center;
+}
+
+.vx-pal__join {
+  flex: none;
+  align-self: center;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 0 24px;
+  border: 0;
+  background: none;
+  color: #dbe6ff;
+  font: 700 17px/1 var(--vx-ui);
+}
+
+.vx button.vx-pal__join:active {
+  opacity: 0.6;
+}
+
+/* ---------- Mode picker ---------- */
+
+.vx-pick {
+  --vx-display: "Avenir Next Condensed", "AvenirNextCondensed-Heavy", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  --vx-ui: "Avenir Next", "Avenir", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  position: fixed;
+  inset: 0;
+  z-index: 225;
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.vx-pick * {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.vx-pick button {
+  border: 0;
+  color: #fff;
+}
+
+.vx-pick button:focus {
+  outline: 0;
+}
+
+.vx-pick button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -3px;
+}
+
+.vx-pick__dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 5, 26, 0.72);
+}
+
+.vx-pick__sheet {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: min(100%, 460px);
+  margin: 0 auto;
+  padding: 10px 16px max(env(safe-area-inset-bottom, 0px), 18px);
+  border-radius: 26px 26px 0 0;
+  background: linear-gradient(180deg, #0a2566 0%, #051640 48%, #020d2a 100%);
+  box-shadow: inset 0 1.5px 0 rgba(150, 190, 255, 0.55), 0 -18px 50px rgba(0, 3, 24, 0.6);
+}
+
+.vx-pick header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 4px;
+}
+
+.vx-pick h2 {
+  font: 900 30px/1 var(--vx-display);
+  text-transform: uppercase;
+}
+
+.vx-pick header button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-right: -8px;
+  padding: 0;
+  background: none;
+}
+
+.vx-pick svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.vx-pick header svg {
+  width: 24px;
+}
+
+.vx-pick__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin-top: 10px !important;
+  padding: 9px 14px 9px 9px;
+  border-radius: 18px;
+  background: rgba(110, 156, 255, 0.1);
+  text-align: left;
+  transition: transform 0.12s ease-out;
+}
+
+.vx-pick header + div .vx-pick__row:first-child {
+  margin-top: 4px !important;
+}
+
+.vx-pick__row[aria-checked="true"] {
+  background: linear-gradient(180deg, #2468f2, #1249d6);
+  box-shadow: inset 0 1.5px 0 rgba(172, 206, 255, 0.6);
+}
+
+.vx-pick button.vx-pick__row:active {
+  transform: scale(0.98);
+}
+
+.vx-pick__row img {
+  flex: none;
+  width: 74px;
+  height: 74px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.vx-pick__row > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.vx-pick__row strong {
+  display: block;
+  font: 900 25px/1.05 var(--vx-display);
+  text-transform: uppercase;
+}
+
+.vx-pick__row small {
+  display: block;
+  margin-top: 4px;
+  color: #dbe6ff;
+  font: 600 14.5px/1.3 var(--vx-ui);
+}
+
+.vx-pick__row > i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px rgba(150, 186, 255, 0.5);
+}
+
+.vx-pick__row > i svg {
+  width: 16px;
+  opacity: 0;
+}
+
+.vx-pick__row[aria-checked="true"] > i {
+  background: #fff;
+  color: #1249d6;
+  box-shadow: none;
+}
+
+.vx-pick__row[aria-checked="true"] > i svg {
+  opacity: 1;
+}
+
+.vx-pick__more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 8px !important;
+  padding: 0 12px 0 6px;
+  background: none;
+  font: 700 17px/1 var(--vx-ui);
+}
+
+.vx-pick__more svg {
+  width: 20px;
+}
 /* ---------- Perk and coin pop-ups ---------- */
 
 .vx-sheet {
@@ -1579,22 +1935,58 @@
   margin-top: 11px;
 }
 
-/* ---------- Evaluation ---------- */
+/* ---------- Evaluation ----------
+   Classic's arena roll, value machine, seats and verdict plate (app/eval-machine.css), one machine a side.
+   --u is Classic's unit. --end is the room kept for the rewards and buttons, so nothing moves when they rise. */
 
-/* Same arena background as the Classic evaluation (.cr__bg, shared rules in premium-pass.css). */
 .vx.vx-ev {
-  background: var(--pp-cb-deep);
+  --v7-green: #29e490;
+  --v7-green-rgb: 41, 228, 144;
+  --v7-display: var(--vx-display);
+  --end: 236px;
+  --u: max(0.5px, min(calc(100vw / 580), calc((100dvh - var(--vx-top) - var(--vx-bottom) - 40px - var(--end)) / 756)));
+  background: #01040f;
 }
 
-.vx.vx-ev .vx-ev__world {
-  --st: env(safe-area-inset-top, 0px);
-  --sb: env(safe-area-inset-bottom, 0px);
-  --u: min(calc(100vw / 580), calc((100dvh - var(--st) - var(--sb)) / 920));
+.vx.vx-ev.is-roomy {
+  --end: 304px;
 }
 
-.vx-ev__world {
+.vx-ev .cr__world,
+.vx-ev__court,
+.vx-ev__bg {
   position: absolute;
   inset: 0;
+}
+
+.vx-ev__court {
+  background: #01040f url("/images/classic/arena-court-v11.webp") no-repeat center / cover;
+}
+
+.vx-ev__bg {
+  isolation: isolate;
+  background: #01040f url("/images/classic/arena-eval-v7.webp") no-repeat center bottom / cover;
+}
+
+.vx-ev__bg::before,
+.vx-ev__bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.vx-ev__bg::before {
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(0, 3, 22, 0.62) 0%, rgba(0, 3, 22, 0.24) 24%, rgba(0, 3, 22, 0.4) 56%, rgba(0, 3, 22, 0.2) 74%, rgba(0, 3, 22, 0.82) 100%);
+}
+
+.vx-ev__bg::after {
+  z-index: 3;
+  background: linear-gradient(180deg, rgba(0, 3, 22, 0) 58%, rgba(0, 3, 22, 0.72) 74%, rgba(0, 3, 22, 0.88) 100%);
+}
+
+.vx-ev .rh5-bubbles {
+  z-index: 1;
 }
 
 .vx-ev__col {
@@ -1602,10 +1994,9 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
-  width: min(100%, 460px);
+  align-items: center;
   height: 100%;
-  margin: 0 auto;
-  padding-bottom: var(--vx-bottom);
+  padding: var(--vx-top) 0 var(--vx-bottom);
   overflow: hidden auto;
   scrollbar-width: none;
 }
@@ -1618,291 +2009,252 @@
   flex: none;
 }
 
-.vx-score {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 62px minmax(0, 1fr);
-  align-items: end;
-  padding: 4px 12px 0;
+.vx-ev__top {
+  display: flex;
+  justify-content: flex-end;
+  width: min(100%, 460px);
+  height: 40px;
+  padding: 0 14px;
 }
 
-.vx-score__side p {
+.vx-ev .ec-machine {
+  position: relative;
+  left: auto;
+  top: auto;
+  height: calc(var(--u) * 170);
+}
+
+.vx-ev .ec-machine.is-opp {
+  margin-top: calc(var(--u) * 20);
+}
+
+/* The plate drops from behind the second machine. */
+.vx-ev .ec-machine.is-me {
+  z-index: 5;
+}
+
+.vx-ev__strip {
+  position: absolute;
+  left: calc(var(--u) * 22);
+  right: calc(var(--u) * 22);
+  top: calc(var(--u) * 126);
+  height: calc(var(--u) * 40);
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 0;
+  gap: calc(var(--u) * 12);
 }
 
-.vx-score__side p > span {
+.vx-ev__name {
+  flex: 0 1 auto;
   min-width: 0;
+  max-width: calc(var(--u) * 200);
   white-space: nowrap;
 }
 
-.vx-score__side strong {
+.vx-ev__name strong {
   display: inline-block;
-  font: 800 17px/1.3 var(--vx-display);
+  font: 900 max(15px, calc(var(--u) * 26)) / 1.1 var(--vx-display);
 }
 
-.vx-score__side > b {
-  display: block;
-  text-align: center;
-  font: 900 28px/1.15 var(--vx-display);
-  white-space: nowrap;
+.vx-ev__strip .vx-cpu {
+  flex: none;
+}
+
+/* Always the same room, so the bar never changes length. */
+.vx-ev__strip > b {
+  flex: none;
+  width: max(64px, calc(var(--u) * 108));
+  color: #7dffc4;
+  font: 900 max(15px, calc(var(--u) * 26)) / 1 var(--vx-display);
   font-variant-numeric: tabular-nums;
-  transition: color 0.2s, opacity 0.2s;
-}
-
-.vx-ev[data-lead="me"] .vx-score .is-opp > b,
-.vx-ev[data-lead="opp"] .vx-score .is-me > b {
-  opacity: 0.6;
-}
-
-.vx-ev[data-lead="me"] .vx-score .is-me > b,
-.vx-ev[data-lead="opp"] .vx-score .is-opp > b {
-  color: #29e490;
-}
-
-/* The lead, pointing at whoever has it. */
-.vx-score__gap {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  padding-bottom: 7px;
-  font: 800 14px/1 var(--vx-display);
-  font-variant-numeric: tabular-nums;
+  text-align: right;
   white-space: nowrap;
-}
-
-.vx-score__gap i {
-  width: 11px;
-  height: 14px;
-  background: #fff;
-  clip-path: polygon(100% 0, 100% 100%, 0 50%);
-  transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
-}
-
-.vx-score__gap[data-lead="opp"] i { transform: rotate(180deg); }
-.vx-score__gap[data-lead="even"] i { opacity: 0; }
-
-.vx-ev__stage {
-  position: relative;
-  flex: 1 0 auto !important;
-  min-height: 236px;
-}
-
-.is-verdict .vx-ev__stage {
-  display: grid;
-  place-items: center;
-  min-height: 148px;
-}
-
-.vx-duel {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr);
-  align-items: center;
-  padding: 0 14px;
   visibility: hidden;
 }
 
-.vx-duel__side {
+.vx-ev[data-lead="me"] .is-me .vx-ev__strip > b,
+.vx-ev[data-lead="opp"] .is-opp .vx-ev__strip > b {
+  visibility: visible;
+}
+
+/* Green is for whoever is ahead. */
+.vx-ev .ec-goal__fill {
+  background: linear-gradient(180deg, #c3d6ff 0%, #5b8cff 42%, #1d4fd8 100%);
+}
+
+.vx-ev[data-lead="me"] .is-me .ec-goal__fill,
+.vx-ev[data-lead="opp"] .is-opp .ec-goal__fill {
+  background: linear-gradient(180deg, #a6ffd6 0%, var(--v7-green) 42%, #0c9a5c 100%);
+}
+
+.vx-ev__call {
   position: relative;
+  width: calc(var(--u) * 560);
+  height: calc(var(--u) * 78);
+}
+
+.vx-ev .ec-verdict {
+  top: calc(var(--u) * 9);
+  max-width: 100%;
+  overflow: hidden;
+  padding: calc(var(--u) * 10) calc(var(--u) * 30) calc(var(--u) * 8);
+  font-size: calc(var(--u) * 34);
+  text-overflow: ellipsis;
+}
+
+.vx-ev__rows {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.vx-duel__side::before {
-  content: "";
-  position: absolute;
-  inset: -14% -16% 14%;
-  background: radial-gradient(50% 50% at 50% 50%, var(--p, #2456d8), transparent);
-  opacity: 0.55;
-}
-
-.vx-duel__jersey {
-  position: relative;
-  display: block;
-  height: clamp(118px, 24.5dvh, 236px);
-  aspect-ratio: 100 / 130;
-  filter: drop-shadow(0 12px 16px rgba(0, 3, 18, 0.6));
-}
-
-.vx-duel__plate {
-  position: relative;
-  display: block;
-  width: 100%;
-  padding: 7px 9px 6px;
-  border: 1.5px solid var(--a, #8fb0ff);
-  border-radius: 11px;
-  background: linear-gradient(180deg, var(--p-hi, #28406e), var(--p, #16264a) 34%, var(--p-lo, #0b1530));
-  color: var(--ink, #fff);
-  text-align: center;
-}
-
-.vx-duel__name {
-  display: block;
-  overflow: visible;
-  white-space: nowrap;
-}
-
-.vx-duel__name strong {
-  display: inline-block;
-  font: 700 16px/1.25 var(--vx-ui);
-}
-
-.vx-duel__val {
-  display: block;
-  font: 900 32px/1.05 var(--vx-display);
-  font-variant-numeric: tabular-nums;
-}
-
-.vx-duel__pos {
-  position: relative;
-  z-index: 1;
-  text-align: center;
-  font: 900 30px/1 var(--vx-display);
-  text-shadow: 0 2px 10px #010814;
-}
-
-/* ---------- The two fives, side by side ---------- */
-
-.vx-rows {
-  display: grid;
-  gap: 5px;
+  gap: calc(var(--u) * 7);
+  width: calc(var(--u) * 560);
   margin: 0;
-  padding: 0 12px;
+  padding: 0;
   list-style: none;
 }
 
-.vx-rows li {
+.vx-ev__rows li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 58) minmax(0, 1fr);
   align-items: center;
 }
 
-.vx-rows__pos {
+.vx-ev__pos {
+  color: rgba(170, 196, 255, 0.72);
+  font: 900 max(14px, calc(var(--u) * 24)) / 1 var(--vx-display);
   text-align: center;
-  color: rgba(204, 219, 255, 0.62);
-  font: 800 14px/1 var(--vx-display);
+  transition: color 0.2s;
 }
 
-.vx-rows .is-on .vx-rows__pos {
+.vx-ev__rows .is-on .vx-ev__pos,
+.vx-ev.is-held li:last-child .vx-ev__pos {
   color: #fff;
 }
 
-.vx-half {
+.vx-ev .ec-seat {
+  height: calc(var(--u) * 58);
+}
+
+.vx-ev .ec-seat__well {
+  justify-content: center;
+}
+
+.vx-ev .ec-seat__well em {
+  color: rgba(190, 210, 255, 0.8);
+  font: 700 max(13px, calc(var(--u) * 21)) / 1 var(--vx-ui);
+}
+
+.vx-ev.is-held li:last-child .ec-seat__well {
+  box-shadow:
+    inset 0 calc(var(--u) * 4) calc(var(--u) * 7) rgba(0, 0, 0, 0.7),
+    inset 0 0 0 calc(var(--u) * 2) rgba(206, 220, 255, 0.95),
+    0 0 calc(var(--u) * 26) rgba(110, 150, 255, 0.7);
+}
+
+/* Classic's card face at half the width: name over value. */
+.vx-ev__card {
+  position: absolute;
+  inset: 0;
   display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  height: clamp(30px, 4.6dvh, 40px);
-  padding: 0 9px;
-  border-radius: 9px;
-  background: rgba(110, 150, 255, 0.1);
-  color: var(--vx-soft);
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 calc(var(--u) * 13);
+  overflow: hidden;
+  border: calc(var(--u) * 2.2) solid var(--a);
+  border-radius: calc(var(--u) * 12);
+  background:
+    radial-gradient(72% 120% at 50% -30%, rgba(255, 255, 255, 0.24), transparent 60%),
+    linear-gradient(180deg, var(--p-hi) 0%, var(--p) 30%, var(--p-lo) 76%, var(--p-lo) 100%);
+  box-shadow:
+    inset 0 calc(var(--u) * 1.4) 0 rgba(255, 255, 255, 0.32),
+    0 calc(var(--u) * 4) 0 rgba(0, 4, 30, 0.7);
+  color: var(--ink, #fff);
+  opacity: 0;
+  transform-origin: 50% 50% calc(var(--u) * -34);
+  transition: filter 0.3s ease-out 0.3s;
 }
 
-.vx-half.is-opp {
-  flex-direction: row-reverse;
-}
-
-.vx-half.is-filled {
-  background: linear-gradient(180deg, var(--p-hi), var(--p) 34%, var(--p-lo));
-  box-shadow: inset 0 0 0 1.5px var(--a);
-  color: var(--ink);
-  animation: vx-land 0.34s cubic-bezier(0.2, 1.3, 0.4, 1) both;
-}
-
-@keyframes vx-land {
-  from { transform: translate3d(0, -14px, 0) scale(0.94); opacity: 0; }
-}
-
-.vx-half__name {
-  flex: 1;
-  min-width: 0;
-  white-space: nowrap;
-}
-
-.vx-half.is-opp .vx-half__name {
+.vx-ev .ec-seat.is-opp .vx-ev__card {
   text-align: right;
 }
 
-.vx-half__name strong {
-  display: inline-block;
-  font: 700 14px/1.2 var(--vx-ui);
+.vx-ev .is-in .vx-ev__card {
+  opacity: 1;
+  animation: ec-card-in 0.44s linear both;
 }
 
-.vx-half > b {
-  flex: none;
-  font: 900 17px/1 var(--vx-display);
+.vx-ev.is-beat-3 .is-in .vx-ev__card {
+  animation: ec-card-kick 0.6s linear calc(var(--i) * 0.055s) both;
+}
+
+.vx-ev.is-still .vx-ev__card {
+  animation: none !important;
+}
+
+.vx-ev__player {
+  display: flex;
+  white-space: nowrap;
+}
+
+.ec-seat.is-opp .vx-ev__player {
+  justify-content: flex-end;
+}
+
+.vx-ev__player strong {
+  display: inline-block;
+  font: 700 max(12.5px, calc(var(--u) * 21)) / 1.12 var(--vx-ui);
+}
+
+.vx-ev__card b {
+  font: 900 max(15px, calc(var(--u) * 26)) / 1 var(--vx-display);
   font-variant-numeric: tabular-nums;
 }
 
 /* The beaten side of a matchup steps back, still fully readable. */
-.vx-rows .is-me .vx-half.is-opp,
-.vx-rows .is-opp .vx-half.is-me {
-  filter: saturate(0.55) brightness(0.62);
+.vx-ev__rows li.is-me .ec-seat.is-opp .vx-ev__card,
+.vx-ev__rows li.is-opp .ec-seat.is-me .vx-ev__card {
+  filter: saturate(0.6) brightness(0.6);
 }
 
-/* ---------- Verdict and rewards ---------- */
+/* ---------- Rewards ---------- */
 
-.vx-verdict {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  width: 100%;
-  padding: 8px 14px;
-  text-align: center;
+/* Coins and the Bank share one line when a win pays both. */
+.vx-ev__won {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 18px;
 }
 
-.vx-verdict h1 strong {
-  display: inline-block;
-  font: inherit;
+.vx-ev__won:empty {
+  display: none;
 }
 
-.vx-verdict h1 {
-  width: 100%;
-  font: 900 clamp(66px, 23vw, 108px) / 0.92 var(--vx-display);
-  letter-spacing: -0.015em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  text-shadow: 0 6px 22px rgba(0, 3, 20, 0.85);
+.vx-ev__won-bank {
+  color: #29e490;
+  font: 800 19px/1.2 var(--vx-display);
 }
 
-.is-win .vx-verdict h1 strong {
-  background: linear-gradient(180deg, #fff 12%, #fff0bd 44%, #ffd05a 70%, #e29a22);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  text-shadow: none;
-  filter: drop-shadow(0 6px 16px rgba(0, 3, 20, 0.8));
+.vx-ev__won:has(.vx-ev__won-bank) {
+  gap: 2px 14px;
 }
 
-.is-loss .vx-verdict h1 {
-  color: #d3dff8;
-  font-size: clamp(56px, 17.5vw, 82px);
+.vx-ev__won .is-paid:has(+ .vx-ev__won-bank) b {
+  font-size: 26px;
 }
 
-.is-tie .vx-verdict h1 {
-  font-size: clamp(50px, 15vw, 72px);
+.vx-ev__won .is-paid:has(+ .vx-ev__won-bank) .gcoin {
+  width: 24px !important;
+  height: 24px !important;
 }
 
-.vx-verdict__by {
-  margin-top: 4px !important;
-  font: 700 18px/1.25 var(--vx-ui);
-  font-variant-numeric: tabular-nums;
+.vx-ev__won .is-paid + .vx-ev__won-bank {
+  font-size: 17px;
 }
-
 .vx-pay {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  margin-top: 8px !important;
 }
 
 .vx-pay b {
@@ -1912,7 +2264,7 @@
 
 .vx-pay.is-paid b {
   color: #ffd76a;
-  font-size: 48px;
+  font-size: 38px;
 }
 
 .vx-pay small,
@@ -1923,8 +2275,15 @@
 
 .vx-end {
   display: grid;
-  gap: 13px;
-  padding: 14px 14px 0;
+  gap: 11px;
+  width: min(100%, 460px);
+  margin-top: auto;
+  padding: 12px 14px 0;
+  pointer-events: none;
+}
+
+.is-live .vx-end {
+  pointer-events: auto;
 }
 
 .vx-bank {
@@ -2054,21 +2413,13 @@
   .vx-mi__id strong { font-size: 26px; }
   .vx-mi__vs { top: calc(var(--mid) - 41px); font-size: 80px; }
   .vx-mi__n { top: calc(var(--mid) - 56px); font-size: 112px; }
-  .vx-end { gap: 9px; padding-top: 10px; }
-  .vx-ev .vx-cta { min-height: 54px; }
+  .vx.vx-ev { --end: 208px; }
+  .vx.vx-ev.is-roomy { --end: 262px; }
+  .vx-ev .bd__goal, .vx-ev .bd__status { display: none; }
+  .vx-end { gap: 7px; padding-top: 8px; }
+  .vx-pay.is-paid b { font-size: 30px; }
+  .vx-ev .vx-cta { min-height: 50px; }
   .vx-ev .vx-quiet { min-height: 44px; }
-  .is-verdict .vx-ev__stage { min-height: 134px; }
-  .vx-rows { gap: 4px; }
-  .is-verdict:has(.vx-bank) .vx-ev__stage { min-height: 112px; }
-  .is-verdict:has(.vx-bank) .vx-verdict { padding: 0 14px; }
-  .is-verdict:has(.vx-bank) .vx-verdict h1 { font-size: 58px; }
-  .is-verdict:has(.vx-bank) .vx-pay { margin-top: 2px !important; }
-  .is-verdict:has(.vx-bank) .vx-pay.is-paid b { font-size: 34px; }
-  .is-verdict:has(.vx-bank) .vx-half { height: 26px; }
-  .is-verdict:has(.vx-bank) .vx-rows { gap: 3px; }
-  .vx-end:has(.vx-bank) { gap: 7px; padding-top: 7px; }
-  .vx-end:has(.vx-bank) .vx-cta { min-height: 50px; }
-  .vx-end:has(.vx-bank) .vx-quiet { min-height: 40px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

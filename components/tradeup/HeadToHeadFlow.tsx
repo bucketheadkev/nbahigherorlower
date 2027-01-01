@@ -530,7 +530,7 @@ export function HeadToHeadFlow({
         onJoined={handleJoined}
         onBack={() => {
           resetInviteState();
-          setScreen(H2H_QUICK_MATCH_ENABLED ? 'gate' : 'hub');
+          setScreen(inviteJoinCode && H2H_QUICK_MATCH_ENABLED ? 'gate' : 'hub');
         }}
       />
     );

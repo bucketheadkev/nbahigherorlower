@@ -5,6 +5,20 @@ import type { SpinPair } from '@/lib/tradeup/billionDollar';
  * Simultaneous-round 1V1 (online v2 rooms and AI mirrors). Passed into the shared
  * draft engine; Classic Run never sets it.
  */
+/** The opponent's reels starting to turn, and where they will stop. Shown only; the server still owns the result. */
+export interface H2HOppSpin {
+  /** Unique per spin. */
+  id: string;
+  teamId: string;
+  teamName: string;
+  era: string;
+  /** Which reels turn: both on a spin, one on a reroll. */
+  team: boolean;
+  eraReel: boolean;
+  /** `performance.now()` when it started. */
+  at: number;
+}
+
 export interface H2HTurnControl {
   /**
    * Local player may spin / pick / use perks right now
@@ -22,6 +36,8 @@ export interface H2HTurnControl {
    * acknowledges the spin so picks cannot race ahead of my_spin.
    */
   onSpun: (pair: SpinPair) => void | Promise<void>;
+  /** Reels just started turning, and where they will stop. Lets the opponent's strip turn with them. */
+  onSpinStart?: (pair: SpinPair, reels: { team: boolean; era: boolean }) => void;
   /**
    * Authoritative spin already on the server for my pick phase (reconnect / refresh).
    * Hydrate the booth from this; do not re-report it.

@@ -90,10 +90,10 @@ const PANES_MOUNT_MS = 1500;
 const HOME_ART = [
   '/images/home-v2/arena-navy@3x.webp',
   '/images/home-v2/classic.jpg',
-  '/images/home-v2/1v1.jpg',
+  '/images/modes/1v1.webp',
   '/images/home-v2/money.png',
   '/images/trivia/mode-card.jpg',
-  '/images/cups/card.webp',
+  '/images/modes/bounty.webp',
   '/images/pro/emblem-sm.webp',
 ];
 
@@ -303,6 +303,30 @@ export function TradeUpApp() {
     try {
       const params = new URLSearchParams(window.location.search);
       if (params.get('resetHowItWorks') === '1') resetHowItWorksSeen();
+    } catch {
+      // ignore
+    }
+    // A reload starts the game. Leftover results-preview links must not reopen
+    // an evaluation or rollover screen after the intro.
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const preview = params.get('runResultsPreview');
+      if (
+        preview === '1' ||
+        preview === 'dynasty' ||
+        preview === 'classic' ||
+        preview === 'exact' ||
+        preview === 'fail' ||
+        preview === 'rewards'
+      ) {
+        params.delete('runResultsPreview');
+        const query = params.toString();
+        window.history.replaceState(
+          {},
+          '',
+          `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`,
+        );
+      }
     } catch {
       // ignore
     }

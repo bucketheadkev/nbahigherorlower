@@ -36,6 +36,8 @@ import { rememberRival } from '@/lib/multiplayer/h2hRivals';
 import { useXpProfile } from '@/hooks/useXpProfile';
 import { syncCloudCoinsIntoLocal } from '@/lib/tradeup/xp/cloudCoins';
 import { useProgression } from '@/hooks/useProgression';
+import type { H2HOppSpin } from '@/lib/multiplayer/h2hTurnControl';
+import { SPIN_MS } from '@/lib/tradeup/spinCurve';
 import { H2HTurnMatchView, type H2HTurnState } from './H2HTurnMatchView';
 import { H2HV2Results } from './H2HV2Results';
 import { H2HQuickSearch, type H2HQuickError } from './H2HQuickSearch';
@@ -47,7 +49,6 @@ import { announceOptimisticBankCreditForRun, BANK_CHANGED_EVENT } from '@/lib/tr
 
 /** One clock for a seat: spin and pick the player before it runs out. */
 const SEAT_MS = 35_000;
-const AI_SPIN_MS = 1_250;
 const POSITIONS: H2HPosition[] = ['PG', 'SG', 'SF', 'PF', 'C'];
 
 type SidePhase = 'spin' | 'pick' | 'ready';
@@ -149,8 +150,8 @@ export function H2HQuickMatch({
   const [draftRound, setDraftRound] = useState(restored?.draftRound ?? 1);
   const [myPhase, setMyPhase] = useState<SidePhase>(restored?.myPhase ?? 'spin');
   const [aiPhase, setAiPhase] = useState<SidePhase>(restored?.aiPhase ?? 'spin');
-  /** Reels are moving. The spin phase starts with the rival still deciding. */
-  const [aiSpinning, setAiSpinning] = useState(false);
+  /** The rival's reels, set the moment they start. The spin phase begins with the rival still deciding. */
+  const [aiSpinStart, setAiSpinStart] = useState<H2HOppSpin | null>(null);
   const [myQuota, setMyQuota] = useState(restored?.myQuota ?? 1);
   const [aiQuota, setAiQuota] = useState(restored?.aiQuota ?? 1);
   const [myLocks, setMyLocks] = useState(restored?.myLocks ?? 0);
@@ -362,7 +363,6 @@ export function H2HQuickMatch({
       if (aiPhaseRef.current === 'spin') {
         const open = POSITIONS.filter((pos) => !aiRef.current.some((p) => p.position === pos));
         const owned = new Set(aiRef.current.map((p) => normName(p.selection.name)));
-        setAiSpinning(false);
         setAiSpin(h2hQuickAiChooseSpin(open, owned, opponent.personality));
         setAiPhase('pick');
         return;
@@ -428,40 +428,43 @@ export function H2HQuickMatch({
       );
       timers.push(
         window.setTimeout(() => {
-          setAiSpinning(true);
+          // The board is settled as the reels start, so they can turn onto it. It counts once they stop.
+          const doubleDraft =
+            aiDdLeft > 0 &&
+            open().length >= 2 &&
+            (opponent.personality === 'aggressive' || opponent.personality === 'reroll_heavy' || Math.random() < 0.22);
+          let pair = h2hQuickAiChooseSpin(open(), owned(), opponent.personality);
+          let free = aiFreeRerolls;
+          let paid = aiPaidRerolls;
+          let guards = 0;
+          while (guards < 3 && h2hQuickAiShouldReroll(pair, open(), owned(), opponent.personality, free, paid)) {
+            if (free > 0) free -= 1;
+            else paid += 1;
+            pair = h2hQuickAiChooseSpin(open(), owned(), opponent.personality);
+            guards += 1;
+          }
+          const at = performance.now();
+          setAiSpinStart({
+            id: `ai:${Math.round(at)}`,
+            teamId: pair.team.id,
+            teamName: pair.team.fullName,
+            era: pair.era,
+            team: true,
+            eraReel: true,
+            at,
+          });
           timers.push(
             window.setTimeout(() => {
-              // Maybe activate Double Draft at start of a multi-open round.
-              if (
-                aiDdLeft > 0 &&
-                open().length >= 2 &&
-                (opponent.personality === 'aggressive' ||
-                  opponent.personality === 'reroll_heavy' ||
-                  Math.random() < 0.22)
-              ) {
+              if (doubleDraft) {
                 setAiDdLeft((n) => n - 1);
                 setAiQuota(2);
                 aiQuotaRef.current = 2;
               }
-              let pair = h2hQuickAiChooseSpin(open(), owned(), opponent.personality);
-              let free = aiFreeRerolls;
-              let paid = aiPaidRerolls;
-              let guards = 0;
-              while (
-                guards < 3 &&
-                h2hQuickAiShouldReroll(pair, open(), owned(), opponent.personality, free, paid)
-              ) {
-                if (free > 0) free -= 1;
-                else paid += 1;
-                pair = h2hQuickAiChooseSpin(open(), owned(), opponent.personality);
-                guards += 1;
-              }
               if (free !== aiFreeRerolls) setAiFreeRerolls(free);
               if (paid !== aiPaidRerolls) setAiPaidRerolls(paid);
-              setAiSpinning(false);
               setAiSpin(pair);
               setAiPhase('pick');
-            }, Math.max(AI_SPIN_MS, h2hQuickAiDelay('spin'))),
+            }, SPIN_MS),
           );
         }, think),
       );
@@ -517,7 +520,6 @@ export function H2HQuickMatch({
 
     return () => {
       timers.forEach((t) => window.clearTimeout(t));
-      setAiSpinning(false);
     };
     // aiSpin drives the pick phase. aiLocks must be a dependency so a
     // Double Draft second seat reschedules while phase stays "pick".
@@ -805,7 +807,7 @@ export function H2HQuickMatch({
     key: `q:${matchId}:${draftRound}:${myPhase}:${myLocks}`,
     totalMs: SEAT_MS,
     opponentOnClock: !aiReady,
-    opponentPhase: aiReady ? null : aiSpinning ? 'spin' : aiPhase === 'pick' ? 'pick' : null,
+    opponentSpinStart: aiReady ? null : aiSpinStart,
     opponentSpin:
       !aiReady && aiPhase === 'pick' && aiSpin
         ? { teamId: aiSpin.team.id, teamName: aiSpin.team.fullName, era: aiSpin.era }

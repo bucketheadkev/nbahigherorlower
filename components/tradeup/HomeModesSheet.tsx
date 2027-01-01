@@ -117,7 +117,7 @@ export function HomeModesSheet({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               className="rh3-mode__art"
-              src="/images/home-v2/1v1.jpg"
+              src="/images/modes/1v1.webp"
               alt=""
               aria-hidden
               decoding="async"
@@ -133,7 +133,7 @@ export function HomeModesSheet({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 className="rh3-mode__art"
-                src="/images/cups/card.webp"
+                src="/images/modes/bounty.webp"
                 alt=""
                 aria-hidden
                 decoding="async"

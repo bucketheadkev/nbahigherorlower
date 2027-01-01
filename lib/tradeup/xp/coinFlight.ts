@@ -8,6 +8,14 @@ export type CoinFlightDetail =
   | { type: 'progress'; id: number; landed: number }
   | { type: 'end'; id: number };
 
+/** Coins the player just spent (detail: the amount). Balance syncs never send it. */
+export const COINS_SPENT_EVENT = 'oneb-coins-spent';
+
+export function sendCoinsSpent(amount: number): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent<number>(COINS_SPENT_EVENT, { detail: amount }));
+}
+
 let sequence = 0;
 export const nextCoinFlightId = () => ++sequence;
 

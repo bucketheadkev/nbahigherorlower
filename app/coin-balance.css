@@ -157,3 +157,67 @@
 .h2h-triv > .coin-bal--line {
   margin-bottom: 8px;
 }
+
+/* Spending: coins tip out of the pill and the price drops away while the number drains. */
+:where(.coin-bal) {
+  position: relative;
+}
+
+.coin-bal .coin-spend {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* Only times the cleanup; the coins and price animate themselves. */
+  animation: coin-spend-life 1400ms linear both;
+}
+
+.coin-bal .coin-spend img {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  margin-top: -7px;
+  opacity: 0;
+  animation: coin-spend-fall 640ms var(--d) linear both;
+}
+
+.coin-bal .coin-spend b {
+  position: absolute;
+  left: calc(100% + 7px);
+  top: 50%;
+  color: #ffd45e;
+  font-size: 1.1em;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 1px 0 #061b5f, 0 2px 6px rgba(0, 6, 55, 0.75);
+  opacity: 0;
+  animation: coin-spend-price 1300ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+/* Pills in the right-hand corner have titles beside them, so the price sits underneath. */
+:is(.billion-top, .vx-top, .h2h-land__top, .h2x-top, .hc-bonus, .cr) .coin-bal:not(.coin-bal--jumbotron) .coin-spend b,
+:is(.coin-bal--corner, .coin-bal--line, .coin-bal--recap, .vx-sheet__coins) .coin-spend b {
+  left: auto;
+  right: 10px;
+  top: calc(100% + 14px);
+}
+
+@keyframes coin-spend-life {
+  to { visibility: visible; }
+}
+
+@keyframes coin-spend-fall {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.7); }
+  12% { opacity: 1; }
+  35% { opacity: 1; transform: translate3d(calc(var(--x) * 0.5), -9px, 0) rotate(calc(var(--r) * 0.35)) scale(1); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--x), var(--y), 0) rotate(var(--r)) scale(0.75); }
+}
+
+@keyframes coin-spend-price {
+  0% { opacity: 0; transform: translateY(-50%) scale(0.6); }
+  16% { opacity: 1; transform: translateY(-50%) scale(1.14); }
+  28%, 70% { opacity: 1; transform: translateY(-50%) scale(1); }
+  100% { opacity: 0; transform: translateY(40%) scale(0.92); }
+}

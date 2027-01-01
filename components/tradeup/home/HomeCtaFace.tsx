@@ -36,7 +36,9 @@ export function PlayFace({ label }: { label: string }) {
       <span className="hcta__side" />
       <span className="hcta__cap">
         <span className="hcta__light" />
+        <span className="hcta__hot" />
         <svg className="hcta__tri" viewBox="0 0 26 30">
+          <path className="hcta__tri-side" d="M4.500 4.300v21.400L22.300 15z" transform="translate(0 2.3)" />
           <path d="M4.500 4.300v21.400L22.300 15z" />
         </svg>
         <Word width={134} max={52}>

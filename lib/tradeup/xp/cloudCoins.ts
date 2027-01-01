@@ -8,7 +8,6 @@
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { isAnonymousUser, isPermanentAuthUser } from '@/lib/account/userKind';
-import { ensureAnonymousSession } from '@/lib/supabase/auth';
 import {
   deferCoinSync,
   getCoinRevision,
@@ -64,10 +63,9 @@ async function permanentUserId(): Promise<string | null> {
   }
 }
 
-/** Permanent or anonymous. Used for welcome + balance reads, not for spends. */
-async function coinSessionUserId(createGuest: boolean): Promise<string | null> {
+/** Permanent or anonymous. Used for balance reads, not for spends. */
+async function coinSessionUserId(): Promise<string | null> {
   try {
-    if (createGuest) await ensureAnonymousSession();
     const { data } = await getSupabaseBrowserClient().auth.getSession();
     const user = data.session?.user ?? null;
     if (!user) return null;
@@ -106,7 +104,7 @@ export async function syncCloudCoinsIntoLocal(opts?: { absolute?: boolean }): Pr
   if (typeof window === 'undefined') return null;
   try {
     const permanent = await permanentUserId();
-    const userId = permanent ?? (await coinSessionUserId(false));
+    const userId = permanent ?? (await coinSessionUserId());
     if (!userId) return null;
     try {
       if (localStorage.getItem('oneb_h2h_pending_rerolls_v1')) {
@@ -135,68 +133,6 @@ export async function syncCloudCoinsIntoLocal(opts?: { absolute?: boolean }): Pr
       return getXpProfile().coins;
     }
     return applyCloud(userId, cloud);
-  } catch {
-    return null;
-  }
-}
-
-/** Claim the one-time welcome gift (server amount). Safe for guests and permanent accounts. */
-export async function claimWelcomeCoins(): Promise<number | null> {
-  try {
-    const userId = await coinSessionUserId(true);
-    if (!userId) return null;
-    const revision = getCoinRevision();
-    const { data, error } = await getSupabaseBrowserClient().rpc('coin_claim_welcome');
-    if (error) {
-      if (error.code && MISSING_RPC.has(error.code)) return null;
-      console.warn('[coins] welcome', error.message);
-      return null;
-    }
-    const bal = Math.max(0, Math.floor(Number(data) || 0));
-    const profile = getXpProfile();
-    if (!profile.welcomeGranted) {
-      const { saveXpProfile } = await import('./storage');
-      saveXpProfile({ ...profile, welcomeGranted: true });
-    }
-    const permanent = await permanentUserId();
-    if (hasInFlightCoinSpends()) {
-      deferCoinSync();
-      return getXpProfile().coins;
-    }
-    if (revision !== getCoinRevision()) return syncCloudCoinsIntoLocal();
-    if (!permanent && getXpProfile().coins > bal) return getXpProfile().coins;
-    return applyCloud(userId, bal);
-  } catch {
-    return null;
-  }
-}
-
-/** Award Classic run coins from a verified leaderboard run (server amounts). */
-export async function awardClassicRunCoins(clientRunId: string): Promise<number | null> {
-  const ref = typeof clientRunId === 'string' ? clientRunId.trim() : '';
-  if (!ref) return null;
-  try {
-    const userId = await permanentUserId();
-    if (!userId) return null;
-    const revision = getCoinRevision();
-    const { data, error } = await getSupabaseBrowserClient().rpc('coin_award_classic_run', {
-      p_client_run_id: ref,
-    });
-    if (error) {
-      if (error.code && MISSING_RPC.has(error.code)) return null;
-      if (/run_not_verified|duplicate|unique/i.test(error.message ?? '')) {
-        return syncCloudCoinsIntoLocal();
-      }
-      console.warn('[coins] run award', error.message);
-      return null;
-    }
-    const bal = Math.max(0, Math.floor(Number(data) || 0));
-    if (hasInFlightCoinSpends()) {
-      deferCoinSync();
-      return getXpProfile().coins;
-    }
-    if (revision !== getCoinRevision()) return syncCloudCoinsIntoLocal();
-    return applyCloud(userId, bal);
   } catch {
     return null;
   }
@@ -244,7 +180,7 @@ export function mirrorCoinCredit(
   _kind: 'run_award' | 'welcome' | 'iap_grant',
   _ref: string,
 ): void {
-  /* intentional no-op — use claimWelcomeCoins / awardClassicRunCoins / IAP edge */
+  /* intentional no-op — coins are only credited by the server */
 }
 
 /**

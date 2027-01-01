@@ -500,7 +500,7 @@ function startCueBuffer(
   audio: AudioContext,
   cue: SoundCue,
   buf: AudioBuffer,
-  opts: { gain?: number; rate?: number; offsetSec?: number },
+  opts: { gain?: number; rate?: number; offsetSec?: number; delaySec?: number },
 ): Voice | null {
   const def = SOUND_CUES[cue];
   const offset = Math.max(0, opts.offsetSec ?? 0);
@@ -541,7 +541,7 @@ function startCueBuffer(
     }
   };
   try {
-    src.start(0, offset);
+    src.start(opts.delaySec ? audio.currentTime + opts.delaySec : 0, offset);
   } catch {
     return null;
   }
@@ -581,6 +581,8 @@ export function playCue(
     gain?: number;
     rate?: number;
     offsetSec?: number;
+    /** Start this much later, on the audio clock. */
+    delaySec?: number;
     force?: boolean;
     /** Picture-locked cue: if audio wakes late, join in progress instead of starting behind. */
     joinLate?: boolean;
@@ -1282,7 +1284,7 @@ export function playMenuOpenSound(): void {
   playCue('menu_open');
 }
 
-/** Home's PLAY: a soft, glossy squish that sinks and springs back. Call from the tap. */
+/** Home's PLAY: a glossy squish that sinks and springs back, under a bright upward snap. Call from the tap. */
 export function playHomePlaySound(): void {
   playCue('home_play');
 }
@@ -1295,6 +1297,11 @@ export function playHomeModesSound(): void {
 /** Home's four tiles, each with its own sound. Call from the tap. */
 export function playHomeTileSound(tile: 'bounty' | 'daily' | 'pro' | 'no_ads'): void {
   playCue(`home_${tile}`);
+}
+
+/** Any Shop box, its price button, and the spend confirm. Call from the tap. */
+export function playShopTapSound(): void {
+  playCue('shop_tap');
 }
 
 /** Primary actions: mode picks, Save, Log In, Create, Confirm. Call from the tap. */
@@ -1391,7 +1398,7 @@ export function playPlayerSelectSound(): void {
   playCue('player_select');
 }
 
-/** Every jersey tap: placing a pick, swapping, picking up, moving or cancelling. One soft press. Call from the tap. */
+/** Every jersey tap: placing a pick, swapping, picking up, moving, cancelling or just touching it. Call from the tap. */
 export function playJerseyTapSound(): void {
   playCue('jersey_tap');
 }
@@ -1438,14 +1445,27 @@ export function warmFinalTotalSettleSound(): void {
   void ensureCueBuffer('total_settle');
 }
 
-/** Money lands: final total, Bank, pot, rank reward — once per reveal. */
+/** A total lands: team value, pot. Once per reveal. Bank money has its own sound below. */
 export function playFinalTotalSettleSound(): void {
   playCue('total_settle');
 }
 
+/** Bank money earned or claimed. The stack lands 160 ms in; `landed` skips most of the riffle when the cash has already arrived. */
+export function playBankCashSound(landed = false): void {
+  playCue('bank_cash', { offsetSec: landed ? 0.1 : 0 });
+}
+
+/** How far into the collect sound the money lands (s). Start it this much ahead of the picture. */
+export const BANK_COLLECT_LAND = 0.14;
+
+/** Money dropping into the Bank readout: Home, and the Rivals pill. */
+export function playBankCollectSound(): void {
+  playCue('bank_collect');
+}
+
 /** Stop the money-lands / results stingers when leaving the reveal screen. */
 export function stopFinalTotalSettleSound(): void {
-  stopCues(['total_settle', 'result_win', 'result_loss']);
+  stopCues(['total_settle', 'bank_cash', 'result_win', 'result_loss']);
 }
 
 const EVAL_PICK_CUES = ['ev_pick_0', 'ev_pick_1', 'ev_pick_2', 'ev_pick_3', 'ev_pick_4'] as const;
@@ -1480,6 +1500,8 @@ export function stopClassicOutcomeSounds(): void {
   stopCues(['ec_billion', 'ec_short'], 260);
 }
 
+const COIN_CLINKS = ['coin_clink_0', 'coin_clink_1', 'coin_clink_2', 'coin_clink_3'] as const;
+
 /** Decode the Classic results cues ahead of the reveal so each lands on its frame. */
 export function warmResultsRevealSounds(): void {
   if (typeof window === 'undefined') return;
@@ -1494,8 +1516,9 @@ export function warmResultsRevealSounds(): void {
       'ev_xp_level',
       'ev_xp_land',
       'total_settle',
-      'coin_pour',
-      'coin_settle',
+      'bank_cash',
+      ...COIN_CLINKS,
+      'coin_ching',
     ] as const
   ).forEach((c) => void ensureCueBuffer(c));
 }
@@ -1739,31 +1762,45 @@ export function playRewardAppearSound(): void {
   playCue('reward_appear');
 }
 
-/** Claim tap: coins chime, Bank money lands, icons get the shine. */
+/** Claim tap: coins chime, Bank money stacks, icons get the shine. */
 export function playRewardClaimSound(kind: 'coins' | 'bank' | 'icon'): void {
-  playCue(kind === 'bank' ? 'total_settle' : kind === 'icon' ? 'reward_claim_icon' : 'reward_claim');
+  playCue(kind === 'bank' ? 'bank_cash' : kind === 'icon' ? 'reward_claim_icon' : 'reward_claim');
 }
 
+/** How far the clinks climb from the first coin to the last, in semitones. */
+const COIN_CLIMB = 7;
+let lastClink = -1;
+let lastClinkAt = -1e9;
+
 /**
- * Coins landing in the coin pill. Call on the first coin; `land` on the last one, `cancel` if the
- * flight is cut short.
+ * A coin lands in the coin pill. Call for every coin with how many are in and how many are coming: each
+ * is a different coin at its own moment, pitched by how full the balance is, and the last one rings out.
  */
-export function startCoinDepositSound(): { land: () => void; cancel: () => void } {
-  const pour = playCue('coin_pour');
-  return {
-    land: () => {
-      pour.stop(70);
-      playCue('coin_settle');
-    },
-    cancel: () => pour.stop(60),
-  };
+export function playCoinLandSound(landed: number, total: number): void {
+  if (landed >= total) {
+    playCue('coin_ching');
+    return;
+  }
+  // Two coins on one frame are one hit to the ear, only louder.
+  const now = performance.now();
+  if (now - lastClinkAt < 12) return;
+  lastClinkAt = now;
+  // Never the same coin twice running.
+  lastClink = (lastClink + 1 + Math.floor(Math.random() * (COIN_CLINKS.length - 1))) % COIN_CLINKS.length;
+  const full = total > 2 ? (landed - 1) / (total - 2) : 1;
+  const semitones = COIN_CLIMB * full + (Math.random() - 0.5) * 0.5;
+  playCue(COIN_CLINKS[lastClink]!, {
+    rate: Math.pow(2, semitones / 12),
+    gain: (0.78 + 0.22 * full) * (0.86 + Math.random() * 0.14),
+    delaySec: landed === 1 ? 0 : Math.random() * 0.014,
+  });
 }
 
 /** Coins added to the balance with no coins flying: the same deposit on its own. */
 export function playCoinDepositSound(): void {
   if (typeof window === 'undefined') return;
-  const deposit = startCoinDepositSound();
-  window.setTimeout(deposit.land, 420);
+  const total = 11;
+  for (let i = 1; i <= total; i += 1) window.setTimeout(() => playCoinLandSound(i, total), (i - 1) * 46);
 }
 
 /** One tick of a count-up (step 0–12 climbs gently). */
@@ -1778,7 +1815,7 @@ function playMeterTick(step: number): void {
 
 export function warmProgressionSounds(): void {
   (
-    ['level_charge', 'level_up', 'level_up_major', 'reward_appear', 'reward_claim', 'reward_claim_icon', 'coin_pour', 'coin_settle', 'total_settle', 'meter_tick', 'xp_level', 'xp_settle'] as const
+    ['level_charge', 'level_up', 'level_up_major', 'reward_appear', 'reward_claim', 'reward_claim_icon', ...COIN_CLINKS, 'coin_ching', 'bank_cash', 'meter_tick', 'xp_level', 'xp_settle'] as const
   ).forEach((c) => void ensureCueBuffer(c));
 }
 
@@ -1849,7 +1886,8 @@ export function playH2HVersusSound(): void {
 
 /** Opponent pick revealed. */
 export function playH2HRevealSound(): void {
-  playCue('player_reveal');
+  // Under your own spin and picks: it plays while you are drafting.
+  playCue('player_reveal', { gain: 0.5 });
 }
 
 /** Results: one lineup's total locks in. */
@@ -1857,13 +1895,18 @@ export function playH2HTotalLockSound(win: boolean): void {
   playCue(win ? 'h2h_total_win' : 'h2h_total_loss');
 }
 
-/** Opponent's mini reels: soft decelerating ticks, then the reel lands. */
-export function playH2HOppSpinSound(ms = 1100): void {
-  const handle = playCue('h2h_opp_reel');
-  window.setTimeout(() => {
-    handle.stop(40);
-    playCue('reel_land');
-  }, Math.max(120, ms));
+/**
+ * Opponent's reels, faint and across the court: ratchet and both locks in one take on the spin's own clock.
+ * `skipMs` joins a spin already under way. Returns a stop.
+ */
+export function playH2HOppSpinSound(skipMs = 0): () => void {
+  const handle = playCue('h2h_opp_reel', { offsetSec: Math.max(0, skipMs) / 1000 });
+  return () => handle.stop(60);
+}
+
+/** Opponent's board changed with no spin to show: one faint notch. */
+export function playH2HOppLandSound(): void {
+  playCue('reel_land', { gain: 0.18 });
 }
 
 /** Lobby: the other player arrived. */

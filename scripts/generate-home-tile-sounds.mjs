@@ -1,100 +1,183 @@
 /**
- * The four Home tiles: Bounty, Daily, Pro, No Ads. Built from objects, weight and a room, with no
- * plucked notes and no rising tune. Every one speaks on the first sample, so the tap feels instant,
- * and carries its body above 400 Hz, where a phone speaker starts.
+ * The four Home tiles (Daily, Bounty, Pro, No Ads), the Shop's buy tap and Bank money. Every one speaks on the
+ * first sample, so the tap feels instant, and keeps its body above 400 Hz, where a phone speaker starts.
+ * `len` is the whole file, tail included.
  *
  * Run: node scripts/generate-home-tile-sounds.mjs
- * Output: public/sounds/palette/home_bounty.wav, home_daily.wav, home_pro.wav, home_no_ads.wav
+ * Output: public/sounds/palette/home_daily.wav, home_bounty.wav, home_pro.wav, home_no_ads.wav, shop_tap.wav,
+ * bank_cash.wav, bank_collect.wav
  */
-import { air, bed, boom, env, hall, master, rand, reseed, slap, smooth, SR, stereo, TAU, write } from './sound-engine.mjs';
+import { air, boom, env, hall, master, rand, reseed, slap, smooth, SR, stereo, TAU, write } from './sound-engine.mjs';
 
-/** A solid thing being struck: a few unrelated modes, all gone before they can read as a note. */
-function strike(b, { t0, a, modes, pan = 0 }) {
+/** Sine partials [ratio, amp, tau]. `bend` starts the pitch off by that fraction and `fall` settles it. */
+function ring(b, { t0 = 0, f, a, partials = [[1, 1, 0.05]], attack = 0.001, bend = 0, fall = 0.01, pan = 0, split = 0 }) {
   const start = Math.floor(t0 * SR);
-  for (const [f, amp, tau] of modes) {
-    const phase = rand() * 0.6;
-    for (let i = 0; i < tau * 8 * SR && start + i < b[0].length; i += 1) {
-      const t = i / SR;
-      const v = Math.sin(TAU * f * t + phase) * amp * a * env(t, 0.0004, tau);
-      b[0][start + i] += v * (1 - Math.max(0, pan)) * 0.7;
-      b[1][start + i] += v * (1 + Math.min(0, pan)) * 0.7;
+  for (const [ratio, amp, tau] of partials) {
+    for (const side of split ? [-1, 1] : [0]) {
+      const hz = f * ratio * (1 + side * split);
+      const p = Math.max(-1, Math.min(1, pan + side * 0.35));
+      const level = (a * amp) / (split ? 2 : 1);
+      let phase = 0;
+      for (let i = 0; i < tau * 8 * SR && start + i < b[0].length; i += 1) {
+        const t = i / SR;
+        phase += (TAU * hz * (1 + bend * Math.exp(-t / fall))) / SR;
+        const v = Math.sin(phase) * level * env(t, attack, tau);
+        b[0][start + i] += v * Math.sqrt((1 - p) / 2);
+        b[1][start + i] += v * Math.sqrt((1 + p) / 2);
+      }
     }
+  }
+}
+
+/** Bright air: a stable band-pass that can travel to the top of the range, which `air` cannot. */
+function breeze(b, { t0, dur, f, level, pan = () => 0, q = 0.8 }) {
+  const start = Math.floor(t0 * SR);
+  let s1 = 0, s2 = 0;
+  for (let i = 0; i < dur * SR && start + i < b[0].length; i += 1) {
+    const t = i / SR;
+    const g = Math.tan((Math.PI * Math.min(f(t), SR * 0.44)) / SR);
+    const k = 1 / q;
+    const v1 = (s1 + g * (rand() * 2 - 1 - s2)) / (1 + g * (g + k));
+    const v2 = s2 + g * v1;
+    s1 = 2 * v1 - s1;
+    s2 = 2 * v2 - s2;
+    const v = v1 * k * level(t), p = pan(t);
+    b[0][start + i] += v * Math.sqrt((1 - p) / 2);
+    b[1][start + i] += v * Math.sqrt((1 + p) / 2);
   }
 }
 
 /** Machined steel seating against steel. `size` lowers and lengthens it. */
 function steel(b, { t0, a, size = 1, pan = 0 }) {
   air(b, { t0, dur: 0.03, f: () => 4300 / size, level: (t) => a * 1.1 * env(t, 0.0003, 0.0022 * size), pan: () => pan, q: 0.8, low: 0.1 });
-  strike(b, { t0, a: a * 0.5, pan, modes: [[2140 / size, 0.6, 0.008 * size], [3370 / size, 0.5, 0.006 * size], [5230 / size, 0.3, 0.004 * size], [610 / size, 0.8, 0.013 * size]] });
+  ring(b, { t0, a: a * 0.6, f: 1 / size, attack: 0.0004, pan, partials: [[2140, 0.6, 0.008 * size], [3370, 0.5, 0.006 * size], [5230, 0.3, 0.004 * size], [610, 0.8, 0.013 * size]] });
 }
 
-/* The open fifths Pro and No Ads share. No major third, so it never turns sweet. */
-const DEEP = [[55, 0.14], [110, 0.17], [164.81, 0.17], [220, 0.14], [329.63, 0.13], [493.88, 0.085]];
-
-/* Bounty: the crosshair clicks in twice, then locks on with a dark hit. */
-{
-  reseed(0x2b0f17);
-  const b = stereo(1.5);
-  const lock = 0.17;
-  steel(b, { t0: 0, a: 1.1, size: 1.1, pan: -0.4 });
-  steel(b, { t0: 0.082, a: 1.3, size: 1.3, pan: 0.4 });
-  air(b, { t0: 0.02, dur: lock - 0.02, f: (t) => 260 + 1500 * (t / 0.15) ** 2, level: (t) => 0.4 * smooth(0, 0.15, t) ** 2, low: 0.3 });
-  steel(b, { t0: lock, a: 1.7, size: 1.9 });
-  slap(b, { t0: lock, a: 1.2, f: 2000, tau: 0.016 });
-  strike(b, { t0: lock, a: 0.55, modes: [[318, 1, 0.034], [497, 0.8, 0.026], [811, 0.5, 0.018]] });
-  boom(b, { t0: lock, from: 172, to: 55, fall: 0.03, tau: 0.14, a: 0.5, drive: 4 });
-  /* A minor third buried low: someone is being hunted. */
-  bed(b, { t0: lock, dur: 1.2, notes: [[55, 0.16], [110, 0.17], [164.81, 0.15], [220, 0.13], [261.63, 0.12]], level: (t) => 1.5 * env(t, 0.012, 0.19), open: (t) => 260 + 2300 * Math.exp(-t / 0.13) });
-  write('home_bounty', master(hall(b, { seconds: 1.3, wet: 0.34 }), { target: -18, fade: 0.4 }));
-}
-
-/* Daily: the coach's clipboard hits the bench, the clip snaps, one tick of the marker. */
+/* Daily: two bright notes going up, each bouncing into pitch on a little bubble. */
 {
   reseed(0x71c4d2);
-  const b = stereo(0.8);
-  slap(b, { t0: 0, a: 0.8, f: 2100, tau: 0.009 });
-  strike(b, { t0: 0, a: 0.6, modes: [[196, 1, 0.026], [331, 0.7, 0.019], [587, 0.42, 0.012], [1130, 0.2, 0.007]] });
-  boom(b, { t0: 0, from: 150, to: 92, fall: 0.016, tau: 0.034, a: 0.4, drive: 1.6 });
-  steel(b, { t0: 0.068, a: 0.42, size: 1.1, pan: 0.15 });
-  /* Felt tip on paper: short stroke down, long stroke up. */
-  const stroke = (t0, dur, from, to, a, pan) => air(b, {
-    t0, dur, f: (t) => from + (to - from) * (t / dur),
-    level: (t) => a * smooth(0, 0.012, t) * (1 - smooth(dur - 0.03, dur, t)) * (0.8 + 0.2 * Math.sin(TAU * 71 * t)),
-    pan: (t) => pan + 0.3 * (t / dur), q: 1.3, low: 0.12,
-  });
-  stroke(0.165, 0.062, 2700, 1900, 0.34, -0.2);
-  stroke(0.236, 0.125, 2000, 3700, 0.46, -0.05);
-  write('home_daily', master(hall(b, { seconds: 0.5, wet: 0.2 }), { target: -18.6, fade: 0.2 }));
+  const b = stereo(0.32);
+  const note = (t0, f, a, tau, pan) => {
+    ring(b, { t0, f, a, pan, attack: 0.002, bend: -0.16, fall: 0.011, split: 0.0012, partials: [[1, 1, tau], [2, 0.3, tau * 0.6], [3, 0.12, tau * 0.35], [4.02, 0.06, tau * 0.22]] });
+    ring(b, { t0, f: f * 0.75, a: a * 0.5, pan, attack: 0.0015, bend: -0.42, fall: 0.016, partials: [[1, 1, 0.019]] });
+  };
+  note(0, 880, 0.5, 0.05, -0.15);
+  note(0.098, 1318.51, 0.56, 0.072, 0.15);
+  write('home_daily', master(hall(b, { seconds: 0.3, wet: 0.12 }), { target: -18.6, fade: 0.09 }));
 }
 
-/* Pro: a heavy door on a quiet latch, and the room behind it opens up. */
+/* Bounty: a deep punch, then a steel bolt goes home. */
+{
+  reseed(0x2b0f17);
+  const b = stereo(0.34);
+  boom(b, { t0: 0, from: 196, to: 50, fall: 0.026, tau: 0.075, a: 0.58, drive: 5, attack: 0.0012 });
+  ring(b, { t0: 0, f: 48, a: 0.24, attack: 0.012, partials: [[1, 1, 0.1], [2, 0.5, 0.07]] });
+  slap(b, { t0: 0, a: 1.3, f: 1900, tau: 0.013 });
+  ring(b, { t0: 0, f: 1, a: 0.66, attack: 0.0005, partials: [[318, 1, 0.028], [497, 0.7, 0.02], [811, 0.4, 0.013]] });
+  steel(b, { t0: 0.088, a: 0.75, size: 1.15, pan: -0.25 });
+  steel(b, { t0: 0.122, a: 1.45, size: 1.6, pan: 0.15 });
+  boom(b, { t0: 0.122, from: 150, to: 62, fall: 0.014, tau: 0.035, a: 0.32, drive: 3 });
+  ring(b, { t0: 0.122, f: 1, a: 0.1, attack: 0.0006, split: 0.002, partials: [[1187, 1, 0.045], [1873, 0.7, 0.036], [2911, 0.4, 0.026]] });
+  write('home_bounty', master(hall(b, { seconds: 0.4, wet: 0.16 }), { target: -17.8, fade: 0.09 }));
+}
+
+/* Pro: a chord climbing its own overtones on struck gold, with light glinting off the top. */
 {
   reseed(0x4e9a31);
-  const b = stereo(2.3);
-  steel(b, { t0: 0, a: 0.7, size: 1.9 });
-  boom(b, { t0: 0, from: 118, to: 55, fall: 0.04, tau: 0.14, a: 0.36, drive: 2.6, attack: 0.003 });
-  slap(b, { t0: 0, a: 0.5, f: 1100, tau: 0.018 });
-  bed(b, { t0: 0.015, dur: 2.2, notes: DEEP, level: (t) => 1.6 * env(t, 0.1, 0.36), open: (t) => 420 + 2300 * env(t, 0.17, 0.26) });
-  /* Silk: air that widens as the room opens. */
-  for (const side of [-1, 1]) {
-    air(b, { t0: 0.03, dur: 1.3, f: (t) => 1500 + 3400 * smooth(0, 0.4, t), level: (t) => 0.085 * env(t, 0.26, 0.2), pan: (t) => side * (0.15 + 0.8 * smooth(0, 0.4, t)), low: 0.05 });
+  const b = stereo(0.44);
+  const D = 293.66;
+  ring(b, { t0: 0, f: D, a: 0.3, attack: 0.004, split: 0.0016, partials: [[1, 1, 0.13], [2, 0.5, 0.1], [3, 0.22, 0.07]] });
+  steel(b, { t0: 0, a: 0.16, size: 0.9 });
+  [2, 3, 4, 5, 6].forEach((h, i) => ring(b, {
+    t0: i * 0.036, f: D * h, a: [0.34, 0.32, 0.3, 0.25, 0.24][i], attack: 0.0012, split: 0.0019, pan: -0.4 + i * 0.2,
+    partials: [[1, 1, 0.085 + i * 0.006], [2.76, 0.2, 0.045], [5.4, 0.07, 0.024]],
+  }));
+  /* The shimmer: tiny high glints, thickest as the climb arrives. */
+  for (let t0 = 0.02; t0 < 0.3; t0 += 0.009 + rand() * 0.008) {
+    ring(b, { t0, f: 5200 + rand() * 4600, a: 0.095 * Math.sin((Math.PI * t0) / 0.32), attack: 0.0015, pan: rand() * 1.6 - 0.8, partials: [[1, 1, 0.014 + rand() * 0.016]] });
   }
-  write('home_pro', master(hall(b, { seconds: 2.2, wet: 0.46 }), { target: -17.6, fade: 0.7 }));
+  breeze(b, { t0: 0, dur: 0.42, f: () => 8200, level: (t) => 0.035 * env(t, 0.15, 0.07) });
+  write('home_pro', master(hall(b, { seconds: 0.5, wet: 0.2 }), { target: -17.8, fade: 0.14 }));
 }
 
-/* No Ads: everything around you is drawn in and shut out. Then the same room, quiet. */
+/* No Ads: one airy swipe across, and it snaps clean. */
 {
   reseed(0x1d6b88);
-  const b = stereo(1.6);
-  const shut = 0.15;
-  steel(b, { t0: 0, a: 0.7, size: 1.3 });
-  for (const side of [-1, 1]) {
-    air(b, { t0: 0, dur: shut + 0.01, f: (t) => 2600 * (420 / 2600) ** (t / shut), level: (t) => 0.85 * smooth(0, 0.02, t) * (1 - smooth(shut - 0.012, shut + 0.006, t)), pan: (t) => side * (1 - smooth(0, shut, t)), low: 0.3 });
+  const b = stereo(0.22);
+  const snap = 0.122;
+  breeze(b, {
+    t0: 0, dur: snap + 0.012, q: 0.75,
+    f: (t) => 1300 * (6800 / 1300) ** (t / snap),
+    level: (t) => 0.5 * smooth(-0.03, 0.075, t) * (1 - smooth(snap - 0.02, snap + 0.012, t)),
+    pan: (t) => -0.75 + 1.5 * smooth(0, snap, t),
+  });
+  breeze(b, { t0: snap, dur: 0.02, f: () => 3600, q: 0.7, level: (t) => 0.9 * env(t, 0.0004, 0.0022) });
+  ring(b, { t0: snap, f: 1046.5, a: 0.42, attack: 0.0006, bend: 0.9, fall: 0.0045, pan: 0.1, partials: [[1, 1, 0.017], [2, 0.3, 0.011], [3.01, 0.12, 0.007]] });
+  ring(b, { t0: snap, f: 392, a: 0.22, attack: 0.0008, partials: [[1, 1, 0.012]] });
+  write('home_no_ads', master(hall(b, { seconds: 0.25, wet: 0.08 }), { target: -19, fade: 0.05 }));
+}
+
+/* Shop: a soft switch goes down, and a small glass bubble pops off it. Quiet and dry, so it can repeat all day. */
+{
+  reseed(0x5a0c19);
+  const b = stereo(0.13);
+  breeze(b, { t0: 0, dur: 0.014, f: () => 2900, q: 0.8, level: (t) => 0.42 * env(t, 0.0004, 0.0016) });
+  ring(b, { t0: 0, f: 1, a: 0.4, attack: 0.0006, partials: [[430, 1, 0.009], [1240, 0.5, 0.0045], [2380, 0.25, 0.003]] });
+  ring(b, { t0: 0.017, f: 1567.98, a: 0.34, attack: 0.0012, bend: -0.36, fall: 0.006, split: 0.001, partials: [[1, 1, 0.017], [2.01, 0.26, 0.014], [3.4, 0.1, 0.01]] });
+  write('shop_tap', master(hall(b, { seconds: 0.2, wet: 0.05 }), { target: -22.6, fade: 0.035 }));
+}
+
+/** One banknote flicked past a thumb: a crisp edge, then the sheet's own papery body. */
+function note(b, { t0, a, pan = 0, bright = 1 }) {
+  const f = (3300 + rand() * 1900) * bright;
+  breeze(b, { t0, dur: 0.02, f: (t) => f * (1 - 9 * t), q: 0.9, level: (t) => a * env(t, 0.0004, 0.003 + rand() * 0.0004), pan: () => pan });
+  breeze(b, { t0: t0 + 0.001, dur: 0.03, f: () => f * 0.33, q: 1.3, level: (t) => a * 0.55 * env(t, 0.001, 0.005), pan: () => pan });
+}
+
+/** Struck gold that leans up into its pitch. */
+function gold(b, { t0, f, a, tau, pan = 0, lean = 0.03 }) {
+  ring(b, { t0, f, a, pan, attack: 0.002, bend: -lean, fall: 0.09, split: 0.0016, partials: [[1, 1, tau], [2.0, 0.28, tau * 0.6], [2.76, 0.2, tau * 0.45], [5.4, 0.07, tau * 0.2]] });
+}
+
+/* Bank money earned: bills riffle in, the stack lands at 0.16 s, bills keep settling as gold rises off it. */
+{
+  reseed(0x3ca54e);
+  const b = stereo(1.15);
+  const hit = 0.16;
+  for (let t0 = 0, gap = 0.026; t0 < hit - 0.012; t0 += gap, gap *= 0.9) {
+    note(b, { t0, a: 1.3 + 0.9 * (t0 / hit), pan: -0.6 + 0.6 * (t0 / hit) + (rand() - 0.5) * 0.2 });
   }
-  boom(b, { t0: shut, from: 142, to: 58, fall: 0.026, tau: 0.09, a: 0.4, drive: 3.4 });
-  slap(b, { t0: shut, a: 1, f: 1500, tau: 0.014 });
-  strike(b, { t0: shut, a: 0.5, modes: [[274, 1, 0.03], [446, 0.8, 0.022], [702, 0.45, 0.014]] });
-  steel(b, { t0: shut + 0.012, a: 0.9, size: 1.6 });
-  bed(b, { t0: shut, dur: 1.4, notes: DEEP.slice(0, 5), level: (t) => 0.8 * env(t, 0.07, 0.22), open: (t) => 340 + 1500 * env(t, 0.08, 0.2) });
-  write('home_no_ads', master(hall(b, { seconds: 1.4, wet: 0.32 }), { target: -18, fade: 0.45 }));
+  boom(b, { t0: hit, from: 185, to: 54, fall: 0.024, tau: 0.085, a: 0.62, drive: 4, attack: 0.0015 });
+  slap(b, { t0: hit, a: 1.5, f: 1700, tau: 0.016 });
+  ring(b, { t0: hit, f: 1, a: 0.34, attack: 0.0008, partials: [[262, 1, 0.034], [415, 0.6, 0.022]] });
+  note(b, { t0: hit, a: 1.6 });
+  for (let t0 = hit + 0.045, gap = 0.03, a = 1.25; t0 < hit + 0.4; t0 += gap, gap *= 1.09, a *= 0.82) {
+    note(b, { t0, a, pan: (rand() - 0.5) * 1.1, bright: 1.05 });
+  }
+  /* D major, climbing. */
+  [[0.012, 1174.66, 0.2], [0.075, 1479.98, 0.19], [0.14, 1760, 0.18], [0.21, 2349.32, 0.15]].forEach(([at, f, a], i) =>
+    gold(b, { t0: hit + at, f, a, tau: 0.16 + i * 0.02, pan: -0.35 + i * 0.23 }));
+  for (let t0 = 0.03; t0 < 0.5; t0 += 0.012 + rand() * 0.01) {
+    const p = t0 / 0.5;
+    ring(b, { t0: hit + t0, f: 4300 + p * 3400 + rand() * 1100, a: 0.06 * Math.sin(Math.PI * p ** 0.7), attack: 0.002, bend: -0.03, fall: 0.03, pan: rand() * 1.6 - 0.8, partials: [[1, 1, 0.022 + rand() * 0.02]] });
+  }
+  write('bank_cash', master(hall(b, { seconds: 0.6, wet: 0.16 }), { target: -17, fade: 0.3 }));
+}
+
+/* Home, the "+$" drops into Bank money: a few bills slide, a cushioned landing at 0.14 s, two warm gold notes. */
+{
+  reseed(0x62d9b1);
+  const b = stereo(0.95);
+  const hit = 0.14;
+  breeze(b, { t0: 0, dur: hit + 0.02, q: 0.8, f: (t) => 1500 + 2300 * (t / hit), level: (t) => 0.2 * smooth(0, hit * 0.9, t) * (1 - smooth(hit - 0.01, hit + 0.02, t)) });
+  [0.045, 0.082, 0.112].forEach((t0, i) => note(b, { t0, a: 0.42 + i * 0.12, pan: -0.2 + i * 0.1, bright: 0.85 }));
+  boom(b, { t0: hit, from: 150, to: 66, fall: 0.022, tau: 0.06, a: 0.42, drive: 2.4, attack: 0.003 });
+  slap(b, { t0: hit, a: 0.7, f: 900, tau: 0.014 });
+  ring(b, { t0: hit, f: 587.33, a: 0.26, attack: 0.003, split: 0.001, partials: [[1, 1, 0.13], [2, 0.3, 0.09], [3, 0.08, 0.05]] });
+  gold(b, { t0: hit + 0.006, f: 1174.66, a: 0.2, tau: 0.13, pan: -0.15, lean: 0.02 });
+  gold(b, { t0: hit + 0.092, f: 1760, a: 0.21, tau: 0.19, pan: 0.15, lean: 0.02 });
+  for (let t0 = 0.1; t0 < 0.4; t0 += 0.024 + rand() * 0.014) {
+    ring(b, { t0: hit + t0, f: 4000 + (t0 / 0.4) * 2200 + rand() * 700, a: 0.026 * Math.sin((Math.PI * t0) / 0.42), attack: 0.003, pan: rand() * 1.2 - 0.6, partials: [[1, 1, 0.03]] });
+  }
+  write('bank_collect', master(hall(b, { seconds: 0.5, wet: 0.14 }), { target: -20.5, fade: 0.28 }));
 }
