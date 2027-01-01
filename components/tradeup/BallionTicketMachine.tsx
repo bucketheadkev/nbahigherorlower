@@ -282,6 +282,7 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
   /** SPIN stays pushed in for a quarter second, then rises while the reels keep turning. */
   const [pressed, setPressed] = useState(false);
   const pressTimerRef = useRef(0);
+  const spinFromPointer = useRef(false);
 
   const reportedRef = useRef(false);
   const rerollHoldRef = useRef(false);
@@ -857,12 +858,18 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
           onPointerDown={(e) => {
             if (e.button !== 0) return;
             e.preventDefault();
+            spinFromPointer.current = true;
             handleRoll();
           }}
           onClick={(e) => {
             e.preventDefault();
-            // Keyboard and assistive taps arrive as a click with no pointer behind it.
-            if (e.detail === 0 && e.isTrusted) handleRoll();
+            // Pointerdown already started the spin. Click still has to work when
+            // that pointer path is cancelled or never arrives.
+            if (spinFromPointer.current) {
+              spinFromPointer.current = false;
+              return;
+            }
+            handleRoll();
           }}
         >
           <span className="cj__spin-burst" aria-hidden />

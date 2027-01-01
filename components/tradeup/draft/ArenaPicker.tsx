@@ -97,6 +97,17 @@ export const ArenaPicker = memo(function ArenaPicker({
   const rootRef = useRef<HTMLElement | null>(null);
   const pointer = useRef<{ id: number; x: number; y: number; playerId: string } | null>(null);
   const dragged = useRef(false);
+  /** Pointer already chose this row, so the click that follows must not toggle it back off. */
+  const handledTap = useRef<string | null>(null);
+  const rerollFromPointer = useRef(false);
+  const markHandledTap = (playerId: string) => {
+    handledTap.current = playerId;
+    // Click can arrive after the current turn. Keep the flag until that click
+    // lands, or until the next tap starts.
+    window.setTimeout(() => {
+      if (handledTap.current === playerId) handledTap.current = null;
+    }, 500);
+  };
   const [pressed, setPressed] = useState<TicketRerollKind | null>(null);
   const pressTimers = useRef<number[]>([]);
   const onRerollRef = useRef(onReroll);
@@ -148,12 +159,18 @@ export const ArenaPicker = memo(function ArenaPicker({
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           e.preventDefault();
+          rerollFromPointer.current = true;
           press();
         }}
         onClick={(e) => {
           e.preventDefault();
-          // Keyboard and assistive taps arrive as a click with no pointer behind it.
-          if (e.detail === 0 && e.isTrusted) press();
+          // A real tap already ran on pointerdown. Click still has to work when the
+          // pointer path is cancelled or never arrives.
+          if (rerollFromPointer.current) {
+            rerollFromPointer.current = false;
+            return;
+          }
+          press();
         }}
       >
         <span className="ap-reroll__well" aria-hidden />
@@ -223,8 +240,14 @@ export const ArenaPicker = memo(function ArenaPicker({
                 aria-pressed={selected}
                 onPointerDown={(e) => {
                   dragged.current = false;
+                  handledTap.current = null;
                   if (ineligible || e.button !== 0) return;
                   pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY, playerId: player.id };
+                  try {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                  } catch {
+                    // Capture is optional. Click still selects if pointerup never lands.
+                  }
                 }}
                 onPointerMove={(e) => {
                   const start = pointer.current;
@@ -236,7 +259,18 @@ export const ArenaPicker = memo(function ArenaPicker({
                   }
                 }}
                 onPointerCancel={() => {
+                  const start = pointer.current;
                   pointer.current = null;
+                  // A cancelled tap with almost no travel is still a pick. iOS often
+                  // cancels the pointer and never sends the click.
+                  if (start && start.playerId === player.id && !dragged.current) {
+                    markHandledTap(player.id);
+                    if (!ineligible && !interactionLocked) {
+                      hapticTap();
+                      onSelect(player);
+                    }
+                    return;
+                  }
                   dragged.current = true;
                 }}
                 onPointerUp={(e) => {
@@ -249,12 +283,23 @@ export const ArenaPicker = memo(function ArenaPicker({
                     return;
                   }
                   if (ineligible || interactionLocked) return;
+                  markHandledTap(player.id);
                   hapticTap();
                   onSelect(player);
                 }}
                 onClick={(e) => {
-                  // Selection already handled on pointerup (avoids click lag).
                   e.preventDefault();
+                  if (handledTap.current === player.id) {
+                    handledTap.current = null;
+                    return;
+                  }
+                  if (dragged.current) {
+                    dragged.current = false;
+                    return;
+                  }
+                  if (ineligible || interactionLocked) return;
+                  hapticTap();
+                  onSelect(player);
                 }}
               >
                 <span className="ap-row__pos" style={{ color: ink }}>
