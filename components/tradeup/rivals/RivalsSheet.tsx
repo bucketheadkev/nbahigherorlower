@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { bankRange, cash, lastPaidPlace, odds, ordinal, tierFor, type RivalsPlayer, type RivalsResult, type RivalsReward, type RivalsRules } from '@/lib/rivals/store';
 import { playUiBackSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight } from '@/lib/tradeup/haptics';
-import { hasUpcomingPrize, RivalsTopPrizes } from './RivalsTopPrizes';
+import { RivalsTopPrizes } from './RivalsTopPrizes';
 
 export type RivalsTab = 'rewards' | 'rules' | 'results';
 const TABS: { id: RivalsTab; label: string }[] = [
@@ -149,7 +149,6 @@ export function RivalsSheet({
             <section className="rvs-top3" aria-label="Top 3 prizes">
               <h3>Finish Top 3 for a chance to win</h3>
               <RivalsTopPrizes rewards={rules.rewards} large />
-              {hasUpcomingPrize(rules.rewards) ? <p>Prizes marked Soon can’t be won yet.</p> : null}
             </section>
             <ul className="rvs-prizes">
               {rules.rewards.map((r) => (
@@ -189,7 +188,7 @@ export function RivalsSheet({
             </section>
             <section>
               <h3>Your group</h3>
-              <p>Rivals is new, so open spots are filled by simulated competitors. Each follows its own earning schedule for the day, and your score never affects it. More real players will join groups over time.</p>
+              <p>Open spots are filled by other competitors. Each follows its own earning schedule for the day, and your score never affects it. More real players will join groups over time.</p>
             </section>
           </div>
         ) : results.length === 0 ? (

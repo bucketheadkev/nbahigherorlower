@@ -12,7 +12,7 @@ export function phoneAudioBoost(): number {
 
 const outputs = new WeakMap<BaseAudioContext, GainNode>();
 
-/** Final output shared by every audible sound in an audio context. */
+/** Final output shared by every audible sound in an audio context. Phone boost is limited so stacked peaks cannot clip. */
 export function gameAudioOutput(audio: AudioContext): AudioNode {
   const boost = phoneAudioBoost();
   if (boost === 1) return audio.destination;
@@ -20,7 +20,14 @@ export function gameAudioOutput(audio: AudioContext): AudioNode {
   if (existing) return existing;
   const gain = audio.createGain();
   gain.gain.value = boost;
-  gain.connect(audio.destination);
+  const limiter = audio.createDynamicsCompressor();
+  limiter.threshold.value = -1.2;
+  limiter.knee.value = 0;
+  limiter.ratio.value = 20;
+  limiter.attack.value = 0.001;
+  limiter.release.value = 0.08;
+  gain.connect(limiter);
+  limiter.connect(audio.destination);
   outputs.set(audio, gain);
   return gain;
 }

@@ -22,9 +22,9 @@ export const PALETTE_TRIM_DB = 0;
 
 /**
  * Uniform linear loudness for every in-game SFX path (palette cues, wheel, H2H reactions).
- * 1.2 = +20% vs the prior mix. Do not use this for per-cue balance — use gainDb / trim instead.
+ * 1.68 = the prior 1.2 mix raised by 40%. Do not use this for per-cue balance — use gainDb / trim instead.
  */
-export const GLOBAL_SFX_GAIN = 1.2;
+export const GLOBAL_SFX_GAIN = 1.68;
 
 /** Choke groups: at most `maxVoices` overlap; the oldest fades out when a new one starts. */
 export const SOUND_GROUPS = {

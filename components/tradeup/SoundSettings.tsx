@@ -442,6 +442,16 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
             <span className="sm-row__label">{guide.tabs['how-to-play']}</span>
             <Chevron />
           </button>
+          <button type="button" className="sm-row" onClick={press(() => openGuide('bank-money'))}>
+            <span className="sm-row__icon" aria-hidden>
+              <svg viewBox="0 0 24 24">
+                <rect x="4" y="7" width="16" height="11" rx="2" />
+                <path d="M8 7V6a4 4 0 0 1 8 0v1" />
+              </svg>
+            </span>
+            <span className="sm-row__label">{guide.tabs['bank-money']}</span>
+            <Chevron />
+          </button>
           <button type="button" className="sm-row" onClick={press(() => openGuide('player-values'))}>
             <span className="sm-row__icon" aria-hidden>
               <svg viewBox="0 0 24 24">

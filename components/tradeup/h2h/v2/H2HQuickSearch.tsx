@@ -260,7 +260,7 @@ export function H2HQuickSearch({
       ref={root}
       className="vx vx-mi"
       role="dialog"
-      aria-label={found ? `${myName} versus ${opponent.name}, computer opponent` : 'Finding opponent'}
+      aria-label={found ? `${myName} versus ${opponent.name}` : 'Finding opponent'}
       style={{ '--me': PLAYER_CREST.tint, '--opp': crest.tint } as CSSProperties}
     >
       <div className="vx-mi__base">
@@ -291,7 +291,6 @@ export function H2HQuickSearch({
               <FitText text={opponent.name} />
               <small>
                 Level {opponent.level}
-                <em className="vx-cpu">CPU</em>
               </small>
             </div>
           </div>

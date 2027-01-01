@@ -23,9 +23,47 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                 // Non-fatal — JS resumeGameAudio still attempts AudioContext.resume().
             }
         }
+        notifyWebAudioResume()
+    }
+
+    /// Ask the web game to resume a suspended or interrupted AudioContext.
+    private func notifyWebAudioResume() {
+        DispatchQueue.main.async {
+            let script = "window.dispatchEvent(new Event('oneb-audio-resume'));"
+            if let bridge = self.window?.rootViewController as? CAPBridgeViewController {
+                bridge.webView?.evaluateJavaScript(script, completionHandler: nil)
+            }
+        }
+    }
+
+    private func observeAudioSession() {
+        let center = NotificationCenter.default
+        center.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: AVAudioSession.sharedInstance(),
+            queue: .main
+        ) { [weak self] note in
+            let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            let type = raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:))
+            if type == .ended {
+                self?.activateGameAudioSession()
+            }
+        }
+        center.addObserver(
+            forName: AVAudioSession.routeChangeNotification,
+            object: AVAudioSession.sharedInstance(),
+            queue: .main
+        ) { [weak self] note in
+            let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+            let reason = raw.flatMap(AVAudioSession.RouteChangeReason.init(rawValue:))
+            if reason == .oldDeviceUnavailable || reason == .newDeviceAvailable || reason == .categoryChange {
+                self?.activateGameAudioSession()
+            }
+        }
     }
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        observeAudioSession()
         activateGameAudioSession()
         return true
     }

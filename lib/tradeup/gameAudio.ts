@@ -822,6 +822,7 @@ function stopWheelElement(): void {
  */
 export function resumeGameAudio(): void {
   if (typeof window === 'undefined') return;
+  unlockH2HReactionAudio();
   void ensureGameAudioRunning().then((ok) => {
     if (!ok || !unlocked) return;
     // Keep decoded buffers warm — after interrupt iOS can drop the graph.
@@ -879,12 +880,23 @@ export function installPhoneAudioUnlock(): () => void {
     startResumeWatchdog();
     wakeMotion();
   };
+  const onDeviceChange = () => {
+    resumeGameAudio();
+    startResumeWatchdog();
+  };
+  const onAudioResume = () => {
+    resumeGameAudio();
+    startResumeWatchdog();
+    wakeMotion();
+  };
   document.addEventListener('pointerdown', onPointerDown, true);
   document.addEventListener('touchstart', onPointerDown, { capture: true, passive: true });
   document.addEventListener('keydown', onKeyDown, true);
   document.addEventListener('visibilitychange', onVisible);
   window.addEventListener('pageshow', onPageShow);
   window.addEventListener('focus', onFocus);
+  window.addEventListener('oneb-audio-resume', onAudioResume);
+  navigator.mediaDevices?.addEventListener?.('devicechange', onDeviceChange);
   warmSoundPalette();
   if (document.visibilityState === 'visible') startResumeWatchdog();
 
@@ -917,6 +929,8 @@ export function installPhoneAudioUnlock(): () => void {
     document.removeEventListener('visibilitychange', onVisible);
     window.removeEventListener('pageshow', onPageShow);
     window.removeEventListener('focus', onFocus);
+    window.removeEventListener('oneb-audio-resume', onAudioResume);
+    navigator.mediaDevices?.removeEventListener?.('devicechange', onDeviceChange);
     stopSessionKeepAlive();
     stopResumeWatchdog();
     removeApp?.();
@@ -1276,7 +1290,7 @@ export function playNavTickSound(): void {
 
 /** Secondary buttons and list rows (Home, Shop, menus, account, modes hubs). Call from the tap. */
 export function playUiTapSound(): void {
-  playCue('ui_tap');
+  playCue('shop_tap');
 }
 
 /** Settings / menu / sheet / profile card opening. Call from the tap. */
@@ -1846,7 +1860,7 @@ export function playWallEnterSound(): void {
 
 /** Tap a Wall of Fame plate / run row — the same list-row tap as everywhere else. */
 export function playWallTapSound(): void {
-  playCue('ui_tap');
+  playCue('shop_tap');
 }
 
 /* ---------- perks + voting ---------- */

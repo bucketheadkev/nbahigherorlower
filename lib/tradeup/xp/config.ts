@@ -21,10 +21,10 @@ export const XP_BILLION_BONUS = 100;
 export const XP_PER_COIN = 10;
 
 /** Every finished Classic run pays this many coins, win or loss. */
-export const COINS_LOSS_RUN = 15;
+export const COINS_LOSS_RUN = 5;
 
 /** Every finished Classic run pays this many coins, win or loss. */
-export const COINS_COMPLETED_RUN = 15;
+export const COINS_COMPLETED_RUN = 5;
 
 /** No extra coins for clearing $1B. The run itself already pays COINS_COMPLETED_RUN. */
 export const COINS_BILLION_BONUS = 0;

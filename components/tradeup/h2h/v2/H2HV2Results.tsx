@@ -575,7 +575,6 @@ function drumFace(deg: number, h: number): string {
                       <FitText text={side.name} />
                     </span>
                   </span>
-                  {side.isAI ? <em className="vx-cpu">CPU</em> : null}
                   <span className="ec-goal__track">
                     <span className="ec-goal__fill" ref={bars[i]} />
                   </span>

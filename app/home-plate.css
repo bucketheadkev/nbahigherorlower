@@ -446,13 +446,12 @@ html[data-platform="native"] .rh5-fx__subtitle {
   position: absolute;
   display: block;
   top: 0;
-  bottom: -1px;
+  bottom: 0;
   left: 0;
   right: auto;
   width: 100%;
   height: auto;
-  /* The track clips the outer rounded ends; the fill spans its full height. */
-  border-radius: 0;
+  border-radius: 999px;
   background: linear-gradient(90deg, #ffc040 0%, #ff8a12 55%, #ffe08a 100%);
 }
 

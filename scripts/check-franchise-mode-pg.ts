@@ -52,7 +52,7 @@ await db.exec(`
   CREATE FUNCTION public._xp_grant(u uuid, x integer, k text, r text) RETURNS integer LANGUAGE plpgsql AS $$ BEGIN
     INSERT INTO xp_t VALUES (u, x, k, r) ON CONFLICT DO NOTHING; RETURN CASE WHEN FOUND THEN x ELSE 0 END; END $$;
   CREATE FUNCTION public.xp_total_for(u uuid) RETURNS integer LANGUAGE sql STABLE AS $$ SELECT coalesce(sum(xp), 0)::integer FROM xp_t WHERE user_id = u $$;
-  SELECT coin_post('${A}', 60, 'seed', 'a'), coin_post('${B}', 24, 'seed', 'b'), coin_post('${P}', 100, 'seed', 'c');
+  SELECT coin_post('${A}', 200, 'seed', 'a'), coin_post('${B}', 24, 'seed', 'b'), coin_post('${P}', 100, 'seed', 'c');
 `);
 await db.exec(read('supabase/migrations/20270102_1_franchise_mode_players.sql'));
 const engine = read('supabase/migrations/20270102_2_franchise_mode.sql');
@@ -68,6 +68,20 @@ await db.exec(`INSERT INTO fran_runs (user_id, seed, status, team, arena, coach,
   FROM fran_config c, (VALUES ('${A}', '{}'), ('${B}', '{"PG":"x"}')) v(u, roster)`);
 await db.exec(prices);
 await db.exec(prices);
+const roles = read('supabase/migrations/20270103_1_franchise_role_players.sql');
+await db.exec(roles);
+await db.exec(roles);
+await db.exec(`UPDATE fran_config SET config = config
+  || '{"entry_coins":50}'::jsonb
+  || jsonb_build_object('rewards', jsonb_build_object(
+    'miss', (config->'rewards'->'miss') || '{"coins":0}'::jsonb,
+    'playin', (config->'rewards'->'playin') || '{"coins":0}'::jsonb,
+    'r1', (config->'rewards'->'r1') || '{"coins":0}'::jsonb,
+    'r2', (config->'rewards'->'r2') || '{"coins":5}'::jsonb,
+    'cf', (config->'rewards'->'cf') || '{"coins":15}'::jsonb,
+    'finals', (config->'rewards'->'finals') || '{"coins":40}'::jsonb,
+    'champion', (config->'rewards'->'champion') || '{"coins":90}'::jsonb
+  ))`);
 {
   const rows = (await db.query<{ u: string; left: number; team: number; v: number }>(`SELECT user_id::text AS u, budget_left::float8 AS left, (config ->> 'team_price')::float8 AS team, version AS v FROM fran_runs`)).rows;
   const fresh = rows.find((r) => r.u === A)!;
@@ -111,7 +125,7 @@ const pos = (s: string) => (s.length > 1 && s[0] === 'B' ? s.slice(1) : s);
 await as(A);
 check('players, runs and results cannot be read directly', /permission denied/.test((await rpc(`fran_rules() FROM public.fran_sims`)).error ?? ''));
 check('internal functions are closed to the app', /permission denied/.test((await rpc(`_fran_season('BOS','elite','elite','{}','{}',1)`)).error ?? ''));
-check('rules are readable before signing in', (await rpc('fran_rules()')).config.entry_coins === 25);
+check('rules are readable before signing in', (await rpc('fran_rules()')).config.entry_coins === 50);
 await as(B);
 check('24 coins cannot start', (await rpc('fran_start()')).error === 'insufficient_coins' && (await money(B)).coins === 24);
 check('a refused start leaves no run', (await rpc('fran_state()')).run === null);
@@ -138,7 +152,7 @@ async function playRun(uid: string, label: string) {
   const before = await money(uid);
   let s = await rpc('fran_start()');
   const again = await rpc('fran_start()');
-  check(`${label}: starting twice charges 25 once`, again.run.id === s.run.id && (await money(uid)).coins === before.coins - 25, again);
+  check(`${label}: starting twice charges 50 once`, again.run.id === s.run.id && (await money(uid)).coins === before.coins - 50, again);
   const id = s.run.id;
   const act = async (fn: string, ...args: string[]) => {
     if (!s.run) throw new Error(`before ${fn}: ${s.error}`);
@@ -237,7 +251,7 @@ check('abandoning closes it', (await rpc(`fran_abandon('${open.run.id}')`)).run 
 
 {
   // Every combination of open spots, with exactly the reserve left for each and nothing more.
-  await db.exec(`SELECT coin_post('${A}', 2000, 'seed', 'low')`);
+  await db.exec(`SELECT coin_post('${A}', 5000, 'seed', 'low')`);
   const cheap = (await db.query<{ id: string; person: string; eligible: string[]; price: number }>('SELECT player_id AS id, person, eligible, price::float8 AS price FROM fran_players WHERE price <= 12000000')).rows;
   const wrong: string[] = [];
   let refused = 0;

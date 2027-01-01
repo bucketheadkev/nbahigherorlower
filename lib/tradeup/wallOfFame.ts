@@ -45,7 +45,8 @@ export function wallBankProgress(bankBalance: number, inducted: boolean): {
 } {
   if (inducted) return { fill: 1, pct: 100, inducted: true };
   const fill = Math.min(1, Math.max(0, bankBalance) / WALL_OF_FAME_GOAL);
-  const pct = Math.floor(fill * 1000) / 10;
+  const raw = Math.floor(fill * 1000) / 10;
+  const pct = bankBalance > 0 ? Math.max(1, raw) : 0;
   return { fill, pct, inducted: false };
 }
 

@@ -30,8 +30,7 @@ const nextConfig: NextConfig = {
     // On the website, /join/CODE must render the game, not a 404 navy page.
     if (forCapacitor) return [];
     return [
-      { source: '/join/:code', destination: '/' },
-      { source: '/join', destination: '/' },
+      { source: '/join/:code', destination: '/join' },
     ];
   },
 };

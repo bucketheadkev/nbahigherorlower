@@ -285,7 +285,22 @@ export const ShopScreen = memo(function ShopScreen({ active = true }: { active?:
     } catch {
       /* private mode */
     }
-    if (!focus) return;
+    if (!focus) {
+      let coins = false;
+      try {
+        coins = sessionStorage.getItem('oneb_shop_focus') === 'coins';
+        if (coins) sessionStorage.removeItem('oneb_shop_focus');
+      } catch {
+        /* private mode */
+      }
+      if (!coins) return;
+      setTab('coins');
+      tabRef.current = 'coins';
+      const jump = window.setTimeout(() => {
+        document.querySelector('.shop-coin-grid')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }, 80);
+      return () => window.clearTimeout(jump);
+    }
     setTab('coins');
     tabRef.current = 'coins';
     setAdsFocus(true);

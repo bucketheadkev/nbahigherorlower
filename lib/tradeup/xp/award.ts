@@ -14,9 +14,9 @@ import {
   type XpProfile,
 } from './storage';
 
-/** Loser XP matches a completed Classic run flat award; winner gets 3×. Ties get the loser amount. */
+/** Loser XP matches a completed Classic run flat award; winner gets 2×. Ties get the loser amount. */
 export function h2hMatchXpForOutcome(outcome: 'win' | 'loss' | 'tie'): number {
-  if (outcome === 'win') return XP_COMPLETED_RUN * 3;
+  if (outcome === 'win') return XP_COMPLETED_RUN * 2;
   return XP_COMPLETED_RUN;
 }
 

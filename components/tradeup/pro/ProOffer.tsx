@@ -58,7 +58,7 @@ export function ProOffer({ run }: { run: SubmittableRun | null }) {
         <Benefit art={PRO_ART.vote} title="10× Voting Power" />
         <Benefit art={PRO_ART.request} title="Request Missing Players" />
         <Benefit art={PRO_ART.xp} title="2× XP in Every Mode" />
-        <Benefit art={PRO_ART.cupSmall} title="Enter the 24-Hour Challenge">
+        <Benefit art="/images/home-v2/bounty.webp" title="Get Your Lineup Featured in Bounty">
           <b>Win $100M if your run stays unbeaten.</b>
           <em>First player to beat it wins $50M, Pro or not.</em>
         </Benefit>

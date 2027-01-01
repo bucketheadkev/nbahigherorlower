@@ -76,6 +76,7 @@ import './perks-dock.css';
 import './eval-machine.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://1brun.com'),
   title: '1B Run',
   description: 'Build your five. Reach one billion dollars.',
   applicationName: '1B Run',
@@ -88,6 +89,14 @@ export const metadata: Metadata = {
     title: '1B Run',
     description: 'Build your five. Reach one billion dollars.',
     type: 'website',
+    url: 'https://1brun.com',
+    images: [{ url: '/images/h2h-invite-og.jpg', width: 1200, height: 630, alt: '1B Run' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: '1B Run',
+    description: 'Build your five. Reach one billion dollars.',
+    images: ['/images/h2h-invite-og.jpg'],
   },
   manifest: '/manifest.json',
 };

@@ -172,7 +172,7 @@ export function H2HHub({
               <h2>{mode?.title}</h2>
               <p>{mode ? modeRule(mode.id) || mode.tagline : null}</p>
               <p className="vx-pal__xp">
-                <b>3×</b> XP to the winner
+                <b>2×</b> XP to the winner
               </p>
             </section>
           )}

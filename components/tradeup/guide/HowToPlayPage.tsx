@@ -83,6 +83,16 @@ export function HowToPlayPage({ copy, active, onOpenBank }: HowToPlayPageProps) 
           <GuideLink onClick={onOpenBank}>{copy.bankLink}</GuideLink>
         </div>
       </div>
+      {copy.rules.map((rule) => (
+        <section key={rule.title} className="gg-sec">
+          <header className="gg-sec__head">
+            <h3>{rule.title}</h3>
+          </header>
+          {rule.lines.map((line) => (
+            <p key={line} className="gg-text">{line}</p>
+          ))}
+        </section>
+      ))}
     </>
   );
 }

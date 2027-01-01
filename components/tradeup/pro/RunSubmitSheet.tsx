@@ -178,7 +178,7 @@ export function RunSubmitSheet({
           <header className="rs-head rs-in">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={PRO_ART.cup} alt="" draggable={false} />
-            <h1>{done ? 'You’re in the draw' : 'Submit Your Run'}</h1>
+            <h1>{done ? 'You’re in the draw' : 'Confirm Submission'}</h1>
             {done ? null : (
               <p className="rs-prize">
                 <strong>$100,000,000</strong>
@@ -319,7 +319,7 @@ export function RunSubmitSheet({
                     <i className="pm-spin" />
                   ) : (
                     <>
-                      <span className="pm-cta__go">Submit Your Run</span>
+                      <span className="pm-cta__go">Confirm Submission</span>
                       {member ? null : <ProTag />}
                     </>
                   )}

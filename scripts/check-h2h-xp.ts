@@ -26,26 +26,26 @@ saveXpProfile({ version: 1, totalXp: 0, coins: 0, awardedRunRefs: [], welcomeGra
 
 assert.equal(h2hMatchXpForOutcome('loss'), XP_COMPLETED_RUN);
 assert.equal(h2hMatchXpForOutcome('tie'), XP_COMPLETED_RUN);
-assert.equal(h2hMatchXpForOutcome('win'), XP_COMPLETED_RUN * 3);
+assert.equal(h2hMatchXpForOutcome('win'), XP_COMPLETED_RUN * 2);
 
 const win = awardH2HMatchXp('h2h:audit:m1', 'win');
 assert.equal(win.awarded, true);
-assert.equal(win.xp, 150);
-assert.equal(getXpProfile().totalXp, 150);
+assert.equal(win.xp, 100);
+assert.equal(getXpProfile().totalXp, 100);
 
 const dup = awardH2HMatchXp('h2h:audit:m1', 'win');
 assert.equal(dup.awarded, false);
 assert.equal(dup.reason, 'duplicate');
-assert.equal(getXpProfile().totalXp, 150);
+assert.equal(getXpProfile().totalXp, 100);
 
 const loss = awardH2HMatchXp('h2h:audit:m2', 'loss');
 assert.equal(loss.awarded, true);
 assert.equal(loss.xp, 50);
-assert.equal(getXpProfile().totalXp, 200);
+assert.equal(getXpProfile().totalXp, 150);
 
 const rematch = awardH2HMatchXp('h2h:audit:m3', 'win');
 assert.equal(rematch.awarded, true);
-assert.equal(rematch.xp, 150);
-assert.equal(getXpProfile().totalXp, 350);
+assert.equal(rematch.xp, 100);
+assert.equal(getXpProfile().totalXp, 250);
 
 console.log('check-h2h-xp: ok');

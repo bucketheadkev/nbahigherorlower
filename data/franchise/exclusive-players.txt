@@ -352,3 +352,260 @@ WAS | 2010s | Thomas Bryant | C | 46 | O
 WAS | 2010s | Kevin Seraphin | C,PF | 34 | O
 WAS | 2010s | JaVale McGee | C | 46 | D
 WAS | 2020s | Daniel Gafford | C | 52 | D
+
+# 2020s role players, Franchise only.
+ATL | 2020s | Delon Wright | PG,SG | 14 | PD
+ATL | 2020s | Brandon Goodwin | PG | 15 | PD
+ATL | 2020s | Garrison Mathews | SG | 16 | SD
+ATL | 2020s | Dominick Barlow | PF,SF | 14 | SD
+ATL | 2020s | AJ Griffin | SF | 16 | SD
+ATL | 2020s | Georges Niang | PF | 22 | RD
+ATL | 2020s | Tony Bradley | C | 14 | RD
+ATL | 2020s | Jock Landale | C | 23 | RD
+BKN | 2020s | Chris Chiozza | PG | 14 | PD
+BKN | 2020s | Armoni Brooks | PG,SG | 14 | PD
+BKN | 2020s | David Duke Jr. | PG,SG | 14 | SD
+BKN | 2020s | Edmond Sumner | PG,SG | 18 | SD
+BKN | 2020s | Maxwell Lewis | SF | 14 | SD
+BKN | 2020s | Yuta Watanabe | SF | 16 | SD
+BKN | 2020s | James Johnson | C,PF | 16 | RD
+BKN | 2020s | Jalen Wilson | PF | 18 | RD
+BKN | 2020s | Danny Wolf | C | 20 | RD
+BOS | 2020s | Max Shulga | PG,SG | 9 | PD
+BOS | 2020s | Carsen Edwards | SG | 14 | SD
+BOS | 2020s | Svi Mykhailiuk | SF | 14 | SD
+BOS | 2020s | Torrey Craig | PF,SF | 14 | SD
+BOS | 2020s | Semi Ojeleye | PF | 14 | RD
+BOS | 2020s | Luke Kornet | C | 14 | RD
+BOS | 2020s | Mike Muscala | C,PF | 17 | RD
+CHA | 2020s | Wendell Moore Jr. | SG | 14 | SD
+CHA | 2020s | DaQuan Jeffries | SG | 17 | SD
+CHA | 2020s | Jalen McDaniels | SF | 18 | SD
+CHA | 2020s | Svi Mykhailiuk | SF | 18 | SD
+CHA | 2020s | Aleksej Pokusevski | PF | 15 | RD
+CHA | 2020s | Ryan Kalkbrenner | C | 19 | RD
+CHI | 2020s | Jahmir Young | PG | 11 | PD
+CHI | 2020s | Matt Thomas | SG | 14 | SD
+CHI | 2020s | Denzel Valentine | SF,SG | 17 | SD
+CHI | 2020s | Troy Brown Jr. | SF | 14 | SD
+CHI | 2020s | Derrick Jones Jr. | PF,SF | 15 | SD
+CHI | 2020s | E.J. Liddell | PF | 11 | RD
+CHI | 2020s | Guerschon Yabusele | C,PF | 16 | RD
+CHI | 2020s | Zach Collins | C,PF | 19 | RD
+CLE | 2020s | Craig Porter Jr. | PG | 14 | PD
+CLE | 2020s | Brandon Goodwin | PG | 15 | PD
+CLE | 2020s | Damyean Dotson | SG | 17 | SD
+CLE | 2020s | Cedi Osman | SF | 22 | SD
+CLE | 2020s | Lamar Stevens | PF,SF | 15 | RD
+CLE | 2020s | Dean Wade | PF | 16 | RD
+CLE | 2020s | Moses Brown | C | 14 | RD
+CLE | 2020s | Thomas Bryant | C | 17 | RD
+DAL | 2020s | McKinley Wright IV | PG | 14 | PD
+DAL | 2020s | Trey Burke | PG | 16 | PD
+DAL | 2020s | Justin Holiday | SF,SG | 14 | SD
+DAL | 2020s | Jaden Hardy | SG | 20 | SD
+DAL | 2020s | Kessler Edwards | SF | 14 | SD
+DAL | 2020s | Derrick Jones Jr. | PF,SF | 20 | SD
+DAL | 2020s | Marquese Chriss | PF | 14 | RD
+DAL | 2020s | Dwight Powell | C,PF | 15 | RD
+DAL | 2020s | Moses Brown | C | 16 | RD
+DEN | 2020s | Facundo Campazzo | PG | 16 | PD
+DEN | 2020s | Justin Holiday | SF,SG | 14 | SD
+DEN | 2020s | PJ Dozier | PG,SF | 17 | SD
+DEN | 2020s | James Ennis III | SF,SG | 14 | SD
+DEN | 2020s | Peyton Watson | SF,SG | 19 | SD
+DEN | 2020s | Zeke Nnaji | PF | 14 | RD
+DEN | 2020s | David Roddy | PF | 19 | RD
+DEN | 2020s | Thomas Bryant | C | 22 | RD
+DET | 2020s | Malachi Flynn | PG | 16 | PD
+DET | 2020s | Saben Lee | PG | 16 | PD
+DET | 2020s | Jared Rhoden | SG | 14 | SD
+DET | 2020s | Lindy Waters III | SG | 15 | SD
+DET | 2020s | Troy Brown Jr. | SF | 14 | SD
+DET | 2020s | Braxton Key | SF | 14 | SD
+DET | 2020s | Jontay Porter | PF | 14 | RD
+DET | 2020s | Tyler Cook | PF,SF | 15 | RD
+DET | 2020s | Micah Potter | C,PF | 14 | RD
+DET | 2020s | Luka Garza | C | 16 | RD
+GSW | 2020s | Nico Mannion | PG | 14 | PD
+GSW | 2020s | Mychal Mulder | PG,SF | 16 | PD
+GSW | 2020s | Damion Lee | SG | 18 | SD
+GSW | 2020s | Anthony Lamb | SF | 17 | SD
+GSW | 2020s | Gui Santos | PF | 16 | RD
+GSW | 2020s | Marquese Chriss | PF | 17 | RD
+GSW | 2020s | Charles Bassey | C | 16 | RD
+GSW | 2020s | Quinten Post | C | 19 | RD
+HOU | 2020s | TyTy Washington Jr. | PG | 15 | PD
+HOU | 2020s | Aaron Holiday | PG | 16 | PD
+HOU | 2020s | Josh Okogie | SG | 14 | SD
+HOU | 2020s | Josh Christopher | SG | 18 | SD
+HOU | 2020s | David Nwaba | SF,SG | 18 | SD
+HOU | 2020s | Sterling Brown | SF,SG | 19 | SD
+HOU | 2020s | David Roddy | PF | 14 | RD
+HOU | 2020s | D.J. Wilson | PF | 15 | RD
+HOU | 2020s | Jock Landale | C | 15 | RD
+IND | 2020s | Keifer Sykes | PG | 16 | PD
+IND | 2020s | Aaron Holiday | PG | 18 | PD
+IND | 2020s | Garrison Mathews | SG | 15 | SD
+IND | 2020s | Ben Sheppard | SG | 16 | SD
+IND | 2020s | Kelan Martin | SF | 14 | SD
+IND | 2020s | Justin Anderson | SF,SG | 17 | SD
+IND | 2020s | JaKarr Sampson | PF,SF | 14 | RD
+IND | 2020s | Kobe Brown | PF | 16 | RD
+IND | 2020s | Tony Bradley | C | 14 | RD
+IND | 2020s | James Wiseman | C | 15 | RD
+LAC | 2020s | Yogi Ferrell | PG,SG | 16 | PD
+LAC | 2020s | Kris Dunn | PG | 18 | PD
+LAC | 2020s | Amir Coffey | SF,SG | 17 | SD
+LAC | 2020s | Derrick Jones Jr. | PF,SF | 22 | SD
+LAC | 2020s | Patrick Patterson | PF | 15 | RD
+LAC | 2020s | Moses Brown | C | 14 | RD
+LAC | 2020s | Drew Eubanks | C,PF | 14 | RD
+LAL | 2020s | Skylar Mays | PG,SG | 14 | PD
+LAL | 2020s | Jordan Goodwin | PG,SG | 16 | PD
+LAL | 2020s | Shake Milton | SG | 16 | SD
+LAL | 2020s | Wayne Ellington | SG | 17 | SD
+LAL | 2020s | Stanley Johnson | PF,SF | 17 | SD
+LAL | 2020s | Troy Brown Jr. | SF | 18 | SD
+LAL | 2020s | Wenyen Gabriel | C,PF | 16 | RD
+LAL | 2020s | Sekou Doumbouya | PF | 18 | RD
+LAL | 2020s | Jaxson Hayes | C | 17 | RD
+LAL | 2020s | Mo Bamba | C | 17 | RD
+MEM | 2020s | Jordan Goodwin | PG,SG | 17 | PD
+MEM | 2020s | Scotty Pippen Jr. | PG | 24 | PD
+MEM | 2020s | John Konchar | SF,SG | 14 | SD
+MEM | 2020s | Rayan Rupert | SG | 15 | SD
+MEM | 2020s | Ziaire Williams | SF | 18 | SD
+MEM | 2020s | Kenneth Lofton Jr. | PF | 15 | RD
+MEM | 2020s | Lamar Stevens | PF,SF | 16 | RD
+MEM | 2020s | Jay Huff | C | 18 | RD
+MIA | 2020s | Mychal Mulder | PG,SF | 14 | PD
+MIA | 2020s | Delon Wright | PG,SG | 14 | PD
+MIA | 2020s | Alondes Williams | SG,SF | 9 | SD
+MIA | 2020s | Jamal Cain | PF,SF | 14 | SD
+MIA | 2020s | Haywood Highsmith | PF,SF | 15 | SD
+MIA | 2020s | Chris Silva | PF | 12 | RD
+MIA | 2020s | Omer Yurtseven | C | 15 | RD
+MIA | 2020s | Precious Achiuwa | C,PF | 15 | RD
+MIL | 2020s | Jaylen Adams | PG | 9 | PD
+MIL | 2020s | Rayjon Tucker | PG,SG | 14 | SD
+MIL | 2020s | MarJon Beauchamp | SF | 15 | SD
+MIL | 2020s | DeAndre' Bembry | SF,SG | 15 | SD
+MIL | 2020s | Rodions Kurucs | PF,SF | 10 | RD
+MIL | 2020s | Ousmane Dieng | C,PF | 19 | RD
+MIN | 2020s | Jordan McLaughlin | PG | 14 | PD
+MIN | 2020s | Jaylen Nowell | SG | 21 | SD
+MIN | 2020s | PJ Dozier | PG,SF | 9 | SD
+MIN | 2020s | Leonard Miller | SF,PF | 10 | RD
+MIN | 2020s | Luka Garza | C | 15 | RD
+NOP | 2020s | Jordan Hawkins | SG | 19 | SD
+NOP | 2020s | Jamal Cain | PF,SF | 15 | SD
+NOP | 2020s | Naji Marshall | SF | 18 | SD
+NOP | 2020s | James Johnson | C,PF | 18 | RD
+NOP | 2020s | Daniel Theis | C | 14 | RD
+NOP | 2020s | Mo Bamba | C | 14 | RD
+NYK | 2020s | Ryan Arcidiacono | PG | 9 | PD
+NYK | 2020s | Shake Milton | SG | 14 | SD
+NYK | 2020s | Duane Washington Jr. | PG,SG | 19 | SD
+NYK | 2020s | Theo Pinson | SF,SG | 9 | SD
+NYK | 2020s | Mamadi Diakite | C,PF | 11 | RD
+NYK | 2020s | Nerlens Noel | C | 14 | RD
+NYK | 2020s | Precious Achiuwa | C,PF | 18 | RD
+OKC | 2020s | Jared Butler | PG,SG | 17 | PD
+OKC | 2020s | Lindy Waters III | SG | 16 | SD
+OKC | 2020s | Darius Miller | SF | 14 | SD
+OKC | 2020s | Svi Mykhailiuk | SF | 20 | SD
+OKC | 2020s | Mamadi Diakite | C,PF | 14 | RD
+OKC | 2020s | Jaylin Williams | C,PF | 16 | RD
+OKC | 2020s | Ousmane Dieng | C,PF | 14 | RD
+OKC | 2020s | Olivier Sarr | C | 14 | RD
+ORL | 2020s | Frank Mason III | PG | 17 | PD
+ORL | 2020s | Chasson Randle | PG | 17 | PD
+ORL | 2020s | Dwayne Bacon | SG | 23 | SD
+ORL | 2020s | Jamal Cain | PF,SF | 16 | SD
+ORL | 2020s | D.J. Wilson | PF | 15 | RD
+ORL | 2020s | Chuma Okeke | PF,SF | 16 | RD
+ORL | 2020s | Goga Bitadze | C | 16 | RD
+PHI | 2020s | Jared Butler | PG,SG | 21 | PD
+PHI | 2020s | Matisse Thybulle | SF,SG | 15 | SD
+PHI | 2020s | Mason Jones | SG | 15 | SD
+PHI | 2020s | Jabari Walker | SF | 14 | SD
+PHI | 2020s | Ricky Council IV | SF,SG | 17 | SD
+PHI | 2020s | Trendon Watford | PF,SF | 17 | RD
+PHI | 2020s | Georges Niang | PF | 20 | RD
+PHI | 2020s | Mo Bamba | C | 14 | RD
+PHI | 2020s | Paul Reed | C,PF | 14 | RD
+PHX | 2020s | Saben Lee | PG | 14 | PD
+PHX | 2020s | Aaron Holiday | PG | 17 | PD
+PHX | 2020s | Langston Galloway | PG,SG | 15 | SD
+PHX | 2020s | E'Twaun Moore | PG,SG | 15 | SD
+PHX | 2020s | Abdel Nader | SF | 14 | SD
+PHX | 2020s | Haywood Highsmith | PF,SF | 16 | SD
+PHX | 2020s | Darius Bazley | C,PF | 15 | RD
+PHX | 2020s | David Roddy | PF | 17 | RD
+PHX | 2020s | Drew Eubanks | C,PF | 15 | RD
+PHX | 2020s | Jock Landale | C | 17 | RD
+POR | 2020s | Kris Dunn | PG | 19 | PD
+POR | 2020s | Dalano Banton | PG | 21 | PD
+POR | 2020s | Blake Wesley | SG | 15 | SD
+POR | 2020s | Matisse Thybulle | SF,SG | 16 | SD
+POR | 2020s | CJ Elleby | SF | 14 | SD
+POR | 2020s | Kris Murray | SF | 16 | SD
+POR | 2020s | Trendon Watford | PF,SF | 19 | RD
+POR | 2020s | Reggie Perry | PF | 21 | RD
+POR | 2020s | Duop Reath | C | 16 | RD
+POR | 2020s | Drew Eubanks | C,PF | 18 | RD
+SAC | 2020s | Killian Hayes | PG | 16 | PD
+SAC | 2020s | Delon Wright | PG,SG | 22 | PD
+SAC | 2020s | Jaylen Nowell | SG | 17 | SD
+SAC | 2020s | Doug McDermott | PF,SF | 14 | SD
+SAC | 2020s | Glenn Robinson III | SF,SG | 15 | SD
+SAC | 2020s | Sasha Vezenkov | PF | 16 | RD
+SAC | 2020s | Jake LaRavia | PF | 18 | RD
+SAC | 2020s | Drew Eubanks | C,PF | 15 | RD
+SAC | 2020s | Damian Jones | C | 17 | RD
+SAS | 2020s | Malachi Flynn | PG | 14 | PD
+SAS | 2020s | DaQuan Jeffries | SG | 14 | SD
+SAS | 2020s | Blake Wesley | SG | 14 | SD
+SAS | 2020s | Dominick Barlow | PF,SF | 14 | SD
+SAS | 2020s | Keita Bates-Diop | PF,SF | 16 | SD
+SAS | 2020s | Sandro Mamukelashvili | C,PF | 16 | RD
+SAS | 2020s | Charles Bassey | C | 14 | RD
+SAS | 2020s | Jock Landale | C | 15 | RD
+TOR | 2020s | Kobi Simmons | PG | 15 | PD
+TOR | 2020s | Armoni Brooks | PG,SG | 15 | PD
+TOR | 2020s | Jared Rhoden | SG | 20 | SD
+TOR | 2020s | Paul Watson | SF | 14 | SD
+TOR | 2020s | Yuta Watanabe | SF | 14 | SD
+TOR | 2020s | Henry Ellenson | C,PF | 19 | RD
+TOR | 2020s | D.J. Wilson | PF | 19 | RD
+TOR | 2020s | Khem Birch | C | 16 | RD
+UTA | 2020s | Kris Dunn | PG | 21 | PD
+UTA | 2020s | John Konchar | SF,SG | 14 | SD
+UTA | 2020s | Johnny Juzang | SG | 18 | SD
+UTA | 2020s | Stanley Johnson | PF,SF | 16 | SD
+UTA | 2020s | Simone Fontecchio | SF | 17 | SD
+UTA | 2020s | Kenneth Lofton Jr. | PF | 14 | RD
+UTA | 2020s | Darius Bazley | C,PF | 15 | RD
+UTA | 2020s | Omer Yurtseven | C | 14 | RD
+UTA | 2020s | Kyle Filipowski | C | 23 | RD
+WAS | 2020s | Jared Butler | PG,SG | 17 | PD
+WAS | 2020s | Delon Wright | PG,SG | 18 | PD
+WAS | 2020s | Colby Jones | SG | 14 | SD
+WAS | 2020s | Malaki Branham | PG,SG | 14 | SD
+WAS | 2020s | Chandler Hutchison | SF | 14 | SD
+WAS | 2020s | Patrick Baldwin Jr. | SF | 14 | SD
+WAS | 2020s | Anthony Gill | PF | 13 | RD
+WAS | 2020s | Alex Len | C | 17 | RD
+WAS | 2020s | Jay Huff | C | 18 | RD
+
+BKN | 2020s | Shaquille Harrison | SG | 12 | SD
+MIA | 2020s | Keshad Johnson | SF | 12 | SD
+NYK | 2020s | Mohamed Diawara | PF | 12 | RD
+DEN | 2020s | Shaquille Harrison | SG | 12 | SD
+LAC | 2020s | Cam Christie | SG | 12 | SD
+PHX | 2020s | Jalen Bridges | SG | 12 | SD
+SAS | 2020s | Joe Wieskamp | SF | 12 | SD
+DEN | 2020s | DeAndre Jordan | C | 16 | RD
+PHI | 2020s | Shake Milton | PG,SG | 16 | PD
+UTA | 2020s | Trent Forrest | PG | 14 | PD

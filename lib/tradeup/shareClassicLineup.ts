@@ -32,8 +32,16 @@ async function renderShareNode(
     root.render(createElement(ClassicLineupShareCard, { roster, teamValue }));
     window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve()));
   });
+  if (document.fonts?.ready) await document.fonts.ready;
   const card = host.querySelector('[data-share-card]');
   if (!(card instanceof HTMLElement)) {
+    root.unmount();
+    host.remove();
+    return null;
+  }
+  const prices = [...card.querySelectorAll('.cr-share-card__val')].map((el) => el.textContent?.trim() ?? '');
+  const total = card.querySelector('.cr-share-card__total')?.textContent?.trim() ?? '';
+  if (prices.length !== 5 || prices.some((price) => !price || price === '$0M') || !total) {
     root.unmount();
     host.remove();
     return null;
@@ -128,11 +136,7 @@ export async function shareClassicLineup(
   teamValue: number,
   liveRoot?: HTMLElement | null,
 ): Promise<ShareRunResult> {
-  if (liveRoot) {
-    const blob = await captureLiveEval(liveRoot);
-    if (!blob) return { ok: false, cancelled: false, message: 'Could not capture lineup' };
-    return await shareRunResultImage(blob);
-  }
+  void liveRoot;
   const node = await renderShareNode(roster, teamValue);
   if (!node) return { ok: false, cancelled: false, message: 'Could not build share card' };
   const cleanup = (node as HTMLElement & { __shareCleanup?: () => void }).__shareCleanup;

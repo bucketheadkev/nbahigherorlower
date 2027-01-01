@@ -32,6 +32,7 @@ export type GuideCopy = {
     win: Term;
     wall: string;
     bankLink: string;
+    rules: { title: string; lines: string[] }[];
   };
   bank: {
     yours: string;
@@ -84,6 +85,17 @@ const EN: GuideCopy = {
     },
     wall: 'Build your Bank to $1 billion to earn your place on the Wall of Fame.',
     bankLink: 'How Bank Money works',
+    rules: [
+      { title: 'Coins', lines: ['Classic runs, daily rewards, level rewards, Bank milestones, Franchise and Rivals can pay coins.', 'Buy coins in the Shop. Spend coins on Franchise entry, perks and paid rerolls.'] },
+      { title: 'XP', lines: ['Finishing modes earns XP and raises your level.', 'A private 1v1 or Friends Trivia win pays 2× XP. 1B Run Pro doubles XP.'] },
+      { title: 'Classic', lines: ['A finished Classic run pays 5 coins.', 'Reach $1 billion and the extra Team Value goes to your Bank.'] },
+      { title: 'Franchise', lines: ['Each new Franchise costs 50 coins. Resuming an open Franchise does not charge again.', 'Build a five-man roster, then play the season and playoffs.'] },
+      { title: '1v1 and Trivia', lines: ['Public 1v1 uses an entry fee. Private 1v1 with Friends and Friends Trivia do not.', 'Trivia clears pay Bank Money. Question of the Day pays coins.'] },
+      { title: 'Rivals', lines: ['Rivals resets every day at 2 AM Pacific for everyone.', '1st pays $8M–$100M and 500 XP. 2nd pays $4M–$100M and 375 XP. 3rd pays $1M–$100M and 250 XP. 4th–10th pay $250K–$750K and 125 XP.', 'Unclaimed rewards stay after the reset.'] },
+      { title: 'Bounty', lines: ['1B Run Pro members can submit a verified Classic $1 billion run that used no perks.', 'Challengers play without perks and get three attempts.', 'A featured lineup stays up for 24 hours from the moment it is featured.'] },
+      { title: 'Pro, perks and rerolls', lines: ['Pro includes no forced ads, 100 daily coins, stronger votes, player requests, 2× XP and Bounty featuring.', 'Perks and paid rerolls change a Classic draft. They cannot be used on a Bounty submission or challenge.'] },
+      { title: 'Wall of Fame', lines: ['Reach $1 billion in Bank Money to join the Wall of Fame.'] },
+    ],
   },
   bank: {
     yours: 'Your Bank',
@@ -101,12 +113,15 @@ const EN: GuideCopy = {
     earnTitle: 'Ways to earn',
     ways: [
       { name: 'Team Rollover', line: 'Bank every dollar above $1 billion.' },
-      { name: 'Trivia', line: 'Answer basketball questions correctly.' },
-      { name: '1v1', line: 'Compete against opponents.' },
+      { name: 'Trivia', line: 'Clear a Trivia run for Bank Money.' },
+      { name: '1v1', line: 'Win Bank Money from eligible matches.' },
       { name: 'Daily Challenges', line: 'Complete daily objectives.' },
-      { name: 'Level Rewards', line: 'Earn Bank Money at select levels.' },
+      { name: 'Level Rewards', line: 'Earn Bank Money at levels 5, 15, 30 and 45.' },
       { name: 'Daily Shot', line: 'Sink your daily shot.' },
       { name: 'Bonus Shot', line: 'Win a run and make your bonus shot.' },
+      { name: 'Franchise', line: 'Reach the later playoff rounds.' },
+      { name: 'Rivals', line: 'Finish in the paid places of the daily race.' },
+      { name: 'Bounty', line: 'Beat a featured lineup, or keep yours unbeaten for 24 hours.' },
     ],
     best: 'Your Bank leaderboard ranking is based on your highest-ever balance. Spending money won’t lower your personal best.',
   },
@@ -147,6 +162,17 @@ const ES: GuideCopy = {
     },
     wall: 'Lleva tu Banco a $1 billion para ganar tu lugar en el Muro de la Fama.',
     bankLink: 'Cómo funciona tu Banco',
+    rules: [
+      { title: 'Monedas', lines: ['Las partidas Classic, las recompensas diarias, los niveles, el Banco, Franchise y Rivals pueden pagar monedas.', 'Compra monedas en la Tienda. Gástalas en Franchise, ventajas y giros extra.'] },
+      { title: 'XP', lines: ['Terminar modos da XP y sube tu nivel.', 'Ganar un 1v1 privado o Trivia con amigos da 2× XP. Pro duplica el XP.'] },
+      { title: 'Classic', lines: ['Una partida Classic terminada paga 5 monedas.', 'Si llegas a $1 billion, el valor extra va a tu Banco.'] },
+      { title: 'Franchise', lines: ['Cada Franchise nueva cuesta 50 monedas. Reanudar una abierta no cobra otra vez.', 'Arma un equipo de cinco y juega la temporada y los playoffs.'] },
+      { title: '1v1 y Trivia', lines: ['El 1v1 público usa una entrada. El 1v1 privado y Trivia con amigos no.', 'Trivia paga dinero del Banco. La pregunta del día paga monedas.'] },
+      { title: 'Rivals', lines: ['Rivals se reinicia cada día a las 2 AM hora del Pacífico para todos.', 'El 1.º gana $8M–$100M y 500 XP. El 2.º $4M–$100M y 375 XP. El 3.º $1M–$100M y 250 XP. Del 4.º al 10.º $250K–$750K y 125 XP.', 'Las recompensas sin reclamar se quedan después del reinicio.'] },
+      { title: 'Bounty', lines: ['Los miembros Pro pueden enviar una partida Classic verificada de $1 billion sin ventajas.', 'Los retadores juegan sin ventajas y tienen tres intentos.', 'Un equipo destacado dura 24 horas desde que queda destacado.'] },
+      { title: 'Pro, ventajas y giros', lines: ['Pro incluye sin anuncios forzados, 100 monedas diarias, más votos, solicitudes, 2× XP y destacar en Bounty.', 'Las ventajas y los giros de pago cambian un draft Classic. No se pueden usar al enviar o retar en Bounty.'] },
+      { title: 'Muro de la Fama', lines: ['Llega a $1 billion en tu Banco para entrar al Muro de la Fama.'] },
+    ],
   },
   bank: {
     yours: 'Tu Banco',
@@ -164,12 +190,15 @@ const ES: GuideCopy = {
     earnTitle: 'Formas de ganar',
     ways: [
       { name: 'Excedente del equipo', line: 'Guarda cada dólar por encima de $1 billion.' },
-      { name: 'Trivia', line: 'Responde bien preguntas de baloncesto.' },
-      { name: '1v1', line: 'Compite contra rivales.' },
+      { name: 'Trivia', line: 'Termina una partida de Trivia y gana dinero del Banco.' },
+      { name: '1v1', line: 'Gana dinero del Banco en partidas elegibles.' },
       { name: 'Retos diarios', line: 'Completa los objetivos del día.' },
-      { name: 'Premios de nivel', line: 'Gana dinero en ciertos niveles.' },
+      { name: 'Premios de nivel', line: 'Gana dinero del Banco en los niveles 5, 15, 30 y 45.' },
       { name: 'Tiro diario', line: 'Encesta tu tiro del día.' },
       { name: 'Tiro extra', line: 'Gana una partida y encesta tu tiro extra.' },
+      { name: 'Franchise', line: 'Llega a las rondas finales de los playoffs.' },
+      { name: 'Rivals', line: 'Termina en los puestos premiados de la carrera diaria.' },
+      { name: 'Bounty', line: 'Supera un equipo destacado, o mantén el tuyo invicto 24 horas.' },
     ],
     best: 'Tu puesto en la tabla del Banco se basa en tu saldo más alto. Gastar dinero no baja tu récord personal.',
   },

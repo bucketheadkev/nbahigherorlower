@@ -47,28 +47,28 @@ assert.equal(wornProfileIcon('red-diamond', ['chrome', 'bank750', 'red-diamond']
 assert.equal(wornProfileIcon('chrome', ['chrome'], 100_000_000), 'chrome');
 assert.equal(wornProfileIcon('chrome', ['chrome'], 750_000_000), 'chrome');
 
-// Intended bank milestone coin payouts: 25 / 50 / 75 / 100 (250 total).
-assert.deepEqual([...BANK_STEP_COINS], [25, 50, 75, 100]);
+// Intended bank milestone coin payouts: 15 / 40 / 65 / 90 (210 total).
+assert.deepEqual([...BANK_STEP_COINS], [15, 40, 65, 90]);
 assert.equal(
   BANK_STEP_COINS.reduce((sum, n) => sum + n, 0),
-  250,
+  210,
 );
-assert.equal(bankMilestoneDef(1)?.coins, 25);
-assert.equal(bankMilestoneDef(2)?.coins, 50);
-assert.equal(bankMilestoneDef(3)?.coins, 75);
-assert.equal(bankMilestoneDef(4)?.coins, 100);
+assert.equal(bankMilestoneDef(1)?.coins, 15);
+assert.equal(bankMilestoneDef(2)?.coins, 40);
+assert.equal(bankMilestoneDef(3)?.coins, 65);
+assert.equal(bankMilestoneDef(4)?.coins, 90);
 assert.equal(bankMilestoneDef(4)?.major, true);
 
 // Intended level coin payouts (bank-money steps unchanged / ignored here).
 const expectedLevelCoins: Record<number, number> = {
-  3: 5,
-  7: 10,
-  10: 10,
-  20: 10,
-  25: 5,
-  35: 10,
-  40: 10,
-  50: 400,
+  3: 0,
+  7: 0,
+  10: 0,
+  20: 0,
+  25: 0,
+  35: 0,
+  40: 0,
+  50: 390,
 };
 assert.deepEqual(
   LEVEL_REWARDS.filter((r) => r.bank > 0).map((r) => [r.level, r.bank]),
@@ -81,6 +81,6 @@ for (const [level, coins] of Object.entries(expectedLevelCoins)) {
   assert.equal(hit!.coins, coins, `level ${level} coins`);
   levelCoinTotal += coins;
 }
-assert.equal(levelCoinTotal, 460);
+assert.equal(levelCoinTotal, 390);
 
 console.log('check-bank-milestone-lifetime: ok');

@@ -17,8 +17,8 @@ type TopPrize = {
 const coins = (amount: number) => (rewards: RivalsReward[]) => rewards.some((r) => r.from <= TOP && r.coins?.amount === amount && r.coins.bps > 0);
 
 const PRIZES: TopPrize[] = [
-  { id: 'coins-1000', value: '1,000', unit: 'Coins', art: '/images/shop/tier-600.webp', live: coins(1000) },
-  { id: 'coins-500', value: '500', unit: 'Coins', art: COINS, live: coins(500) },
+  { id: 'coins-1000', value: '990', unit: 'Coins', art: '/images/shop/tier-600.webp', live: coins(990) },
+  { id: 'coins-500', value: '490', unit: 'Coins', art: COINS, live: coins(490) },
   {
     id: 'bank',
     value: '$100M',
@@ -56,7 +56,6 @@ export function RivalsTopPrizes({ rewards, large = false }: { rewards: RivalsRew
             </span>
             <b>{p.value}</b>
             <small>{p.unit}</small>
-            {live ? null : <em>Soon</em>}
           </span>
         );
       })}

@@ -1,0 +1,123 @@
+.join-invite {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding:
+    max(1.75rem, env(safe-area-inset-top))
+    1.25rem
+    max(1.5rem, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  color: #ffffff;
+  background:
+    radial-gradient(120% 70% at 50% -8%, rgba(26, 125, 255, 0.28), transparent 58%),
+    linear-gradient(180deg, #061a4a 0%, #03102c 46%, #010814 100%);
+  font-family: "Avenir Next", "SF Pro Display", "Helvetica Neue", sans-serif;
+}
+
+.join-invite__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.join-invite__logo {
+  width: 6.5rem;
+  height: 6.5rem;
+  display: block;
+  border-radius: 1.35rem;
+  box-shadow:
+    0 0 0 1px rgba(26, 125, 255, 0.45),
+    0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.join-invite__wordmark {
+  margin: 0.35rem 0 0;
+  font-family: "Avenir Next Condensed", "Avenir Next", "SF Pro Display", "Helvetica Neue", sans-serif;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.join-invite__kicker {
+  margin: 0;
+  color: #e55622;
+  font-family: "Avenir Next Condensed", "Avenir Next", "SF Pro Display", "Helvetica Neue", sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.join-invite__card {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 1.35rem 1.15rem 1.25rem;
+  border-radius: 1.15rem;
+  background: linear-gradient(180deg, rgba(10, 42, 110, 0.92), rgba(3, 16, 44, 0.96));
+  border: 1px solid rgba(26, 125, 255, 0.38);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  text-align: center;
+}
+
+.join-invite__title {
+  margin: 0;
+  font-family: "Avenir Next Condensed", "Avenir Next", "SF Pro Display", "Helvetica Neue", sans-serif;
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.join-invite__lead {
+  margin: 0.65rem 0 0;
+  color: rgba(214, 228, 255, 0.82);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.join-invite__code-label {
+  margin: 1.15rem 0 0.35rem;
+  color: rgba(214, 228, 255, 0.72);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.join-invite__code {
+  margin: 0;
+  font-family: "Avenir Next Condensed", "Avenir Next", "SF Pro Display", "Helvetica Neue", sans-serif;
+  font-size: 2.6rem;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  color: #29e490;
+  line-height: 1;
+}
+
+.join-invite__go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3.15rem;
+  margin-top: 1.25rem;
+  border: 0;
+  border-radius: 0.9rem;
+  background: linear-gradient(180deg, #ff6d28 0%, #e55622 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 220, 190, 0.55),
+    0 8px 18px rgba(229, 86, 34, 0.28);
+  color: #ffffff;
+  font-family: "Avenir Next Condensed", "Avenir Next", "SF Pro Display", "Helvetica Neue", sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.join-invite__go:active {
+  transform: translateY(1px);
+}

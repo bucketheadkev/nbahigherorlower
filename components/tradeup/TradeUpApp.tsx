@@ -584,6 +584,8 @@ export function TradeUpApp() {
               onHeadToHead={handleHeadToHead}
               onTrivia={handleTrivia}
               onOpenWall={handleOpenWall}
+              onOpenBank={() => setOpenGuide('bank-money')}
+              onOpenFranchise={() => handleHubChange('franchise')}
               onOpenBounty={handleOpenCups}
               onOpenPlayers={handleOpenHub}
               allowAccountPrompt={!showSplash && panesReady && !showGuide && !openGuide && !proOpen && !submit && hubTab === 'home'}

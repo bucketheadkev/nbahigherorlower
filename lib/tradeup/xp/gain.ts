@@ -15,7 +15,7 @@ export interface XpGain {
 /** Meter input for a 1V1 finish. Already-credited matches show settled (no second fill). */
 export function h2hXpGain(result: H2HXpAwardResult, outcome: 'win' | 'loss' | 'tie'): XpGain | null {
   if (result.xp <= 0) return null;
-  // A win is 3x and Pro doubles whatever the match paid, so a member's win reads x6.
+  // A win is 2x and Pro doubles whatever the match paid, so a member's win reads x4.
   const factor = Math.round(result.xp / XP_COMPLETED_RUN);
   const pro = result.xp > h2hMatchXpForOutcome(outcome);
   const label = outcome === 'win' ? (pro ? 'Pro win' : 'Win') : 'Pro';

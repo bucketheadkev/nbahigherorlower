@@ -55,6 +55,8 @@ interface TradeUpHomeProps {
   onHeadToHead: () => void;
   onTrivia?: () => void;
   onOpenWall: () => void;
+  onOpenBank: () => void;
+  onOpenFranchise: () => void;
   onOpenBounty: () => void;
   onOpenPlayers: () => void;
   allowAccountPrompt?: boolean;
@@ -84,6 +86,8 @@ export const TradeUpHome = memo(function TradeUpHome({
   onHeadToHead,
   onTrivia,
   onOpenWall,
+  onOpenBank,
+  onOpenFranchise,
   onOpenBounty,
   onOpenPlayers,
   allowAccountPrompt = true,
@@ -637,6 +641,7 @@ export const TradeUpHome = memo(function TradeUpHome({
             revealed={revealed}
             active={active}
             onOpenWall={go(onOpenWall, playUiTapSound)}
+            onOpenBank={go(onOpenBank, playUiTapSound)}
             locked={launching}
             onTipOff={launchClassic}
             onDribble={ballTap}
@@ -733,6 +738,7 @@ export const TradeUpHome = memo(function TradeUpHome({
         onClassic={launchClassic}
         onHeadToHead={onHeadToHead}
         onTrivia={onTrivia}
+        onFranchise={onOpenFranchise}
         onBounty={onOpenBounty}
       />
 

@@ -173,7 +173,6 @@ export function H2HFaceOff({
           <FitText text={opponent.name} />
           <small>
             {opponent.level ? `Level ${opponent.level}` : null}
-            {opponent.cpu ? <em className="vx-cpu">CPU</em> : null}
           </small>
         </div>
 

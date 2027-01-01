@@ -17,6 +17,7 @@ interface HomeModesSheetProps {
   onHeadToHead: () => void;
   onTrivia?: () => void;
   onBounty?: () => void;
+  onFranchise?: () => void;
 }
 
 export function HomeModesSheet({
@@ -26,6 +27,7 @@ export function HomeModesSheet({
   onHeadToHead,
   onTrivia,
   onBounty,
+  onFranchise,
 }: HomeModesSheetProps) {
   const phase = useSheetExit(open, EXIT_MS);
   const { t } = useLocale();
@@ -128,6 +130,23 @@ export function HomeModesSheet({
             </span>
             <Chevron />
           </button>
+          {onFranchise ? (
+            <button type="button" className="rh3-mode rh3-mode--franchise" onClick={pick(onFranchise)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                className="rh3-mode__art"
+                src="/images/fran/trophy.webp"
+                alt=""
+                aria-hidden
+                decoding="async"
+                draggable={false}
+              />
+              <span className="rh3-mode__copy">
+                <strong>{t('nav.franchise')}</strong>
+              </span>
+              <Chevron />
+            </button>
+          ) : null}
           {onBounty ? (
             <button type="button" className="rh3-mode rh3-mode--btp" onClick={pick(onBounty)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}

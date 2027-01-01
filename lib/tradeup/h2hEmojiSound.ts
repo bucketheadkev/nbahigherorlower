@@ -159,7 +159,7 @@ export function unlockH2HReactionAudio(): void {
   const audio = getReactionCtx();
   if (!audio) return;
   if (reactionMaster) reactionMaster.gain.value = sfxScale();
-  if (audio.state === 'suspended') {
+  if (audio.state === 'suspended' || String(audio.state) === 'interrupted') {
     void audio.resume().then(() => {
       h2hAudioLog('context resumed', { state: audio.state });
     });

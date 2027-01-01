@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent,
   type MouseEventHandler,
   type PointerEvent as ReactPointerEvent,
   type PointerEventHandler,
@@ -18,7 +19,7 @@ import { useBankBalance } from '@/hooks/useBankBalance';
 import { useLocale } from '@/hooks/useLocale';
 import { useProgression } from '@/hooks/useProgression';
 import { formatCash, readBankGainPreview, readBankShowPreview } from '@/lib/tradeup/bank';
-import { BANK_COLLECT_LAND, playBankCollectSound, playLevelChargeSound, playLevelUpSound } from '@/lib/tradeup/gameAudio';
+import { BANK_COLLECT_LAND, playBankCollectSound, playLevelChargeSound, playLevelUpSound, playUiConfirmSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticMedium, hapticSlam, hapticSuccess } from '@/lib/tradeup/haptics';
 import { holdInterruptions, interruptionsHeld } from '@/lib/tradeup/interruptions';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
@@ -156,6 +157,8 @@ interface HomeVaultProps {
   /** Blocks the ball while Home is already launching a run. */
   locked?: boolean;
   onOpenWall?: MouseEventHandler<HTMLButtonElement>;
+  /** Opens the Bank Money explanation. */
+  onOpenBank?: MouseEventHandler<HTMLButtonElement>;
   /** Ball was flicked upward — start a Classic run. */
   onTipOff?: () => void;
   /** Ball hit the floor during a dribble — `gain` is 1 for the hard bounce, lower for the rebound. */
@@ -173,6 +176,7 @@ export function HomeVault({
   active = true,
   locked = false,
   onOpenWall,
+  onOpenBank,
   onTipOff,
   onDribble,
   onPressIn,
@@ -186,7 +190,7 @@ export function HomeVault({
   const pending = balance == null;
   const fill = pending ? 0 : Math.min(1, Math.max(0, balance / ROLLOVER_GOAL));
   const hasFill = !pending && fill > 0.004;
-  const pct = pending ? null : Math.min(100, Math.max(0, Math.round(fill * 100)));
+  const pct = pending ? null : balance <= 0 ? 0 : Math.min(100, Math.max(1, Math.round(fill * 100)));
 
   const milestones = [1, 2, 3, 4]
     .map((index) => bankMilestoneDef(index))
@@ -247,7 +251,7 @@ export function HomeVault({
         meter?.style.setProperty('--p', String(filled));
         ticks.forEach((tick, i) => tick.classList.toggle('is-passed', filled * 100 >= RAIL_TICKS[i]));
         if (pctEl) {
-          const text = `${Math.round(p * 100)}%`;
+          const text = `${count.v <= 0 ? 0 : Math.min(100, Math.max(1, Math.round(p * 100)))}%`;
           pctEl.textContent = text;
           if (rail.current) {
             const left = pctLeft(rail.current, filled, text.length - 1);
@@ -638,6 +642,9 @@ export function HomeVault({
             '--label': t('home.bankMoneyTitle').length,
           } as CSSProperties
         }
+        onClick={(event: MouseEvent<HTMLDivElement>) => {
+          (onOpenBank ?? onOpenWall)?.(event as unknown as MouseEvent<HTMLButtonElement>);
+        }}
       >
         <span className="rh9-vault__glass" aria-hidden>
           <span className="rh9-vault__glow rh9-vault__glow--rim" />
@@ -660,7 +667,10 @@ export function HomeVault({
               ? t('home.bankMetLabel')
               : `${t('home.bankProgressLabel')}${pct != null ? ` · ${pct}%` : ''}`
           }
-          onClick={onOpenWall}
+          onClick={(event) => {
+            event.stopPropagation();
+            (onOpenBank ?? onOpenWall)?.(event);
+          }}
         >
           <span className="rh9-vault__sum">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -720,7 +730,11 @@ export function HomeVault({
                   aria-label={`${def.step === 1 ? '$250M' : def.step === 2 ? '$500M' : '$750M'} Bank milestone reward${
                     state === 'claimed' ? ', claimed' : ''
                   }`}
-                  onClick={() => setPreview(def)}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    playUiConfirmSound();
+                    setPreview(def);
+                  }}
                   onPointerDown={onPressIn}
                   onPointerUp={onPressOut}
                   onPointerLeave={onPressOut}
@@ -745,7 +759,10 @@ export function HomeVault({
               bankMilestoneDone(4, progression.claimed, progression.bankBaseline) ? ' is-claimed' : ''
             }${nextUnearned === 4 ? ' is-next' : ''}${pulseKey === 'bank:4' ? ' is-pulse' : ''}`}
             aria-label={t('home.wallOfFame')}
-            onClick={onOpenWall}
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpenWall?.(event);
+            }}
             onPointerDown={onPressIn}
             onPointerUp={onPressOut}
             onPointerLeave={onPressOut}

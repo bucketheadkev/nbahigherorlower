@@ -27,7 +27,7 @@ assert.deepEqual(
 assert.match(modeDef('classic').title, /CLASSIC/i);
 assert.match(modeDef('trivia').title, /TRIVIA/i);
 
-assert.equal(h2hMatchXpForOutcome('win'), XP_COMPLETED_RUN * 3);
+assert.equal(h2hMatchXpForOutcome('win'), XP_COMPLETED_RUN * 2);
 assert.equal(h2hMatchXpForOutcome('loss'), XP_COMPLETED_RUN);
 assert.equal(h2hMatchXpForOutcome('tie'), XP_COMPLETED_RUN);
 
