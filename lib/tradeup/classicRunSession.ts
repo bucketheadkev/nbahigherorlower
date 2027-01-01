@@ -113,9 +113,21 @@ function actionId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`.slice(0, 80);
 }
 
+/** A stalled request must fail so it can be retried. Without a limit, one lost save froze every later spin. */
+const RPC_LIMIT_MS = 5000;
+function limited<T>(request: PromiseLike<T>, ms = RPC_LIMIT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => resolve({ data: null, error: { message: 'timeout', code: '' } } as unknown as T),
+      ms,
+    );
+    Promise.resolve(request).then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
 async function permanentReady(): Promise<boolean> {
   try {
-    const { data } = await getSupabaseBrowserClient().auth.getSession();
+    const { data } = await limited(getSupabaseBrowserClient().auth.getSession());
     const user = data.session?.user ?? null;
     return Boolean(user && isPermanentAuthUser(user));
   } catch {
@@ -135,7 +147,7 @@ export async function beginClassicRunSession(_clientHint?: string): Promise<stri
   const gen = prepareClassicRunSessionBegin();
   try {
     if (!(await permanentReady())) return null;
-    const { data, error } = await getSupabaseBrowserClient().rpc('classic_run_begin');
+    const { data, error } = await limited(getSupabaseBrowserClient().rpc('classic_run_begin'), 10_000);
     if (gen !== sessionGeneration) return null;
     if (error) {
       if (error.code && MISSING_RPC.has(error.code)) return null;
@@ -165,10 +177,10 @@ export async function requestClassicSpin(): Promise<SpinPair | null> {
   const action = spinActionId;
   try {
     if (!(await permanentReady())) return null;
-    const { data, error } = await getSupabaseBrowserClient().rpc('classic_spin', {
+    const { data, error } = await limited(getSupabaseBrowserClient().rpc('classic_spin', {
       p_session: session,
       p_action_id: action,
-    });
+    }));
     if (error) {
       if (error.code && MISSING_RPC.has(error.code)) return null;
       console.warn('[classic-session] spin', error.message);
@@ -201,12 +213,12 @@ export async function replayOpenClassicBoard(): Promise<SpinPair | null> {
     const client = getSupabaseBrowserClient();
     const reply =
       open.kind === 'spin'
-        ? await client.rpc('classic_spin', { p_session: session, p_action_id: open.action })
-        : await client.rpc('classic_boost_reroll', {
+        ? await limited(client.rpc('classic_spin', { p_session: session, p_action_id: open.action }))
+        : await limited(client.rpc('classic_boost_reroll', {
             p_session: session,
             p_kind: open.kind,
             p_action_id: open.action,
-          });
+          }));
     if (reply.error) {
       console.warn('[classic-session] replay', reply.error.message);
       return null;
@@ -240,12 +252,12 @@ export async function commitClassicPick(playerId: string, slot: string): Promise
           return false;
         }
         for (let attempt = 0; attempt < 3; attempt += 1) {
-          const { error } = await getSupabaseBrowserClient().rpc('classic_pick_commit', {
+          const { error } = await limited(getSupabaseBrowserClient().rpc('classic_pick_commit', {
             p_session: session,
             p_player_id: playerId,
             p_slot: slot,
             p_action_id: action,
-          });
+          }));
           if (!error) {
             pickActionIds.delete(key);
             failedPicks.delete(key);
@@ -276,12 +288,12 @@ export async function commitClassicSwap(outSlot: string, inPlayerId: string): Pr
     (async () => {
       try {
         if (!(await permanentReady())) return false;
-        const { error } = await getSupabaseBrowserClient().rpc('classic_swap_commit', {
+        const { error } = await limited(getSupabaseBrowserClient().rpc('classic_swap_commit', {
           p_session: session,
           p_out_slot: outSlot,
           p_in_player_id: inPlayerId,
           p_action_id: actionId('swap'),
-        });
+        }));
         if (error) {
           if (error.code && MISSING_RPC.has(error.code)) return false;
           console.warn('[classic-session] swap', error.message);
@@ -372,11 +384,11 @@ export async function consumeClassicBoost(
     if (kind.startsWith('perk_')) {
       const perk = kind.replace(/^perk_/, '');
       const perkAction = actionId(`perk_${perk}`);
-      const sendPerk = () => getSupabaseBrowserClient().rpc('classic_perk_activate', {
+      const sendPerk = () => limited(getSupabaseBrowserClient().rpc('classic_perk_activate', {
         p_session: session,
         p_perk: perk,
         p_action_id: perkAction,
-      });
+      }));
       let reply = await sendPerk();
       // The same action id returns the original result, so a lost reply never charges twice.
       if (reply.error && !reply.error.code) reply = await sendPerk();
@@ -397,11 +409,11 @@ export async function consumeClassicBoost(
     const rerollKey = `${session}:${kind}`;
     const rerollAction = rerollActionIds.get(rerollKey) ?? actionId(kind);
     rerollActionIds.set(rerollKey, rerollAction);
-    const sendReroll = () => getSupabaseBrowserClient().rpc('classic_boost_reroll', {
+    const sendReroll = () => limited(getSupabaseBrowserClient().rpc('classic_boost_reroll', {
       p_session: session,
       p_kind: kind,
       p_action_id: rerollAction,
-    });
+    }));
     let reply = await sendReroll();
     if (reply.error && !reply.error.code) reply = await sendReroll();
     const { data, error } = reply;

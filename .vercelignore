@@ -1,0 +1,28 @@
+# Secrets and local state (.gitignore is not read once this file exists)
+.env
+.env.*
+*.local
+*.pem
+.cursor
+.vercel
+.git
+node_modules
+
+# Build output and scratch
+/.next
+/.next-*
+/out
+/dist
+/tmp
+/tmp-*
+tsconfig.tsbuildinfo
+
+# Not part of the website build
+/design
+/docs
+/ios
+/supabase
+/legal-site
+/Room306
+/.agents
+/.vscode

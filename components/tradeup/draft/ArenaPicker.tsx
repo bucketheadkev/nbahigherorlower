@@ -162,6 +162,10 @@ export const ArenaPicker = memo(function ArenaPicker({
           rerollFromPointer.current = true;
           press();
         }}
+        onPointerCancel={() => {
+          // No click follows a cancel, so the next click must count.
+          rerollFromPointer.current = false;
+        }}
         onClick={(e) => {
           e.preventDefault();
           // A real tap already ran on pointerdown. Click still has to work when the
@@ -259,18 +263,8 @@ export const ArenaPicker = memo(function ArenaPicker({
                   }
                 }}
                 onPointerCancel={() => {
-                  const start = pointer.current;
+                  // The browser cancels the pointer when it takes over for a scroll, so this is never a pick.
                   pointer.current = null;
-                  // A cancelled tap with almost no travel is still a pick. iOS often
-                  // cancels the pointer and never sends the click.
-                  if (start && start.playerId === player.id && !dragged.current) {
-                    markHandledTap(player.id);
-                    if (!ineligible && !interactionLocked) {
-                      hapticTap();
-                      onSelect(player);
-                    }
-                    return;
-                  }
                   dragged.current = true;
                 }}
                 onPointerUp={(e) => {

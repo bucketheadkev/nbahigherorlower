@@ -861,6 +861,10 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
             spinFromPointer.current = true;
             handleRoll();
           }}
+          onPointerCancel={() => {
+            // No click follows a cancel, so the next click must count.
+            spinFromPointer.current = false;
+          }}
           onClick={(e) => {
             e.preventDefault();
             // Pointerdown already started the spin. Click still has to work when
