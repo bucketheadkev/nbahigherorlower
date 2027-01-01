@@ -64,6 +64,7 @@ import { playedXpMultiplier } from '@/lib/tradeup/xp/proBoost';
 import { watchRewardedRerollAd } from '@/lib/tradeup/rewardedRerollAd';
 import {
   beginClassicRunSession,
+  classicSessionIsPermanent,
   commitClassicPick,
   commitClassicSwap,
   completeClassicRunSession,
@@ -71,10 +72,14 @@ import {
   dropFailedClassicPick,
   flushClassicPickCommits,
   getActiveClassicRunId,
+  getClassicServerSnapshot,
+  getClassicSessionGeneration,
   replayOpenClassicBoard,
   requestClassicSpin,
+  serverHasClassicPick,
   settleClassicPickCommits,
 } from '@/lib/tradeup/classicRunSession';
+import { logClassicDraft } from '@/lib/tradeup/classicDraftTrace';
 import { useXpProfile } from '@/hooks/useXpProfile';
 import { holdInterruptions } from '@/lib/tradeup/interruptions';
 import {
@@ -365,6 +370,55 @@ export function BillionTradeEngine({
   const { t } = useLocale();
 
   const [slots, setSlots] = useState<RosterSlots>(EMPTY_ROSTER);
+  const slotsRef = useRef(slots);
+  slotsRef.current = slots;
+  const classicRollInFlightRef = useRef<Promise<SpinPair | null> | null>(null);
+  const lastClassicPickRef = useRef<{
+    playerId: string;
+    slot: Position;
+    team: TeamInfo;
+    era: DecadeEra;
+  } | null>(null);
+  /** Server picks are the Classic draft. Local seats follow that snapshot. */
+  const reconcileClassicSlots = useCallback((reason: string, keep?: ValuedPlayer | null) => {
+    const snap = getClassicServerSnapshot();
+    if (!snap) return false;
+    const pool = new Map<string, ValuedPlayer>();
+    for (const pos of LINEUP_POSITIONS) {
+      const player = slotsRef.current[pos];
+      if (player) pool.set(player.id, player);
+    }
+    if (keep) pool.set(keep.id, keep);
+    const next: RosterSlots = { ...EMPTY_ROSTER };
+    for (const pick of snap.picks) {
+      const slot = pick.slot as Position;
+      const player = pool.get(pick.playerId);
+      if (!player || !LINEUP_POSITIONS.includes(slot)) {
+        logClassicDraft('reconcile-incomplete', { reason, playerId: pick.playerId, slot: pick.slot });
+        return false;
+      }
+      next[slot] = { ...player, dollarValue: getDollarValueForSlot(player, slot) };
+    }
+    // A pick still waiting on the server stays painted. Rebuilding from an older
+    // snapshot is what made a confirmed jersey vanish and the previous board return.
+    const pending = lastClassicPickRef.current;
+    const rejected = reason.includes('rejected');
+    if (
+      pending &&
+      !rejected &&
+      !snap.picks.some((pick) => pick.playerId === pending.playerId && pick.slot === pending.slot) &&
+      !serverHasClassicPick(pending.playerId, pending.slot)
+    ) {
+      const local = keep?.id === pending.playerId ? keep : slotsRef.current[pending.slot];
+      if (local && local.id === pending.playerId && !next[pending.slot]) {
+        next[pending.slot] = local;
+      }
+    }
+    slotsRef.current = next;
+    setSlots(next);
+    logClassicDraft('reconcile', { reason, picks: snap.picks.length });
+    return true;
+  }, []);
   const [phase, setPhase] = useState<Phase>('draft');
   const [spunTeam, setSpunTeam] = useState<TeamInfo | null>(() => franchise?.pendingSpin?.team ?? null);
   const [spunEra, setSpunEra] = useState<DecadeEra | null>(() => franchise?.pendingSpin?.era ?? null);
@@ -500,12 +554,6 @@ export function BillionTradeEngine({
   const [rerollTarget, setRerollTarget] = useState<SpinPair | null>(null);
   /** Signed-in Classic reroll: list stays closed until the server board is the landing pair. */
   const [rerollAwaitingServer, setRerollAwaitingServer] = useState(false);
-  const lastClassicPickRef = useRef<{
-    playerId: string;
-    slot: Position;
-    team: TeamInfo;
-    era: DecadeEra;
-  } | null>(null);
   const lockInteractions = useCallback(() => {
     interactionLockRef.current = true;
     setPickInteractionLocked(true);
@@ -746,6 +794,7 @@ export function BillionTradeEngine({
       resume();
       // Keep AudioContext warm on the Print gesture (shared Classic + 1V1 path).
       unlockGameAudio();
+      ticketPrintingRef.current = true;
       setTicketPrinting(true);
       setSheetDismissed(false);
       setSelectedOfferId(null);
@@ -857,47 +906,77 @@ export function BillionTradeEngine({
 
   const resolveClassicRoll = useCallback(async (): Promise<SpinPair | null> => {
     if (!isClassicRun || circuit) return null;
-    // The first spin and the session start in the same tap. Without this wait the spin is local, the
-    // server refuses the first pick (no_spin) and the run is never verified.
-    await classicBeginRef.current;
-    // The server keeps the last board open until that pick is saved. Retry a
-    // failed save here — otherwise classic_spin returns spin_pending and the
-    // player list never opens.
-    const picksSettled = await settleClassicPickCommits();
-    if (!picksSettled && account.status === 'permanent' && getActiveClassicRunId()) {
-      // The unsaved pick left the previous board open. Put that board back on screen
-      // so the next spin is not trapped behind spin_pending with the list closed.
-      const open = await replayOpenClassicBoard();
-      const missed = lastClassicPickRef.current;
-      if (missed) {
-        dropFailedClassicPick(missed.slot);
-        setSlots((prev) => (prev[missed.slot]?.id === missed.playerId ? { ...prev, [missed.slot]: null } : prev));
-        lastClassicPickRef.current = null;
+    if (classicRollInFlightRef.current) return classicRollInFlightRef.current;
+    const run = (async (): Promise<SpinPair | null> => {
+      // The first spin and the session start in the same tap. Without this wait the spin is local, the
+      // server refuses the first pick (no_spin) and the run is never verified.
+      await classicBeginRef.current;
+      // React auth starts as loading. A signed-in spin decided from that status
+      // used to land a local board, then the server rejected the pick.
+      const serverClassic = account.status === 'permanent' || (await classicSessionIsPermanent());
+      if (serverClassic && !getActiveClassicRunId()) {
+        const serverId = await beginClassicRunSession();
+        if (serverId) runRefRef.current = serverId;
       }
-      return open;
-    }
-    // Permanent + live session: server spin only. A local fallback leaves spin_team
-    // null on the session so classic_pick_commit fails (no Bank / no Trivia path).
-    if (account.status === 'permanent' && getActiveClassicRunId()) {
-      // Keep the same spin id: if the reply was lost, the server returns the board it already chose.
-      for (let i = 0; i < 2; i += 1) {
-        const server = await requestClassicSpin();
-        if (server) return server;
-        await new Promise((r) => window.setTimeout(r, 250));
+      // Signed-in Classic never falls back to a local board. A local spin leaves
+      // spin_team null, the next pick fails, and the jersey is rolled back.
+      if (serverClassic) {
+        if (!getActiveClassicRunId()) {
+          logClassicDraft('spin-no-session');
+          return null;
+        }
+        const picksSettled = await settleClassicPickCommits();
+        reconcileClassicSlots('pre-spin');
+        if (!picksSettled) {
+          const missed = lastClassicPickRef.current;
+          if (missed && (serverHasClassicPick(missed.playerId, missed.slot) || await commitClassicPick(missed.playerId, missed.slot))) {
+            reconcileClassicSlots('pre-spin-kept', null);
+            lastClassicPickRef.current = null;
+            logClassicDraft('pick-kept-on-spin', { playerId: missed.playerId, slot: missed.slot });
+          } else {
+            const open = await replayOpenClassicBoard();
+            if (missed && !serverHasClassicPick(missed.playerId, missed.slot)) {
+              dropFailedClassicPick(missed.slot);
+              lastClassicPickRef.current = null;
+              reconcileClassicSlots('pre-spin-rejected');
+              logClassicDraft('rollback', {
+                reason: 'next-spin-unsaved',
+                playerId: missed.playerId,
+                slot: missed.slot,
+              });
+            }
+            lastClassicPickRef.current = null;
+            return open;
+          }
+        }
+        for (let i = 0; i < 2; i += 1) {
+          const server = await requestClassicSpin();
+          if (server) {
+            reconcileClassicSlots('spin');
+            return server;
+          }
+          await new Promise((r) => window.setTimeout(r, 250));
+        }
+        return null;
       }
-      return null;
+      const server = await requestClassicSpin();
+      if (server) return server;
+      // Guest / RPC missing: local fair pick.
+      const pairs = listValidSpinPairs();
+      if (pairs.length === 0) return null;
+      const teams = [...new Map(pairs.map((p) => [p.team.id, p.team])).values()];
+      const team = teams[Math.floor(Math.random() * teams.length)]!;
+      const eras = pairs.filter((p) => p.team.id === team.id).map((p) => p.era);
+      const era = eras[Math.floor(Math.random() * eras.length)]!;
+      return { team, era };
+    })();
+    classicRollInFlightRef.current = run;
+    try {
+      return await run;
+    } finally {
+      if (classicRollInFlightRef.current === run) classicRollInFlightRef.current = null;
     }
-    const server = await requestClassicSpin();
-    if (server) return server;
-    // Guest / RPC missing: local fair pick.
-    const pairs = listValidSpinPairs();
-    if (pairs.length === 0) return null;
-    const teams = [...new Map(pairs.map((p) => [p.team.id, p.team])).values()];
-    const team = teams[Math.floor(Math.random() * teams.length)]!;
-    const eras = pairs.filter((p) => p.team.id === team.id).map((p) => p.era);
-    const era = eras[Math.floor(Math.random() * eras.length)]!;
-    return { team, era };
-  }, [account.status, circuit, isClassicRun]);
+  }, [account.status, circuit, isClassicRun, reconcileClassicSlots]);
 
   const localRerollSpendsRef = useRef<CoinSpend[]>([]);
   useEffect(() => {
@@ -1419,6 +1498,7 @@ export function BillionTradeEngine({
       if (isClassicRun && spunTeam && spunEra) {
         lastClassicPickRef.current = { playerId: player.id, slot: targetSlot, team: spunTeam, era: spunEra };
       }
+      const pickGen = getClassicSessionGeneration();
       const pickPromise = commitClassicPick(player.id, targetSlot);
       if (!full) void pickPromise;
       setSelectedOfferId(null);
@@ -1510,21 +1590,28 @@ export function BillionTradeEngine({
           setOffers([]);
           setPhase('reveal');
         };
-        if (isClassicRun && account.status === 'permanent' && getActiveClassicRunId()) {
+        if (isClassicRun && getActiveClassicRunId()) {
           void (async () => {
             let ok = await pickPromise;
+            if (pickGen !== getClassicSessionGeneration()) return;
             if (!ok) ok = await commitClassicPick(player.id, targetSlot);
+            if (pickGen !== getClassicSessionGeneration()) return;
+            if (!ok && serverHasClassicPick(player.id, targetSlot)) ok = true;
             if (!ok) {
               evalStartedRef.current = false;
               dropFailedClassicPick(targetSlot);
               lastClassicPickRef.current = null;
-              setSlots((prev) => ({ ...prev, [targetSlot]: null }));
+              if (!reconcileClassicSlots('fifth-pick-rejected', player)) {
+                setSlots((prev) => ({ ...prev, [targetSlot]: null }));
+              }
+              logClassicDraft('rollback', { reason: 'fifth-pick-rejected', playerId: player.id, slot: targetSlot });
               setSheetDismissed(false);
               setSheetOpen(true);
               unlockInteractions();
               setStatus('Couldn’t save that pick. Choose a player from this board.');
               return;
             }
+            reconcileClassicSlots('fifth-pick-saved', player);
             lastClassicPickRef.current = null;
             startReveal();
           })();
@@ -1540,8 +1627,9 @@ export function BillionTradeEngine({
 
       // Double Draft: stay on the same team/era for the second pick.
       if (doubleDraftLeft > 1) {
-        if (isClassicRun && account.status === 'permanent') {
+        if (isClassicRun && getActiveClassicRunId()) {
           const saved = await pickPromise;
+          if (pickGen !== getClassicSessionGeneration()) return;
           if (!saved) setStatus('Couldn’t save that pick. Tap the player again.');
         }
         setDoubleDraftLeft((n) => Math.max(0, n - 1));
@@ -1576,26 +1664,50 @@ export function BillionTradeEngine({
           // Unlock SPIN as soon as the jersey is painted. The next roll waits
           // for this save, so a slow pick no longer freezes the button.
           resetTableForNextPick();
-          if (isClassicRun && account.status === 'permanent') {
-            void pickPromise.then((saved) => {
-              if (saved) {
+          if (isClassicRun && getActiveClassicRunId()) {
+            void pickPromise.then(async (saved) => {
+              if (pickGen !== getClassicSessionGeneration()) return;
+              const missed = lastClassicPickRef.current;
+              if (saved || (missed && serverHasClassicPick(missed.playerId, missed.slot))) {
+                if (missed) reconcileClassicSlots('pick-confirmed');
                 lastClassicPickRef.current = null;
                 return;
               }
-              const missed = lastClassicPickRef.current;
               if (!missed) return;
-              // A new spin already started. resolveClassicRoll will put the open board back.
-              if (ticketPrintingRef.current) return;
+              // Same action id: a lost reply must not erase a pick the server already stored.
+              const replayed = await commitClassicPick(missed.playerId, missed.slot);
+              if (pickGen !== getClassicSessionGeneration()) return;
+              if (replayed || serverHasClassicPick(missed.playerId, missed.slot)) {
+                reconcileClassicSlots('pick-recovered');
+                lastClassicPickRef.current = null;
+                logClassicDraft('pick-kept-after-retry', { playerId: missed.playerId, slot: missed.slot });
+                return;
+              }
+              // A new spin already started. resolveClassicRoll will reconcile against the server.
+              if (ticketPrintingRef.current) {
+                logClassicDraft('rollback-deferred-spin', { playerId: missed.playerId, slot: missed.slot });
+                return;
+              }
               dropFailedClassicPick(missed.slot);
               lastClassicPickRef.current = null;
-              setSlots((prev) => (prev[missed.slot]?.id === missed.playerId ? { ...prev, [missed.slot]: null } : prev));
-              setSpunTeam(missed.team);
-              setSpunEra(missed.era);
+              if (!reconcileClassicSlots('pick-rejected')) {
+                setSlots((prev) => (prev[missed.slot]?.id === missed.playerId ? { ...prev, [missed.slot]: null } : prev));
+              }
+              const open = await replayOpenClassicBoard();
+              if (pickGen !== getClassicSessionGeneration()) return;
+              setSpunTeam(open?.team ?? missed.team);
+              setSpunEra(open?.era ?? missed.era);
               setTicketPrinting(false);
               setBoothRerolling(false);
               setSheetDismissed(false);
               setSheetOpen(true);
               unlockInteractions();
+              logClassicDraft('rollback', {
+                reason: 'server-rejected',
+                playerId: missed.playerId,
+                slot: missed.slot,
+                restored: open ? `${open.team.id} ${open.era}` : 'client-board',
+              });
               setStatus('Couldn’t save that pick. Choose a player from this board.');
             });
           }
@@ -1614,6 +1726,7 @@ export function BillionTradeEngine({
       lockInteractions,
       onPickLock,
       reduceMotion,
+      reconcileClassicSlots,
       resetTableForNextPick,
       slots,
       spunEra,
@@ -2224,9 +2337,17 @@ export function BillionTradeEngine({
       hapticTap();
 
       const occupant = slots[slot];
+      const serverLockedSeats = isClassicRun && Boolean(getActiveClassicRunId());
 
       // Move an already-locked versatile player into an empty eligible slot.
       if (movingFrom && movingPlayer) {
+        if (serverLockedSeats) {
+          logClassicDraft('blocked-unsynced-move', { from: movingFrom, to: slot, playerId: movingPlayer.id });
+          setMovingFrom(null);
+          playReject();
+          setStatus('This run is saved seat by seat. Players stay where they were drafted.');
+          return;
+        }
         if (movingFrom === slot) {
           setMovingFrom(null);
           playJerseyTapSound();
@@ -2407,7 +2528,18 @@ export function BillionTradeEngine({
             usedPerksRef.current = nextUsed;
             setUsedPerks(nextUsed);
             setOffers((prev) => prev.filter((p) => p.id !== selectedOffer.id));
-            void commitClassicSwap(slot, selectedOffer.id);
+            const swapGen = getClassicSessionGeneration();
+            void commitClassicSwap(slot, selectedOffer.id).then((saved) => {
+              if (swapGen !== getClassicSessionGeneration()) return;
+              if (saved && reconcileClassicSlots('swap-saved', valued)) return;
+              setSlots((prev) => ({ ...prev, [slot]: previous }));
+              logClassicDraft('rollback', {
+                reason: 'swap-not-saved',
+                slot,
+                playerId: selectedOffer.id,
+              });
+              setStatus('Couldn’t save that swap. The previous player is back.');
+            });
           }
 
           setStatus(`${selectedOffer.name} swapped into ${POSITION_LABELS[slot]} for ${previous.name}.`);
@@ -2440,6 +2572,12 @@ export function BillionTradeEngine({
           /* handled above when movingFrom; when no offer, start a move below */
         }
         if (!movingFrom) {
+          if (serverLockedSeats) {
+            logClassicDraft('blocked-unsynced-move', { slot, playerId: occupant.id });
+            playReject();
+            setStatus('This run is saved seat by seat. Players stay where they were drafted.');
+            return;
+          }
           const alts = getEligiblePositions(occupant);
           const hasOpenAlt = alts.some((pos) => pos !== slot && !slots[pos]);
           const hasSwap = LINEUP_POSITIONS.some((pos) => {
@@ -2542,9 +2680,11 @@ export function BillionTradeEngine({
       });
     },
     [
+      account.status,
       canSwapSeats,
       finishPickPlacement,
       isClassicRun,
+      reconcileClassicSlots,
       lockInteractions,
       movingFrom,
       movingPlayer,
@@ -2719,6 +2859,14 @@ export function BillionTradeEngine({
     [slots, swapMode],
   );
   const pickHint = (() => {
+    if (
+      status &&
+      (status.includes('Couldn’t save') ||
+        status.includes('saved seat by seat') ||
+        status.includes('Still locking'))
+    ) {
+      return status;
+    }
     if (swapMode) {
       if (selectedOffer) {
         const alts = formatEligiblePositions(selectedOffer);
@@ -2979,7 +3127,12 @@ export function BillionTradeEngine({
                   }
                   autoRollToken={turnControl?.autoSpinToken ?? 0}
                   resolveRoll={franchise?.resolveRoll ?? (isClassicRun ? resolveClassicRoll : undefined)}
-                  requireResolvedRoll={isClassicRun && !franchise && account.status === 'permanent'}
+                  requireResolvedRoll={
+                    isClassicRun &&
+                    !franchise &&
+                    account.status !== 'guest' &&
+                    account.status !== 'anonymous'
+                  }
                   onRollFailed={() => {
                     // SPIN stays locked. The booth holds this roll until the server answers.
                     setStatus('Still locking this roll…');

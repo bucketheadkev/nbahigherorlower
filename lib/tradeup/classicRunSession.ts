@@ -12,6 +12,7 @@
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { isPermanentAuthUser } from '@/lib/account/userKind';
 import { listValidSpinPairs, type SpinPair } from '@/lib/tradeup/billionDollar';
+import { logClassicDraft } from '@/lib/tradeup/classicDraftTrace';
 
 const MISSING_RPC = new Set(['PGRST202', '42883']);
 
@@ -30,6 +31,56 @@ const rerollActionIds = new Map<string, string>();
 const pickActionIds = new Map<string, string>();
 /** Picks whose commit finished without a save. The next spin must land these first. */
 const failedPicks = new Map<string, { session: string; playerId: string; slot: string }>();
+
+export type ClassicServerPick = { slot: string; playerId: string };
+export type ClassicServerSnapshot = {
+  sessionId: string;
+  picks: ClassicServerPick[];
+  spinTeam: string | null;
+  spinEra: string | null;
+};
+
+/** Last board the server confirmed for the live session. */
+let serverSnapshot: ClassicServerSnapshot | null = null;
+
+function readServerPicks(raw: unknown): ClassicServerPick[] {
+  if (!Array.isArray(raw)) return [];
+  const picks: ClassicServerPick[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const row = item as { slot?: unknown; player_id?: unknown };
+    const slot = String(row.slot ?? '').toUpperCase();
+    const playerId = String(row.player_id ?? '').trim();
+    if (!slot || !playerId) continue;
+    picks.push({ slot, playerId });
+  }
+  return picks;
+}
+
+function rememberServerSnapshot(session: string, data: unknown): void {
+  // A late reply from a previous run must not replace the live board.
+  if (!session || session !== activeSessionId) return;
+  const row = (data ?? {}) as Record<string, unknown>;
+  const spinTeam = row.spin_team == null || row.spin_team === '' ? null : String(row.spin_team);
+  const spinEra = row.spin_era == null || row.spin_era === '' ? null : String(row.spin_era);
+  serverSnapshot = {
+    sessionId: session,
+    picks: readServerPicks(row.picks),
+    spinTeam,
+    spinEra,
+  };
+}
+
+export function getClassicServerSnapshot(): ClassicServerSnapshot | null {
+  if (!serverSnapshot || serverSnapshot.sessionId !== activeSessionId) return null;
+  return serverSnapshot;
+}
+
+export function serverHasClassicPick(playerId: string, slot?: string): boolean {
+  const snap = getClassicServerSnapshot();
+  if (!snap) return false;
+  return snap.picks.some((pick) => pick.playerId === playerId && (!slot || pick.slot === slot.toUpperCase()));
+}
 
 /** Drop a failed save after the draft puts that seat back on the open board. */
 export function dropFailedClassicPick(slot: string): void {
@@ -58,6 +109,7 @@ export function clearClassicRunSession(): void {
   activeSessionId = null;
   spinActionId = null;
   lastBoardAction = null;
+  serverSnapshot = null;
   rerollActionIds.clear();
   pickActionIds.clear();
   failedPicks.clear();
@@ -71,6 +123,7 @@ export function prepareClassicRunSessionBegin(): number {
   sessionGeneration += 1;
   activeSessionId = null;
   lastBoardAction = null;
+  serverSnapshot = null;
   rerollActionIds.clear();
   failedPicks.clear();
   return sessionGeneration;
@@ -113,27 +166,31 @@ function actionId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`.slice(0, 80);
 }
 
-/** A stalled request must fail so it can be retried. Without a limit, one lost save froze every later spin. */
-const RPC_LIMIT_MS = 5000;
-function limited<T>(request: PromiseLike<T>, ms = RPC_LIMIT_MS): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(
-      () => resolve({ data: null, error: { message: 'timeout', code: '' } } as unknown as T),
-      ms,
-    );
-    Promise.resolve(request).then(resolve, reject).finally(() => clearTimeout(timer));
-  });
+/**
+ * A slow Classic RPC is not a failed save. Wait for the real reply so a late
+ * success cannot be rolled back, and so a timed-out begin cannot drop the session
+ * the server already created.
+ */
+async function settledRpc<T extends { error?: { message?: string } | null }>(
+  request: PromiseLike<T>,
+  label: string,
+): Promise<T> {
+  const pending = Promise.resolve(request);
+  const first = await Promise.race([
+    pending,
+    new Promise<null>((resolve) => {
+      setTimeout(() => resolve(null), 5000);
+    }),
+  ]);
+  if (first) return first;
+  logClassicDraft('rpc-still-waiting', { label });
+  return pending;
 }
 
 async function permanentReady(): Promise<boolean> {
   try {
     const pending = getSupabaseBrowserClient().auth.getSession();
-    let { data } = await limited(pending);
-    // A slow session read is not a signed-out account. Wait for the real answer
-    // so a Classic pick is not rolled back before the save is even sent.
-    if (!data?.session) {
-      ({ data } = await pending);
-    }
+    const { data } = await pending;
     const user = data.session?.user ?? null;
     return Boolean(user && isPermanentAuthUser(user));
   } catch {
@@ -141,8 +198,9 @@ async function permanentReady(): Promise<boolean> {
   }
 }
 
-function rpcTimedOut(error: { message?: string } | null | undefined): boolean {
-  return error?.message === 'timeout';
+/** Signed-in Classic is server-authored even while React auth is still loading. */
+export async function classicSessionIsPermanent(): Promise<boolean> {
+  return permanentReady();
 }
 
 function pairFromServer(teamId: string, era: string): SpinPair | null {
@@ -157,10 +215,11 @@ export async function beginClassicRunSession(_clientHint?: string): Promise<stri
   const gen = prepareClassicRunSessionBegin();
   try {
     if (!(await permanentReady())) return null;
-    const { data, error } = await limited(getSupabaseBrowserClient().rpc('classic_run_begin'), 10_000);
+    const { data, error } = await settledRpc(getSupabaseBrowserClient().rpc('classic_run_begin'), 'begin');
     if (gen !== sessionGeneration) return null;
     if (error) {
       if (error.code && MISSING_RPC.has(error.code)) return null;
+      logClassicDraft('begin-failed', { message: error.message });
       console.warn('[classic-session] begin', error.message);
       return null;
     }
@@ -168,8 +227,11 @@ export async function beginClassicRunSession(_clientHint?: string): Promise<stri
     if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
     if (gen !== sessionGeneration) return null;
     setActiveClassicRunId(id);
+    serverSnapshot = { sessionId: id, picks: [], spinTeam: null, spinEra: null };
+    logClassicDraft('begin-ok', { session: id.slice(0, 8) });
     return id;
-  } catch {
+  } catch (err) {
+    logClassicDraft('begin-failed', { message: err instanceof Error ? err.message : String(err) });
     return null;
   }
 }
@@ -187,17 +249,20 @@ export async function requestClassicSpin(): Promise<SpinPair | null> {
   const action = spinActionId;
   try {
     if (!(await permanentReady())) return null;
-    const { data, error } = await limited(getSupabaseBrowserClient().rpc('classic_spin', {
+    const { data, error } = await settledRpc(getSupabaseBrowserClient().rpc('classic_spin', {
       p_session: session,
       p_action_id: action,
-    }));
+    }), 'spin');
+    if (session !== activeSessionId) return null;
     if (error) {
       if (error.code && MISSING_RPC.has(error.code)) return null;
+      logClassicDraft('spin-failed', { message: error.message });
       console.warn('[classic-session] spin', error.message);
       // The previous board is still open. Replay the action that opened it so the list can come back.
       if (/spin_pending/i.test(error.message ?? '')) return replayOpenClassicBoard();
       return null;
     }
+    rememberServerSnapshot(session, data);
     const row = (data ?? {}) as Record<string, unknown>;
     const team = String(row.spin_team ?? '');
     const era = String(row.spin_era ?? '');
@@ -206,6 +271,7 @@ export async function requestClassicSpin(): Promise<SpinPair | null> {
     if (pair) {
       lastBoardAction = { kind: 'spin', action };
       spinActionId = null;
+      logClassicDraft('spin-ok', { team, era, picks: serverSnapshot?.picks.length ?? 0 });
     }
     return pair;
   } catch {
@@ -223,20 +289,24 @@ export async function replayOpenClassicBoard(): Promise<SpinPair | null> {
     const client = getSupabaseBrowserClient();
     const reply =
       open.kind === 'spin'
-        ? await limited(client.rpc('classic_spin', { p_session: session, p_action_id: open.action }))
-        : await limited(client.rpc('classic_boost_reroll', {
+        ? await settledRpc(client.rpc('classic_spin', { p_session: session, p_action_id: open.action }), 'replay-spin')
+        : await settledRpc(client.rpc('classic_boost_reroll', {
             p_session: session,
             p_kind: open.kind,
             p_action_id: open.action,
-          }));
+          }), 'replay-reroll');
+    if (session !== activeSessionId) return null;
     if (reply.error) {
+      logClassicDraft('replay-failed', { message: reply.error.message });
       console.warn('[classic-session] replay', reply.error.message);
       return null;
     }
+    rememberServerSnapshot(session, reply.data);
     const row = (reply.data ?? {}) as Record<string, unknown>;
     const team = String(row.spin_team ?? '');
     const era = String(row.spin_era ?? '');
     if (!team || !era) return null;
+    logClassicDraft('replay-ok', { team, era, picks: serverSnapshot?.picks.length ?? 0 });
     return pairFromServer(team, era);
   } catch {
     return null;
@@ -250,7 +320,10 @@ export async function commitClassicSpin(_teamId: string, _era: string): Promise<
 
 export async function commitClassicPick(playerId: string, slot: string): Promise<boolean> {
   const session = activeSessionId;
-  if (!session) return false;
+  if (!session) {
+    logClassicDraft('pick-no-session', { playerId, slot });
+    return false;
+  }
   const key = `${session}:${slot}:${playerId}`;
   const action = pickActionIds.get(key) ?? actionId('pick');
   pickActionIds.set(key, action);
@@ -258,47 +331,50 @@ export async function commitClassicPick(playerId: string, slot: string): Promise
     (async () => {
       try {
         if (!(await permanentReady())) {
-          failedPicks.set(key, { session, playerId, slot });
+          if (session === activeSessionId) failedPicks.set(key, { session, playerId, slot });
+          logClassicDraft('pick-not-permanent', { playerId, slot });
           return false;
         }
-        const inflight: Promise<{ data: unknown; error: { message?: string; code?: string } | null }>[] = [];
-        const acceptSave = () => {
+        const acceptSave = (data: unknown) => {
           pickActionIds.delete(key);
           failedPicks.delete(key);
           lastBoardAction = null;
+          rememberServerSnapshot(session, data);
+          logClassicDraft('pick-saved', { playerId, slot, picks: serverSnapshot?.picks.length ?? 0 });
         };
         for (let attempt = 0; attempt < 3; attempt += 1) {
-          const request = Promise.resolve(getSupabaseBrowserClient().rpc('classic_pick_commit', {
+          if (session !== activeSessionId) {
+            logClassicDraft('pick-stale-session', { playerId, slot });
+            return false;
+          }
+          const { data, error } = await settledRpc(getSupabaseBrowserClient().rpc('classic_pick_commit', {
             p_session: session,
             p_player_id: playerId,
             p_slot: slot,
             p_action_id: action,
-          }));
-          inflight.push(request);
-          const { error } = await limited(request);
+          }), 'pick');
+          if (session !== activeSessionId) {
+            logClassicDraft('pick-stale-session', { playerId, slot });
+            return false;
+          }
           if (!error) {
-            acceptSave();
+            acceptSave(data);
             return true;
           }
           if (error.code && MISSING_RPC.has(error.code)) {
-            failedPicks.set(key, { session, playerId, slot });
+            if (session === activeSessionId) failedPicks.set(key, { session, playerId, slot });
+            logClassicDraft('pick-missing-rpc', { playerId, slot });
             return false;
           }
-          // The 5s limit only starts a retry. The first request is still running,
-          // and classic_pick_commit may already have saved this action id.
-          if (!rpcTimedOut(error)) console.warn('[classic-session] pick', error.message);
+          logClassicDraft('pick-retry', { playerId, slot, attempt, message: error.message });
+          console.warn('[classic-session] pick', error.message);
           await new Promise((resolve) => window.setTimeout(resolve, 180 * (attempt + 1)));
         }
-        const late = await Promise.allSettled(inflight);
-        for (const result of late) {
-          if (result.status !== 'fulfilled' || result.value.error) continue;
-          acceptSave();
-          return true;
-        }
-        failedPicks.set(key, { session, playerId, slot });
+        if (session === activeSessionId) failedPicks.set(key, { session, playerId, slot });
+        logClassicDraft('pick-failed', { playerId, slot });
         return false;
       } catch (err) {
-        failedPicks.set(key, { session, playerId, slot });
+        if (session === activeSessionId) failedPicks.set(key, { session, playerId, slot });
         console.warn('[classic-session] pick', err instanceof Error ? err.message : String(err));
         return false;
       }
@@ -313,17 +389,20 @@ export async function commitClassicSwap(outSlot: string, inPlayerId: string): Pr
     (async () => {
       try {
         if (!(await permanentReady())) return false;
-        const { error } = await limited(getSupabaseBrowserClient().rpc('classic_swap_commit', {
+        const { data, error } = await settledRpc(getSupabaseBrowserClient().rpc('classic_swap_commit', {
           p_session: session,
           p_out_slot: outSlot,
           p_in_player_id: inPlayerId,
           p_action_id: actionId('swap'),
-        }));
+        }), 'swap');
+        if (session !== activeSessionId) return false;
         if (error) {
           if (error.code && MISSING_RPC.has(error.code)) return false;
+          logClassicDraft('swap-failed', { message: error.message, outSlot, inPlayerId });
           console.warn('[classic-session] swap', error.message);
           return false;
         }
+        rememberServerSnapshot(session, data);
         return true;
       } catch {
         return false;
@@ -409,11 +488,11 @@ export async function consumeClassicBoost(
     if (kind.startsWith('perk_')) {
       const perk = kind.replace(/^perk_/, '');
       const perkAction = actionId(`perk_${perk}`);
-      const sendPerk = () => limited(getSupabaseBrowserClient().rpc('classic_perk_activate', {
+      const sendPerk = () => settledRpc(getSupabaseBrowserClient().rpc('classic_perk_activate', {
         p_session: session,
         p_perk: perk,
         p_action_id: perkAction,
-      }));
+      }), 'perk');
       let reply = await sendPerk();
       // The same action id returns the original result, so a lost reply never charges twice.
       if (reply.error && !reply.error.code) reply = await sendPerk();
@@ -434,19 +513,21 @@ export async function consumeClassicBoost(
     const rerollKey = `${session}:${kind}`;
     const rerollAction = rerollActionIds.get(rerollKey) ?? actionId(kind);
     rerollActionIds.set(rerollKey, rerollAction);
-    const sendReroll = () => limited(getSupabaseBrowserClient().rpc('classic_boost_reroll', {
+    const sendReroll = () => settledRpc(getSupabaseBrowserClient().rpc('classic_boost_reroll', {
       p_session: session,
       p_kind: kind,
       p_action_id: rerollAction,
-    }));
+    }), 'reroll');
     let reply = await sendReroll();
     if (reply.error && !reply.error.code) reply = await sendReroll();
     const { data, error } = reply;
+    if (session !== activeSessionId) return { boostsUsed: null };
     if (error) {
       if (error.code && MISSING_RPC.has(error.code)) return { boostsUsed: null };
       console.warn('[classic-session] boost', error.message);
       return { boostsUsed: null };
     }
+    rememberServerSnapshot(session, data);
     const row = (data ?? {}) as Record<string, unknown>;
     const team = String(row.spin_team ?? '');
     const era = String(row.spin_era ?? '');

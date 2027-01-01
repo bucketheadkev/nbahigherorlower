@@ -117,6 +117,7 @@ const POSITION_OVERRIDES: Record<string, Position[]> = {
   aldridge: ['PF', 'C'],
   'pau gasol': ['PF', 'C'],
   gasol: ['PF', 'C'],
+  'michael brooks': ['PG', 'SG'],
   'anthony edwards': ['SG', 'SF'],
   edwards: ['SG', 'SF'],
   'ja morant': ['PG', 'SG'],
