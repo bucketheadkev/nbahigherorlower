@@ -1,10 +1,9 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import type { ProfileIconId } from '@/lib/tradeup/progression/config';
+import { exclusiveAvatar, type ProfileIconId } from '@/lib/tradeup/progression/config';
 
 interface ProfileEmblemProps {
-  /** Kept for API compatibility; unlockable basketballs are no longer shown. */
   icon?: ProfileIconId | null;
   /** Use the 512px art (reveals, player card). */
   large?: boolean;
@@ -13,12 +12,23 @@ interface ProfileEmblemProps {
 }
 
 /**
- * Default player mark — original generic human silhouette (pre-basketball icons).
- * Restored from the early HomeProfileMark SVG (gold ring + blue disc + light bust).
+ * Player mark. Classic is the original silhouette. Exclusive avatars are the supplied circular art.
  */
-export function ProfileEmblem({ locked = false, className = '' }: ProfileEmblemProps) {
+export function ProfileEmblem({ icon, large = false, locked = false, className = '' }: ProfileEmblemProps) {
+  const art = exclusiveAvatar(icon);
+  if (art) {
+    return (
+      <span
+        className={`pe pe--art${art.id === 'red-diamond' ? ' is-diamond' : ''}${locked ? ' is-locked' : ''} ${className}`.trim()}
+        aria-hidden
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="pe__img pe__img--art" src={large ? art.large : art.src} alt="" draggable={false} />
+      </span>
+    );
+  }
+
   // Stable ids: useId() diverged between the server HTML and the client tree on Home.
-  // Every emblem uses the same gradient stops, so a shared id does not change the mark.
   const ringId = 'pe-ring';
   const faceId = 'pe-face';
   return (

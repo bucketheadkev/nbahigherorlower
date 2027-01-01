@@ -41,6 +41,9 @@ import { getXpCoins } from '@/lib/tradeup/xp';import type { XpGain } from '@/lib
 import type { H2HPosition } from '@/lib/multiplayer/h2hPenalty';
 import type { H2HPickSelection } from '@/lib/multiplayer/h2hState';
 import { HomeRisingBubbles } from '../../home/HomeRisingBubbles';
+import { useProgression } from '@/hooks/useProgression';
+import { useProfileIconsByUser } from '@/hooks/useProfileIcons';
+import { ProfileEmblem } from '../../progression/ProfileEmblem';
 import { BankDeposit, useBankBefore } from '../../progression/stage/BankDeposit';
 import { FxCanvas, type FxHandle } from '../../progression/stage/FxCanvas';
 import { BillionFx } from '../../run/evaluation/BillionFx';
@@ -65,6 +68,7 @@ const GOLD = ['#fff3c4', '#ffd76a', '#f0ac2b', '#ffffff'] as const;
 export interface H2HResultSide {
   name: string;
   isAI?: boolean;
+  userId?: string;
   picks: Array<{ position: H2HPosition; selection: H2HPickSelection; value: number }>;
 }
 
@@ -139,6 +143,8 @@ function drumFace(deg: number, h: number): string {
   actions,
   footnote,
 }: H2HV2ResultsProps) {
+  const progression = useProgression();
+  const iconOfUser = useProfileIconsByUser(opponent.userId ? [opponent.userId] : []);
   const [reduce] = useState(() => getPrefersReducedMotion());
   // Nothing to play out when someone walked off: go to the verdict.
   const still = reduce || Boolean(forfeit);
@@ -561,8 +567,13 @@ function drumFace(deg: number, h: number): string {
               <div className="ec-machine__body" ref={bodies[i]}>
                 <ValueMachine ref={machines[i]} onProgress={progress(i as 0 | 1)} />
                 <div className="vx-ev__strip" aria-hidden>
-                  <span className="vx-ev__name">
-                    <FitText text={side.name} />
+                  <span className="vx-ev__who">
+                    <span className="vx-ev__mark">
+                      <ProfileEmblem icon={i === 0 ? progression.icon : side.userId ? iconOfUser(side.userId) : null} />
+                    </span>
+                    <span className="vx-ev__name">
+                      <FitText text={side.name} />
+                    </span>
                   </span>
                   {side.isAI ? <em className="vx-cpu">CPU</em> : null}
                   <span className="ec-goal__track">

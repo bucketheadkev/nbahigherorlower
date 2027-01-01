@@ -32,6 +32,49 @@ async function load(names: string[]): Promise<void> {
   }
 }
 
+const byUser = new Map<string, { icon: ProfileIconId | null; at: number }>();
+let userRpcMissing = false;
+
+async function loadUsers(ids: string[]): Promise<void> {
+  const now = Date.now();
+  const stale = ids.filter((id) => {
+    const hit = byUser.get(id);
+    return !hit || now - hit.at > TTL_MS;
+  });
+  if (stale.length === 0 || userRpcMissing) return;
+  for (const id of stale) byUser.set(id, { icon: byUser.get(id)?.icon ?? null, at: now });
+  try {
+    const { data, error } = await getSupabaseBrowserClient().rpc('get_profile_icons_by_user', { p_ids: stale.slice(0, 20) });
+    if (error) {
+      if (error.code === 'PGRST202' || error.code === '42883') userRpcMissing = true;
+      return;
+    }
+    for (const row of (data ?? []) as Array<{ user_id?: unknown; icon?: unknown }>) {
+      if (typeof row.user_id !== 'string') continue;
+      byUser.set(row.user_id, { icon: isProfileIconId(row.icon) ? row.icon : null, at: now });
+    }
+  } catch {
+    /* offline */
+  }
+}
+
+/** Equipped avatars for account ids, used where the public name is not the username. */
+export function useProfileIconsByUser(ids: readonly string[]): (userId: string) => ProfileIconId | null {
+  const key = useMemo(() => [...new Set(ids.filter(Boolean))].sort().join('|'), [ids]);
+  const [, setVersion] = useState(0);
+  useEffect(() => {
+    if (!key) return;
+    let live = true;
+    void loadUsers(key.split('|')).then(() => {
+      if (live) setVersion((v) => v + 1);
+    });
+    return () => {
+      live = false;
+    };
+  }, [key]);
+  return (userId: string) => byUser.get(userId)?.icon ?? null;
+}
+
 /** Equipped profile icons for public names (leaderboards). Batched and cached. */
 export function useProfileIcons(usernames: readonly string[]): (username: string) => ProfileIconId | null {
   const key = useMemo(

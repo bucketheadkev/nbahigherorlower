@@ -6,7 +6,17 @@
  * supabase/migrations/20261228_3_reduce_level_rewards.sql — keep both in sync.
  */
 
-export type ProfileIconId = 'chrome' | 'gold' | 'emerald' | 'inferno' | 'diamond' | 'crown';
+export type ProfileIconId =
+  | 'chrome'
+  | 'gold'
+  | 'emerald'
+  | 'inferno'
+  | 'diamond'
+  | 'crown'
+  | 'bank250'
+  | 'bank500'
+  | 'bank750'
+  | 'red-diamond';
 
 export interface ProfileIconDef {
   id: ProfileIconId;
@@ -18,13 +28,48 @@ export interface ProfileIconDef {
 }
 
 export const PROFILE_ICONS: readonly ProfileIconDef[] = [
-  { id: 'chrome', name: 'Chrome Basketball', level: 0, accent: '#9fb8e0' },
+  { id: 'chrome', name: 'Classic', level: 0, accent: '#9fb8e0' },
   { id: 'gold', name: 'Golden Basketball', level: 10, accent: '#f5b83a' },
   { id: 'emerald', name: 'Emerald Basketball', level: 20, accent: '#29e490' },
   { id: 'inferno', name: 'Inferno Basketball', level: 30, accent: '#ff6a2a' },
   { id: 'diamond', name: 'Diamond Basketball', level: 40, accent: '#8fd0ff' },
   { id: 'crown', name: "Billionaire's Crown", level: 50, accent: '#ffd76a' },
+  { id: 'bank250', name: 'Blue', level: 0, accent: '#2f6dff' },
+  { id: 'bank500', name: 'Green', level: 0, accent: '#29e490' },
+  { id: 'bank750', name: 'Black & Gold', level: 0, accent: '#f5b83a' },
+  { id: 'red-diamond', name: 'Red Diamond', level: 0, accent: '#ff4d6a' },
 ];
+
+export type ExclusiveAvatarId = 'bank250' | 'bank500' | 'bank750' | 'red-diamond';
+
+export interface ExclusiveAvatar {
+  id: ExclusiveAvatarId;
+  name: string;
+  /** Shown when the avatar is still locked. */
+  unlock: string;
+  src: string;
+  large: string;
+}
+
+/** The four exclusive marks, in unlock order. Classic stays the default silhouette. */
+export const EXCLUSIVE_AVATARS: readonly ExclusiveAvatar[] = [
+  { id: 'bank250', name: 'Blue', unlock: 'Reach $250M Bank Money', src: '/images/avatars/bank250.webp', large: '/images/avatars/bank250-lg.webp' },
+  { id: 'bank500', name: 'Green', unlock: 'Reach $500M Bank Money', src: '/images/avatars/bank500.webp', large: '/images/avatars/bank500-lg.webp' },
+  { id: 'bank750', name: 'Black & Gold', unlock: 'Reach $750M Bank Money', src: '/images/avatars/bank750.webp', large: '/images/avatars/bank750-lg.webp' },
+  { id: 'red-diamond', name: 'Red Diamond', unlock: 'Top 3 finish in Rivals', src: '/images/avatars/red-diamond.webp', large: '/images/avatars/red-diamond-lg.webp' },
+];
+
+export function exclusiveAvatar(id: string | null | undefined): ExclusiveAvatar | null {
+  return EXCLUSIVE_AVATARS.find((a) => a.id === id) ?? null;
+}
+
+/** Avatar granted by a Bank gift. $1B is Wall of Fame, not an avatar. */
+export function bankAvatarForStep(step: number | undefined): ExclusiveAvatar | null {
+  if (step === 1) return EXCLUSIVE_AVATARS[0];
+  if (step === 2) return EXCLUSIVE_AVATARS[1];
+  if (step === 3) return EXCLUSIVE_AVATARS[2];
+  return null;
+}
 
 export const DEFAULT_PROFILE_ICON: ProfileIconId = 'chrome';
 
@@ -121,11 +166,11 @@ export function bankMilestoneDef(index: number): RewardDef | null {
     index: n,
     coins: BANK_STEP_COINS[step - 1],
     bank: 0,
-    icon: null,
+    icon: bankAvatarForStep(step)?.id ?? null,
     cycle: 1,
     step,
     threshold: n * BANK_MILESTONE_STEP,
-    major: step === BANK_MILESTONE_MAX_INDEX,
+    major: step === BANK_MILESTONE_MAX_INDEX || step <= 3,
   };
 }
 

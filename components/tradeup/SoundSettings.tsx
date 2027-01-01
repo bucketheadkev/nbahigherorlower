@@ -20,7 +20,7 @@ import {
   playSettingsTapSound,
 } from '@/lib/tradeup/gameAudio';
 import { hapticTap } from '@/lib/tradeup/haptics';
-import { DEFAULT_PROFILE_ICON } from '@/lib/tradeup/progression/config';
+import { useProgression } from '@/hooks/useProgression';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
 import { GameGuide } from './guide/GameGuide';
 import { HomeProfileMark } from './home/HomeProfileMark';
@@ -114,6 +114,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
   const { muted, hapticsEnabled, toggleMute, toggleHaptics, resume } = useSound();
   const { locale, setLocale, t } = useLocale();
   const { state: account, setState: setAccountState } = useAccountAuth();
+  const progression = useProgression();
   const guide = GUIDE_COPY[locale] ?? GUIDE_COPY.en;
   const [open, setOpen] = useState(false);
   const [screen, setScreen] = useState<MenuScreen>('menu');
@@ -388,7 +389,7 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
       <section className="sm-card sm-card--profile" aria-label={t('settings.menu')}>
         <div className="sm-profile">
           <span className="sm-avatar-mark" aria-hidden>
-            <HomeProfileMark label="" icon={DEFAULT_PROFILE_ICON} />
+            <HomeProfileMark label="" icon={progression.icon} />
           </span>
           <div className="sm-profile__meta">
             <p className="sm-profile__name">

@@ -45,6 +45,7 @@ const SPRITE = { coins: 'coin', bank: 'cash' } as const;
 
 function amountText(part: RewardPart, value: number): string {
   if (part.kind === 'coins') return Math.round(value).toLocaleString('en-US');
+  if (part.kind !== 'bank') return '';
   return value >= part.amount ? formatMilestoneCash(part.amount) : `$${(value / 1_000_000).toFixed(1)}M`;
 }
 
@@ -64,8 +65,10 @@ export function RewardReveal({ def, position, total, onClaim, onNext, onLater }:
   bankLive.current = bank;
 
   const parts = rewardParts(def);
-  const lead: RewardPart = parts[0] ?? { kind: 'coins', amount: 0 };
-  const extras = parts.slice(1);
+  const paidParts = parts.filter((p): p is Exclude<RewardPart, { kind: 'avatar' }> => p.kind !== 'avatar');
+  const avatarPart = parts.find((p) => p.kind === 'avatar');
+  const lead = paidParts[0] ?? { kind: 'coins' as const, amount: 0 };
+  const extras = paidParts.slice(1);
   const wall = def.kind === 'bank' && def.step === 4;
   const identity = rewardIdentity(def);
   const tier = rewardTier(def);
@@ -210,10 +213,10 @@ export function RewardReveal({ def, position, total, onClaim, onNext, onLater }:
         ? getXpCoins()
         : from.bank == null
           ? bankLive.current
-          : Math.max(bankLive.current ?? 0, from.bank + (granted ? part.amount : 0));
+          : Math.max(bankLive.current ?? 0, from.bank + (granted && part.kind === 'bank' ? part.amount : 0));
 
     if (reduce || !granted) {
-      parts.forEach((p) => writeBalance(p.kind, toFor(p)));
+      paidParts.forEach((p) => writeBalance(p.kind, toFor(p)));
       advanceTimer.current = window.setTimeout(next, 1100);
       return;
     }
@@ -370,7 +373,7 @@ export function RewardReveal({ def, position, total, onClaim, onNext, onLater }:
       ) : null}
 
       <div className="prr__top">
-        {parts.map((p) => (
+        {paidParts.map((p) => (
           <span key={p.kind} className={`prr__dest is-${p.kind}`}>
             <span className="prr__dest-icon" aria-hidden>
               {p.kind === 'coins' ? (
@@ -418,8 +421,11 @@ export function RewardReveal({ def, position, total, onClaim, onNext, onLater }:
         <p className="prr__unit" key={phase === 'claimed' ? 'in' : 'out'}>
           {unit}
         </p>
-        {extras.length > 0 || wall ? (
+        {extras.length > 0 || wall || avatarPart ? (
           <ul className="prr__extras">
+            {avatarPart ? (
+              <li className="prr__extra is-avatar">+{partLabel(avatarPart)}</li>
+            ) : null}
             {extras.map((p) => (
               <li key={p.kind} className="prr__extra">
                 +{partLabel(p)}

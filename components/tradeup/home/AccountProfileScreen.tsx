@@ -34,7 +34,7 @@ import { holdInterruptions } from '@/lib/tradeup/interruptions';
 import { refreshProgression } from '@/lib/tradeup/progression/state';
 import { CLASSIC_PROGRESS_EVENT } from '@/lib/tradeup/storage';
 import { teamRowStyle } from '@/lib/tradeup/teamColors';
-import { DEFAULT_PROFILE_ICON } from '@/lib/tradeup/progression/config';
+import { AvatarPicker } from './AvatarPicker';
 import { HomeProfileMark } from './HomeProfileMark';
 
 interface AccountProfileScreenProps {
@@ -257,7 +257,7 @@ export function AccountProfileScreen({
       <main className="ap__scroll">
         <div className="ap__hero">
           <span className={`ap__mark${ready > 0 ? ' is-ready' : ''}`}>
-            <HomeProfileMark label="" icon={DEFAULT_PROFILE_ICON} badge={ready} />
+            <HomeProfileMark label="" icon={progression.icon} badge={ready} />
           </span>
           <div className="ap__name-row">
             <h1 className="ap__name">{username}</h1>
@@ -319,6 +319,8 @@ export function AccountProfileScreen({
             </span>
           </button>
         </div>
+
+        <AvatarPicker permanent={permanent} />
 
         <section className="ap__stats" aria-label="Account stats">
           <div className="ap__stat">

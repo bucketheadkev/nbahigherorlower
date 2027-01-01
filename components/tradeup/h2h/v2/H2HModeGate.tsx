@@ -43,7 +43,8 @@ interface H2HModeGateProps {
 export function H2HModeGate({ myName, onQuickMatch, onPlayFriend, onGetCoins, onBack, buyPerk }: H2HModeGateProps) {
   const root = useRef<HTMLDivElement>(null);
   const { coins } = useXpProfile();
-  const { level } = useProgression();
+  const progression = useProgression();
+  const level = progression.level;
   const stock = usePerkInventory();
   const [perk, setPerk] = useState<PerkId | null>(null);
   const [short, setShort] = useState(false);
@@ -140,7 +141,7 @@ export function H2HModeGate({ myName, onQuickMatch, onPlayFriend, onGetCoins, on
           <div className="vx-lob__seat is-me">
             <span className="vx-lob__face">
               <i className="vx-lob__light" aria-hidden />
-              <ProfileEmblem />
+              <ProfileEmblem icon={progression.icon} />
               <b className="vx-lob__lv">LV {level}</b>
             </span>
             <div className="vx-lob__who">

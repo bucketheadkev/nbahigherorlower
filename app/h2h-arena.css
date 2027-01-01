@@ -2044,6 +2044,24 @@
   gap: calc(var(--u) * 12);
 }
 
+.vx-ev__who {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 8);
+  min-width: 0;
+}
+
+.vx-ev__mark {
+  flex: none;
+  width: calc(var(--u) * 28);
+  height: calc(var(--u) * 28);
+}
+
+.vx-ev__mark .pe {
+  width: 100%;
+  height: 100%;
+}
+
 .vx-ev__name {
   flex: 0 1 auto;
   min-width: 0;

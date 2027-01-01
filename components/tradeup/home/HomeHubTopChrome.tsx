@@ -3,7 +3,6 @@
 import type { MouseEventHandler, PointerEventHandler } from 'react';
 import { useProgression } from '@/hooks/useProgression';
 import { useXpProfile } from '@/hooks/useXpProfile';
-import { DEFAULT_PROFILE_ICON } from '@/lib/tradeup/progression/config';
 import { SoundSettings, type SettingsLink } from '../SoundSettings';
 import { HomeCoinChip } from './HomeCoinChip';
 import { HomeProfileMark } from './HomeProfileMark';
@@ -52,7 +51,7 @@ export function HomeHubTopChrome({
       <div className={`rh5-player${profileOpen ? ' is-open' : ''}`}>
         <HomeProfileMark
           label={profileLabel}
-          icon={DEFAULT_PROFILE_ICON}
+          icon={progression.icon}
           badge={ready}
           onClick={onProfile}
           onPointerDown={onProfilePointerDown}

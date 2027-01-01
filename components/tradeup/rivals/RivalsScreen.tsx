@@ -24,7 +24,9 @@ import { playMenuOpenSound, playRivalsOpenSound, playWallTapSound, playXpSettle,
 import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
 import { holdInterruptions, INTERRUPTIONS_CHANGED_EVENT, interruptionsHeld } from '@/lib/tradeup/interruptions';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
-import { DEFAULT_PROFILE_ICON } from '@/lib/tradeup/progression/config';
+import { useProfileIcons } from '@/hooks/useProfileIcons';
+import { useProgression } from '@/hooks/useProgression';
+import type { ProfileIconId } from '@/lib/tradeup/progression/config';
 import { AccountAuthSheet } from '../AccountAuthSheet';
 import { HomeProfileMark } from '../home/HomeProfileMark';
 import { clock, useCountdown } from '../pro/useCountdown';
@@ -110,14 +112,14 @@ function Shift({ by }: { by: number }) {
   );
 }
 
-function RowBody({ p, note, prize, move }: { p: RivalsPlayer; note: string; prize: boolean; move: number }) {
+function RowBody({ p, note, prize, move, icon }: { p: RivalsPlayer; note: string; prize: boolean; move: number; icon: ProfileIconId | null }) {
   return (
     <>
       <span className="rv-row__rank">
         <b>{p.rank}</b>
       </span>
       <span className="rv-row__mark">
-        <HomeProfileMark label="" icon={DEFAULT_PROFILE_ICON} />
+        <HomeProfileMark label="" icon={icon} />
       </span>
       <span className="rv-row__name">
         <b>{p.name}</b>
@@ -135,10 +137,10 @@ function RowBody({ p, note, prize, move }: { p: RivalsPlayer; note: string; priz
   );
 }
 
-const Row = memo(function Row({ p, note, prize, move, last }: { p: RivalsPlayer; note: string; prize: boolean; move: number; last: boolean }) {
+const Row = memo(function Row({ p, note, prize, move, last, icon }: { p: RivalsPlayer; note: string; prize: boolean; move: number; last: boolean; icon: ProfileIconId | null }) {
   return (
     <li className={`rv-row${p.rank <= 3 ? ` is-${tierFor(p.rank)}` : ''}${p.me ? ' is-me' : ''}${p.earned ? '' : ' is-zero'}${last ? ' is-cut' : ''}`} data-player={p.id}>
-      <RowBody p={p} note={note} prize={prize} move={move} />
+      <RowBody p={p} note={note} prize={prize} move={move} icon={icon} />
     </li>
   );
 });
@@ -171,6 +173,7 @@ export function RivalsScreen({ active }: { active: boolean }) {
   const accountId = account.status === 'permanent' ? account.user.id : null;
   const guest = account.status === 'guest' || account.status === 'anonymous' || account.status === 'needs_username';
   const { state, error } = useRivals(accountId, active);
+  const progression = useProgression();
   const [rules, setRules] = useState<RivalsRules | null>(null);
   const [rulesFailed, setRulesFailed] = useState<'unavailable' | 'network' | null>(null);
   const [tab, setTab] = useState<RivalsTab | null>(null);
@@ -202,6 +205,8 @@ export function RivalsScreen({ active }: { active: boolean }) {
   const view: RivalsRules | null = guest ? rules : state;
   const failed = guest ? rulesFailed : error;
   const day = guest ? '' : (state?.day ?? '');
+  const rivalNames = useMemo(() => (state?.players ?? []).map((p) => p.name), [state]);
+  const iconOf = useProfileIcons(rivalNames);
   const players = useMemo(() => {
     const real = guest ? [] : (state?.players ?? []);
     if (!boost) return real;
@@ -497,7 +502,7 @@ export function RivalsScreen({ active }: { active: boolean }) {
             ) : (
               <ol className="rv-list" ref={list} aria-label="Standings">
                 {players.map((p) => (
-                  <Row key={p.id} p={p} note={p.me ? note : ''} prize={p.rank <= paid} move={moves.get(p.id) ?? 0} last={p.rank === paid} />
+                  <Row key={p.id} p={p} note={p.me ? note : ''} prize={p.rank <= paid} move={moves.get(p.id) ?? 0} last={p.rank === paid} icon={p.me ? progression.icon : iconOf(p.name)} />
                 ))}
               </ol>
             )}
@@ -531,7 +536,7 @@ export function RivalsScreen({ active }: { active: boolean }) {
           aria-hidden={!pinned}
           aria-label={`You are ${ordinal(me.rank)} with ${cash(me.earned)}. Show my place`}
         >
-          <RowBody p={me} note={note} prize={me.rank <= paid} move={myMove} />
+          <RowBody p={me} note={note} prize={me.rank <= paid} move={myMove} icon={progression.icon} />
         </button>
       ) : null}
       <FxCanvas ref={fx} className="rv-fx" />

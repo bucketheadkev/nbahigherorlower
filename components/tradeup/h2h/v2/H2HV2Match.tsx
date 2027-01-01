@@ -297,10 +297,12 @@ export function H2HV2Match({ roomId, userId, onLeft, onFindAnother }: H2HV2Match
         key={`${roomId}:${v2.match_seq}`}
         me={{
           name: myName,
+          userId: userId ?? undefined,
           picks: myPicks.map((p) => ({ position: p.position, selection: p.selection, value: p.raw_value })),
         }}
         opponent={{
           name: opponentName,
+          userId: oppRow?.user_id,
           picks: v2.opponent_picks.map((p) => ({
             position: p.position,
             selection: p.selection,

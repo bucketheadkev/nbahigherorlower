@@ -5,6 +5,15 @@ import { RunCoinIcon } from '../xp/RunCoinIcon';
 import { rewardParts, type RewardPart } from './rewardCopy';
 
 export function PartGlyph({ part, size, large = false }: { part: RewardPart; size: number; large?: boolean }) {
+  if (part.kind === 'avatar') {
+    const src = part.id === 'red-diamond' ? '/images/avatars/red-diamond.webp' : `/images/avatars/${part.id}.webp`;
+    return (
+      <span className="pg-glyph pg-glyph--avatar" style={{ width: size, height: size }} aria-hidden>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt="" draggable={false} />
+      </span>
+    );
+  }
   if (part.kind === 'bank') {
     return (
       <span className="pg-glyph pg-glyph--bank" style={{ width: size, height: size }} aria-hidden>

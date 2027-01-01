@@ -23,7 +23,8 @@ import type { H2HGameMode } from '@/lib/multiplayer/gameModes';
 import { h2hDebug } from '@/lib/multiplayer/h2hDebug';
 import { H2H_COIN_WAGERS_ENABLED } from '@/lib/multiplayer/h2hRelease';
 import { useProgression } from '@/hooks/useProgression';
-import { DEFAULT_PROFILE_ICON } from '@/lib/tradeup/progression/config';
+import { useProfileIconsByUser } from '@/hooks/useProfileIcons';
+import type { ProfileIconId } from '@/lib/tradeup/progression/config';
 import { ProfileEmblem } from '../progression/ProfileEmblem';
 import { H2HLobbyShell, H2HLoadingScreen, H2HDisconnectNotice } from './H2HLobbyChrome';
 
@@ -67,6 +68,7 @@ export function H2HWaitingLobby({
   onPlaying,
   preferredMode = 'classic',
 }: H2HWaitingLobbyProps) {
+  const progression = useProgression();
   const { snapshot, loading, error, setReady, readyBusy, startGame, startBusy } = useRoomLobby({
     roomId,
   });
@@ -84,6 +86,12 @@ export function H2HWaitingLobby({
   onPlayingRef.current = onPlaying;
 
   const room = snapshot?.room ?? null;
+  const playersEarly = snapshot?.players ?? [];
+  const p1Early = slotFor(playersEarly, 1);
+  const p2Early = slotFor(playersEarly, 2);
+  const meSlotEarly = p2Early && p2Early.user_id === userId ? p2Early : p1Early;
+  const themSlotEarly = meSlotEarly === p1Early ? p2Early : p1Early;
+  const iconOfUser = useProfileIconsByUser(themSlotEarly?.user_id ? [themSlotEarly.user_id] : []);
   const lobbyMode: H2HGameMode = room?.game_mode ?? preferredMode;
   const inviteMode = lobbyMode === 'trivia' || lobbyMode === 'classic' ? lobbyMode : null;
   const players = snapshot?.players ?? [];
@@ -274,6 +282,7 @@ export function H2HWaitingLobby({
   const code = room?.room_code ?? '';
   const meSlot = p2 && p2.user_id === userId ? p2 : p1;
   const themSlot = meSlot === p1 ? p2 : p1;
+  const opponentIcon = themSlot?.user_id ? iconOfUser(themSlot.user_id) : null;
   const hint =
     room?.status !== 'waiting'
       ? null
@@ -360,6 +369,7 @@ export function H2HWaitingLobby({
           ready={Boolean(meSlot?.is_ready)}
           isHost={Boolean(meSlot && room && meSlot.user_id === room.host_user_id)}
           isYou
+          icon={progression.icon}
           emptyText="You"
         />
         <span className={`h2h-lobby__vs${opponentHere ? ' is-on' : ''}`} aria-hidden>
@@ -371,6 +381,7 @@ export function H2HWaitingLobby({
           ready={Boolean(opponentHere && themSlot?.is_ready)}
           isHost={Boolean(themSlot && room && themSlot.user_id === room.host_user_id)}
           isYou={false}
+          icon={opponentIcon}
           emptyText="Waiting for friend"
         />
       </section>
@@ -429,6 +440,7 @@ function PlayerSlot({
   ready,
   isHost,
   isYou,
+  icon,
   emptyText,
 }: {
   side: 'me' | 'opp';
@@ -436,12 +448,12 @@ function PlayerSlot({
   ready: boolean;
   isHost: boolean;
   isYou: boolean;
+  icon: ProfileIconId | null;
   emptyText: string;
 }) {
   const progression = useProgression();
   const filled = Boolean(name);
-  const initial = (name ?? '').trim().charAt(0).toUpperCase() || '?';
-  const showEmblem = filled && isYou;
+  const showEmblem = filled;
   return (
     <div
       className={`h2h-lobby__seat h2h-lobby__seat--${side}${filled ? ' is-filled' : ' is-open'}${
@@ -451,11 +463,9 @@ function PlayerSlot({
       <span className={`h2h-lobby__seat-badge${showEmblem ? ' has-emblem' : ''}`} aria-hidden>
         {showEmblem ? (
           <>
-            <ProfileEmblem icon={DEFAULT_PROFILE_ICON} />
-            <span className="h2h-lobby__seat-lv">LV {progression.level}</span>
+            <ProfileEmblem icon={icon} />
+            {isYou ? <span className="h2h-lobby__seat-lv">LV {progression.level}</span> : null}
           </>
-        ) : filled ? (
-          initial
         ) : (
           <i className="h2h-lobby__seat-pulse" />
         )}

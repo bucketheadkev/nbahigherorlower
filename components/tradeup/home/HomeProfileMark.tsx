@@ -6,7 +6,7 @@ import { ProfileEmblem } from '../progression/ProfileEmblem';
 
 interface HomeProfileMarkProps {
   label: string;
-  /** Ignored — every player shows the shared human silhouette. */
+  /** Equipped avatar. Classic, or missing, shows the shared silhouette. */
   icon?: ProfileIconId | null;
   /** Rewards waiting to be claimed. */
   badge?: number;
@@ -15,10 +15,10 @@ interface HomeProfileMarkProps {
 }
 
 /** Circular player mark — original generic human silhouette (not a basketball). */
-export function HomeProfileMark({ label, badge = 0, onClick, onPointerDown }: HomeProfileMarkProps) {
+export function HomeProfileMark({ label, icon, badge = 0, onClick, onPointerDown }: HomeProfileMarkProps) {
   const body = (
     <>
-      <ProfileEmblem className="home-profile__svg" />
+      <ProfileEmblem className="home-profile__svg" icon={icon} />
       {badge > 0 ? (
         <span className="home-profile__badge" aria-hidden>
           {badge > 9 ? '9+' : badge}

@@ -24,6 +24,7 @@ export interface RivalsReward {
   xp: number;
   bank: { min: number; max: number; step: number; bps: number }[];
   coins?: { amount: number; bps: number };
+  avatar?: { id: string; bps: number };
 }
 
 /** A finished race with a prize nobody has opened yet. */
@@ -47,6 +48,7 @@ export interface RivalsClaimed {
   bank: number;
   xp: number;
   coins: number;
+  avatar?: string | null;
   bank_balance: number;
   coin_balance: number;
   xp_total: number;

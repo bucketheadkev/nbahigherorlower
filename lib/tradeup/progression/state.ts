@@ -255,8 +255,8 @@ export function getProgressionView(): ProgressionView {
     nextBankMilestone: bankMilestoneDef(nextBankIndex),
     bankPeak,
     bankBaseline,
-    icon: unlocked.includes(icon) ? icon : DEFAULT_PROFILE_ICON,
-    unlockedIcons: PROFILE_ICONS.map((i) => i.id).filter((id) => unlocked.includes(id)),
+    icon: icon === DEFAULT_PROFILE_ICON || unlocked.includes(icon) ? icon : DEFAULT_PROFILE_ICON,
+    unlockedIcons: PROFILE_ICONS.map((i) => i.id).filter((id) => id === 'chrome' || unlocked.includes(id)),
     celebratedLevel: state.celebratedLevel,
   };
 }

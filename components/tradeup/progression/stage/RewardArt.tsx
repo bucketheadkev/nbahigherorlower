@@ -1,7 +1,7 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { formatBankStepLabel, type RewardDef } from '@/lib/tradeup/progression/config';
+import { bankAvatarForStep, formatBankStepLabel, type RewardDef } from '@/lib/tradeup/progression/config';
 import { rewardParts } from '../rewardCopy';
 import { LevelBadge, type BadgeTone } from './LevelBadge';
 
@@ -134,11 +134,18 @@ export function RewardArt({ def, compact = false }: { def: RewardDef; compact?: 
   const tier = rewardTier(def);
   if (kind === 'milestone') {
     const step = def.step ?? 1;
+    const avatar = bankAvatarForStep(step);
     return (
       <span className={`rwa rwa--milestone is-step${step}${compact ? ' is-compact' : ''}`}>
         <LevelBadge tone={STEP_TONE[step] ?? 'gold'} label="Bank" className="lvb--money">
           {formatBankStepLabel(def)}
         </LevelBadge>
+        {avatar ? (
+          <span className="rwa__avatar">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={avatar.large} alt="" draggable={false} />
+          </span>
+        ) : null}
         {def.coins > 0 ? <CoinPile coins={def.coins} src={STEP_COIN_ART[step]} className="rwa__coins" /> : null}
       </span>
     );
@@ -157,7 +164,13 @@ export function RewardToken({ def }: { def: RewardDef }) {
     <span className={`rwt is-${lead?.kind ?? 'coins'}`} aria-hidden>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={lead?.kind === 'bank' ? '/images/home-v2/money.png' : '/images/coins/coin.webp'}
+        src={
+          lead?.kind === 'avatar'
+            ? `/images/avatars/${lead.id}.webp`
+            : lead?.kind === 'bank'
+              ? '/images/home-v2/money.png'
+              : '/images/coins/coin.webp'
+        }
         alt=""
         draggable={false}
       />

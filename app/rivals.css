@@ -495,9 +495,39 @@
   filter: drop-shadow(0 3px 4px rgba(0, 3, 20, 0.6));
 }
 
-.rv-top3__q {
-  fill: #ffc79e;
-  font: italic 900 20px/1 var(--rv-display);
+.rv-top3__diamond {
+  position: relative;
+  display: block;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.rv-top3__diamond img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.rv-top3__diamond::after {
+  content: "";
+  position: absolute;
+  inset: -20% auto -20% -50%;
+  width: 46%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5) 50%, transparent);
+  animation: pe-diamond 4.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.is-large .rv-top3__diamond {
+  width: 54px;
+  height: 54px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-top3__diamond::after { animation: none; opacity: 0; }
 }
 
 .rv-top3__card b {

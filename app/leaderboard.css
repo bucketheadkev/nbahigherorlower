@@ -344,6 +344,7 @@
 }
 
 .wb-rankcard__mark .home-profile,
+.wb-rankcard__mark .home-profile .pe,
 .wb-rankcard__mark .home-profile__svg {
   display: block;
   width: 2.05rem;
@@ -406,6 +407,7 @@
 }
 
 .wb-podium__mark .home-profile,
+.wb-podium__mark .home-profile .pe,
 .wb-podium__mark .home-profile__svg {
   display: block;
   width: 3.25rem;
@@ -578,6 +580,7 @@
 }
 
 .wb-row__mark .home-profile,
+.wb-row__mark .home-profile .pe,
 .wb-row__mark .home-profile__svg {
   display: block;
   width: 2.15rem;

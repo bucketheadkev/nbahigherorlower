@@ -41,7 +41,8 @@ export function H2HHub({
   onBack,
 }: H2HHubProps) {
   const root = useRef<HTMLDivElement>(null);
-  const { level } = useProgression();
+  const progression = useProgression();
+  const level = progression.level;
   const modes = hubH2HModes();
   const [selected, setSelected] = useState<H2HGameMode>(modes[0]?.id ?? 'classic');
   const [picking, setPicking] = useState(false);
@@ -113,7 +114,7 @@ export function H2HHub({
           <section className="vx-pal__seats" aria-label="Players">
             <button type="button" className="vx-pal__seat" onClick={editName} aria-label={`${playerName}. Edit name`}>
               <span className="vx-lob__face">
-                <ProfileEmblem />
+                <ProfileEmblem icon={progression.icon} />
                 <b className="vx-lob__lv">LV {level}</b>
               </span>
               <span className="vx-pal__who">

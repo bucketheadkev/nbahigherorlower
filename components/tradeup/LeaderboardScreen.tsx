@@ -23,7 +23,9 @@ import { formatCash } from '@/lib/tradeup/bank';
 import { playWallTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
-import { DEFAULT_PROFILE_ICON } from '@/lib/tradeup/progression/config';
+import { useProfileIcons } from '@/hooks/useProfileIcons';
+import { useProgression } from '@/hooks/useProgression';
+import type { ProfileIconId } from '@/lib/tradeup/progression/config';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
 import { HomeProfileMark } from './home/HomeProfileMark';
 import { PodiumCrown } from './PodiumCrown';
@@ -226,6 +228,7 @@ function PodiumSlot({
   scoreText,
   isBank,
   reduceMotion,
+  icon,
 }: {
   entry: BoardEntry;
   place: 1 | 2 | 3;
@@ -234,6 +237,7 @@ function PodiumSlot({
   scoreText: string;
   isBank: boolean;
   reduceMotion: boolean;
+  icon: ProfileIconId | null;
 }) {
   // Third rises first and first place last, as on Rivals.
   const at = 0.08 + (3 - place) * 0.13;
@@ -279,7 +283,7 @@ function PodiumSlot({
           </span>
         ) : null}
         <span className="rv-stand__mark">
-          <HomeProfileMark label={entry.username} icon={DEFAULT_PROFILE_ICON} />
+          <HomeProfileMark label={entry.username} icon={icon} />
         </span>
         <h2 className="rv-stand__name">
           <span>{entry.username}</span>
@@ -313,6 +317,7 @@ function BoardRow({
   isBank,
   index,
   reduceMotion,
+  icon,
 }: {
   entry: BoardEntry;
   isYou: boolean;
@@ -321,6 +326,7 @@ function BoardRow({
   isBank: boolean;
   index: number;
   reduceMotion: boolean;
+  icon: ProfileIconId | null;
 }) {
   return (
     <motion.li
@@ -333,7 +339,7 @@ function BoardRow({
     >
       <span className="wb-row__rank">{entry.rank}</span>
       <span className="wb-row__mark">
-        <HomeProfileMark label={entry.username} icon={DEFAULT_PROFILE_ICON} />
+        <HomeProfileMark label={entry.username} icon={icon} />
       </span>
       <span className="wb-row__name">
         <strong>{entry.username}</strong>
@@ -386,6 +392,14 @@ export const LeaderboardScreen = memo(function LeaderboardScreen({ tabs }: { tab
   );
 
   const boardKey = `${boardMetric}-${boardMetric === 'wins' ? period : 'bank'}`;
+  const progression = useProgression();
+  const boardNames = useMemo(() => {
+    const snap = snapshots[boardKey];
+    return [...(snap?.rows ?? []).map((row) => row.username), snap?.mine?.username ?? ''];
+  }, [snapshots, boardKey]);
+  const iconOf = useProfileIcons(boardNames);
+  const markFor = (username: string) =>
+    myUsername && username.toLowerCase() === myUsername.toLowerCase() ? progression.icon : iconOf(username);
 
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
@@ -624,6 +638,7 @@ export const LeaderboardScreen = memo(function LeaderboardScreen({ tabs }: { tab
                         scoreText={formatScore(entry)}
                         isBank={isBank}
                         reduceMotion={reduceMotion}
+                        icon={markFor(entry.username)}
                       />
                     );
                   })
@@ -643,6 +658,7 @@ export const LeaderboardScreen = memo(function LeaderboardScreen({ tabs }: { tab
                     isBank={isBank}
                     index={i}
                     reduceMotion={reduceMotion}
+                    icon={markFor(entry.username)}
                   />
                 ))}
               </ol>
@@ -680,7 +696,7 @@ export const LeaderboardScreen = memo(function LeaderboardScreen({ tabs }: { tab
           <span className="wb-rankcard__row">
             <span className="wb-rankcard__rank">#{displayMine.rank.toLocaleString('en-US')}</span>
             <span className="wb-rankcard__mark">
-              <HomeProfileMark label={displayMine.username} icon={DEFAULT_PROFILE_ICON} />
+              <HomeProfileMark label={displayMine.username} icon={progression.icon} />
             </span>
             <span className="wb-rankcard__name">{displayMine.username}</span>
             <span className="wb-rankcard__score">{formatScore(displayMine)}</span>
