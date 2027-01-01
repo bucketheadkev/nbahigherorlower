@@ -24,7 +24,7 @@ import { AccountAuthSheet } from '../AccountAuthSheet';
 import { CoinBalance } from '../xp/CoinBalance';
 import { RunCoinIcon } from '../xp/RunCoinIcon';
 import { FranchiseSheet, type FranTab } from './FranchiseSheet';
-import { Crest, Go, Problem } from './parts';
+import { Go, Problem, TeamTile } from './parts';
 
 gsap.registerPlugin(useGSAP);
 
@@ -34,12 +34,16 @@ const FranchiseGame = dynamic(loadGame, { ssr: false });
 /** Artwork the next screens open on, fetched while the landing page is being read. */
 const ART = ['fran/arena-standard.webp', 'fran/arena-premium.webp', 'fran/arena-elite.webp', 'fran/trophy-sm.webp'];
 const COURT = '/images/classic/arena-court-v11.webp';
-let artWarm = false;
+/** Held, and decoded, so the draft opens with its court already drawn. */
+const warmed: HTMLImageElement[] = [];
 function warmArt(): void {
-  if (artWarm) return;
-  artWarm = true;
-  for (const src of ART) new Image().src = `/images/${src}`;
-  new Image().src = COURT;
+  if (warmed.length) return;
+  for (const src of [...ART.map((a) => `/images/${a}`), COURT]) {
+    const img = new Image();
+    img.src = src;
+    void img.decode().catch(() => undefined);
+    warmed.push(img);
+  }
 }
 
 /** Where an unfinished franchise was left, in a few words. */
@@ -180,7 +184,7 @@ export function FranchiseHub({ active }: { active: boolean }) {
                       setPlaying(true);
                     }}
                   >
-                    {open.team ? <Crest team={open.team} /> : null}
+                    {open.team ? <TeamTile team={open.team} /> : null}
                     <span>
                       Resume Franchise
                       <small>

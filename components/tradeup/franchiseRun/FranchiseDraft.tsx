@@ -1,73 +1,19 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { COACHES, POSITIONS, full, isBench, overall, posOf, rosterSlots, short, slotName, teamName } from '@/lib/franchise/format';
+import { COACHES, POSITIONS, full, overall, posOf, rosterSlots, short, teamName } from '@/lib/franchise/format';
 import { movePlayer, pickPlayer, simulateSeason, spinTeam, type Card, type Pos, type Run, type Slot } from '@/lib/franchise/store';
-import {
-  playFranchiseSpendSound,
-  playReelFinalLockSound,
-  playJerseyTapSound,
-  playPlayerSelectSound,
-  playRerollSound,
-  playSpinPressSound,
-  playUiBackSound,
-  playWallTapSound,
-  startWheelSpinSound,
-  stopWheelSpinSound,
-} from '@/lib/tradeup/gameAudio';
-import { hapticHeavy, hapticLight, hapticMedium, hapticWheelStart, hapticWheelStop } from '@/lib/tradeup/haptics';
+import { playFranchiseSpendSound, playJerseyTapSound, playPlayerSelectSound, playRerollSound, playUiBackSound, playUiConfirmSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
+import { hapticHeavy, hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { contrastOnPrimary, getTeamColors } from '@/lib/tradeup/teamColors';
-import { TEAMS } from '@/lib/tradeup/teams';
-import { BarrelReel } from '../BarrelReel';
-import { CourtJersey } from '../draft/CourtJersey';
-import { buildSpinStrip } from '../SpinReel';
-import { CloseButton, Count, Crest, Go, Strength } from './parts';
+import { jerseySurname } from '../draft/CourtJersey';
+import { Cap, CourtSeat, TeamBoard, useTeamDrum } from './FranchiseCourt';
+import { CloseButton, Count, Go, Strength, TeamTile } from './parts';
 
 gsap.registerPlugin(useGSAP);
-
-const SPIN_MS = 1900;
-const TEAM_IDS = TEAMS.map((t) => t.id);
-const tile = (id: string) => {
-  const { primary } = getTeamColors(id);
-  return { label: id, background: primary, color: contrastOnPrimary(primary) };
-};
-
-/* ---------- One shirt, its price under it ---------- */
-
-function Seat({ slot, card, state, landing, onTap }: { slot: Slot; card?: Card; state: 'idle' | 'from' | 'target' | 'off'; landing: boolean; onTap: () => void }) {
-  const colors = card ? getTeamColors(card.t) : null;
-  return (
-    <button
-      type="button"
-      className={`fd-seat is-${slot.toLowerCase()} is-${state}${card ? ' is-filled' : ''}`}
-      style={
-        colors
-          ? ({
-              '--slot-primary': colors.primary,
-              '--slot-accent': colors.accent,
-              '--slot-ink': contrastOnPrimary(colors.primary),
-            } as CSSProperties)
-          : undefined
-      }
-      onClick={onTap}
-      aria-label={card ? `${slotName(slot)}: ${card.n}, ${short(card.c)}` : `${slotName(slot)}: open`}
-    >
-      <span className="fd-shirt">
-        <CourtJersey position={posOf(slot)} playerName={card?.n ?? null} flipped={Boolean(card) && !isBench(slot)} landing={landing} />
-      </span>
-      <em>{posOf(slot)}</em>
-      {card ? (
-        <>
-          <small>{card.n}</small>
-          <b>{short(card.c)}</b>
-        </>
-      ) : null}
-    </button>
-  );
-}
 
 /* ---------- Everyone who ever played for the team you spun ---------- */
 
@@ -85,6 +31,7 @@ function PlayerSheet({
   onClose: () => void;
 }) {
   const spin = run.spin!;
+  const { primary } = getTeamColors(spin.team);
   const spotsOpen = useMemo(() => rosterSlots(run.config.slots), [run.config.slots]);
   const open = useMemo(() => spotsOpen.filter((s) => !run.roster[s]), [run.roster, spotsOpen]);
   const [pos, setPos] = useState<Pos | 'All'>('All');
@@ -99,10 +46,17 @@ function PlayerSheet({
     if (c.c > run.cap) return `Over your ${short(run.cap)} limit`;
     return null;
   };
-  const cards = useMemo(() => {
-    const list = spin.board.filter((c) => pos === 'All' || c.p.includes(pos));
-    return list.sort((a, b) => (by === 'price' ? b.c - a.c : overall(b) - overall(a) || b.c - a.c));
-  }, [spin.board, pos, by]);
+  /** Everyone he can sign first, then everyone he can't, each in the chosen order. */
+  const list = useRef<HTMLUListElement>(null);
+  const cards = spin.board
+    .filter((c) => pos === 'All' || c.p.includes(pos))
+    .map((c) => ({ c, no: why(c) }))
+    .sort((a, b) => Number(a.no != null) - Number(b.no != null) || (by === 'strength' ? overall(b.c) - overall(a.c) : 0) || b.c.c - a.c.c);
+  const can = cards.filter((x) => x.no == null).length;
+  // The deal panel takes room from the list, so keep the chosen player in sight.
+  useLayoutEffect(() => {
+    if (picked) list.current?.querySelector('.is-on')?.scrollIntoView({ block: 'nearest' });
+  }, [picked]);
   const tap = (fn: () => void) => {
     hapticLight();
     playWallTapSound();
@@ -114,8 +68,7 @@ function PlayerSheet({
 
   return (
     <div className="fp" role="dialog" aria-modal="true" aria-label={`${teamName(spin.team).full} players`}>
-      <header className="fp-head">
-        <Crest team={spin.team} />
+      <header className="fp-head" style={{ background: primary, color: contrastOnPrimary(primary) }}>
         <div>
           <h2>{teamName(spin.team).full}</h2>
           <p>
@@ -134,16 +87,16 @@ function PlayerSheet({
         ))}
       </div>
       <div className="fp-sort">
-        <span>{cards.length} players</span>
+        <span>{can === 1 ? '1 player' : `${can} players`} you can sign</span>
         <button type="button" onClick={() => tap(() => setBy(by === 'price' ? 'strength' : 'price'))}>
           Sorted by <b>{by}</b>
         </button>
       </div>
-      <ul className="fp-list" key={`${pos}-${by}`}>
-        {cards.map((c) => {
-          const no = why(c);
+      <ul ref={list} className="fp-list" key={`${pos}-${by}`}>
+        {cards.map(({ c, no }, i) => {
           return (
-            <li key={c.id}>
+            <li key={c.id} className={no != null && i === can ? 'is-first-out' : undefined}>
+              {no != null && i === can ? <h3>Can’t sign right now</h3> : null}
               <button
                 type="button"
                 disabled={no != null}
@@ -153,7 +106,7 @@ function PlayerSheet({
                   playPlayerSelectSound();
                   setPicked(c);
                   const fits = room(c);
-                  setSlot(fits.find((s) => !isBench(s)) ?? fits[0] ?? null);
+                  setSlot(fits[0] ?? null);
                 }}
               >
                 <span className="fp-who">
@@ -164,10 +117,7 @@ function PlayerSheet({
                   <small>OVR</small>
                   {overall(c)}
                 </span>
-                <b className="fp-price">
-                  <small>Value</small>
-                  {short(c.c)}
-                </b>
+                <b className="fp-price">{short(c.c)}</b>
               </button>
             </li>
           );
@@ -185,7 +135,7 @@ function PlayerSheet({
           <div className={`fp-slots is-${spots.length}`} role="radiogroup" aria-label="Where he starts">
             {spots.map((s) => (
               <button key={s} type="button" role="radio" aria-checked={slot === s} onClick={() => tap(() => setSlot(s))}>
-                {isBench(s) ? `Bench ${posOf(s)}` : `Start at ${s}`}
+                {`Start at ${s}`}
               </button>
             ))}
           </div>
@@ -214,85 +164,64 @@ function PlayerSheet({
 
 export function FranchiseDraft({ run, busy, onClose }: { run: Run; busy: boolean; onClose: () => void }) {
   const root = useRef<HTMLDivElement>(null);
-  const [roll, setRoll] = useState<{ id: number; strip: ReturnType<typeof tile>[] } | null>(null);
-  /** From the tap until the reel has its team, so the answer never shows early. */
-  const [waiting, setWaiting] = useState(false);
   const [sheet, setSheet] = useState(run.spin != null);
   const [moving, setMoving] = useState<Slot | null>(null);
   const [landed, setLanded] = useState<Slot | null>(null);
-  const [spent, setSpent] = useState<{ id: number; sum: number } | null>(null);
+  const [spent, setSpent] = useState<{ id: number; card: Card } | null>(null);
   const [details, setDetails] = useState(false);
   const [asking, setAsking] = useState(false);
-  const reduce = getPrefersReducedMotion();
+  const reel = useTeamDrum(run.spin?.team ?? null, () => setSheet(true));
+  const turning = reel.phase !== 'idle';
   const alive = useRef(true);
-  const settle = useRef(0);
   useEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
-      window.clearTimeout(settle.current);
-      stopWheelSpinSound();
     };
   }, []);
+  // The deduction has the label's own line for a moment, then gives it back.
+  useEffect(() => {
+    if (!spent) return;
+    const id = window.setTimeout(() => setSpent(null), 2000);
+    return () => window.clearTimeout(id);
+  }, [spent]);
 
   const spotsAll = rosterSlots(run.config.slots);
   const filled = spotsAll.filter((s) => run.roster[s]);
   const spots = spotsAll.length - filled.length;
-  const bench = spotsAll.filter(isBench);
   const paid = filled.reduce((n, s) => n + run.roster[s]!.c, 0);
   const purse = run.left + paid;
   const mover = moving ? run.roster[moving] : null;
 
   useGSAP(
     () => {
-      if (reduce) return;
+      if (getPrefersReducedMotion()) return;
       const q = gsap.utils.selector(root);
-      gsap
-        .timeline({ defaults: { ease: 'power3.out' } })
-        .from(q('.fd-head'), { y: -24, opacity: 0, duration: 0.4 }, 0)
-        .from(q('.fd-court'), { scale: 0.95, opacity: 0, duration: 0.5 }, 0.08)
-        .from(q('.fd-foot'), { y: 26, opacity: 0, duration: 0.45 }, 0.16);
+      gsap.timeline({ defaults: { ease: 'power3.out' } }).from(q('.fd-head'), { y: -24, opacity: 0, duration: 0.4 }, 0).from(q('.fd-stage'), { opacity: 0, duration: 0.5 }, 0.08);
     },
     { scope: root },
   );
   useGSAP(
     () => {
-      if (!spent || reduce) return;
+      if (!spent || getPrefersReducedMotion()) return;
       const q = gsap.utils.selector(root);
-      gsap.fromTo(q('.fd-minus'), { y: 0, opacity: 1, scale: 1.15 }, { y: 30, opacity: 0, scale: 1, duration: 1.1, ease: 'power2.in' });
-      gsap.fromTo(q('.fg-budget'), { scale: 1.06 }, { scale: 1, duration: 0.6, ease: 'elastic.out(1, 0.5)' });
+      gsap.fromTo(q('.fg-budget > span'), { scale: 1.07 }, { scale: 1, duration: 0.6, ease: 'elastic.out(1, 0.5)' });
+      gsap.fromTo(q('.fd-minus'), { y: 9, opacity: 0 }, { y: 0, opacity: 1, duration: 0.24, ease: 'power3.out' });
     },
     { scope: root, dependencies: [spent?.id] },
   );
 
-  const spin = async (reroll: boolean) => {
-    if (busy || roll || waiting) return;
-    setWaiting(true);
+  const spin = (reroll: boolean) => {
+    if (busy || turning) return;
     setSheet(false);
     setMoving(null);
-    hapticWheelStart();
-    if (reroll) playRerollSound();
-    else playSpinPressSound();
-    const next = await spinTeam(reroll);
-    if (!alive.current) return;
-    setWaiting(false);
-    if (!next?.run?.spin) return;
-    startWheelSpinSound(SPIN_MS);
-    setRoll({ id: Date.now(), strip: buildSpinStrip(TEAM_IDS, next.run.spin.team, 24).map(tile) });
-  };
-  const locked = () => {
-    playReelFinalLockSound();
-    hapticWheelStop();
-    settle.current = window.setTimeout(() => {
-      setRoll(null);
-      setSheet(true);
-    }, 620);
+    reel.spin(() => spinTeam(reroll).then((next) => next?.run?.spin?.team ?? null), reroll ? playRerollSound : undefined);
   };
   const sign = async (card: Card, slot: Slot) => {
     if (!(await pickPlayer(card.id, slot)) || !alive.current) return;
     setSheet(false);
     setLanded(slot);
-    setSpent({ id: Date.now(), sum: card.c });
+    setSpent({ id: Date.now(), card });
     playFranchiseSpendSound();
     hapticHeavy();
   };
@@ -302,7 +231,7 @@ export function FranchiseDraft({ run, busy, onClose }: { run: Run; busy: boolean
     return !there || there.p.includes(posOf(moving));
   };
   const tapSeat = (slot: Slot) => {
-    if (busy || roll || waiting) return;
+    if (busy || turning) return;
     hapticLight();
     playJerseyTapSound();
     if (moving) {
@@ -321,32 +250,32 @@ export function FranchiseDraft({ run, busy, onClose }: { run: Run; busy: boolean
     if (run.roster[slot]) setMoving(slot);
     else if (run.spin) setSheet(true);
   };
-  const seat = (slot: Slot) => (
-    <Seat
-      key={slot}
-      slot={slot}
-      card={run.roster[slot]}
-      landing={landed === slot}
-      state={!moving ? 'idle' : moving === slot ? 'from' : canMove(slot) ? 'target' : 'off'}
-      onTap={() => tapSeat(slot)}
-    />
-  );
+  const press = (fn: () => void) => () => {
+    hapticMedium();
+    playUiConfirmSound();
+    fn();
+  };
   const fit = run.strength?.fit ?? 0;
+  const nick = run.spin && !turning ? teamName(run.spin.team).nick : null;
+  const hint = mover ? (spotsAll.some(canMove) ? `Tap a lit spot to move ${jerseySurname(mover.n)}` : `No other spot fits ${jerseySurname(mover.n)}`) : nick ? `Sign a ${nick} player` : null;
 
   return (
     <div ref={root} className="fd">
       <header className="fd-head">
         <CloseButton onClick={onClose} />
-        <div className="fg-budget" aria-live="polite">
-          <small>Roster budget left</small>
+        <div className="fg-budget">
           <Count value={run.left} format={full} />
-          {spent ? (
-            <em key={spent.id} className="fd-minus" aria-hidden>
-              −{short(spent.sum)}
-            </em>
-          ) : null}
+          <p className="fd-line" aria-live="polite">
+            {spent ? (
+              <em key={spent.id} className="fd-minus">
+                −{short(spent.card.c)} <small>{spent.card.n}</small>
+              </em>
+            ) : (
+              <small>Roster budget left</small>
+            )}
+          </p>
         </div>
-        {run.team ? <Crest team={run.team} className="fd-mine" /> : null}
+        {run.team ? <TeamTile team={run.team} className="fd-mine" /> : null}
         <i className="fd-bar" style={{ '--v': purse ? run.left / purse : 0 } as CSSProperties} aria-hidden />
         <dl className="fd-sums">
           <div>
@@ -359,78 +288,76 @@ export function FranchiseDraft({ run, busy, onClose }: { run: Run; busy: boolean
           </div>
           <div>
             <dt>Per player</dt>
-            <dd>{spots ? short(run.left / spots) : '–'}</dd>
+            <dd>{spots ? short(Math.floor(run.left / spots / 1e6) * 1e6) : '–'}</dd>
           </div>
         </dl>
+        <button
+          type="button"
+          className="fd-power"
+          aria-expanded={details}
+          aria-label="Team strength details"
+          onClick={() => {
+            hapticLight();
+            playWallTapSound();
+            setDetails(!details);
+          }}
+        >
+          <b className="fd-ovr" aria-label={`Team overall ${run.strength ? overall({ r: run.strength.r } as Card) : 'not set'}`}>
+            <Count value={run.strength ? Math.round(run.strength.r.reduce((sum, n) => sum + n, 0) / 5) : 0} format={(n) => (run.strength ? String(Math.round(n)) : '–')} />
+            <small>OVR</small>
+          </b>
+          <Strength r={run.strength?.r ?? null} />
+        </button>
       </header>
 
-      <button
-        type="button"
-        className="fd-power"
-        aria-expanded={details}
-        aria-label="Team strength details"
-        onClick={() => {
-          hapticLight();
-          playWallTapSound();
-          setDetails(!details);
-        }}
-      >
-        <Strength r={run.strength?.r ?? null} />
-        <b className="fd-ovr" aria-label={`Team overall ${run.strength ? overall({ r: run.strength.r } as Card) : 'not set'}`}>
-          <small>OVR</small>
-          <Count value={run.strength ? Math.round(run.strength.r.reduce((sum, n) => sum + n, 0) / 5) : 0} format={(n) => (run.strength ? String(Math.round(n)) : '–')} />
-        </b>
-      </button>
-
-      <section className="fd-court" aria-label="Starters">
-        {/* The Classic arena plate, cropped to the half court the draft already uses. */}
-        <span className="fd-floor" aria-hidden />
-        {POSITIONS.map(seat)}
-      </section>
-      {bench.length ? (
-        <section className="fd-bench" aria-label="Bench">
-          <h3>Bench</h3>
-          {bench.map(seat)}
-        </section>
-      ) : null}
-
-      <footer className="fd-foot">
-        {mover && moving ? (
-          <div className="fd-move">
-            <p>
-              <b>{mover.n}</b>
-              <small>
-                {mover.p.join(' / ')}, {short(mover.c)}. {spotsAll.some(canMove) ? 'Tap a lit spot to move him' : 'No other spot fits him'}
-              </small>
-            </p>
-            <button type="button" className="fg-alt" onClick={() => setMoving(null)}>
-              Done
-            </button>
+      {/* Classic's arena at Classic's own coordinates: this box only decides how large it is drawn. */}
+      <div className="fd-stage">
+        <div className="billion-shell billion-shell--arena fd-arena">
+          <span className="cj-arena" aria-hidden />
+          <section className={`draft-hub-court draft-hub-court--arena${moving ? ' is-choosing' : ''}`} aria-label="Starters">
+            <div className="draft-hub-court__stage">
+              {POSITIONS.map((slot) => (
+                <CourtSeat
+                  key={slot}
+                  slot={slot}
+                  card={run.roster[slot]}
+                  landing={landed === slot}
+                  state={!moving ? 'idle' : moving === slot ? 'from' : canMove(slot) ? 'target' : 'off'}
+                  onTap={() => tapSeat(slot)}
+                />
+              ))}
+            </div>
+          </section>
+          <TeamBoard reel={reel} picks={filled.length} hint={hint} />
+          <div className={`cj cj--v7 fd-keys${reel.phase === 'spinning' ? ' is-spinning' : ''}${reel.phase === 'landed' ? ' is-landed' : ''}`}>
+            {mover ? (
+              <button type="button" className="fg-alt" onClick={() => setMoving(null)}>
+                Done
+              </button>
+            ) : nick ? (
+              <Cap key="pick" long onPress={press(() => setSheet(true))}>
+                Pick player
+              </Cap>
+            ) : spots === 0 ? (
+              <Cap key="season" long off={busy} onPress={press(() => setAsking(true))}>
+                Simulate season
+              </Cap>
+            ) : (
+              <Cap key="spin" instant off={turning || busy} down={reel.pressed} onPress={() => spin(false)}>
+                Spin
+              </Cap>
+            )}
           </div>
-        ) : spots === 0 ? (
-          <Go busy={busy} onClick={() => setAsking(true)}>
-            Simulate season
-          </Go>
-        ) : roll || waiting ? (
-          <div className="fd-reel">
-            <BarrelReel strip={roll?.strip ?? []} spinId={roll?.id ?? 0} readyLabel="TEAM" itemHeight={62} durationMs={SPIN_MS} reduceMotion={reduce} variant="team" flat onLocked={locked} />
-          </div>
-        ) : run.spin ? (
-          <Go onClick={() => setSheet(true)}>Pick a {teamName(run.spin.team).nick} player</Go>
-        ) : (
-          <Go quiet busy={busy} onClick={() => void spin(false)}>
-            Spin a team
-          </Go>
-        )}
-      </footer>
+        </div>
+      </div>
 
-      {sheet && run.spin && !roll && !waiting ? (
+      {sheet && run.spin && !turning ? (
         <PlayerSheet
           key={run.spin.no}
           run={run}
           busy={busy}
           onSign={(c, s) => void sign(c, s)}
-          onReroll={() => void spin(true)}
+          onReroll={() => spin(true)}
           onClose={() => {
             playUiBackSound();
             setSheet(false);
@@ -453,7 +380,7 @@ export function FranchiseDraft({ run, busy, onClose }: { run: Run; busy: boolean
                 <small>Fits: {COACHES[run.coach].fits}. A better fit means a bigger boost.</small>
               </div>
             ) : null}
-            <small className="fd-weigh">{bench.length ? 'Starters carry more of the team than the bench.' : 'All five starters count equally.'}</small>
+            <small className="fd-weigh">All five starters count equally.</small>
             <button type="button" className="fg-alt" onClick={() => setDetails(false)}>
               Close
             </button>

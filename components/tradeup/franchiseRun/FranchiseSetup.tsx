@@ -8,8 +8,9 @@ import { buyStep, type ArenaId, type CoachId, type Run } from '@/lib/franchise/s
 import { playBankCashSound, playFranchiseSpendSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticHeavy, hapticLight } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
+import { contrastOnPrimary, getTeamColors } from '@/lib/tradeup/teamColors';
 import { TEAMS } from '@/lib/tradeup/teams';
-import { CloseButton, Count, Crest, Go } from './parts';
+import { CloseButton, Count, Go } from './parts';
 
 gsap.registerPlugin(useGSAP);
 
@@ -91,7 +92,7 @@ export function FranchiseSetup({ run, busy, onClose }: { run: Run; busy: boolean
   };
 
   return (
-    <div ref={root} className="fs">
+    <div ref={root} className={`fs is-${STEPS[step]!.toLowerCase()}`}>
       <header className="fs-head">
         <CloseButton onClick={onClose} />
         <div className="fg-budget" aria-live="polite">
@@ -115,11 +116,22 @@ export function FranchiseSetup({ run, busy, onClose }: { run: Run; busy: boolean
               <section key={conf} className="fs-conf" aria-label={`${conf}ern Conference`}>
                 <h3>{conf}ern Conference</h3>
                 <div className="fs-teams">
-                  {TEAMS.filter((t) => t.conference === conf).map((t) => (
-                    <button key={t.id} type="button" className={team === t.id ? 'is-on' : ''} aria-pressed={team === t.id} aria-label={teamName(t.id).full} onClick={() => choose(() => setTeam(t.id))}>
-                      <Crest team={t.id} />
-                    </button>
-                  ))}
+                  {TEAMS.filter((t) => t.conference === conf).map((t) => {
+                    const { primary } = getTeamColors(t.id);
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        className={team === t.id ? 'is-on' : ''}
+                        style={{ background: primary, color: contrastOnPrimary(primary) }}
+                        aria-pressed={team === t.id}
+                        aria-label={teamName(t.id).full}
+                        onClick={() => choose(() => setTeam(t.id))}
+                      >
+                        {t.id}
+                      </button>
+                    );
+                  })}
                 </div>
               </section>
             ))}
@@ -174,7 +186,7 @@ export function FranchiseSetup({ run, busy, onClose }: { run: Run; busy: boolean
             ) : (
               <span>
                 <b>{step === 1 ? ARENAS[arena].name : `${COACHES[coach].name} coach`}</b>
-                <small>{step === 1 ? 'Before hiring a coach' : `For ${run.config.slots && run.config.slots > 5 ? 'ten' : 'five'} players`}</small>
+                <small>{step === 1 ? 'Before hiring a coach' : 'For your five starters'}</small>
               </span>
             )}
             <span className="is-right">

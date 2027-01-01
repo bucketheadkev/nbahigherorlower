@@ -9,18 +9,13 @@ import { hapticMedium } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { contrastOnPrimary, getTeamColors } from '@/lib/tradeup/teamColors';
 
-const SHIELD = 'M32 2 59 9V34C59 50 47 60 32 66 17 60 5 50 5 34V9Z';
-
-/** A team's mark: its colors and its letters on a struck shield. */
-export const Crest = memo(function Crest({ team, className = '' }: { team: string; className?: string }) {
-  const { primary, accent } = getTeamColors(team);
-  const edge = accent.toLowerCase() === primary.toLowerCase() ? '#ffffff' : accent;
+/** A team's mark: one solid block of its color with its letters. */
+export const TeamTile = memo(function TeamTile({ team, className = '' }: { team: string; className?: string }) {
+  const { primary } = getTeamColors(team);
   return (
-    <svg className={`fg-crest ${className}`} viewBox="0 0 64 68" aria-hidden>
-      <path d={SHIELD} fill={primary} stroke="#fff" strokeOpacity="0.92" strokeWidth="3" strokeLinejoin="round" />
-      <path d="M32 2 59 9V34Q32 40 5 34V9Z" fill="#fff" fillOpacity="0.13" />
-      <path d={SHIELD} fill="none" stroke={edge} strokeWidth="2.4" strokeLinejoin="round" transform="translate(4.2 4.3) scale(0.869)" />
-      <text x="32" y="39.5" textAnchor="middle" fill={contrastOnPrimary(primary)}>
+    <svg className={`fg-tile ${className}`} viewBox="0 0 64 48" aria-hidden>
+      <rect width="64" height="48" rx="8" fill={primary} />
+      <text x="32" y="33" textAnchor="middle" fill={contrastOnPrimary(primary)}>
         {team}
       </text>
     </svg>

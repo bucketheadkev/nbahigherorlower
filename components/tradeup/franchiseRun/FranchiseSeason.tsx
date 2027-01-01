@@ -9,11 +9,13 @@ import { playFranchiseSeriesSound, playLevelUpSound, playNavTickSound, playResul
 import { hapticHeavy, hapticLight, hapticSuccess } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { ordinal } from '@/lib/rivals/store';
-import { CloseButton, Count, Crest, Go } from './parts';
+import { CloseButton, Count, Go, TeamTile } from './parts';
 
 gsap.registerPlugin(useGSAP);
 
 const SEASON_MS = 15000;
+/** The board changes on a steady beat that is longer than a row's slide, so no slide is ever cut short. */
+const BEAT_MS = 450;
 const zone = (seed: number) => (seed <= 6 ? 'in' : seed <= 10 ? 'playin' : 'out');
 export const qualified = (seed: number) => (seed <= 6 ? 'Made the playoffs' : seed <= 10 ? 'In the play-in' : 'Missed the playoffs');
 
@@ -56,23 +58,24 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
     const score = new Map(teams.map((t) => [t.id, [...rows.get(t.id)!.querySelectorAll('b')] as HTMLElement[]]));
     let tops: number[] = [];
     let order: string[] = [];
-    let slideUntil = 0;
+    const settle = () => order.forEach((id, i) => (rows.get(id)!.style.transform = `translate3d(0, ${tops[i]}px, 0)`));
     const measure = () => {
       tops = [...box.querySelectorAll<HTMLElement>('.fl-slot')].map((s) => s.offsetTop);
-      const h = box.querySelector<HTMLElement>('.fl-slot')?.offsetHeight ?? 0;
-      box.style.setProperty('--row', `${h}px`);
-      order.forEach((id, i) => (rows.get(id)!.style.transform = `translate3d(0, ${tops[i]}px, 0)`));
+      box.style.setProperty('--row', `${box.querySelector<HTMLElement>('.fl-slot')?.offsetHeight ?? 0}px`);
+      // A change of size is a cut, never a slide.
+      const live = box.classList.contains('is-live');
+      box.classList.remove('is-live');
+      settle();
+      void box.offsetHeight;
+      box.classList.toggle('is-live', live);
     };
     const place = (next: string[]) => {
-      // A new day can arrive before the last slide finishes. Snap that update so rows never cross.
-      const slide = box.classList.contains('is-live') && performance.now() >= slideUntil;
-      if (box.classList.contains('is-live')) box.classList.toggle('is-live', slide && !reduce);
-      order = next;
       next.forEach((id, i) => {
-        rows.get(id)!.style.transform = `translate3d(0, ${tops[i]}px, 0)`;
+        rows.get(id)!.classList.toggle('is-up', order.indexOf(id) > i);
         rows.get(id)!.querySelector('em')!.textContent = String(i + 1);
       });
-      if (slide) slideUntil = performance.now() + 180;
+      order = next;
+      settle();
     };
     const at = (day: number) =>
       [...teams]
@@ -110,21 +113,20 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
     show(0);
     // The first placement is a cut; everything after it slides.
     void box.offsetHeight;
-    box.classList.add('is-live');
+    if (!reduce) box.classList.add('is-live');
     const observer = new ResizeObserver(measure);
     observer.observe(box);
 
     let raf = 0;
     let clock = reduce ? SEASON_MS : -700;
     let prev = 0;
-    let sorted = 0;
     let beat = 0;
+    let tone = 0;
     const finish = () => {
       show(last);
       if (bar.current) bar.current.style.transform = 'scaleX(1)';
       const finalOrder = [...teams].sort((a, b) => a.seed - b.seed).map((t) => t.id);
       place(finalOrder);
-      finalOrder.forEach((id, i) => rows.get(id)!.querySelector('em')!.replaceChildren(String(i + 1)));
       const seedEl = box.parentElement?.querySelector('.fl-mine');
       const mineFinal = teams.find((t) => t.id === me)!;
       if (seedEl) seedEl.textContent = `${ordinal(mine.seed)} · ${mineFinal.w[last]}–${mineFinal.l[last]}`;
@@ -147,23 +149,23 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
         return;
       }
       const u = Math.max(0, clock / SEASON_MS);
-      const day = Math.min(last, Math.floor(last * (1 - (1 - u) ** 1.9)));
-      show(day);
-      if (bar.current) bar.current.style.transform = `scaleX(${day / last})`;
-      // Records and order move together, so a better record is never left sitting below a worse one.
-      if (day !== sorted) {
-        sorted = day;
+      const run = 1 - (1 - u) ** 1.9;
+      if (bar.current) bar.current.style.transform = `scaleX(${run})`;
+      // Records and order change together, so a better record never sits below a worse one.
+      const tick = Math.floor(Math.max(0, clock) / BEAT_MS);
+      if (tick !== beat) {
+        beat = tick;
+        const day = Math.min(last, Math.floor(last * run));
         const was = order.indexOf(me);
-        const next = at(day);
-        place(next);
-        next.forEach((id, i) => rows.get(id)!.querySelector('em')!.replaceChildren(String(i + 1)));
+        show(day);
+        place(at(day));
         if (order.indexOf(me) !== was) hapticLight();
-      }
-      const b = Math.floor(day / 11);
-      if (b !== beat) {
-        beat = b;
-        if (b < 6) playNavTickSound();
-        else playRewardTickSound(b);
+        const t = Math.floor(day / 11);
+        if (t !== tone) {
+          tone = t;
+          if (t < 6) playNavTickSound();
+          else playRewardTickSound(t);
+        }
       }
       raf = window.requestAnimationFrame(step);
     };
@@ -214,7 +216,7 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
         {teams.map((t) => (
           <li key={t.id} data-team={t.id} className={`fl-row${t.id === me ? ' is-me' : ''}`}>
             <em>0</em>
-            <Crest team={t.id} />
+            <TeamTile team={t.id} />
             <span>{teamName(t.id).full}</span>
             <b>0</b>
             <b>0</b>
@@ -340,19 +342,10 @@ export function RosterStats({ stats }: { stats: StatLine[] }) {
   );
 }
 
-export function TeamStats({ sim }: { sim: Sim }) {
-  const t = sim.teams[sim.me]!;
-  const rows: [string, string][] = [
-    ['Points per game', t.ppg.toFixed(1)],
-    ['Points allowed', t.opp.toFixed(1)],
-    ['Offense rank', ordinal(t.off)],
-    ['Defense rank', ordinal(t.def)],
-    ['Home', `${t.hw}–${41 - t.hw}`],
-    ['Away', `${t.aw}–${41 - t.aw}`],
-    ['Longest win streak', String(t.streak)],
-  ];
+/** Short figures side by side, so a season reads at a glance. */
+export function Facts({ rows, two = false }: { rows: [string, string][]; two?: boolean }) {
   return (
-    <dl className="fr-facts">
+    <dl className={`fr-grid${two ? ' is-two' : ''}`}>
       {rows.map(([k, v]) => (
         <div key={k}>
           <dt>{k}</dt>
@@ -362,6 +355,19 @@ export function TeamStats({ sim }: { sim: Sim }) {
     </dl>
   );
 }
+
+export const seasonFacts = (sim: Sim): [string, string][] => {
+  const t = sim.teams[sim.me]!;
+  return [
+    ['Points', t.ppg.toFixed(1)],
+    ['Allowed', t.opp.toFixed(1)],
+    ['Win streak', String(t.streak)],
+    ['Offense', ordinal(t.off)],
+    ['Defense', ordinal(t.def)],
+    ['Home', `${t.hw}–${41 - t.hw}`],
+    ['Away', `${t.aw}–${41 - t.aw}`],
+  ];
+};
 
 /** What the 82 games added up to, and the door to what comes next. */
 export function SeasonRecap({ run, sim, busy, onNext, onClose }: { run: Run; sim: Sim; busy: boolean; onNext: () => void; onClose: () => void }) {
@@ -376,19 +382,22 @@ export function SeasonRecap({ run, sim, busy, onNext, onClose }: { run: Run; sim
       const q = gsap.utils.selector(root);
       gsap
         .timeline({ defaults: { ease: 'power3.out' } })
-        .from(q('.fr-hero .fg-crest'), { scale: 0.5, opacity: 0, duration: 0.55, ease: 'back.out(1.6)' }, 0)
-        .from(q('.fr-hero > :not(.fg-crest)'), { y: 18, opacity: 0, duration: 0.4, stagger: 0.07 }, 0.14)
-        .from(q('.fr-body > *'), { y: 24, opacity: 0, duration: 0.42, stagger: 0.07 }, 0.34);
+        .from(q('.fr-hero > *'), { y: 18, opacity: 0, duration: 0.4, stagger: 0.07 }, 0)
+        .from(q('.fr-body > *'), { y: 24, opacity: 0, duration: 0.42, stagger: 0.07 }, 0.24);
     },
     { scope: root },
   );
   return (
     <div ref={root} className="fr">
-      <CloseButton onClick={onClose} />
+      <header className="fr-top">
+        <CloseButton onClick={onClose} />
+        <p className="fr-team">
+          <TeamTile team={sim.me} />
+          <b>{teamName(sim.me).full}</b>
+        </p>
+      </header>
       <div className="fr-scroll">
         <section className="fr-hero" style={{ '--tone': t.seed <= 6 ? 'var(--rv-green)' : t.seed <= 10 ? 'var(--rv-gold)' : 'var(--rv-red)' } as CSSProperties}>
-          <Crest team={sim.me} />
-          <h2>{teamName(sim.me).full}</h2>
           <p className="fr-record">
             <Count value={t.w} from={0} seconds={1} format={(n) => String(Math.round(n))} />–<Count value={t.l} from={0} seconds={1} format={(n) => String(Math.round(n))} />
           </p>
@@ -406,17 +415,7 @@ export function SeasonRecap({ run, sim, busy, onNext, onClose }: { run: Run; sim
           <h3>Team leaders</h3>
           <Leaders stats={sim.stats} />
           <h3>Team stats</h3>
-          <TeamStats sim={sim} />
-          <dl className="fr-facts">
-            <div>
-              <dt>Team overall</dt>
-              <dd>{run.strength ? Math.round(run.strength.r.reduce((sum, n) => sum + n, 0) / 5) : '–'}</dd>
-            </div>
-            <div>
-              <dt>Budget left</dt>
-              <dd>{short(run.left)}</dd>
-            </div>
-          </dl>
+          <Facts rows={[...seasonFacts(sim), ['Overall', run.strength ? String(Math.round(run.strength.r.reduce((sum, n) => sum + n, 0) / 5)) : '–'], ['Budget left', short(run.left)]]} />
           <More title={sim.stats.length > 5 ? 'All ten players' : 'All five players'}>
             <RosterStats stats={sim.stats} />
           </More>

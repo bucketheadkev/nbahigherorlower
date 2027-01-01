@@ -61,6 +61,21 @@ await db.exec(engine);
 const five = read('supabase/migrations/20270102_3_franchise_five.sql');
 await db.exec(five);
 await db.exec(five);
+const prices = read('supabase/migrations/20270102_4_franchise_prices.sql');
+// One unfinished franchise on the old prices, and one that already signed a player on them.
+await db.exec(`INSERT INTO fran_runs (user_id, seed, status, team, arena, coach, config, budget_left, roster)
+  SELECT v.u::uuid, 1, 'draft', 'BOS', 'elite', 'elite', c.config, 475000000, v.roster::jsonb
+  FROM fran_config c, (VALUES ('${A}', '{}'), ('${B}', '{"PG":"x"}')) v(u, roster)`);
+await db.exec(prices);
+await db.exec(prices);
+{
+  const rows = (await db.query<{ u: string; left: number; team: number; v: number }>(`SELECT user_id::text AS u, budget_left::float8 AS left, (config ->> 'team_price')::float8 AS team, version AS v FROM fran_runs`)).rows;
+  const fresh = rows.find((r) => r.u === A)!;
+  const signed = rows.find((r) => r.u === B)!;
+  check('an unsigned franchise moves to the new prices, once', fresh.left === 750_000_000 && fresh.team === 100_000_000 && fresh.v === 2, fresh);
+  check('a franchise with a signed player keeps the prices it paid', signed.left === 475_000_000 && signed.team === 300_000_000 && signed.v === 1, signed);
+  await db.exec('DELETE FROM fran_runs');
+}
 check('migrations apply, and apply again', true);
 
 const one = async <T = any>(sql: string, args: unknown[] = []): Promise<T> => ((await db.query(sql, args)).rows[0] as { r: T }).r;
@@ -113,11 +128,11 @@ async function playRun(uid: string, label: string) {
   const stale = s.run.version;
   s = await act('fran_buy', `'team'`, `'NOP'`);
   const late = await rpc(`fran_buy('${id}', ${stale}, 'team', 'BOS')`);
-  check(`${label}: a late second tap changes nothing`, late.run.team === 'NOP' && late.run.left === 700_000_000, late);
+  check(`${label}: a late second tap changes nothing`, late.run.team === 'NOP' && late.run.left === 900_000_000, late);
   check(`${label}: an unknown choice is refused`, (await act('fran_buy', `'arena'`, `'palace'`)).error === 'invalid_choice');
   s = await act('fran_buy', `'arena'`, `'elite'`);
   s = await act('fran_buy', `'coach'`, `'elite'`);
-  check(`${label}: dearest setup leaves $475M`, s.run.left === 475_000_000 && s.run.status === 'draft' && s.run.config.slots === 5);
+  check(`${label}: dearest setup leaves $750M`, s.run.left === 750_000_000 && s.run.status === 'draft' && s.run.config.slots === 5);
 
   let swaps = 0;
   for (let n = 0; n < 5; n += 1) {
@@ -157,7 +172,7 @@ async function playRun(uid: string, label: string) {
   }
   check(`${label}: dearest-first draft fills five spots`, Object.keys(s.run.roster).length === 5 && s.run.left >= 0, s.run.left);
   check(`${label}: eligible starters can swap back`, swaps > 0);
-  check(`${label}: spending adds up`, Object.values(s.run.roster as Record<string, Card>).reduce((t, c) => t + c.c, 0) + s.run.left === 475_000_000);
+  check(`${label}: spending adds up`, Object.values(s.run.roster as Record<string, Card>).reduce((t, c) => t + c.c, 0) + s.run.left === 750_000_000);
 
   const v = s.run.version;
   s = await act('fran_simulate');
@@ -200,15 +215,21 @@ const players = (await db.query<Row>(`SELECT player_id, person, team, eligible, 
 const info = new Map(players.map((p) => [p.player_id, p]));
 const teams = (await db.query<{ id: string; conf: string }>('SELECT id, conf FROM fran_teams ORDER BY idx')).rows;
 const config = await one('SELECT config AS r FROM fran_config');
-check('new rules: five slots, $300M team, arenas $100M / $125M / $150M',
-  config.slots === 5 && config.team_price === 300_000_000
-  && config.arenas.map((a: { price: number }) => a.price).join() === '100000000,125000000,150000000', config.arenas);
+// Try another range of opponent budgets without editing the migration: RIVALS=655,875
+if (process.env.RIVALS) {
+  const [low, high] = process.env.RIVALS.split(',').map(Number);
+  config.sim = { ...config.sim, rivals_low: low! * 1e6, rivals_high: high! * 1e6 };
+}
+check('new rules: five slots, $100M team, arenas $25M / $50M / $75M',
+  config.slots === 5 && config.team_price === 100_000_000
+  && config.arenas.map((a: { price: number }) => a.price).join() === '25000000,50000000,75000000', config.arenas);
+check('arena bonuses are unchanged', config.arenas.map((a: { home_pct: number }) => a.home_pct).join() === '2,4,6');
 check('coach prices are unchanged', config.coaches.map((c: { price: number }) => c.price).join() === '25000000,40000000,40000000,50000000,50000000,75000000');
 {
   const coachPrices = config.coaches.map((c: { price: number }) => c.price) as number[];
   const arenaPrices = config.arenas.map((a: { price: number }) => a.price) as number[];
-  const lefts = arenaPrices.flatMap((arena) => coachPrices.map((coach) => 1_000_000_000 - 300_000_000 - arena - coach));
-  check('every setup leaves $475M to $575M for the five', Math.min(...lefts) === 475_000_000 && Math.max(...lefts) === 575_000_000, lefts);
+  const lefts = arenaPrices.flatMap((arena) => coachPrices.map((coach) => 1_000_000_000 - 100_000_000 - arena - coach));
+  check('every setup leaves $750M to $850M for the five', Math.min(...lefts) === 750_000_000 && Math.max(...lefts) === 850_000_000, lefts);
 }
 
 for (const s of SLOTS.slice(0, 5)) {
@@ -315,14 +336,14 @@ function audit(sim: any, team: string, roster: Record<string, string>): string[]
 }
 
 const coaches = config.coaches.map((c: any) => c.id) as string[];
-const setup = (style: Style) => style === 'smart' ? { arena: 'premium', coach: 'offensive', left: 1000 - 300 - 125 - 40 }
-  : { arena: 'standard', coach: 'balanced', left: 1000 - 300 - 100 - 25 };
+const setup = (style: Style) => style === 'smart' ? { arena: 'premium', coach: 'offensive', left: 1000 - 100 - 50 - 40 }
+  : { arena: 'standard', coach: 'balanced', left: 1000 - 100 - 25 - 25 };
 let bad: string[] = [];
 const seen = new Map<string, number>();
 let ms = 0;
 for (let i = 0; i < 24; i += 1) {
   const team = teams[i].id;
-  const roster = draft(i % 2 ? 'smart' : i % 4 ? 'average' : 'random', 535e6);
+  const roster = draft(i % 2 ? 'smart' : i % 4 ? 'average' : 'random', 810e6);
   const t0 = performance.now();
   const sim = await season(team, 'premium', coaches[i % 6], roster, 1000 + i);
   ms += performance.now() - t0;
@@ -358,7 +379,7 @@ for (const want of wanted) {
     const team = deep ? teams[i % 30].id : 'NYK';
     const arena = deep ? 'premium' : 'standard';
     const coach = deep ? coaches[i % 6] : 'balanced';
-    const roster = draft(style, deep ? 535e6 : 575e6);
+    const roster = draft(style, deep ? 810e6 : 850e6);
     const seed = deep ? 1000 + i : i;
     if ((await season(team, arena, coach, roster, seed)).result === want) hit = { roster, seed, arena, coach, team };
   }
@@ -366,7 +387,7 @@ for (const want of wanted) {
   if (!hit && want === 'champion') {
     const roster: Record<string, string> = {};
     const people = new Set<string>();
-    let left = 535e6;
+    let left = 750e6;
     for (const slot of ['C', 'PG', 'SF', 'PF', 'SG']) {
       const open = FIVE.filter((s) => !roster[s]).length;
       const cap = Math.min(left - config.reserve_per_spot * (open - 1), left / open + 28e6);

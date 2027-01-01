@@ -5,6 +5,7 @@
  *
  *   node scripts/staging-franchise-run.mjs [outDir] [width] [height]
  *
+ * --insets=47,34 gives the page an iPhone's safe areas (top, bottom).
  * --finish=champion plants a season that ends that way (by re-rolling the stored seed until it does),
  * so every ending can be looked at. The account and its run are removed at the end.
  */
@@ -69,6 +70,11 @@ await context.addInitScript(
   [`sb-${STG}-auth-token`, JSON.stringify(signed.data.session)],
 );
 const page = await context.newPage();
+const insets = flag('insets')?.split(',').map(Number);
+if (insets) {
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: insets[0], topMax: insets[0], bottom: insets[1], bottomMax: insets[1] } });
+}
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 200)));
@@ -83,6 +89,18 @@ const shot = async (name) => {
     return root ? root.scrollWidth - root.clientWidth : 0;
   });
   if (wide > 1) console.log(`  OVERFLOW ${name}: ${wide}px`);
+  // No control may sit under the notch or the home indicator, or run off the screen.
+  const bad = await page.evaluate(([top, bottom]) => {
+    const root = document.querySelector('.fg-ask') ?? document.querySelector('.fg .fp') ?? document.querySelector('.fg');
+    if (!root) return [];
+    const scrolls = (e) => e.closest('.fs-body, .fp-list, .fr-scroll');
+    return [...root.querySelectorAll('button')]
+      .filter((e) => e.offsetParent && !scrolls(e) && !e.classList.contains('fb') && getComputedStyle(e).opacity !== '0')
+      .map((e) => ({ r: e.getBoundingClientRect(), t: (e.getAttribute('aria-label') || e.innerText).slice(0, 30) }))
+      .filter(({ r }) => r.top < top - 1 || r.bottom > innerHeight - bottom + 1 || r.left < -1 || r.right > innerWidth + 1)
+      .map(({ r, t }) => `${t} [${Math.round(r.top)}-${Math.round(r.bottom)}]`);
+  }, insets ?? [0, 0]);
+  if (bad.length) console.log(`  OFF SCREEN ${name}: ${bad.join(', ')}`);
 };
 const tap = (name, scope = page) => scope.getByRole('button', { name }).first().click({ timeout: 20000 });
 const pause = (ms) => page.waitForTimeout(ms);
@@ -122,15 +140,26 @@ try {
   await shot('budget');
   assert.equal(await coins(), before - 25, 'entry charged once');
   await page.locator('.fs-teams').first().waitFor();
+  assert.equal(await page.locator('.fs-conf').count(), 2, 'East and West are separate');
+  assert.deepEqual(
+    await page.locator('.fs-conf').evaluateAll((cs) => cs.map((c) => [c.querySelectorAll('.fs-teams button').length, new Set([...c.querySelectorAll('.fs-teams button')].map((b) => Math.round(b.getBoundingClientRect().left))).size])),
+    [[15, 5], [15, 5]],
+    'five columns of fifteen teams each',
+  );
+  await shot('teams');
   await tap('Chicago Bulls');
   await pause(700);
   await shot('team');
-  await tap(/^Buy team/);
+  const budget = async () => Number(await page.locator('.fg-budget > span').innerText().then((t) => t.replace(/\D/g, '')));
+  await tap('Buy team $100M');
   await page.locator('.fs-arena').first().waitFor();
+  await pause(1100);
+  assert.equal(await budget(), 900_000_000, 'the team costs $100M');
+  assert.match((await page.locator('.fs-arena').allInnerTexts()).join(' '), /\$25M[\s\S]*\$50M[\s\S]*\$75M/);
   await page.locator('.fs-arena.is-premium').click();
   await pause(1000);
   await shot('arena');
-  await tap(/^Build arena/);
+  await tap('Build arena $50M');
   await page.locator('.fs-coach').first().waitFor();
   await page.locator('.fs-coach').nth(3).click();
   await pause(1000);
@@ -138,6 +167,7 @@ try {
   await tap(/^Hire coach/);
   await page.locator('.fd').waitFor();
   await pause(1100);
+  assert.equal(await budget(), 800_000_000, 'what is left is the roster budget');
   await shot('draft-empty');
 
   // Leave and come back: the franchise must be exactly where it was.
@@ -148,12 +178,19 @@ try {
   await page.locator('.fd').waitFor();
 
   for (let i = 0; i < 5; i += 1) {
-    await tap('Spin a team');
-    if (i === 0) {
-      await pause(900);
-      await shot('reel');
+    await page.locator('.fd .cj__spin').click();
+    if (i < 2) {
+      await pause(750);
+      await shot('spin');
+      await page.locator('.fd .cj.is-landed').first().waitFor({ timeout: 20000 });
+      await pause(420);
+      await shot('spin-landed');
     }
+    const onBoard = i < 2 ? await page.locator('.fd .drum__plate').innerText() : null;
     await page.locator('.fp').waitFor({ timeout: 20000 });
+    if (onBoard) assert.ok((await page.locator('.fp-head h2').innerText()).toUpperCase().endsWith(onBoard.toUpperCase()), 'the drum stops on the team whose players open');
+    const order = await page.locator('.fp-list li > button').evaluateAll((els) => els.map((e) => e.disabled));
+    assert.ok(order.indexOf(true) < 0 || !order.slice(order.indexOf(true)).includes(false), 'players he can sign come first');
     await pause(450);
     if (i === 1) await shot('players');
     if (i === 2) {
@@ -177,11 +214,16 @@ try {
     if (i === 1 || i === 8) await shot(`deal-${i}`);
     await tap(/^Sign for/);
     await page.locator('.fp').waitFor({ state: 'detached', timeout: 20000 });
+    if (i < 2) {
+      await pause(350);
+      await shot('signed');
+      await pause(2000);
+    }
     await pause(450);
     if (i === 4) {
       await pause(900);
       await shot('draft-half');
-      await page.locator('.fd-seat.is-filled').first().click();
+      await page.locator('.fd .draft-hub-court__slot.is-filled').first().click();
       await pause(350);
       await shot('draft-move');
       await tap('Done');
@@ -222,6 +264,30 @@ try {
   await tap('Start the season');
   await page.locator('.fl').waitFor({ timeout: 60000 });
   console.log(`  season simulated and shown in ${Date.now() - t0} ms`);
+  // Watch every frame: whenever no row is sliding the board must be in order, with nothing overlapping.
+  await page.evaluate(() => {
+    const seen = (window.__board = { rest: 0, slides: 0, bad: [] });
+    const box = document.querySelector('.fl-list');
+    let moving = false;
+    const look = () => {
+      if (!box.isConnected) return;
+      const rows = [...box.querySelectorAll('.fl-row')];
+      const busy = rows.some((r) => r.getAnimations().length);
+      if (busy && !moving) seen.slides += 1;
+      moving = busy;
+      if (!busy) {
+        seen.rest += 1;
+        const at = rows.map((r) => ({ b: r.getBoundingClientRect(), seed: Number(r.querySelector('em').textContent), w: Number(r.querySelectorAll('b')[0].textContent), l: Number(r.querySelectorAll('b')[1].textContent) })).sort((a, b) => a.b.top - b.b.top);
+        at.forEach((r, i) => {
+          if (r.seed !== i + 1) seen.bad.push(`seed ${r.seed} sits at ${i + 1}`);
+          if (i && r.b.top < at[i - 1].b.bottom - 1) seen.bad.push(`row ${i + 1} overlaps`);
+          if (i && r.w / Math.max(1, r.w + r.l) > at[i - 1].w / Math.max(1, at[i - 1].w + at[i - 1].l) + 1e-9) seen.bad.push(`row ${i + 1} has a better record than row ${i}`);
+        });
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
   for (const [ms, name] of [[4200, 'season-early'], [5000, 'season-mid']]) {
     await pause(ms);
     await shot(name);
@@ -229,6 +295,10 @@ try {
   await page.locator('.fl.is-done').waitFor({ timeout: 30000 });
   await pause(800);
   await shot('season-final');
+  const board = await page.evaluate(() => window.__board);
+  console.log(`  standings: ${board.slides} slides, ${board.rest} settled frames, ${board.bad.length} out of place`);
+  assert.deepEqual([...new Set(board.bad)].slice(0, 5), [], 'the standings are never out of order or overlapping at rest');
+  assert.ok(board.slides >= 8, 'rows slide all season long');
   const table = await page.locator('.fl-row').evaluateAll((rows) =>
     rows
       .map((row) => ({
@@ -247,10 +317,11 @@ try {
   assert.equal(await page.locator('.fd-bench, .fl-key').count(), 0, 'bench and the old legend stay off the season board');
   assert.match(await page.locator('.fl-cut.is-out').innerText(), /ELIMINATED/i);
   assert.doesNotMatch(await page.locator('.fl-mine').innerText(), /undefined/);
-  assert.match(await page.locator('.fl-cols').innerText(), /SEED/);
+  assert.match(await page.locator('.fl-cols').innerText(), /seed/i);
   await tap('Season recap');
   await pause(1700);
   await shot('recap');
+  assert.equal(await page.locator('.fg-tile path').count(), 0, 'no shields');
   await page.locator('.fr-more summary').click();
   await page.locator('.fr-scroll').evaluate((e) => e.scrollTo(0, e.scrollHeight));
   await pause(300);

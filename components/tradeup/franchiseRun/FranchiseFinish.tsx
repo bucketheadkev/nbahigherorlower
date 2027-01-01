@@ -18,8 +18,8 @@ import { CourtJersey } from '../draft/CourtJersey';
 import { contrastOnPrimary } from '@/lib/tradeup/teamColors';
 import { FxCanvas, type FxHandle } from '../progression/stage/FxCanvas';
 import { RunCoinIcon } from '../xp/RunCoinIcon';
-import { Leaders, More, RosterStats, TeamStats } from './FranchiseSeason';
-import { CloseButton, Count, Crest, Go } from './parts';
+import { Facts, Leaders, More, RosterStats, seasonFacts } from './FranchiseSeason';
+import { CloseButton, Count, Go, TeamTile } from './parts';
 
 gsap.registerPlugin(useGSAP);
 
@@ -97,7 +97,7 @@ export function Title({ run, sim, onDone }: { run: Run; sim: Sim; onDone: () => 
           <span>World</span> <span>Champions</span>
         </h2>
         <p className="ft-team">
-          <Crest team={sim.me} />
+          <TeamTile team={sim.me} />
           <b>{teamName(sim.me).full}</b>
         </p>
         <div className="ft-five">
@@ -310,7 +310,7 @@ export function Finish({
             // eslint-disable-next-line @next/next/no-img-element
             <img className="fe-cup" src="/images/fran/trophy-sm.webp" alt="" draggable={false} />
           ) : (
-            <Crest team={sim.me} />
+            <TeamTile team={sim.me} />
           )}
           <h2>{RESULTS[result]}</h2>
           <p className="fe-talk">{TALK[result]}</p>
@@ -350,7 +350,7 @@ export function Finish({
                   const won = s.w === sim.me;
                   return (
                     <li key={n} className={won ? 'is-w' : 'is-l'}>
-                      <Crest team={foe} />
+                      <TeamTile team={foe} />
                       <span>
                         {teamName(foe).nick}
                         <small>{ROUNDS[n]}</small>
@@ -364,42 +364,22 @@ export function Finish({
               </ol>
             </>
           ) : null}
-          <dl className="fr-facts">
-            {sim.mvp ? (
-              <div>
-                <dt>Finals MVP</dt>
-                <dd>
-                  {sim.mvp.name}, {sim.mvp.team}
-                </dd>
-              </div>
-            ) : null}
-            {sim.champion && !champion ? (
-              <div>
-                <dt>Champion</dt>
-                <dd>{teamName(sim.champion).full}</dd>
-              </div>
-            ) : null}
-            <div>
-              <dt>Franchise spending</dt>
-              <dd>{short(run.config.budget - run.left)}</dd>
-            </div>
-            <div>
-              <dt>Spent on players</dt>
-              <dd>{short(spent)}</dd>
-            </div>
-            <div>
-              <dt>Budget left over</dt>
-              <dd>{short(run.left)}</dd>
-            </div>
-            <div>
-              <dt>Career titles</dt>
-              <dd>{reward.titles}</dd>
-            </div>
-          </dl>
+          <h3>Franchise</h3>
+          <Facts
+            two
+            rows={[
+              ...(sim.champion && !champion ? ([['Champion', teamName(sim.champion).full]] as [string, string][]) : []),
+              ...(sim.mvp ? ([['Finals MVP', sim.mvp.name]] as [string, string][]) : []),
+              ['Spent in total', short(run.config.budget - run.left)],
+              ['Spent on players', short(spent)],
+              ['Budget left', short(run.left)],
+              ['Career titles', String(reward.titles)],
+            ]}
+          />
           <h3>Team leaders</h3>
           <Leaders stats={sim.stats} />
           <More title="Season team stats">
-            <TeamStats sim={sim} />
+            <Facts rows={seasonFacts(sim)} />
           </More>
           <More title={sim.stats.length > 5 ? 'All ten players' : 'All five players'}>
             <RosterStats stats={sim.stats} />

@@ -10,7 +10,7 @@ import { ordinal } from '@/lib/rivals/store';
 import { playFranchiseSeriesSound, playH2HClashSound, playResultsDefeatSound, playRewardTickSound, playUiBackSound, playUiConfirmSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticHeavy, hapticLight, hapticMedium, hapticSuccess } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
-import { CloseButton, Crest, Go } from './parts';
+import { CloseButton, Go, TeamTile } from './parts';
 
 gsap.registerPlugin(useGSAP);
 
@@ -165,7 +165,7 @@ export function PlayIn({ sim, onDone, onClose }: { sim: Sim; onDone: () => void;
 function Side({ id, sim, lost = false, note, children }: { id: string; sim: Sim; lost?: boolean; note?: string; children?: React.ReactNode }) {
   return (
     <div className={`fy-side${lost ? ' is-lost' : ''}${id === sim.me ? ' is-me' : ''}`}>
-      <Crest team={id} />
+      <TeamTile team={id} />
       <b>{teamName(id).nick}</b>
       {note ? <small>{note}</small> : null}
       {children}
@@ -183,8 +183,7 @@ function TieBox({ tie, sim, seeds }: { tie: Tie; sim: Sim; seeds: Record<string,
         id ? (
           <p key={id} className={`${tie.s ? (tie.s.w === id ? 'is-w' : 'is-l') : ''}${id === sim.me ? ' is-mine' : ''}`}>
             <i>{seeds[id]}</i>
-            <Crest team={id} />
-            <span>{id}</span>
+            <TeamTile team={id} />
             <b>{tie.s ? wins(tie.s, id) : ''}</b>
           </p>
         ) : (
