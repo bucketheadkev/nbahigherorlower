@@ -414,7 +414,7 @@ export async function consumeClassicBoost(
     const team = String(row.spin_team ?? '');
     const era = String(row.spin_era ?? '');
     const spin = team && era ? pairFromServer(team, era) : null;
-    if (spin) {
+    if (spin && (kind === 'reroll_team' || kind === 'reroll_era')) {
       lastBoardAction = { kind, action: rerollAction };
       rerollActionIds.delete(rerollKey);
     }
