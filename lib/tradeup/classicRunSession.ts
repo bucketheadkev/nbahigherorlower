@@ -127,12 +127,22 @@ function limited<T>(request: PromiseLike<T>, ms = RPC_LIMIT_MS): Promise<T> {
 
 async function permanentReady(): Promise<boolean> {
   try {
-    const { data } = await limited(getSupabaseBrowserClient().auth.getSession());
+    const pending = getSupabaseBrowserClient().auth.getSession();
+    let { data } = await limited(pending);
+    // A slow session read is not a signed-out account. Wait for the real answer
+    // so a Classic pick is not rolled back before the save is even sent.
+    if (!data?.session) {
+      ({ data } = await pending);
+    }
     const user = data.session?.user ?? null;
     return Boolean(user && isPermanentAuthUser(user));
   } catch {
     return false;
   }
+}
+
+function rpcTimedOut(error: { message?: string } | null | undefined): boolean {
+  return error?.message === 'timeout';
 }
 
 function pairFromServer(teamId: string, era: string): SpinPair | null {
@@ -251,30 +261,45 @@ export async function commitClassicPick(playerId: string, slot: string): Promise
           failedPicks.set(key, { session, playerId, slot });
           return false;
         }
+        const inflight: Promise<{ data: unknown; error: { message?: string; code?: string } | null }>[] = [];
+        const acceptSave = () => {
+          pickActionIds.delete(key);
+          failedPicks.delete(key);
+          lastBoardAction = null;
+        };
         for (let attempt = 0; attempt < 3; attempt += 1) {
-          const { error } = await limited(getSupabaseBrowserClient().rpc('classic_pick_commit', {
+          const request = Promise.resolve(getSupabaseBrowserClient().rpc('classic_pick_commit', {
             p_session: session,
             p_player_id: playerId,
             p_slot: slot,
             p_action_id: action,
           }));
+          inflight.push(request);
+          const { error } = await limited(request);
           if (!error) {
-            pickActionIds.delete(key);
-            failedPicks.delete(key);
-            lastBoardAction = null;
+            acceptSave();
             return true;
           }
           if (error.code && MISSING_RPC.has(error.code)) {
             failedPicks.set(key, { session, playerId, slot });
             return false;
           }
-          console.warn('[classic-session] pick', error.message);
+          // The 5s limit only starts a retry. The first request is still running,
+          // and classic_pick_commit may already have saved this action id.
+          if (!rpcTimedOut(error)) console.warn('[classic-session] pick', error.message);
           await new Promise((resolve) => window.setTimeout(resolve, 180 * (attempt + 1)));
+        }
+        const late = await Promise.allSettled(inflight);
+        for (const result of late) {
+          if (result.status !== 'fulfilled' || result.value.error) continue;
+          acceptSave();
+          return true;
         }
         failedPicks.set(key, { session, playerId, slot });
         return false;
-      } catch {
+      } catch (err) {
         failedPicks.set(key, { session, playerId, slot });
+        console.warn('[classic-session] pick', err instanceof Error ? err.message : String(err));
         return false;
       }
     })(),
