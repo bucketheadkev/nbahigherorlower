@@ -279,7 +279,7 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
   const [eraFaces, setEraFaces] = useState<SpinStripItem[]>([]);
   const [idleTeams] = useState(() => teamDrum(teams, teams[Math.floor(Math.random() * teams.length)]!));
   const [idleEras] = useState(() => eraDrum(DECADE_ERAS[Math.floor(Math.random() * DECADE_ERAS.length)]!));
-  /** SPIN stays pushed in for half a second, then rises while the reels keep turning. */
+  /** SPIN stays pushed in for a quarter second, then rises while the reels keep turning. */
   const [pressed, setPressed] = useState(false);
   const pressTimerRef = useRef(0);
 
@@ -481,7 +481,7 @@ export const BallionTicketMachine = memo(function BallionTicketMachine({
     pressTimerRef.current = window.setTimeout(() => {
       pressTimerRef.current = 0;
       setPressed(false);
-    }, 500);
+    }, 250);
     hapticMedium();
     // Unlock + arm spin audio in this tap (WKWebView userActivation is unreliable).
     playSpinPressSound();

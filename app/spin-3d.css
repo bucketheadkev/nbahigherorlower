@@ -256,7 +256,7 @@
   color: #ffffff;
 }
 
-/* Pressed: down in one frame's worth of motion, then back up after half a second. */
+/* Pressed: down in one frame's worth of motion, then back up after a quarter second. */
 .billion-shell--arena .cj--v7 .cj__spin:active .cj__spin-cap,
 .billion-shell--arena .cj--v7 .cj__spin.is-down .cj__spin-cap {
   transform: translate3d(0, var(--travel), 0);
