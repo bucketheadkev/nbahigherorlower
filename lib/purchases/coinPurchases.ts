@@ -2,9 +2,10 @@
  * Shop coin / entitlement IAPs: consumables + non-consumables + subscriptions.
  *
  * Feature-gated: shopConfigured is true only when:
- *   1. NEXT_PUBLIC_COIN_PRODUCTS or ONEB_IAP_PRODUCTS lists product ids, e.g.
- *        [{"productId":"com.1brun.coins.200"}]
- *      (ids should match App Store Connect + lib/purchases/catalog.ts);
+ *   1. there are product ids to sell: every id in lib/purchases/catalog.ts, or only the ones in
+ *      NEXT_PUBLIC_COIN_PRODUCTS / ONEB_IAP_PRODUCTS when set, e.g.
+ *        [{"productId":"com.1brun.coins.600"}]
+ *      A product that isn't in App Store Connect can't be charged for: StoreKit won't return it;
  *   2. a StoreKit bridge plugin named `OnebIapStore` (preferred) or `OnebKeyStore`
  *      is registered with Capacitor.
  *
@@ -21,7 +22,7 @@
 
 import { isNativeApp } from '@/lib/platform/isNativeApp';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
-import { shopProductById, type ShopCatalogProduct } from '@/lib/purchases/catalog';
+import { SHOP_CATALOG, shopProductById, type ShopCatalogProduct } from '@/lib/purchases/catalog';
 import { applyVerifiedPurchase, restorePurchases, type VerifiedPurchaseResult } from '@/lib/purchases/entitlements';
 
 export interface CoinProductConfig {
@@ -43,6 +44,7 @@ interface IapStorePlugin {
   unfinishedTransactions(): Promise<{ transactions: { transactionId: string; productId: string }[] }>;
   finish(options: { transactionId: string }): Promise<void>;
   manageSubscriptions?(): Promise<void>;
+  addListener?(event: 'transactionUpdated', callback: () => void): unknown;
 }
 
 function parseProductEnv(raw: string | undefined): CoinProductConfig[] {
@@ -64,11 +66,12 @@ function parseProductEnv(raw: string | undefined): CoinProductConfig[] {
   }
 }
 
-/** Product ids enabled via env (App Store Connect live set). */
+/** Product ids on sale: the whole catalog, unless the build names a smaller set. */
 export function coinProductConfig(): CoinProductConfig[] {
   const fromPublic = parseProductEnv(process.env.NEXT_PUBLIC_COIN_PRODUCTS);
   if (fromPublic.length > 0) return fromPublic;
-  return parseProductEnv(process.env.ONEB_IAP_PRODUCTS);
+  const fromServer = parseProductEnv(process.env.ONEB_IAP_PRODUCTS);
+  return fromServer.length > 0 ? fromServer : SHOP_CATALOG.map(({ productId }) => ({ productId }));
 }
 
 function plugin(): IapStorePlugin | null {
@@ -174,7 +177,8 @@ export async function buyProduct(productId: string, accountId: string): Promise<
     return { ok: true, coins: checked.grant.coins ?? 0 };
   } catch (err) {
     console.error('[iap] purchase failed', err);
-    return { ok: false, reason: 'error' };
+    const missing = /unknown_product/.test(String((err as { message?: unknown } | null)?.message ?? ''));
+    return { ok: false, reason: missing ? 'unavailable' : 'error' };
   }
 }
 
@@ -197,6 +201,26 @@ export async function syncPendingPurchases(): Promise<number> {
     console.error('[iap] pending sync failed', err);
   }
   return granted;
+}
+
+/** Renewals and Ask to Buy approvals, which arrive without anyone tapping Buy. */
+let onGranted: (() => void) | null = null;
+let listening = false;
+
+/** Settles waiting purchases for the signed-in account now, and whenever the App Store reports one. */
+export function watchPurchases(granted: () => void): void {
+  const store = plugin();
+  if (!store) return;
+  onGranted = granted;
+  const settle = () =>
+    void syncPendingPurchases().then((n) => {
+      if (n > 0) onGranted?.();
+    });
+  if (!listening) {
+    listening = true;
+    store.addListener?.('transactionUpdated', settle);
+  }
+  settle();
 }
 
 /**

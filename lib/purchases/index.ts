@@ -35,6 +35,7 @@ export {
   loadCoinProducts,
   buyProduct,
   syncPendingPurchases,
+  watchPurchases,
   restoreOwnedPurchases,
   openSubscriptionSettings,
   type CoinProductConfig,

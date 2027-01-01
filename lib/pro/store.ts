@@ -1,6 +1,7 @@
 /** One shared copy of the account's membership, so Home, Shop, My Runs and the dashboard agree. */
 
 import { useEffect, useSyncExternalStore } from 'react';
+import { watchPurchases } from '@/lib/purchases';
 import { fetchProState, type ProState } from './api';
 
 export interface ProSnapshot {
@@ -15,6 +16,7 @@ let snap: ProSnapshot = EMPTY;
 let offset = 0;
 let reading: Promise<ProState | null> | null = null;
 let expiry: number | null = null;
+let watched: string | null = null;
 const listeners = new Set<() => void>();
 
 function set(next: ProSnapshot): void {
@@ -81,6 +83,10 @@ export function usePro(accountId: string | null): ProSnapshot {
   useEffect(() => {
     if (!accountId) return;
     if (snap.accountId !== accountId || !snap.state) void refreshPro(accountId);
+    if (watched !== accountId) {
+      watched = accountId;
+      watchPurchases(() => void refreshPro(accountId));
+    }
     const onVisible = () => {
       if (document.visibilityState === 'visible') void refreshPro(accountId);
     };

@@ -7,6 +7,7 @@ import {
   openSubscriptionSettings,
   restoreOwnedPurchases,
   shopConfigured,
+  syncPendingPurchases,
 } from '@/lib/purchases';
 import { isNativeApp } from '@/lib/platform/isNativeApp';
 import { runDevAction, type ProState } from './api';
@@ -16,14 +17,20 @@ export type SubscribeResult = 'active' | 'cancelled' | 'pending' | 'unconfirmed'
 
 export const PRO_PRICE = PRO_MONTHLY_PRODUCT.displayPrice;
 
-export async function loadProPrice(): Promise<string> {
+/** The App Store's price for Pro. Null on the website, and until Pro exists in App Store Connect. */
+export async function loadStorePrice(): Promise<string | null> {
   const products = await loadCoinProducts();
-  return products.find((p) => p.productId === PRO_MONTHLY_PRODUCT.productId)?.displayPrice ?? PRO_PRICE;
+  return products.find((p) => p.productId === PRO_MONTHLY_PRODUCT.productId)?.displayPrice ?? null;
 }
 
 /** The server activates Pro when Apple confirms the purchase; this waits for that answer. */
-export async function subscribe(accountId: string, state: ProState | null): Promise<SubscribeResult> {
-  if (state?.dev_tools) {
+export async function subscribe(accountId: string, known: ProState | null): Promise<SubscribeResult> {
+  // Without an answer about this account there is no telling a member or a tester from anyone else.
+  const state = known ?? (await refreshPro(accountId));
+  if (!state) return 'failed';
+  if (state.active) return 'active';
+  // A tester gets simulated Pro until the App Store can sell the real one on this device.
+  if (state.dev_tools && !(await loadStorePrice())) {
     const res = await runDevAction('activate');
     if (res.ok) {
       applyProState(accountId, res.data);
@@ -33,6 +40,8 @@ export async function subscribe(accountId: string, state: ProState | null): Prom
     return (await refreshPro(accountId))?.active ? 'active' : 'failed';
   }
   if (!shopConfigured()) return isNativeApp() ? 'unavailable' : 'web';
+  // A payment that was never confirmed is settled first, never paid for again.
+  if ((await syncPendingPurchases()) > 0 && (await refreshPro(accountId))?.active) return 'active';
   const bought = await buyProduct(PRO_MONTHLY_PRODUCT.productId, accountId);
   if (bought.ok) return (await refreshPro(accountId))?.active ? 'active' : 'unconfirmed';
   switch (bought.reason) {

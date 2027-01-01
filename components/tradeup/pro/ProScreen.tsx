@@ -6,7 +6,7 @@ import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
 import {
-  loadProPrice,
+  loadStorePrice,
   manageSubscription,
   PRO_PRICE,
   restorePro,
@@ -40,7 +40,7 @@ const SUBSCRIBE_NOTE: Partial<Record<SubscribeResult, string>> = {
   unavailable: 'The App Store isn’t available right now. Please try again later.',
   web: 'Subscribe in the 1B Run iPhone app. Sign in with this account and Pro works here too.',
   other_account: 'This Apple subscription belongs to another 1B Run account. Sign in to that account to use it.',
-  failed: 'The purchase didn’t go through. Please try again.',
+  failed: 'That didn’t go through. Check your connection and try again.',
 };
 
 const RESTORE_NOTE = {
@@ -67,7 +67,8 @@ export function ProScreen({ forRun = false, onClose }: { forRun?: boolean; onClo
   const busyRef = useRef(false);
   const [reduce] = useState(() => getPrefersReducedMotion());
   const [run] = useState(() => (forRun ? chosenRun() : null));
-  const [price, setPrice] = useState(PRO_PRICE);
+  const [storePrice, setStorePrice] = useState<string | null>(null);
+  const price = storePrice ?? PRO_PRICE;
   const [busy, setBusy] = useState<'buy' | 'restore' | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [auth, setAuth] = useState<'signup' | 'login' | null>(null);
@@ -79,8 +80,8 @@ export function ProScreen({ forRun = false, onClose }: { forRun?: boolean; onClo
   useEffect(() => {
     alive.current = true;
     root.current?.focus({ preventScroll: true });
-    void loadProPrice().then((p) => {
-      if (alive.current) setPrice(p);
+    void loadStorePrice().then((p) => {
+      if (alive.current) setStorePrice(p);
     });
     return () => {
       alive.current = false;
@@ -352,7 +353,7 @@ export function ProScreen({ forRun = false, onClose }: { forRun?: boolean; onClo
             </button>
             <p className={note ? 'is-note' : ''} role="status">
               {note ??
-                (state?.dev_tools
+                (state?.dev_tools && !storePrice
                   ? 'Developer account. Subscribing is free.'
                   : `Renews monthly at ${price}. Cancel anytime in Apple settings.`)}
             </p>
