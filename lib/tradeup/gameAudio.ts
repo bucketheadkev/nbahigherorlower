@@ -1934,6 +1934,22 @@ export function playRivalsOpenSound(): void {
   playCue('rivals_open');
 }
 
+/** Franchise. The title is a long take, so it is decoded as the Finals begin. */
+export function warmFranchiseSounds(): void {
+  (['fran_spend', 'fran_series', 'fran_title'] as const).forEach((c) => void ensureCueBuffer(c));
+}
+export function playFranchiseSpendSound(): void {
+  playCue('fran_spend');
+}
+export function playFranchiseSeriesSound(): void {
+  playCue('fran_series');
+}
+/** Returns a stop, for leaving the celebration early. */
+export function playFranchiseTitleSound(): () => void {
+  const handle = playCue('fran_title');
+  return () => handle.stop(260);
+}
+
 /** Results: who took the matchup. */
 export function playH2HRowWinSound(mine: boolean): void {
   playCue(mine ? 'h2h_row_win' : 'h2h_row_loss');

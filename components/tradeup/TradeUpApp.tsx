@@ -37,7 +37,7 @@ import { CashCupsScreen, type BtpStart } from './cups/CashCupsScreen';
 import { JerseyMakerHost } from './wall/JerseyMakerHost';
 import { LeaderboardHub, type BoardSection } from './LeaderboardHub';
 import { MyRunsScreen } from './MyRunsScreen';
-import { FranchiseScreen } from './FranchiseScreen';
+import { FranchiseHub } from './franchiseRun/FranchiseHub';
 import { RivalsScreen } from './rivals/RivalsScreen';
 import { PlayerHubScreen, type PlayerHubSection } from './playerhub/PlayerHubScreen';
 import { MobileBottomNav, type HubTab } from './MobileBottomNav';
@@ -47,7 +47,6 @@ import { TradeUpHome } from './TradeUpHome';
 import { GameGuide } from './guide/GameGuide';
 import type { GuideId } from '@/lib/i18n/guides';
 import { TradeUpLoading } from './TradeUpLoading';
-import { isFranchiseTycoonUiEnabled } from '@/lib/tradeup/tycoon/featureFlag';
 import { OPEN_COMMUNITY_VOTE_EVENT } from '@/lib/tradeup/openCommunityVote';
 import { OPEN_SHOP_EVENT } from '@/lib/tradeup/openShop';
 import {
@@ -135,7 +134,6 @@ export function TradeUpApp() {
   const [btpStart, setBtpStart] = useState<BtpStart | null>(null);
   const [cupsNote, setCupsNote] = useState<string | null>(null);
   const [visitedFranchise, setVisitedFranchise] = useState(false);
-  const franchiseUi = isFranchiseTycoonUiEnabled();
   const [engineKey, setEngineKey] = useState(0);
   const [circuitRun, setCircuitRun] = useState<CircuitRunConfig | null>(null);
   const [h2hKey, setH2hKey] = useState(0);
@@ -408,6 +406,7 @@ export function TradeUpApp() {
     [handleHubChange],
   );
   const handleVoting = useCallback(() => handleOpenPlayers('vote'), [handleOpenPlayers]);
+  const handleOpenHub = useCallback(() => handleOpenPlayers(COMMUNITY_VOTING_ENABLED ? 'vote' : 'request'), [handleOpenPlayers]);
   const handleOpenCups = useCallback(() => handleHubChange('cups'), [handleHubChange]);
   const handleOpenHome = useCallback(() => handleHubChange('home'), [handleHubChange]);
   const handleOpenMyRuns = useCallback(() => handleHubChange('runs'), [handleHubChange]);
@@ -496,6 +495,8 @@ export function TradeUpApp() {
       '.pm[role="dialog"]',
       '.rs[role="dialog"]',
       '.rvs[role="dialog"]',
+      '.fg[role="dialog"]',
+      '.fg-ask',
       '.rc[role="dialog"]',
       '.gg',
     ].join(',');
@@ -584,6 +585,7 @@ export function TradeUpApp() {
               onTrivia={handleTrivia}
               onOpenWall={handleOpenWall}
               onOpenBounty={handleOpenCups}
+              onOpenPlayers={handleOpenHub}
               allowAccountPrompt={!showSplash && panesReady && !showGuide && !openGuide && !proOpen && !submit && hubTab === 'home'}
               active={hubTab === 'home'}
               revealed={homeRevealed}
@@ -611,7 +613,7 @@ export function TradeUpApp() {
                   className={`hub-pane${hubTab === 'players' ? ' is-active' : ''}`}
                   aria-hidden={hubTab !== 'players'}
                 >
-                  <PlayerHubScreen active={hubTab === 'players'} section={playerSection} onSection={setPlayerSection} />
+                  <PlayerHubScreen active={hubTab === 'players'} section={playerSection} onSection={setPlayerSection} onBack={handleOpenHome} />
                 </div>
               ) : null}
               {visitedRivals ? (
@@ -647,12 +649,12 @@ export function TradeUpApp() {
                   <MyRunsScreen onBack={handleOpenHome} />
                 </div>
               ) : null}
-              {franchiseUi && visitedFranchise ? (
+              {visitedFranchise ? (
                 <div
                   className={`hub-pane${hubTab === 'franchise' ? ' is-active' : ''}`}
                   aria-hidden={hubTab !== 'franchise'}
                 >
-                  <FranchiseScreen active={hubTab === 'franchise'} />
+                  <FranchiseHub active={hubTab === 'franchise'} />
                 </div>
               ) : null}
               {hubTab === 'rank' ? <RankScreen /> : null}

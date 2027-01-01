@@ -68,6 +68,7 @@ import './player-hub.css';
 import './cash-cups.css';
 import './game-guide.css';
 import './rivals.css';
+import './franchise-mode.css';
 import './wall.css';
 import './clipboard.css';
 import './spin-3d.css';

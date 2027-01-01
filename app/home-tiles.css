@@ -1,5 +1,5 @@
 /* =========================================================
-   Home's corner tiles: Daily and Bounty on the left, Pro on the right with the No Ads emblem (no-ads.css) under it.
+   Home's corner tiles: Daily, Player Hub and Bounty on the left, Pro on the right with the No Ads emblem (no-ads.css) under it.
    One size, one navy face, one metallic-blue edge. The same edge is used
    by the Pro, Player Hub and Bounty panels (--steel-edge).
    ========================================================= */
@@ -45,6 +45,7 @@
 }
 
 .home-tile--daily,
+.home-tile--hub,
 .home-tile--bounty,
 .home-tiles {
   position: absolute;
@@ -53,14 +54,30 @@
 }
 
 .home-tile--daily,
+.home-tile--hub,
 .home-tile--bounty {
   left: calc(env(safe-area-inset-left, 0px) + 0.7rem);
 }
 
 /* Level with the No Ads emblem across from it. */
-.home-tile--bounty {
+.home-tile--hub {
   top: calc(env(safe-area-inset-top, 0px) + 9.15rem);
   animation-delay: 0.68s;
+}
+
+.home-tile--bounty {
+  top: calc(env(safe-area-inset-top, 0px) + 13.65rem);
+  animation-delay: 0.76s;
+}
+
+.home-tile--hub .home-tile__label {
+  font-size: 0.5rem;
+  letter-spacing: 0;
+}
+
+/* Avenir Next Condensed on iPhone leaves room for the same size as Bounty. */
+html[data-platform='native'] .home-tile--hub .home-tile__label {
+  font-size: 0.62rem;
 }
 
 .home-tile--bounty .home-tile__label {
@@ -87,7 +104,7 @@
   filter: drop-shadow(0 2px 3px rgba(0, 4, 30, 0.55));
 }
 
-.home-tile--bounty .home-tile__art {
+:is(.home-tile--bounty, .home-tile--hub) .home-tile__art {
   height: 2.25rem;
 }
 

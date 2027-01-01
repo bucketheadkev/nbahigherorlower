@@ -17,7 +17,7 @@ import { useRivalsWaiting } from '@/lib/rivals/store';
 import { playNavTickSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight } from '@/lib/tradeup/haptics';
 
-/** Official hub nav: Player Hub · Leaderboard · Home · Rivals · Shop. `cups` (Bounty) opens from Home, `runs` from Profile. */
+/** Official hub nav: Franchise · Leaderboard · Home · Rivals · Shop. `players` (Player Hub) and `cups` (Bounty) open from Home, `runs` from Profile. */
 export type HubTab = 'players' | 'board' | 'home' | 'rivals' | 'shop' | 'cups' | 'rank' | 'runs' | 'franchise' | 'challenges';
 
 interface MobileBottomNavProps {
@@ -29,11 +29,12 @@ interface MobileBottomNavProps {
 
 const TABS: { id: HubTab; label: MessageKey; icon: ReactNode }[] = [
     {
-      id: 'players',
-      label: 'nav.playerHub',
+      id: 'franchise',
+      label: 'nav.franchise',
       icon: (
         <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden>
-          <path d="M7.5 3h2.35c.2 1.75.95 2.65 2.15 2.65s1.95-.9 2.15-2.65h2.35v3.5c0 2 .85 3.35 2.5 4.1V19.8a1.2 1.2 0 0 1-1.2 1.2H6.2A1.2 1.2 0 0 1 5 19.8v-9.2c1.65-.75 2.5-2.1 2.5-4.1Z" />
+          <path d="M12 3.600c4.900 0 8.900 1.500 9.700 3.700.2.500-.2.900-.7.800C18.600 7.400 15.500 7 12 7s-6.600.4-9 1.100c-.5.100-.9-.3-.7-.8C3.100 5.100 7.100 3.600 12 3.600Z" />
+          <path d="M3.400 10.100c.6-.2 1.300-.3 2-.5v10.800H4.600a1.200 1.200 0 0 1-1.200-1.200ZM7.300 9.300c.8-.1 1.600-.2 2.400-.2v5.400a1.100 1.100 0 0 0-1.100 1.100v4.800H7.300ZM11.600 9h.8c.6 0 1.300 0 1.900.1v5.400H9.700V9.100c.6-.1 1.300-.1 1.900-.1ZM14.300 9.100c.8 0 1.600.1 2.400.2v11.100h-1.300v-4.800a1.100 1.100 0 0 0-1.100-1.100ZM18.600 9.600c.7.100 1.400.3 2 .5v9.100a1.200 1.200 0 0 1-1.200 1.200h-.8ZM10.500 16.400h3v4h-3Z" />
         </svg>
       ),
     },

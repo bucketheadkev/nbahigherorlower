@@ -41,6 +41,7 @@ import { HomeRisingBubbles } from './home/HomeRisingBubbles';
 import { CAP_TRAVEL, ModesFace, PlayFace } from './home/HomeCtaFace';
 import { HomeVault } from './home/HomeVault';
 import { BountyButton } from './home/BountyButton';
+import { PlayerHubButton } from './home/PlayerHubButton';
 import { PlayBurst, playBurst } from './home/PlayBurst';
 import { NoAdsButton } from './noads/NoAdsButton';
 import { ProButton } from './pro/ProButton';
@@ -55,6 +56,7 @@ interface TradeUpHomeProps {
   onTrivia?: () => void;
   onOpenWall: () => void;
   onOpenBounty: () => void;
+  onOpenPlayers: () => void;
   allowAccountPrompt?: boolean;
   /** Home pane is the visible hub tab — idle motion pauses otherwise. */
   active?: boolean;
@@ -83,6 +85,7 @@ export const TradeUpHome = memo(function TradeUpHome({
   onTrivia,
   onOpenWall,
   onOpenBounty,
+  onOpenPlayers,
   allowAccountPrompt = true,
   active = true,
   revealed = true,
@@ -297,7 +300,8 @@ export const TradeUpHome = memo(function TradeUpHome({
       if (reduceMotion) {
         idleRef.current?.kill();
         idleRef.current = null;
-        gsap.set(all.flat(), { clearProps: 'all' });
+        /* Only what the entrance moves: the Bank plate keeps its own sizing variables inline. */
+        gsap.set(all.flat(), { clearProps: 'transform,opacity,visibility' });
         introPlayed.current = true;
         introDone.current = true;
         return;
@@ -690,6 +694,7 @@ export const TradeUpHome = memo(function TradeUpHome({
           onOpen={go(() => setDailyOpen(true), () => playHomeTileSound('daily'))}
         />
       ) : null}
+      {active && revealed ? <PlayerHubButton label={t('nav.playerHub')} onOpen={go(onOpenPlayers, playUiConfirmSound)} /> : null}
       {active && revealed ? <BountyButton label={t('nav.bounty')} onOpen={go(onOpenBounty, () => playHomeTileSound('bounty'))} /> : null}
       {active && revealed ? (
         <div className="home-tiles">

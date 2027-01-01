@@ -5,8 +5,8 @@ import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { requestOpenPro } from '@/lib/pro/open';
 import { usePro } from '@/lib/pro/store';
 import { COMMUNITY_VOTING_ENABLED } from '@/lib/tradeup/communityVoting/config';
-import { playProOpenSound } from '@/lib/tradeup/gameAudio';
-import { hapticTap } from '@/lib/tradeup/haptics';
+import { playProOpenSound, playUiBackSound } from '@/lib/tradeup/gameAudio';
+import { hapticLight, hapticTap } from '@/lib/tradeup/haptics';
 import { CommunityVotingScreen } from '../communityVoting/CommunityVotingScreen';
 import { HubSegments } from '../HubSegments';
 import { ProWord } from '../pro/ProWord';
@@ -26,10 +26,12 @@ export const PlayerHubScreen = memo(function PlayerHubScreen({
   active,
   section,
   onSection,
+  onBack,
 }: {
   active: boolean;
   section: PlayerHubSection;
   onSection: (next: PlayerHubSection) => void;
+  onBack: () => void;
 }) {
   const { state: account } = useAccountAuth();
   const accountId = account.status === 'permanent' ? account.profile.user_id : null;
@@ -41,6 +43,20 @@ export const PlayerHubScreen = memo(function PlayerHubScreen({
     <div className="ph" data-section={section}>
       <div className="ph-bg" aria-hidden />
       <header className="ph-head">
+        <button
+          type="button"
+          className="myruns-head__back ph-back"
+          aria-label="Back to Home"
+          onClick={() => {
+            playUiBackSound();
+            hapticLight();
+            onBack();
+          }}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d="m14.5 5.500-6.500 6.500 6.500 6.500" />
+          </svg>
+        </button>
         <h1>Player Hub</h1>
         <HubSegments<PlayerHubSection> label="Player Hub" value={section} options={SECTIONS} onChange={onSection} />
       </header>

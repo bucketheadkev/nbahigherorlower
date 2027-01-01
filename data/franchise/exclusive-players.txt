@@ -1,0 +1,354 @@
+# Franchise-exclusive players. Classic, 1v1, Bounty and every other mode never read this file.
+#
+#   TEAM | ERA | NAME | ELIGIBLE POSITIONS (first is primary) | PRICE IN MILLIONS | STRENGTHS
+#
+# Strengths shape ratings around the price: S shooting, D defense, P playmaking, R rebounding, O scoring.
+# Every row is checked by scripts/build-franchise-players.ts: the card must not already exist in the
+# Classic pool, and the player must be listed for that team and era in data/decades/gap-report.json.
+# After editing: npm run build:franchise-players
+
+# New Orleans
+NOP | 2000s | Bryce Drew | PG,SG | 9 | S
+NOP | 2000s | Junior Harrington | PG,SG | 12 | D
+NOP | 2000s | Dan Dickau | PG,SG | 62 | SP
+NOP | 2000s | Courtney Alexander | SG,PG | 18 | O
+NOP | 2000s | Casey Jacobsen | SF,SG | 16 | S
+NOP | 2000s | Lee Nailon | PF,SF | 58 | O
+NOP | 2000s | Jamaal Magloire | C | 68 | RD
+NOP | 2000s | Kirk Snyder | SF,SG | 18 | D
+NOP | 2000s | Aaron Williams | C,PF | 13 | R
+NOP | 2000s | Robert Traylor | C,PF | 11 | R
+NOP | 2010s | Brian Roberts | PG | 20 | S
+NOP | 2010s | Tim Frazier | PG | 25 | P
+NOP | 2010s | Toney Douglas | PG,SG | 20 | DS
+NOP | 2010s | Norris Cole | PG,SG | 35 | D
+NOP | 2010s | Jarrett Jack | PG,SG | 48 | P
+NOP | 2010s | Greivis Vásquez | PG,SG | 69 | P
+NOP | 2010s | Jimmer Fredette | SG,PG | 9 | S
+NOP | 2010s | Ian Clark | SG,PG | 14 | S
+NOP | 2010s | E'Twaun Moore | SG,PG | 38 | S
+NOP | 2010s | Marcus Thornton | SG | 44 | OS
+NOP | 2010s | Quincy Pondexter | SF,SG | 14 | SD
+NOP | 2010s | Darius Miller | SF,SG | 15 | S
+NOP | 2010s | Solomon Hill | SF,PF | 14 | D
+NOP | 2010s | Al-Farouq Aminu | SF,PF | 36 | RD
+NOP | 2010s | Trevor Ariza | SF,SG | 58 | D
+NOP | 2010s | Dante Cunningham | PF,SF | 13 | D
+NOP | 2010s | Jason Smith | C,PF | 17 | S
+NOP | 2010s | Terrence Jones | PF,C | 46 | RO
+NOP | 2010s | Alexis Ajinça | C | 14 | S
+NOP | 2010s | Cheick Diallo | C,PF | 13 | R
+NOP | 2010s | Darius Songaila | PF,C | 16 | O
+NOP | 2010s | Kenrich Williams | PF,SF | 16 | RD
+NOP | 2020s | Kira Lewis Jr. | PG | 10 | P
+NOP | 2020s | Garrett Temple | SG,SF | 9 | D
+NOP | 2020s | Jaxson Hayes | C,PF | 16 | D
+NOP | 2020s | Yves Missi | C | 34 | RD
+
+# Memphis (and Vancouver)
+MEM | 1990s | Terry Dehere | PG,SG | 9 | S
+MEM | 1990s | Eric Murdock | PG,SG | 32 | DP
+MEM | 1990s | Lawrence Moten | SG,SF | 13 | O
+MEM | 1990s | Anthony Avent | PF,C | 14 | R
+MEM | 1990s | Eric Mobley | C | 9 | R
+MEM | 2000s | Antonio Burks | PG | 9 | D
+MEM | 2000s | Will Solomon | PG,SG | 10 | S
+MEM | 2000s | Tarence Kinsey | SG,SF | 13 | S
+MEM | 2000s | Dahntay Jones | SF,SG | 12 | D
+MEM | 2000s | Brian Cardinal | PF,SF | 13 | S
+MEM | 2000s | Lawrence Roberts | PF | 9 | R
+MEM | 2000s | Jake Tsakalidis | C | 10 | R
+MEM | 2010s | Jeremy Pargo | PG | 9 | P
+MEM | 2010s | Nick Calathes | PG,SG | 12 | PD
+MEM | 2010s | Sam Young | SF,SG | 13 | O
+MEM | 2010s | Wayne Selden | SG,SF | 14 | S
+MEM | 2010s | Quincy Pondexter | SF,SG | 13 | SD
+MEM | 2010s | James Ennis III | SF,SG | 14 | D
+MEM | 2010s | Jeff Green | SF,PF | 62 | O
+MEM | 2010s | Brandan Wright | PF,C | 13 | D
+MEM | 2010s | Dante Cunningham | PF,SF | 11 | D
+MEM | 2010s | Ivan Rabb | PF,C | 13 | R
+MEM | 2010s | Ed Davis | PF,C | 15 | RD
+MEM | 2010s | Hamed Haddadi | C | 9 | R
+MEM | 2010s | Deyonta Davis | C,PF | 10 | D
+MEM | 2010s | Hasheem Thabeet | C | 9 | D
+MEM | 2010s | Kosta Koufos | C | 34 | RD
+MEM | 2020s | Killian Tillie | PF,C | 9 | S
+
+# Toronto
+TOR | 1990s | Jimmy King | SG | 10 | D
+TOR | 1990s | Shawn Respert | SG | 10 | S
+TOR | 1990s | Walt Williams | SF,SG | 74 | S
+TOR | 1990s | Carlos Rogers | SF,PF | 20 | R
+TOR | 1990s | Sharone Wright | C,PF | 22 | R
+TOR | 1990s | Žan Tabak | C | 17 | R
+TOR | 2000s | Darrick Martin | PG | 9 | P
+TOR | 2000s | Roko Ukić | PG | 10 | P
+TOR | 2000s | Joey Graham | SF,PF | 14 | D
+TOR | 2000s | Michael Bradley | PF | 10 | R
+TOR | 2000s | Loren Woods | C | 10 | RD
+TOR | 2000s | Eric Montross | C | 9 | R
+TOR | 2000s | Matt Bonner | PF,C | 17 | S
+TOR | 2000s | Keon Clark | C,PF | 46 | DR
+TOR | 2000s | Jerome Williams | PF,SF | 52 | RD
+TOR | 2010s | John Lucas III | PG | 10 | S
+TOR | 2010s | Lorenzo Brown | PG,SG | 9 | P
+TOR | 2010s | Delon Wright | PG,SG | 18 | D
+TOR | 2010s | Cory Joseph | PG | 27 | D
+TOR | 2010s | Greivis Vásquez | PG,SG | 28 | PS
+TOR | 2010s | Gary Forbes | SG,SF | 13 | O
+TOR | 2010s | Antoine Wright | SG,SF | 14 | D
+TOR | 2010s | Patrick McCaw | SG,SF | 9 | D
+TOR | 2010s | James Johnson | SF,PF | 36 | D
+TOR | 2010s | DeMarre Carroll | SF,PF | 52 | DS
+TOR | 2010s | Linas Kleiza | SF,PF | 42 | O
+TOR | 2010s | Reggie Evans | PF,C | 14 | R
+TOR | 2010s | Tyler Hansbrough | PF | 12 | R
+TOR | 2010s | Quincy Acy | PF | 9 | D
+TOR | 2010s | Ed Davis | PF,C | 23 | RD
+TOR | 2010s | Aaron Gray | C | 9 | R
+TOR | 2010s | Bismack Biyombo | C | 32 | RD
+TOR | 2020s | Stanley Johnson | SF,PF | 10 | D
+TOR | 2020s | DeAndre' Bembry | SF,SG | 13 | D
+TOR | 2020s | Aron Baynes | C | 15 | R
+TOR | 2020s | Precious Achiuwa | C,PF | 30 | RD
+
+# Orlando
+ORL | 1990s | Brooks Thompson | PG,SG | 9 | S
+ORL | 1990s | Litterial Green | PG | 9 | D
+ORL | 1990s | Donald Royal | SF,PF | 19 | O
+ORL | 1990s | Jerry Reynolds | SF,SG | 62 | OD
+ORL | 1990s | Jeff Turner | PF,C | 14 | S
+ORL | 1990s | Larry Krystkowiak | PF | 10 | R
+ORL | 1990s | Michael Doleac | C,PF | 13 | S
+ORL | 1990s | Stanley Roberts | C | 38 | OR
+ORL | 2000s | Jacque Vaughn | PG | 13 | P
+ORL | 2000s | Anthony Johnson | PG | 10 | P
+ORL | 2000s | Chucky Atkins | PG | 28 | S
+ORL | 2000s | Keyon Dooling | PG,SG | 20 | DS
+ORL | 2000s | DeShawn Stevenson | SG,SF | 36 | D
+ORL | 2000s | Ron Mercer | SF,SG | 70 | O
+ORL | 2000s | Maurice Evans | SF,SG | 23 | DS
+ORL | 2000s | Monty Williams | SF,PF | 15 | D
+ORL | 2000s | Brian Cook | PF,C | 9 | S
+ORL | 2000s | Drew Gooden | PF,C | 62 | R
+ORL | 2000s | John Amaechi | C,PF | 52 | O
+ORL | 2000s | Andrew DeClercq | C,PF | 11 | R
+ORL | 2000s | Steven Hunter | C | 9 | D
+ORL | 2010s | Shelvin Mack | PG,SG | 19 | P
+ORL | 2010s | Jerian Grant | SG,PG | 10 | P
+ORL | 2010s | Devyn Marble | SG,SF | 9 | D
+ORL | 2010s | Von Wafer | SG | 10 | S
+ORL | 2010s | Wes Iwundu | SF,SG | 12 | D
+ORL | 2010s | Andrew Nicholson | PF,C | 14 | O
+ORL | 2010s | Brandon Bass | PF,C | 48 | OS
+ORL | 2010s | Glen Davis | PF,C | 54 | OR
+ORL | 2010s | Kyle O'Quinn | C,PF | 13 | RD
+ORL | 2010s | Dewayne Dedmon | C | 10 | D
+ORL | 2010s | Khem Birch | C,PF | 12 | D
+ORL | 2010s | Bismack Biyombo | C | 28 | RD
+ORL | 2020s | Michael Carter-Williams | PG,SG | 18 | D
+ORL | 2020s | Ignas Brazdeikis | SF | 12 | S
+ORL | 2020s | Caleb Houstan | SF,SG | 10 | S
+ORL | 2020s | James Ennis III | SF,SG | 22 | D
+ORL | 2020s | Mo Bamba | C | 34 | DR
+
+# Minnesota
+MIN | 1990s | Scott Brooks | PG | 10 | S
+MIN | 1990s | Sidney Lowe | PG | 9 | P
+MIN | 1990s | Darrick Martin | PG | 20 | P
+MIN | 1990s | James Robinson | SG,PG | 17 | S
+MIN | 1990s | Gerald Glass | SF,SG | 26 | O
+MIN | 1990s | Tod Murphy | PF | 14 | R
+MIN | 1990s | Randy Breuer | C | 36 | D
+MIN | 1990s | Stojko Vranković | C | 10 | D
+MIN | 2000s | Kevin Ollie | PG | 10 | P
+MIN | 2000s | Fred Hoiberg | SG,SF | 15 | S
+MIN | 2000s | Greg Buckner | SG,SF | 10 | D
+MIN | 2000s | Rodney Carney | SF,SG | 13 | D
+MIN | 2000s | Ryan Gomes | SF,PF | 60 | RO
+MIN | 2000s | Joe Smith | PF,C | 66 | RD
+MIN | 2000s | Gary Trent | PF | 14 | O
+MIN | 2000s | Eddie Griffin | PF,C | 15 | D
+MIN | 2000s | Mark Madsen | C,PF | 9 | R
+MIN | 2000s | Loren Woods | C | 9 | D
+MIN | 2010s | Wayne Ellington | SG | 13 | S
+MIN | 2010s | Brandon Rush | SG,SF | 10 | S
+MIN | 2010s | Chase Budinger | SF,SG | 15 | S
+MIN | 2010s | Wesley Johnson | SF,SG | 18 | S
+MIN | 2010s | Shabazz Muhammad | SF,SG | 25 | O
+MIN | 2010s | Corey Brewer | SF,SG | 48 | D
+MIN | 2010s | Adreian Payne | PF,C | 9 | R
+MIN | 2010s | Anthony Tolliver | PF,SF | 30 | S
+MIN | 2010s | Thaddeus Young | PF,SF | 72 | D
+MIN | 2020s | Josh Okogie | SG,SF | 12 | D
+MIN | 2020s | Jake Layman | SF,PF | 11 | S
+
+# Dallas
+DAL | 1990s | Scott Brooks | PG | 13 | S
+DAL | 1990s | Morlon Wiley | PG,SG | 9 | S
+DAL | 1990s | Khalid Reeves | PG,SG | 25 | P
+DAL | 1990s | Mike Iuzzolino | PG | 28 | PS
+DAL | 1990s | Terry Davis | PF,C | 42 | R
+DAL | 1990s | Lorenzo Williams | PF,C | 13 | RD
+DAL | 1990s | David Wood | PF | 10 | S
+DAL | 2000s | Adrian Griffin | SG,SF | 13 | D
+DAL | 2000s | Antoine Wright | SG,SF | 14 | D
+DAL | 2000s | Gerald Green | SG,SF | 10 | O
+DAL | 2000s | Greg Buckner | SF,SG | 12 | D
+DAL | 2000s | Devean George | SF,PF | 10 | D
+DAL | 2000s | Brandon Bass | PF,C | 42 | O
+DAL | 2010s | Shane Larkin | PG | 10 | S
+DAL | 2010s | Rodrigue Beaubois | PG,SG | 18 | S
+DAL | 2010s | Trey Burke | PG,SG | 27 | O
+DAL | 2010s | Justin Anderson | SF,SG | 12 | D
+DAL | 2010s | Jae Crowder | SF,PF | 30 | D
+DAL | 2010s | Brandan Wright | PF,C | 38 | O
+DAL | 2010s | Dwight Powell | PF,C | 42 | O
+DAL | 2020s | Dante Exum | PG,SG | 24 | P
+DAL | 2020s | Maxi Kleber | PF,C | 28 | DS
+DAL | 2020s | Brandon Williams | PG | 20 | O
+
+# Charlotte
+CHA | 1990s | Tony Bennett | PG | 9 | S
+CHA | 1990s | Kevin Lynch | SG,SF | 9 | D
+CHA | 1990s | Eldridge Recasner | SG,PG | 10 | S
+CHA | 1990s | Rafael Addison | SF,SG | 9 | S
+CHA | 1990s | Darrin Hancock | SF | 9 | D
+CHA | 1990s | Eric Leckner | C | 10 | R
+CHA | 1990s | George Zídek | C | 9 | O
+CHA | 2000s | Jeff McInnis | PG | 13 | P
+CHA | 2000s | Bernard Robinson | SG,SF | 10 | D
+CHA | 2000s | DeSagana Diop | C | 9 | D
+CHA | 2000s | Alexis Ajinça | C | 9 | R
+CHA | 2010s | Ramon Sessions | PG | 62 | OP
+CHA | 2010s | Chris Douglas-Roberts | SG,SF | 14 | S
+CHA | 2010s | Josh McRoberts | PF,C | 42 | P
+CHA | 2020s | Brad Wanamaker | PG,SG | 13 | P
+CHA | 2020s | Ish Smith | PG | 30 | P
+
+# Miami
+MIA | 1990s | John Crotty | PG | 10 | P
+MIA | 1990s | Gary Grant | PG | 9 | D
+MIA | 1990s | Tony Smith | SG,PG | 10 | D
+MIA | 1990s | Alec Kessler | PF,C | 11 | R
+MIA | 1990s | Brad Lohaus | PF,C | 9 | S
+MIA | 1990s | Matt Geiger | C | 46 | OR
+MIA | 1990s | Duane Causwell | C | 9 | D
+MIA | 2000s | Keyon Dooling | PG,SG | 12 | D
+MIA | 2000s | Chris Quinn | SG,PG | 13 | S
+MIA | 2000s | Damon Jones | PG,SG | 55 | S
+MIA | 2000s | Derek Anderson | SG,SF | 14 | S
+MIA | 2000s | Dorell Wright | SF,SG | 15 | D
+MIA | 2000s | Mark Strickland | PF,SF | 10 | O
+MIA | 2000s | Joel Anthony | C,PF | 11 | D
+MIA | 2000s | Michael Doleac | C | 10 | S
+MIA | 2010s | Norris Cole | PG | 16 | D
+MIA | 2010s | Terrel Harris | SG | 9 | D
+MIA | 2010s | James Jones | SF,PF | 10 | S
+MIA | 2010s | Derrick Jones Jr. | SF,PF | 15 | D
+MIA | 2010s | Josh McRoberts | PF | 11 | P
+MIA | 2010s | Derrick Williams | PF,SF | 13 | O
+MIA | 2010s | Chris Andersen | C,PF | 32 | DR
+MIA | 2020s | KZ Okpala | PF,SF | 9 | D
+MIA | 2020s | Dewayne Dedmon | C | 17 | R
+
+# Brooklyn (and New Jersey)
+BKN | 1980s | Lowes Moore | PG,SG | 18 | P
+BKN | 1980s | Kevin McKenna | SG,SF | 13 | S
+BKN | 1990s | Rumeal Robinson | PG,SG | 23 | P
+BKN | 1990s | Tate George | SG,PG | 10 | P
+BKN | 1990s | Chris Carr | SG,SF | 13 | O
+BKN | 2000s | Anthony Johnson | PG | 9 | P
+BKN | 2000s | Jacque Vaughn | PG | 11 | P
+BKN | 2000s | Marcus Williams | PG | 18 | P
+BKN | 2000s | Chris Douglas-Roberts | SG,SF | 13 | O
+BKN | 2000s | Todd MacCulloch | C | 34 | O
+BKN | 2000s | Aaron Williams | C,PF | 30 | R
+BKN | 2010s | Isaiah Whitehead | PG,SG | 17 | O
+BKN | 2010s | Shabazz Napier | PG,SG | 26 | S
+BKN | 2010s | Ed Davis | C,PF | 28 | R
+
+# San Antonio
+SAS | 1990s | Sean Higgins | SF,SG | 9 | S
+SAS | 1990s | Carl Herrera | PF,C | 12 | R
+SAS | 2000s | Ime Udoka | SF,SG | 12 | DS
+SAS | 2000s | Kurt Thomas | PF,C | 14 | DR
+SAS | 2010s | Kyle Anderson | SF,PF | 33 | DP
+SAS | 2010s | Dewayne Dedmon | C | 24 | RD
+SAS | 2020s | Doug McDermott | SF,PF | 42 | S
+SAS | 2020s | Zach Collins | C,PF | 41 | RP
+
+# Denver
+DEN | 1990s | Mark Macon | SG | 25 | D
+DEN | 1990s | Todd Lichti | SG,SF | 24 | S
+DEN | 1990s | Blair Rasmussen | C,PF | 60 | R
+DEN | 2000s | Vincent Yarbrough | SG,SF | 17 | D
+DEN | 2010s | Rudy Fernández | SG,SF | 24 | S
+DEN | 2010s | J.J. Hickson | PF,C | 46 | R
+DEN | 2010s | Darrell Arthur | PF,C | 30 | S
+DEN | 2010s | JaVale McGee | C | 44 | D
+DEN | 2020s | JaMychal Green | PF,C | 32 | RS
+
+# Indiana
+IND | 1990s | Greg Dreiling | C | 9 | D
+IND | 2000s | Fred Jones | SG,PG | 36 | O
+IND | 2000s | Scot Pollard | C,PF | 12 | R
+IND | 2010s | Josh McRoberts | PF,C | 18 | P
+IND | 2010s | Tyler Hansbrough | PF | 24 | RO
+IND | 2010s | Kyle O'Quinn | C,PF | 10 | D
+IND | 2020s | Justin Holiday | SG,SF | 34 | S
+IND | 2020s | Chris Duarte | SG,SF | 34 | S
+IND | 2020s | Isaiah Jackson | C,PF | 32 | D
+
+# Clippers
+LAC | 1990s | Darrick Martin | PG | 34 | P
+LAC | 1990s | Gary Grant | PG,SG | 34 | PD
+
+# Portland
+POR | 1980s | Darnell Valentine | PG | 40 | DP
+POR | 1980s | Billy Ray Bates | SG | 50 | O
+POR | 1990s | Mark Bryant | PF,C | 32 | R
+POR | 2000s | Jarrett Jack | PG,SG | 42 | P
+POR | 2000s | Channing Frye | PF,C | 32 | S
+POR | 2010s | Ed Davis | PF,C | 38 | R
+POR | 2020s | Brandon Williams | PG,SG | 58 | O
+
+# Utah
+UTA | 2000s | Scott Padgett | PF | 10 | S
+UTA | 2010s | Trevor Booker | PF | 42 | R
+UTA | 2020s | Georges Niang | PF,SF | 15 | S
+UTA | 2020s | Eric Paschall | PF,SF | 12 | O
+
+# One or two thin spots elsewhere
+BOS | 2000s | Glen Davis | PF,C | 36 | O
+BOS | 2010s | Brandon Bass | PF,C | 48 | O
+CHI | 1980s | Craig Hodges | SG,PG | 48 | S
+CHI | 2010s | Kyle Korver | SG,SF | 42 | S
+CHI | 2010s | Justin Holiday | SG,SF | 40 | S
+CHI | 2010s | Doug McDermott | SF | 46 | S
+CLE | 1990s | Chucky Brown | SF,PF | 17 | D
+CLE | 2000s | Jumaine Jones | SF,PF | 28 | S
+CLE | 2000s | Chris Mihm | C | 38 | R
+CLE | 2010s | Alonzo Gee | SF,SG | 24 | D
+CLE | 2010s | Cedi Osman | SF,SG | 30 | S
+GSW | 1980s | Otis Smith | SG,SF | 42 | O
+LAL | 2000s | Chris Mihm | C | 46 | RD
+LAL | 2010s | Jordan Hill | C,PF | 44 | R
+MIL | 2000s | Jamaal Magloire | C | 40 | R
+MIL | 2010s | Zaza Pachulia | C | 40 | RP
+NYK | 2010s | Lance Thomas | PF,SF | 30 | D
+NYK | 2010s | Chris Copeland | PF,SF | 34 | S
+NYK | 2020s | Obi Toppin | PF | 38 | O
+NYK | 2020s | Taj Gibson | C,PF | 26 | D
+OKC | 2000s | Vladimir Radmanović | PF,SF | 50 | S
+OKC | 2010s | Dion Waiters | SG | 46 | O
+OKC | 2010s | Anthony Morrow | SG,SF | 36 | S
+OKC | 2010s | Jeremy Lamb | SG,SF | 34 | S
+SAC | 1980s | Ricky Berry | SG,SF | 48 | S
+SAC | 2000s | Andrés Nocioni | SF,PF | 52 | SR
+SAC | 2020s | Terence Davis | SG | 40 | S
+WAS | 2010s | Thomas Bryant | C | 46 | O
+WAS | 2010s | Kevin Seraphin | C,PF | 34 | O
+WAS | 2010s | JaVale McGee | C | 46 | D
+WAS | 2020s | Daniel Gafford | C | 52 | D

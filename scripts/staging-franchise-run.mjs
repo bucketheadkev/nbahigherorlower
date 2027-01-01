@@ -1,0 +1,324 @@
+#!/usr/bin/env node
+/**
+ * Staging only: one throwaway account plays Franchise in a real browser from Home to the claimed reward,
+ * with screenshots at iPhone sizes, then checks what the server charged and paid.
+ *
+ *   node scripts/staging-franchise-run.mjs [outDir] [width] [height]
+ *
+ * --finish=champion plants a season that ends that way (by re-rolling the stored seed until it does),
+ * so every ending can be looked at. The account and its run are removed at the end.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { createClient } from '@supabase/supabase-js';
+import { chromium } from 'playwright';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const STG = 'wxifsgypdyrruxybcrcw';
+const PROD = 'rqogjyjfatnyuoorvyix';
+const env = {};
+for (const line of fs.readFileSync(path.join(ROOT, '.env.staging.local'), 'utf8').split(/\r?\n/)) {
+  const m = line.match(/^\s*(STAGING_[A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+  if (m) env[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
+}
+const url = env.STAGING_SUPABASE_URL || '';
+const dbUrl = env.STAGING_DATABASE_URL || '';
+if (!url.includes(STG) || url.includes(PROD) || !dbUrl.includes(STG) || dbUrl.includes(PROD)) {
+  console.error('Refusing: staging only');
+  process.exit(2);
+}
+const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const flag = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1];
+const out = path.resolve(args[0] ?? 'tmp-franchise-qa');
+const size = { width: Number(args[1] ?? 390), height: Number(args[2] ?? 844) };
+const SITE = flag('site') ?? 'http://127.0.0.1:3002';
+const want = flag('finish');
+fs.mkdirSync(out, { recursive: true });
+
+const pg = createRequire(path.join(ROOT, 'tmp/pg-client/package.json'))('pg');
+const db = new pg.Client({ connectionString: dbUrl, ssl: { rejectUnauthorized: false } });
+await db.connect();
+const val = async (sql, a = []) => Object.values((await db.query(sql, a)).rows[0] ?? { x: null })[0];
+const options = { auth: { persistSession: false, autoRefreshToken: false } };
+const admin = createClient(url, env.STAGING_SUPABASE_SERVICE_ROLE_KEY, options);
+
+const email = `franchise-test-${randomUUID()}@example.com`;
+const password = `T${randomUUID()}9!`;
+const made = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+if (made.error) throw made.error;
+const uid = made.data.user.id;
+await db.query('INSERT INTO public.profiles (user_id, username) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET username = excluded.username', [uid, `fran_${uid.slice(0, 6)}`]);
+await db.query("SELECT coin_post($1, 500, 'welcome', 'franchise-qa')", [uid]).catch(async () => {
+  await db.query('INSERT INTO coin_accounts (user_id, balance) VALUES ($1, 500) ON CONFLICT (user_id) DO UPDATE SET balance = 500', [uid]);
+});
+const client = createClient(url, env.STAGING_SUPABASE_ANON_KEY, options);
+const signed = await client.auth.signInWithPassword({ email, password });
+if (signed.error) throw signed.error;
+
+const browser = await chromium.launch({ channel: 'chrome' });
+const context = await browser.newContext({ viewport: size, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await context.addInitScript(
+  ([key, session]) => {
+    localStorage.setItem(key, session);
+    localStorage.setItem('1brun_account_prompt_seen_v1', '1');
+  },
+  [`sb-${STG}-auth-token`, JSON.stringify(signed.data.session)],
+);
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 200)));
+let n = 0;
+const shot = async (name) => {
+  n += 1;
+  const file = path.join(out, `${String(n).padStart(2, '0')}-${name}.png`);
+  await page.screenshot({ path: file });
+  // Nothing may spill sideways or hide text under the fold of a fixed screen.
+  const wide = await page.evaluate(() => {
+    const root = document.querySelector('.fg') ?? document.querySelector('.fh');
+    return root ? root.scrollWidth - root.clientWidth : 0;
+  });
+  if (wide > 1) console.log(`  OVERFLOW ${name}: ${wide}px`);
+};
+const tap = (name, scope = page) => scope.getByRole('button', { name }).first().click({ timeout: 20000 });
+const pause = (ms) => page.waitForTimeout(ms);
+const coins = async () => Number(await val('SELECT balance FROM coin_accounts WHERE user_id = $1', [uid]));
+const bank = async () => Number(await val('SELECT coalesce((SELECT balance FROM bank_accounts WHERE user_id = $1), 0)', [uid]));
+
+let failed = false;
+try {
+  await page.goto(SITE, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await page.locator('.home-tile--hub').waitFor({ timeout: 90000 });
+  await page.waitForFunction(() => !/LOADING/i.test(document.body.innerText), null, { timeout: 60000 }).catch(() => {});
+  await pause(9000);
+  await page.locator('.home-tile--hub').click();
+  await page.locator('.ph-back').waitFor({ timeout: 60000 });
+  await pause(1500);
+  await shot('player-hub');
+  await page.locator('.ph-back').click();
+  await pause(3000);
+  await shot('home');
+  await page.locator('[data-tab="franchise"]').click();
+  await page.locator('.fh-career').waitFor({ timeout: 60000 });
+  await pause(2200);
+  await shot('landing');
+  await page.locator('.fh-help').click();
+  await pause(500);
+  await shot('how');
+  await page.getByRole('tab', { name: 'Rewards' }).last().click();
+  await pause(500);
+  await shot('rewards');
+  await page.locator('.fgs .rvs-top button').click();
+
+  const before = await coins();
+  const bankBefore = await bank();
+  await tap(/Build Franchise/);
+  await page.locator('.fb').waitFor({ timeout: 30000 });
+  await pause(1900);
+  await shot('budget');
+  assert.equal(await coins(), before - 25, 'entry charged once');
+  await page.locator('.fs-teams').first().waitFor();
+  await tap('Chicago Bulls');
+  await pause(700);
+  await shot('team');
+  await tap(/^Buy team/);
+  await page.locator('.fs-arena').first().waitFor();
+  await page.locator('.fs-arena.is-premium').click();
+  await pause(1000);
+  await shot('arena');
+  await tap(/^Build arena/);
+  await page.locator('.fs-coach').first().waitFor();
+  await page.locator('.fs-coach').nth(3).click();
+  await pause(1000);
+  await shot('coach');
+  await tap(/^Hire coach/);
+  await page.locator('.fd').waitFor();
+  await pause(1100);
+  await shot('draft-empty');
+
+  // Leave and come back: the franchise must be exactly where it was.
+  await page.locator('.fd .fg-x').click();
+  await pause(900);
+  await shot('landing-resume');
+  await tap(/Resume Franchise/);
+  await page.locator('.fd').waitFor();
+
+  for (let i = 0; i < 10; i += 1) {
+    await tap('Spin a team');
+    if (i === 0) {
+      await pause(900);
+      await shot('reel');
+    }
+    await page.locator('.fp').waitFor({ timeout: 20000 });
+    await pause(450);
+    if (i === 1) await shot('players');
+    if (i === 2) {
+      await tap(/^Reroll team/);
+      await page.locator('.fp').waitFor({ state: 'detached' });
+      await page.locator('.fp').waitFor({ timeout: 20000 });
+      await pause(400);
+    }
+    // Spend evenly: the best player at or under what each open spot can afford.
+    const left = Number(await page.locator('.fg-budget > span').innerText().then((t) => t.replace(/\D/g, '')));
+    const target = (left / (10 - i)) * 1.12;
+    const rows = await page.locator('.fp-list button:not([disabled])').evaluateAll((els) =>
+      els.map((e, k) => {
+        const t = e.querySelector('.fp-price').textContent;
+        return { k, price: parseFloat(t.slice(1)) * (t.endsWith('B') ? 1e9 : 1e6), ovr: Number(e.querySelector('.fp-ovr').textContent) };
+      }),
+    );
+    const fit = rows.filter((r) => r.price <= target).sort((a, b) => b.ovr - a.ovr)[0] ?? rows[rows.length - 1];
+    await page.locator('.fp-list button:not([disabled])').nth(fit.k).click();
+    await pause(350);
+    if (i === 1 || i === 8) await shot(`deal-${i}`);
+    await tap(/^Sign for/);
+    await page.locator('.fp').waitFor({ state: 'detached', timeout: 20000 });
+    await pause(450);
+    if (i === 4) {
+      await pause(900);
+      await shot('draft-half');
+      await page.locator('.fd-seat.is-filled').first().click();
+      await pause(350);
+      await shot('draft-move');
+      await tap('Done');
+      await page.locator('.fd-power').click();
+      await pause(400);
+      await shot('strength');
+      await page.locator('.fg-ask .fg-alt').click();
+    }
+  }
+  await pause(900);
+  await shot('draft-full');
+
+  const runId = await val('SELECT id FROM fran_runs WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1', [uid]);
+  if (want) {
+    // A title needs a great team; this one is handed stars, on this throwaway run only.
+    if (['champion', 'finals', 'cf'].includes(want)) {
+      const taken = new Set();
+      const roster = {};
+      for (const slot of ['PG', 'SG', 'SF', 'PF', 'C', 'BPG', 'BSG', 'BSF', 'BPF', 'BC']) {
+        const pos = slot.length > 1 && slot[0] === 'B' ? slot.slice(1) : slot;
+        const { rows } = await db.query('SELECT player_id, person FROM fran_players WHERE $1 = ANY (eligible) AND price < 180000000 ORDER BY price DESC LIMIT 40', [pos]);
+        const star = rows.find((r) => !taken.has(r.person));
+        taken.add(star.person);
+        roster[slot] = star.player_id;
+      }
+      await db.query('UPDATE fran_runs SET roster = $2 WHERE id = $1', [runId, JSON.stringify(roster)]);
+    }
+    for (let i = 0; i < 400; i += 1) {
+      await db.query('UPDATE fran_runs SET seed = $2 WHERE id = $1', [runId, String(1000 + i * 7919)]);
+      const got = await val('SELECT _fran_season(team, arena, coach, roster, config, seed) ->> $2 FROM fran_runs WHERE id = $1', [runId, 'result']);
+      if (got === want) break;
+    }
+  }
+  await tap('Simulate season');
+  await pause(300);
+  await shot('lock');
+  const t0 = Date.now();
+  await tap('Start the season');
+  await page.locator('.fl').waitFor({ timeout: 60000 });
+  console.log(`  season simulated and shown in ${Date.now() - t0} ms`);
+  for (const [ms, name] of [[4200, 'season-early'], [5000, 'season-mid']]) {
+    await pause(ms);
+    await shot(name);
+  }
+  await page.locator('.fl.is-done').waitFor({ timeout: 30000 });
+  await pause(800);
+  await shot('season-final');
+  await tap('Season recap');
+  await pause(1700);
+  await shot('recap');
+  await page.locator('.fr-more summary').click();
+  await page.locator('.fr-scroll').evaluate((e) => e.scrollTo(0, e.scrollHeight));
+  await pause(300);
+  await shot('recap-stats');
+  await tap(/^(Begin|View season)/);
+
+  for (let guard = 0; guard < 12; guard += 1) {
+    await page.locator('.fe, .ft, .fk, .fm, .fv, .fy-games.is-playin').first().waitFor({ timeout: 30000 });
+    await pause(900);
+    if (await page.locator('.fe').count()) break;
+    if (await page.locator('.ft').count()) {
+      await pause(1600);
+      await shot('title-rise');
+      await pause(2400);
+      await shot('title-words');
+      await page.getByRole('button', { name: 'See your rewards' }).waitFor({ timeout: 20000 });
+      await shot('title-full');
+      await tap('See your rewards');
+      await page.locator('.fe').waitFor();
+      continue;
+    }
+    if (await page.locator('.fy-games.is-playin').count()) {
+      await pause(1200);
+      await shot('playin');
+      await page.locator('.fg-go').waitFor({ timeout: 40000 });
+      await shot('playin-over');
+      await page.locator('.fg-go').click();
+      await page.locator('.fy-games.is-playin').waitFor({ state: 'detached' });
+    } else if (await page.locator('.fk').count()) {
+      await shot('bracket');
+      await tap('Next series');
+      await page.locator('.fm').waitFor();
+      await pause(1700);
+      await shot('matchup');
+      await tap('Simulate series');
+      await page.locator('.fv').waitFor({ timeout: 20000 });
+    } else if (await page.locator('.fv').count()) {
+      await pause(2600);
+      await shot('series');
+      const skip = page.getByRole('button', { name: 'Skip to the result' });
+      if (await skip.count()) await skip.click().catch(() => {});
+      await page.locator('.fv .fg-go').waitFor({ timeout: 60000 });
+      await pause(500);
+      await shot('series-over');
+      await page.locator('.fv .fg-go').click();
+      await page.locator('.fv').waitFor({ state: 'detached' });
+    }
+  }
+  await pause(1300);
+  await shot('finish');
+  // Coming back before claiming lands on the same page.
+  await page.locator('.fe > .fg-x').click();
+  await pause(900);
+  await tap(/Resume Franchise/);
+  await page.locator('.fe').waitFor();
+  await pause(900);
+  const result = (await db.query('SELECT result, reward FROM fran_runs WHERE id = $1', [runId])).rows[0];
+  const beforeClaim = await coins();
+  await tap('Claim rewards');
+  await pause(1100);
+  await shot('claiming');
+  await page.getByRole('button', { name: /Build another|Get coins/ }).waitFor({ timeout: 20000 });
+  await pause(2200);
+  await shot('claimed');
+  await page.locator('.fe .fr-scroll').evaluate((e) => e.scrollTo(0, e.scrollHeight));
+  await pause(300);
+  await shot('finish-low');
+  assert.equal(await coins(), beforeClaim + Number(result.reward.coins), 'coins paid once');
+  assert.equal(await bank(), bankBefore + Number(result.reward.bank), 'Bank Money paid once');
+  const again = await client.rpc('fran_claim', { p_run: runId });
+  assert.equal(again.error, null);
+  assert.equal(await coins(), beforeClaim + Number(result.reward.coins), 'a second claim pays nothing');
+  assert.equal(await bank(), bankBefore + Number(result.reward.bank), 'a second claim pays nothing');
+  console.log(`PASS ${result.result}: charged 25, paid ${JSON.stringify(result.reward)}`);
+  await tap(/Build another/);
+  await page.locator('.fb, .fs').first().waitFor({ timeout: 20000 });
+  assert.equal(await coins(), beforeClaim + Number(result.reward.coins) - 25, 'the next franchise is charged once');
+  console.log('PASS build another');
+} catch (e) {
+  failed = true;
+  console.log(`FAIL ${e.message.split('\n').slice(0, 6).join('\n')}`);
+  await shot('FAILED').catch(() => {});
+} finally {
+  const seen = [...new Set(errors)].filter((e) => !/favicon|Failed to load resource/.test(e));
+  if (seen.length) console.log(`  page errors:\n    ${seen.slice(0, 8).join('\n    ')}`);
+  await browser.close();
+  await admin.auth.admin.deleteUser(uid);
+  await db.end();
+}
+process.exit(failed ? 1 : 0);

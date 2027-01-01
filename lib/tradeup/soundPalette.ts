@@ -179,6 +179,11 @@ export const SOUND_CUES = {
   // Rivals. Locked to the burst: dropped rather than heard after it.
   rivals_open: { ...event('Rivals opens: clap + basketball slam on the burst'), maxLateMs: 90 },
 
+  // Franchise
+  fran_title: celebration('Franchise: world champions'),
+  fran_series: event('Franchise: a series won'),
+  fran_spend: event('Franchise: money leaves the budget'),
+
   // Home
   bank_collect: { ...event('Home: the +$ drops into Bank money', 600), maxLateMs: 160 },
   ball_bounce: { ...ui('Home basketball tap'), cooldownMs: 40, chokeSelf: false },

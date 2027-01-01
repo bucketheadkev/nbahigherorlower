@@ -116,6 +116,19 @@
   text-transform: uppercase;
 }
 
+.ph-head {
+  position: relative;
+}
+
+.ph-back {
+  position: absolute;
+  z-index: 1;
+  top: -3px;
+  left: 6px;
+  margin: 0;
+  padding: 0 11px;
+}
+
 .ph-empty {
   max-width: 300px;
   margin: 0 auto !important;
