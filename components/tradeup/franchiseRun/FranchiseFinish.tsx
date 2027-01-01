@@ -9,8 +9,8 @@ import { RESULTS, ROUNDS, SLOTS, isBench, posOf, short, teamName } from '@/lib/f
 import { claimReward, type FranState, type Result, type Run, type Sim } from '@/lib/franchise/store';
 import { ordinal } from '@/lib/rivals/store';
 import { formatCash } from '@/lib/tradeup/bank';
-import { playRewardClaimSound, playUiTapSound, playXpFillTick, playXpLevelPing } from '@/lib/tradeup/gameAudio';
-import { playFranchiseCrownSound } from './franchiseAudio';
+import { playRewardClaimSound, playXpFillTick, playXpLevelPing, type CueHandle } from '@/lib/tradeup/gameAudio';
+import { playTap, playTitle } from './franchiseAudio';
 import { hapticHeavy, hapticLight, hapticMedium, hapticSlam, hapticSuccess } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { raiseXpTotal, setXpCoins } from '@/lib/tradeup/xp/storage';
@@ -36,11 +36,13 @@ export function Title({ run, sim, onDone }: { run: Run; sim: Sim; onDone: () => 
   const reduce = getPrefersReducedMotion();
   const [ready, setReady] = useState(reduce);
   const mvp = sim.mvp;
+  const sound = useRef<CueHandle | null>(null);
+  useEffect(() => () => sound.current?.stop(350), []);
 
   useGSAP(
     () => {
       if (reduce) {
-        playFranchiseCrownSound();
+        sound.current = playTitle();
         hapticSuccess();
         return;
       }
@@ -55,7 +57,9 @@ export function Title({ run, sim, onDone }: { run: Run; sim: Sim; onDone: () => 
       gsap
         .timeline({ defaults: { ease: 'power3.out' }, onComplete: () => setReady(true) })
         .fromTo(q('.ft-dark'), { opacity: 0 }, { opacity: 1, duration: 0.9, ease: 'power1.in' }, 0)
-        .add(() => playFranchiseCrownSound(), 1.15)
+        .add(() => {
+          sound.current = playTitle();
+        }, 1.15)
         .fromTo(q('.ft-spot'), { opacity: 0, scaleX: 0.3 }, { opacity: 1, scaleX: 1, duration: 1, ease: 'power2.out' }, 1.25)
         .add(() => hapticMedium(), 1.3)
         .fromTo(q('.ft-cup'), { yPercent: 75, opacity: 0, scale: 0.86 }, { yPercent: 0, opacity: 1, scale: 1, duration: 2, ease: 'power2.out' }, 1.5)
@@ -143,7 +147,7 @@ export function Title({ run, sim, onDone }: { run: Run; sim: Sim; onDone: () => 
             type="button"
             className="fg-text"
             onClick={() => {
-              playUiTapSound();
+              playTap();
               onDone();
             }}
           >
@@ -392,6 +396,7 @@ export function Finish({
               className="fg-alt fe-bracket"
               onClick={() => {
                 hapticLight();
+                playTap();
                 onBracket();
               }}
             >
@@ -421,7 +426,7 @@ export function Finish({
               type="button"
               className="fg-text"
               onClick={() => {
-                playUiTapSound();
+                playTap();
                 onClose();
               }}
             >

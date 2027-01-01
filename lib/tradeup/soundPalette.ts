@@ -181,8 +181,15 @@ export const SOUND_CUES = {
 
   // Franchise
   fran_title: celebration('Franchise: world champions'),
-  fran_series: event('Franchise: a series won'),
-  fran_spend: event('Franchise: money leaves the budget'),
+  fran_series_1: event('Franchise: first round won'),
+  fran_series_2: event('Franchise: conference semifinals won'),
+  fran_series_3: event('Franchise: conference won'),
+  fran_spin: event('Franchise draft: the drum turns (air, soft ticks)'),
+  fran_land: event('Franchise draft: the team lands'),
+  fran_select: ui('Franchise draft: a player is chosen'),
+  fran_sign: event('Franchise draft: a player signs (pen, stamp, brass)'),
+  fran_game_win: event('Franchise: one game won'),
+  fran_game_loss: event('Franchise: one game lost'),
 
   // Home
   bank_collect: { ...event('Home: the +$ drops into Bank money', 600), maxLateMs: 160 },

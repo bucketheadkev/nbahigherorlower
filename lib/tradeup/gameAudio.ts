@@ -1934,22 +1934,6 @@ export function playRivalsOpenSound(): void {
   playCue('rivals_open');
 }
 
-/** Franchise uses the same cues as the rest of the game. Nothing extra is decoded. */
-export function warmFranchiseSounds(): void {}
-/** Money leaving the fictional budget: the same confirm Shop uses when a price is paid. */
-export function playFranchiseSpendSound(): void {
-  playShopTapSound();
-}
-/** A series, or the season, going the player's way. */
-export function playFranchiseSeriesSound(): void {
-  playResultsVictorySound();
-}
-/** Returns a stop, for leaving the celebration early. The win cue is the one 1v1 and Trivia already use. */
-export function playFranchiseTitleSound(): () => void {
-  playResultsVictorySound();
-  return () => {};
-}
-
 /** Results: who took the matchup. */
 export function playH2HRowWinSound(mine: boolean): void {
   playCue(mine ? 'h2h_row_win' : 'h2h_row_loss');

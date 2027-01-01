@@ -5,11 +5,12 @@ import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ARENAS, COACHES, full, short, teamName } from '@/lib/franchise/format';
 import { buyStep, type ArenaId, type CoachId, type Run } from '@/lib/franchise/store';
-import { playBankCashSound, playFranchiseSpendSound, playUiTapSound } from '@/lib/tradeup/gameAudio';
+import { playBankCashSound } from '@/lib/tradeup/gameAudio';
 import { hapticHeavy, hapticLight } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { contrastOnPrimary, getTeamColors } from '@/lib/tradeup/teamColors';
 import { TEAMS } from '@/lib/tradeup/teams';
+import { playTap } from './franchiseAudio';
 import { CloseButton, Count, Go } from './parts';
 
 gsap.registerPlugin(useGSAP);
@@ -76,9 +77,9 @@ export function FranchiseSetup({ run, busy, onClose }: { run: Run; busy: boolean
   const price =
     step === 0 ? (team ? config.team_price : 0) : step === 1 ? config.arenas.find((a) => a.id === arena)!.price : config.coaches.find((c) => c.id === coach)!.price;
   const after = run.left - price;
-  const choose = (fn: () => void, sound: () => void = playUiTapSound) => {
+  const choose = (fn: () => void) => {
     hapticLight();
-    sound();
+    playTap();
     fn();
   };
   const buy = async () => {
@@ -94,7 +95,7 @@ export function FranchiseSetup({ run, busy, onClose }: { run: Run; busy: boolean
         <CloseButton onClick={onClose} />
         <div className="fg-budget" aria-live="polite">
           <small>Budget left</small>
-          <Count value={run.left} format={full} />
+          <span>{full(run.left)}</span>
         </div>
         <ol className="fs-steps" aria-label={`Step ${step + 1} of 3`}>
           {STEPS.map((s, i) => (
@@ -123,7 +124,7 @@ export function FranchiseSetup({ run, busy, onClose }: { run: Run; busy: boolean
                         style={{ background: primary, color: contrastOnPrimary(primary) }}
                         aria-pressed={team === t.id}
                         aria-label={teamName(t.id).full}
-                        onClick={() => choose(() => setTeam(t.id), playFranchiseSpendSound)}
+                        onClick={() => choose(() => setTeam(t.id))}
                       >
                         {t.id}
                       </button>
@@ -192,7 +193,11 @@ export function FranchiseSetup({ run, busy, onClose }: { run: Run; busy: boolean
             </span>
           </p>
         )}
-        <Go quiet disabled={step === 0 && !team} busy={busy} onClick={() => void buy()}>
+        <Go
+          disabled={step === 0 && !team}
+          busy={busy}
+          onClick={() => void buy()}
+        >
           {step === 0 ? 'Buy team' : step === 1 ? 'Build arena' : 'Hire coach'}
           {price ? ` ${short(price)}` : ''}
         </Go>

@@ -5,10 +5,10 @@ import { createPortal } from 'react-dom';
 import { mySeries } from '@/lib/franchise/bracket';
 import { ROUNDS } from '@/lib/franchise/format';
 import { advanceSeason, lastStage, markStageSeen, stageSeen, startFranchise, type Failure, type FranState, type Run } from '@/lib/franchise/store';
-import { playUiTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight } from '@/lib/tradeup/haptics';
 import { holdInterruptions } from '@/lib/tradeup/interruptions';
 import { requestOpenShop } from '@/lib/tradeup/openShop';
+import { playTap } from './franchiseAudio';
 import { FranchiseDraft } from './FranchiseDraft';
 import { Finish, Title } from './FranchiseFinish';
 import { Bracket, PlayIn, SeriesView } from './FranchisePlayoffs';
@@ -53,12 +53,13 @@ function Season({ state, run, busy, onClose, onAgain }: { state: FranState; run:
   };
   const advance = async () => {
     const next = (await advanceSeason())?.run;
-    if (!next?.sim) return;
+    if (!next?.sim) return false;
     const ready = stageOf(next);
     if (ready <= seen) watched(seen, 'finish');
     else if (ready > 2) go({ view: 'series', seen });
     else if (plays(next)) go({ view: 'playin', seen });
     else watched(2, 'bracket');
+    return true;
   };
   const done = run.status === 'complete';
   const round = seen - 2;
@@ -79,7 +80,7 @@ function Season({ state, run, busy, onClose, onAgain }: { state: FranState; run:
           cta={round === 0 ? 'BEGIN PLAYOFFS' : null}
           auto={round > 0}
           busy={busy}
-          onNext={() => void advance()}
+          onNext={advance}
           onClose={onClose}
         />
       );
@@ -114,7 +115,7 @@ export function FranchiseGame({ run, state, busy, error, onClose }: { run: Run; 
   }, []);
   const close = () => {
     hapticLight();
-    playUiTapSound();
+    playTap();
     onClose();
   };
   const again = async () => {

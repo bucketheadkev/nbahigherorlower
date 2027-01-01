@@ -1,58 +1,52 @@
-import { playH2HRowWinSound, playLevelUpSound, playResultsDefeatSound, playResultsVictorySound } from '@/lib/tradeup/gameAudio';
+import { playAccountSuccessSound, playCue, playLevelUpSound, playResultsDefeatSound, playShopTapSound, type CueHandle } from '@/lib/tradeup/gameAudio';
 
 /**
- * One game result at a time. A fast simulation can finish several games inside one beat, so anything
- * that arrives while the last result is still sounding replaces whatever was waiting, and is heard
- * as soon as that gap is up. The sound that plays is always the latest result, never a pile of them.
+ * Everything Franchise plays, apart from the bank reveal and the reward collection, which keep the
+ * game's own sounds. Cues named fran_* belong to this mode only (scripts/generate-franchise-sounds.mjs).
  */
-const GAP_MS = 500;
-let lastAt = -1e9;
-let waiting: boolean | null = null;
-let timer = 0;
 
-function speak(won: boolean) {
-  lastAt = performance.now();
-  playH2HRowWinSound(won);
+/** Every ordinary button, tile, tab and close: one sound throughout the mode. */
+export const playTap = (): void => playShopTapSound();
+
+/* ---------- The draft ---------- */
+
+/** The drum turning. Returns its stop, for a spin that is cut short. */
+export const playSpin = (): CueHandle => playCue('fran_spin', { joinLate: true, force: true });
+export const playLand = (): void => void playCue('fran_land');
+export const playSelect = (): void => void playCue('fran_select');
+export const playSign = (): void => void playCue('fran_sign');
+
+/* ---------- Results ---------- */
+
+let pending = 0;
+let streak = 0;
+/** A run of wins walks a short scale up and back, so 82 of them never hammer one note. */
+const STEPS = [1, 1.1225, 1.2599, 1.1225];
+
+export function playGameResult(won: boolean): void {
+  streak = won ? streak + 1 : 0;
+  if (won) playCue('fran_game_win', { rate: STEPS[(streak - 1) % STEPS.length] });
+  else playCue('fran_game_loss');
 }
 
-function release() {
-  timer = 0;
-  if (waiting == null) return;
-  const won = waiting;
-  waiting = null;
-  speak(won);
+/** The bigger sound that follows the last game, after a breath. Only one can ever be waiting. */
+function follow(play: () => void): void {
+  window.clearTimeout(pending);
+  pending = window.setTimeout(play, 520);
 }
+/** Leaving the screen takes the unheard sound with it. */
+export const hushResults = (): void => window.clearTimeout(pending);
 
-export function playFranchiseGameSound(won: boolean): void {
-  const now = performance.now();
-  if (now - lastAt >= GAP_MS && waiting == null) {
-    speak(won);
-    return;
-  }
-  waiting = won;
-  if (!timer) timer = window.setTimeout(release, Math.max(0, GAP_MS - (now - lastAt)));
+export function playSeasonEnd(seed: number): void {
+  follow(() => (seed <= 6 ? playLevelUpSound(false) : seed <= 10 ? playAccountSuccessSound() : playResultsDefeatSound()));
 }
-
-/** Drop a result that hasn't been heard yet, so a later, bigger sound isn't covered by it. */
-export function hushFranchiseGameSounds(): void {
-  waiting = null;
-  if (timer) window.clearTimeout(timer);
-  timer = 0;
+export function playPlayInEnd(survived: boolean): void {
+  follow(() => (survived ? void playCue('shot_achieve') : playResultsDefeatSound()));
 }
-
-/** A series, or the season, went the player's way. Distinct from a single game, and from the title. */
-export function playFranchiseSeriesWinSound(): void {
-  hushFranchiseGameSounds();
-  playLevelUpSound(false);
+/** Each round is bigger than the last. The Finals win stays silent here: the trophy screen has its own. */
+export function playSeriesEnd(round: number, won: boolean): void {
+  if (won && round === 3) return;
+  follow(() => (won ? void playCue((['fran_series_1', 'fran_series_2', 'fran_series_3'] as const)[round]!) : playResultsDefeatSound()));
 }
-
-export function playFranchiseSeriesLossSound(): void {
-  hushFranchiseGameSounds();
-  playResultsDefeatSound();
-}
-
-/** The championship. The strongest victory sting the game already has. */
-export function playFranchiseCrownSound(): void {
-  hushFranchiseGameSounds();
-  playResultsVictorySound();
-}
+/** World Champions. Returns its stop, for leaving the celebration early. */
+export const playTitle = (): CueHandle => playCue('fran_title');

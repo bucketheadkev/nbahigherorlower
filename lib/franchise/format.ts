@@ -15,6 +15,7 @@ export const slotName = (s: Slot) => (isBench(s) ? `Bench ${posOf(s)}` : `Starti
 export const full = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 /** $412M, $1B, $36.5M */
 export function short(n: number): string {
+  if (n <= 0) return '$0';
   if (n >= 1e9) return `$${Number((n / 1e9).toFixed(2))}B`;
   return `$${Number((Math.floor(n / 1e5) / 10).toFixed(1))}M`;
 }

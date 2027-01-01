@@ -16,13 +16,13 @@ import {
   type FranConfig,
   type Run,
 } from '@/lib/franchise/store';
-import { playUiTapSound, warmFranchiseSounds } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { requestOpenShop } from '@/lib/tradeup/openShop';
 import { AccountAuthSheet } from '../AccountAuthSheet';
 import { CoinBalance } from '../xp/CoinBalance';
 import { RunCoinIcon } from '../xp/RunCoinIcon';
+import { playTap } from './franchiseAudio';
 import { FranchiseSheet, type FranTab } from './FranchiseSheet';
 import { Go, Problem, TeamTile } from './parts';
 
@@ -80,7 +80,6 @@ export function FranchiseHub({ active }: { active: boolean }) {
   useEffect(() => {
     if (!active) return;
     void loadGame();
-    warmFranchiseSounds();
     warmArt();
   }, [active]);
 
@@ -114,7 +113,7 @@ export function FranchiseHub({ active }: { active: boolean }) {
 
   const show = (t: FranTab) => {
     hapticLight();
-    playUiTapSound();
+    playTap();
     setTab(t);
   };
   const build = async () => {
@@ -180,7 +179,7 @@ export function FranchiseHub({ active }: { active: boolean }) {
                     className="rv-btn fh-build"
                     onClick={() => {
                       hapticMedium();
-                      playUiTapSound();
+                      playTap();
                       setPlaying(true);
                     }}
                   >
@@ -208,7 +207,7 @@ export function FranchiseHub({ active }: { active: boolean }) {
                     aria-busy={snap.busy}
                     onClick={() => {
                       hapticMedium();
-                      playUiTapSound();
+                      playTap();
                       void build();
                     }}
                   >
@@ -286,7 +285,7 @@ export function FranchiseHub({ active }: { active: boolean }) {
               type="button"
               className="fg-text"
               onClick={() => {
-                playUiTapSound();
+                playTap();
                 setLeaving(false);
               }}
             >

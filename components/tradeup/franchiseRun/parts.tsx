@@ -2,12 +2,13 @@
 
 import { memo, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import gsap from 'gsap';
-import { clearFranError, type Failure, type Ratings } from '@/lib/franchise/store';
+import { clearFranError, type Card, type Failure, type Pos, type Ratings } from '@/lib/franchise/store';
 import { RATING_NAMES, RATING_SHORT } from '@/lib/franchise/format';
-import { playUiTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticMedium } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { contrastOnPrimary, getTeamColors } from '@/lib/tradeup/teamColors';
+import { ArenaJersey } from '../draft/ArenaJersey';
+import { playTap } from './franchiseAudio';
 
 /** A team's mark: one solid block of its color with its letters. */
 export const TeamTile = memo(function TeamTile({ team, className = '' }: { team: string; className?: string }) {
@@ -21,6 +22,46 @@ export const TeamTile = memo(function TeamTile({ team, className = '' }: { team:
     </svg>
   );
 });
+
+/** The court jersey at thumbnail size: team colors, with the position where a number would be. */
+export const MiniJersey = memo(function MiniJersey({ pos, card }: { pos: Pos; card?: Card }) {
+  const colors = card ? getTeamColors(card.t) : null;
+  return (
+    <span className="fg-jersey" style={{ color: colors ? contrastOnPrimary(colors.primary) : undefined }} aria-hidden>
+      <ArenaJersey position={pos} playerName={card?.n ?? null} colors={colors} />
+      <b>{pos}</b>
+    </span>
+  );
+});
+
+/** One line that shrinks until the whole word fits its column. */
+export function FitText({ text }: { text: string }) {
+  const el = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const node = el.current;
+    const box = node?.parentElement;
+    if (!node || !box) return;
+    const fit = () => {
+      node.style.fontSize = '';
+      node.style.transform = '';
+      const room = box.clientWidth;
+      if (node.offsetWidth <= room) return;
+      const size = parseFloat(getComputedStyle(node).fontSize);
+      node.style.fontSize = `${Math.max(9, Math.floor((size * room * 10) / node.offsetWidth) / 10)}px`;
+      // The longest few names are also narrowed, as they are on a real jersey.
+      if (node.offsetWidth > room) node.style.transform = `scaleX(${room / node.offsetWidth})`;
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [text]);
+  return (
+    <span className="fg-fit">
+      <span ref={el}>{text}</span>
+    </span>
+  );
+}
 
 /** A figure that runs to its next value. Text is written by hand, so a re-render never cuts a count short. */
 export const Count = memo(function Count({
@@ -100,7 +141,7 @@ export function Go({
       aria-busy={busy}
       onClick={() => {
         hapticMedium();
-        if (!quiet) playUiTapSound();
+        if (!quiet) playTap();
         onClick();
       }}
     >
@@ -125,15 +166,15 @@ export function Problem({ error }: { error: Failure | null }) {
   );
 }
 
-/** Five ratings as short bars. `was` ghosts the value before a change. */
-export function Strength({ r, long = false }: { r: Ratings | null; long?: boolean }) {
+/** Five ratings as short bars. */
+export function Strength({ r }: { r: Ratings | null }) {
   return (
-    <ul className={`fg-str${long ? ' is-long' : ''}`}>
+    <ul className="fg-str">
       {RATING_SHORT.map((k, i) => {
         const v = r?.[i] ?? 0;
         return (
           <li key={k} style={{ '--v': Math.max(0, Math.min(1, (v - 30) / 65)) } as CSSProperties} aria-label={`${RATING_NAMES[i]} ${v || 'not set'}`}>
-            <span>{long ? RATING_NAMES[i] : k}</span>
+            <span>{k}</span>
             <b>{v || '–'}</b>
             <i aria-hidden />
           </li>

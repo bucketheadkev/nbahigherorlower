@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { POSITIONS, short, slotName, teamName } from '@/lib/franchise/format';
 import type { Card, Slot } from '@/lib/franchise/store';
-import { WHEEL_SPIN_DURATION_MS, playReelFinalLockSound, playSpinPressSound, startWheelSpinSound, stopWheelSpinSound } from '@/lib/tradeup/gameAudio';
+import { WHEEL_SPIN_DURATION_MS, type CueHandle } from '@/lib/tradeup/gameAudio';
 import { hapticHeavy, hapticMedium } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { contrastOnPrimary, getTeamColors } from '@/lib/tradeup/teamColors';
@@ -11,6 +11,7 @@ import { TEAMS } from '@/lib/tradeup/teams';
 import { ArenaJersey } from '../draft/ArenaJersey';
 import { canRetargetDrum, drumFaces, DrumReel } from '../DrumReel';
 import type { SpinStripItem } from '../SpinReel';
+import { playLand, playSpin, playTap } from './franchiseAudio';
 
 /** How long the landed team holds on the board before its players open. */
 const HOLD_MS = 700;
@@ -46,6 +47,11 @@ export function useTeamDrum(held: string | null, onLand: () => void) {
   live.current.held = held;
   live.current.onLand = onLand;
   const timers = useRef<number[]>([]);
+  const sound = useRef<CueHandle | null>(null);
+  const quiet = () => {
+    sound.current?.stop(50);
+    sound.current = null;
+  };
 
   useEffect(() => {
     const now = live.current;
@@ -53,7 +59,7 @@ export function useTeamDrum(held: string | null, onLand: () => void) {
     return () => {
       now.alive = false;
       timers.current.forEach((id) => window.clearTimeout(id));
-      stopWheelSpinSound();
+      quiet();
     };
   }, []);
 
@@ -67,18 +73,18 @@ export function useTeamDrum(held: string | null, onLand: () => void) {
     live.current.goal = team;
     live.current.at = performance.now();
     setDrum((d) => ({ ...d, id: d.id + 1, faces: teamDrum(team) }));
-    startWheelSpinSound(WHEEL_SPIN_DURATION_MS);
+    if (!getPrefersReducedMotion()) sound.current = playSpin();
   }, []);
 
   const stop = useCallback(() => {
-    stopWheelSpinSound();
+    quiet();
     live.current.busy = false;
     setPhase('idle');
     if (!live.current.held) reset();
   }, [reset]);
 
   const spin = useCallback(
-    (ask: () => Promise<string | null>, press: () => void = playSpinPressSound) => {
+    (ask: () => Promise<string | null>) => {
       const now = live.current;
       if (now.busy) return;
       now.busy = true;
@@ -88,7 +94,7 @@ export function useTeamDrum(held: string | null, onLand: () => void) {
       timers.current.push(window.setTimeout(() => setPressed(false), 250));
       setPhase('spinning');
       hapticMedium();
-      press();
+      playTap();
       if (!still) turn(anyTeam(now.held));
       void ask().then((team) => {
         if (!now.alive) return;
@@ -109,7 +115,8 @@ export function useTeamDrum(held: string | null, onLand: () => void) {
     const now = live.current;
     if (now.answer === null) return stop();
     if (now.answer !== now.goal) return turn(now.answer ?? anyTeam(now.goal));
-    playReelFinalLockSound();
+    quiet();
+    playLand();
     hapticHeavy();
     setPhase('landed');
     timers.current.push(
@@ -233,11 +240,6 @@ export function CourtSeat({ slot, card, state, landing, onTap }: { slot: Slot; c
       <span className={`draft-hub-court__seat-pos${card ? '' : ' is-empty'}`} aria-hidden>
         {slot}
       </span>
-      {card ? (
-        <b className="fd-tag" aria-hidden>
-          {short(card.c)}
-        </b>
-      ) : null}
     </div>
   );
 }

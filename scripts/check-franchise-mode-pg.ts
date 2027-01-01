@@ -77,6 +77,10 @@ await db.exec(prices);
   await db.exec('DELETE FROM fran_runs');
 }
 check('migrations apply, and apply again', true);
+// From here on, any statement that gives a franchise money back stops the script.
+await db.exec(`CREATE FUNCTION never_up() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+    IF NEW.budget_left > OLD.budget_left THEN RAISE EXCEPTION 'BUDGET WENT UP from % to %', OLD.budget_left, NEW.budget_left; END IF; RETURN NEW; END $$;
+  CREATE TRIGGER never_up BEFORE UPDATE ON fran_runs FOR EACH ROW EXECUTE FUNCTION never_up()`);
 
 const one = async <T = any>(sql: string, args: unknown[] = []): Promise<T> => ((await db.query(sql, args)).rows[0] as { r: T }).r;
 const as = (uid: string) => db.exec(`SET t.uid = '${uid}'`);
@@ -116,14 +120,34 @@ check('a refused start leaves no run', (await rpc('fran_state()')).run === null)
 
 type Card = { id: string; n: string; p: string[]; c: number; r: number[]; used?: boolean };
 
+/** What the server says is left, recomputed from $1B and everything bought. Returns what is wrong. */
+function books(run: any): string | null {
+  const price = (list: { id: string; price: number }[], id: string | null) => (id ? list.find((x) => x.id === id)!.price : 0);
+  const spent = (run.team ? run.config.team_price : 0) + price(run.config.arenas, run.arena) + price(run.config.coaches, run.coach)
+    + Object.values(run.roster as Record<string, Card>).reduce((t, c) => t + c.c, 0);
+  if (run.left !== 1_000_000_000 - spent) return `left ${run.left}, should be ${1_000_000_000 - spent}`;
+  const open = 5 - Object.keys(run.roster).length;
+  if (run.status === 'draft' && open && run.cap !== run.left - 12_000_000 * (open - 1)) return `cap ${run.cap} with ${run.left} and ${open} open`;
+  if (run.status === 'draft' && open && run.cap < 12_000_000) return `only ${run.cap} for the next spot`;
+  return null;
+}
+
 async function playRun(uid: string, label: string) {
+  const wrong: string[] = [];
   await as(uid);
   const before = await money(uid);
   let s = await rpc('fran_start()');
   const again = await rpc('fran_start()');
   check(`${label}: starting twice charges 25 once`, again.run.id === s.run.id && (await money(uid)).coins === before.coins - 25, again);
   const id = s.run.id;
-  const act = (fn: string, ...args: string[]) => !s.run ? Promise.reject(new Error(`before ${fn}: ${s.error}`)) : rpc(`${fn}('${id}', ${[s.run.version, ...args].join(', ')})`);
+  const act = async (fn: string, ...args: string[]) => {
+    if (!s.run) throw new Error(`before ${fn}: ${s.error}`);
+    const r = await rpc(`${fn}('${id}', ${[s.run.version, ...args].join(', ')})`);
+    const now = r.run ?? (await rpc('fran_state()')).run;
+    const off = now ? books(now) : null;
+    if (off) wrong.push(`${fn}: ${off}`);
+    return r;
+  };
   check(`${label}: steps cannot be skipped`, (await act('fran_buy', `'coach'`, `'elite'`)).error === 'wrong_step');
   const stale = s.run.version;
   s = await act('fran_buy', `'team'`, `'NOP'`);
@@ -195,6 +219,7 @@ async function playRun(uid: string, label: string) {
   const xp = pay.xp * (uid === P ? 2 : 1);
   check(`${label}: ${res} pays once (${pay.coins} coins, $${pay.bank}, ${xp} XP)`,
     after.coins - mid.coins === pay.coins && after.bank - mid.bank === pay.bank && after.xp - mid.xp === xp, { mid, after });
+  check(`${label}: $1B less everything bought is what is left, after every step`, wrong.length === 0, wrong.slice(0, 5));
   check(`${label}: career counts the season once`, s.career.seasons >= 1 && s.run.paid.coin_balance === after.coins, s.career);
   return id;
 }
@@ -207,6 +232,91 @@ await as(A);
 const open = await rpc('fran_start()');
 check('a new franchise opens after claiming', open.run.status === 'setup' && open.run.id !== runA);
 check('abandoning closes it', (await rpc(`fran_abandon('${open.run.id}')`)).run === null);
+
+// ---------------------------------------------------------------- the last dollars
+
+{
+  // Every combination of open spots, with exactly the reserve left for each and nothing more.
+  await db.exec(`SELECT coin_post('${A}', 2000, 'seed', 'low')`);
+  const cheap = (await db.query<{ id: string; person: string; eligible: string[]; price: number }>('SELECT player_id AS id, person, eligible, price::float8 AS price FROM fran_players WHERE price <= 12000000')).rows;
+  const wrong: string[] = [];
+  let refused = 0;
+  let spins = 0;
+  for (let mask = 1; mask < 32; mask += 1) {
+    const open = FIVE.filter((_, i) => mask & (1 << i));
+    const name = open.join('+');
+    const roster: Record<string, string> = {};
+    const people = new Set<string>();
+    for (const slot of FIVE.filter((x) => !open.includes(x))) {
+      const c = cheap.find((x) => x.eligible.includes(slot) && !people.has(x.person))!;
+      roster[slot] = c.id;
+      people.add(c.person);
+    }
+    let s = await rpc('fran_start()');
+    const id = s.run.id;
+    await db.query(`UPDATE fran_runs SET status = 'draft', team = 'BOS', arena = 'elite', coach = 'elite', roster = $2, budget_left = $3 WHERE id = $1`, [id, JSON.stringify(roster), open.length * 12_000_000]);
+    s = await rpc('fran_state()');
+    let left = open.length * 12_000_000;
+    while (Object.keys(s.run.roster).length < 5) {
+      const rerolls = s.run.rerolls;
+      s = await rpc(`fran_spin('${id}', ${s.run.version}, false)`);
+      spins += 1;
+      if (s.error) { wrong.push(`${name}: spin ${s.error}`); break; }
+      if (s.run.left !== left) wrong.push(`${name}: a spin moved the balance from ${left} to ${s.run.left}`);
+      if (s.run.rerolls !== rerolls) wrong.push(`${name}: a free replacement used a reroll`);
+      const spots = FIVE.filter((x) => !s.run.roster[x]);
+      if (s.run.cap !== left - 12_000_000 * (spots.length - 1)) wrong.push(`${name}: cap ${s.run.cap}`);
+      const board = s.run.spin.board as Card[];
+      const dear = board.find((c) => !c.used && c.c > s.run.cap && spots.some((x) => c.p.includes(x)));
+      if (dear) {
+        const no = await rpc(`fran_pick('${id}', ${s.run.version}, '${dear.id}', '${spots.find((x) => dear.p.includes(x))}')`);
+        if (no.error !== 'over_budget') wrong.push(`${name}: ${dear.n} at ${dear.c} was ${no.error ?? 'signed'}`);
+        else refused += 1;
+      }
+      const pick = board.find((c) => !c.used && c.c <= s.run.cap && spots.some((x) => c.p.includes(x)));
+      if (!pick) { wrong.push(`${name}: nobody to sign on ${s.run.spin.team}`); break; }
+      s = await rpc(`fran_pick('${id}', ${s.run.version}, '${pick.id}', '${spots.find((x) => pick.p.includes(x))}')`);
+      if (s.error) { wrong.push(`${name}: pick ${s.error}`); break; }
+      left -= pick.c;
+      if (s.run.left !== left) wrong.push(`${name}: signing at ${pick.c} left ${s.run.left}, not ${left}`);
+    }
+    if (left < 0 || Object.keys(s.run?.roster ?? {}).length !== 5) wrong.push(`${name}: no legal five`);
+    await rpc(`fran_abandon('${id}')`);
+  }
+  check(`all 31 combinations of open spots finish a legal five on $12M a spot (${spins} spins, ${refused} unaffordable picks refused)`, wrong.length === 0 && refused > 0, wrong.slice(0, 6));
+}
+
+{
+  // Half the league loses its cheap centers for a moment, so a roll often has nobody he could sign.
+  await db.exec('BEGIN');
+  await db.exec("UPDATE fran_players SET price = 50000000 WHERE price <= 12000000 AND 'C' = ANY (eligible) AND team IN (SELECT id FROM fran_teams WHERE idx % 2 = 0)");
+  const four: Record<string, string> = {};
+  const people = new Set<string>();
+  for (const slot of ['PG', 'SG', 'SF', 'PF']) {
+    const c = (await db.query<{ id: string; person: string }>('SELECT player_id AS id, person FROM fran_players WHERE price <= 12000000 AND $1 = ANY (eligible) ORDER BY player_id', [slot])).rows.find((x) => !people.has(x.person))!;
+    four[slot] = c.id;
+    people.add(c.person);
+  }
+  const wrong: string[] = [];
+  let free = 0;
+  for (let i = 0; i < 24; i += 1) {
+    let s = await rpc('fran_start()');
+    const id = s.run.id;
+    await db.query("UPDATE fran_runs SET status = 'draft', team = 'BOS', arena = 'elite', coach = 'elite', roster = $2, budget_left = 12000000, rerolls_left = 0 WHERE id = $1", [id, JSON.stringify(four)]);
+    s = await rpc('fran_state()');
+    s = await rpc(`fran_spin('${id}', ${s.run.version}, false)`);
+    if (s.error) { wrong.push(s.error); break; }
+    if (s.run.spin.replaced) {
+      free += 1;
+      if (s.run.spin.replaced === s.run.spin.team) wrong.push('replaced by itself');
+    }
+    if (s.run.left !== 12_000_000 || s.run.rerolls !== 0) wrong.push(`left ${s.run.left}, rerolls ${s.run.rerolls}`);
+    if (!(s.run.spin.board as Card[]).some((c) => !c.used && c.c <= 12_000_000 && c.p.includes('C'))) wrong.push(`nobody to sign on ${s.run.spin.team}`);
+    await rpc(`fran_abandon('${id}')`);
+  }
+  await db.exec('ROLLBACK');
+  check(`a team with nobody affordable is rerolled free, with no money added and no reroll used (${free} of 24 rolls)`, free > 0 && wrong.length === 0, wrong.slice(0, 5));
+}
 
 // ---------------------------------------------------------------- the season engine
 

@@ -1,16 +1,15 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { afterWinning, bracket, mySeries, playoffSeeds, wins, type Tie } from '@/lib/franchise/bracket';
-import { ROUNDS, short, teamName } from '@/lib/franchise/format';
-import type { PlayInGame, Run, Series, Sim } from '@/lib/franchise/store';
-import { ordinal } from '@/lib/rivals/store';
-import { playH2HClashSound, playUiTapSound } from '@/lib/tradeup/gameAudio';
-import { playFranchiseGameSound, playFranchiseSeriesLossSound, playFranchiseSeriesWinSound } from './franchiseAudio';
-import { hapticHeavy, hapticLight, hapticMedium, hapticSuccess } from '@/lib/tradeup/haptics';
+import { bracket, mySeries, playoffSeeds, wins, type Tie } from '@/lib/franchise/bracket';
+import { ROUNDS, teamName } from '@/lib/franchise/format';
+import type { PlayInGame, Series, Sim } from '@/lib/franchise/store';
+import { hushResults, playGameResult, playPlayInEnd, playSeriesEnd, playTap } from './franchiseAudio';
+import { hapticHeavy, hapticLight, hapticSuccess } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
+import { contrastOnPrimary, getTeamColors } from '@/lib/tradeup/teamColors';
 import { CloseButton, Go, TeamTile } from './parts';
 
 gsap.registerPlugin(useGSAP);
@@ -92,12 +91,18 @@ export function PlayIn({ sim, onDone, onClose }: { sim: Sim; onDone: () => void;
   }, [over]);
   const game = games[at]!;
   const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      hushResults();
+    },
+    [],
+  );
   const ended = () => {
     setSettled(true);
     if (mine(game)) {
       hapticHeavy();
-      playFranchiseGameSound(game.w === sim.me);
+      playGameResult(game.w === sim.me);
     }
     if (at < stop) {
       window.clearTimeout(timer.current);
@@ -109,7 +114,7 @@ export function PlayIn({ sim, onDone, onClose }: { sim: Sim; onDone: () => void;
         mine(game) ? 1500 : 900,
       );
     } else {
-      window.setTimeout(() => (survived ? playFranchiseSeriesWinSound() : playFranchiseSeriesLossSound()), 520);
+      playPlayInEnd(survived);
       if (survived) hapticSuccess();
     }
   };
@@ -153,7 +158,7 @@ export function PlayIn({ sim, onDone, onClose }: { sim: Sim; onDone: () => void;
             type="button"
             className="fg-alt"
             onClick={() => {
-              playUiTapSound();
+              playTap();
               window.clearTimeout(timer.current);
               setSkipped(true);
               setSettled(at === stop);
@@ -168,7 +173,7 @@ export function PlayIn({ sim, onDone, onClose }: { sim: Sim; onDone: () => void;
   );
 }
 
-function Side({ id, sim, lost = false, note, children }: { id: string; sim: Sim; lost?: boolean; note?: string; children?: React.ReactNode }) {
+function Side({ id, sim, lost = false, note, children }: { id: string; sim: Sim; lost?: boolean; note?: string; children?: ReactNode }) {
   return (
     <div className={`fy-side${lost ? ' is-lost' : ''}${id === sim.me ? ' is-me' : ''}`}>
       <TeamTile team={id} />
@@ -187,14 +192,19 @@ function TieBox({ tie, sim, seeds }: { tie: Tie; sim: Sim; seeds: Record<string,
     <li className={`fk-tie${mine ? ' is-me' : ''}${tie.s ? ' is-done' : ''}`}>
       {[tie.hi, tie.lo].map((id, i) =>
         id ? (
-          <p key={id} className={`${tie.s ? (tie.s.w === id ? 'is-w' : 'is-l') : ''}${id === sim.me ? ' is-mine' : ''}`}>
+          <p
+            key={id}
+            className={`${tie.s ? (tie.s.w === id ? 'is-w' : 'is-l') : ''}${id === sim.me ? ' is-mine' : ''}`}
+            style={{ background: getTeamColors(id).primary, color: contrastOnPrimary(getTeamColors(id).primary) }}
+            aria-label={`${seeds[id]} seed ${teamName(id).full}${tie.s ? `, ${wins(tie.s, id)} wins` : ''}`}
+          >
             <i>{seeds[id]}</i>
-            <TeamTile team={id} />
+            <span>{id}</span>
             <b>{tie.s ? wins(tie.s, id) : ''}</b>
           </p>
         ) : (
           <p key={i} className="is-tbd">
-            <span>Winner</span>
+            <span>TBD</span>
           </p>
         ),
       )}
@@ -203,19 +213,33 @@ function TieBox({ tie, sim, seeds }: { tie: Tie; sim: Sim; seeds: Record<string,
 }
 
 /** Both conferences on a fixed bracket, one side at a time, with the Finals always in view. */
-export function Bracket({ sim, watched, title, cta, auto = false, busy = false, onNext, onClose }: { sim: Sim; watched: number; title: string; cta: string | null; auto?: boolean; busy?: boolean; onNext: () => void; onClose: () => void }) {
+export function Bracket({ sim, watched, title, cta, auto = false, busy = false, onNext, onClose }: { sim: Sim; watched: number; title: string; cta: string | null; auto?: boolean; busy?: boolean; onNext: () => void | Promise<boolean>; onClose: () => void }) {
   const next = useRef(onNext);
   next.current = onNext;
   const sent = useRef(false);
+  const alive = useRef(true);
+  /** The last try didn't reach the server. The same step is safe to send again. */
+  const [stuck, setStuck] = useState(false);
+  const go = useCallback(async () => {
+    if (sent.current) return;
+    sent.current = true;
+    setStuck(false);
+    if ((await next.current()) === false && alive.current) {
+      sent.current = false;
+      setStuck(true);
+    }
+  }, []);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   useEffect(() => {
     if (!auto || busy) return;
-    const id = window.setTimeout(() => {
-      if (sent.current) return;
-      sent.current = true;
-      next.current();
-    }, 2000);
+    const id = window.setTimeout(() => void go(), stuck ? 5000 : 2000);
     return () => window.clearTimeout(id);
-  }, [auto, busy]);
+  }, [auto, busy, stuck, go]);
   const [conf, setConf] = useState<'East' | 'West'>(sim.teams[sim.me]!.conf);
   const root = useRef<HTMLDivElement>(null);
   const rounds = useMemo(() => bracket(sim, watched), [sim, watched]);
@@ -226,7 +250,7 @@ export function Bracket({ sim, watched, title, cta, auto = false, busy = false, 
       const q = gsap.utils.selector(root);
       gsap.from(q('.fk-tie'), { y: 16, opacity: 0, duration: 0.4, stagger: 0.035, ease: 'power3.out', clearProps: 'transform,opacity' });
       // The team that just advanced lands in its next series.
-      gsap.fromTo(q(`.fk-col:nth-child(${watched + 1}) .is-mine, .fk-final .is-mine`), { x: -26, opacity: 0 }, { x: 0, opacity: 1, duration: 0.55, delay: 0.45, ease: 'back.out(1.5)', clearProps: 'transform,opacity' });
+      gsap.fromTo(q(`.fk-col[data-round="${watched}"] .is-mine, .fk-final .is-mine`), { x: -26, opacity: 0 }, { x: 0, opacity: 1, duration: 0.55, delay: 0.45, ease: 'back.out(1.5)', clearProps: 'transform,opacity' });
     },
     { scope: root, dependencies: [conf] },
   );
@@ -249,7 +273,7 @@ export function Bracket({ sim, watched, title, cta, auto = false, busy = false, 
             onClick={() => {
               if (c === conf) return;
               hapticLight();
-              playUiTapSound();
+              playTap();
               setConf(c);
             }}
           >
@@ -258,8 +282,11 @@ export function Bracket({ sim, watched, title, cta, auto = false, busy = false, 
         ))}
       </div>
       <div className="fk-tree" key={conf}>
+        {['Round 1', 'Semifinals', 'Conf. Finals'].map((label) => (
+          <h3 key={label}>{label}</h3>
+        ))}
         {[0, 1, 2].map((n) => (
-          <ol key={n} className="fk-col" aria-label={ROUNDS[n]}>
+          <ol key={n} className="fk-col" data-round={n} aria-label={ROUNDS[n]}>
             {rounds[n]!.map((t, i) => (t.c === conf ? <TieBox key={i} tie={t} sim={sim} seeds={seeds} /> : null))}
           </ol>
         ))}
@@ -273,105 +300,11 @@ export function Bracket({ sim, watched, title, cta, auto = false, busy = false, 
         </ol>
       </section>
       <footer className="fg-foot">
-        {cta ? (
-          <Go
-            busy={busy}
-            onClick={() => {
-              if (sent.current) return;
-              sent.current = true;
-              onNext();
-            }}
-          >
-            {cta}
+        {cta || stuck ? (
+          <Go busy={busy} onClick={() => void go()}>
+            {cta ?? 'Continue playoffs'}
           </Go>
         ) : null}
-      </footer>
-    </div>
-  );
-}
-
-/* ---------- Before a series ---------- */
-
-export function Matchup({ run, sim, round, busy, onPlay, onClose }: { run: Run; sim: Sim; round: number; busy: boolean; onPlay: () => void; onClose: () => void }) {
-  const root = useRef<HTMLDivElement>(null);
-  const tie = bracket(sim, round)[round]!.find((t) => t.hi === sim.me || t.lo === sim.me)!;
-  const foe = (tie.hi === sim.me ? tie.lo : tie.hi)!;
-  const seeds = playoffSeeds(sim);
-  const a = sim.teams[sim.me]!;
-  const b = sim.teams[foe]!;
-  const prize = afterWinning(round, run.config);
-  useGSAP(
-    () => {
-      playH2HClashSound();
-      hapticMedium();
-      if (getPrefersReducedMotion()) return;
-      const q = gsap.utils.selector(root);
-      gsap
-        .timeline({ defaults: { ease: 'power3.out' } })
-        .from(q('.fy-side:first-child'), { x: -120, opacity: 0, duration: 0.5 }, 0)
-        .from(q('.fy-side:last-child'), { x: 120, opacity: 0, duration: 0.5 }, 0)
-        .from(q('.fm-vs'), { scale: 2.2, opacity: 0, duration: 0.35, ease: 'power3.in' }, 0.25)
-        .from(q('.fm-rows > div'), { y: 14, opacity: 0, duration: 0.35, stagger: 0.05 }, 0.5)
-        .from(q('.fm-rows i'), { scaleX: 0, duration: 0.5, stagger: 0.03 }, 0.55)
-        .from(q('.fm-stake'), { y: 14, opacity: 0, duration: 0.4 }, 0.85);
-    },
-    { scope: root },
-  );
-  const avg = (r: readonly number[]) => r.reduce((x, y) => x + y, 0) / r.length;
-  const rows: [string, number, number, string, string, boolean?][] = [
-    ['Team strength', avg(a.rate), avg(b.rate), String(Math.round(avg(a.rate))), String(Math.round(avg(b.rate)))],
-    ['Points', a.ppg, b.ppg, a.ppg.toFixed(1), b.ppg.toFixed(1)],
-    ['Points allowed', a.opp, b.opp, a.opp.toFixed(1), b.opp.toFixed(1), true],
-    ['Offense rank', a.off, b.off, ordinal(a.off), ordinal(b.off), true],
-    ['Defense rank', a.def, b.def, ordinal(a.def), ordinal(b.def), true],
-  ];
-  return (
-    <div ref={root} className={`fy fm${round === 3 ? ' is-finals' : ''}`}>
-      <header className="fy-head">
-        <CloseButton onClick={onClose} />
-        <h2>{ROUNDS[round]}</h2>
-        <p>Best of seven</p>
-      </header>
-      <div className="fy-duel is-big">
-        <Side id={sim.me} sim={sim} note={`${ordinal(seeds[sim.me] ?? a.seed)} seed`}>
-          <em>
-            {a.w}–{a.l}
-          </em>
-        </Side>
-        <span className="fm-vs" aria-hidden>
-          VS
-        </span>
-        <Side id={foe} sim={sim} note={`${ordinal(seeds[foe] ?? b.seed)} seed`}>
-          <em>
-            {b.w}–{b.l}
-          </em>
-        </Side>
-      </div>
-      <div className="fm-rows">
-        {rows.map(([label, x, y, tx, ty, low]) => {
-          const mine = low ? x <= y : x >= y;
-          const even = tx === ty;
-          return (
-            <div key={label}>
-              <b className={mine && !even ? 'is-best' : ''}>{tx}</b>
-              <span>{label}</span>
-              <b className={!mine && !even ? 'is-best' : ''}>{ty}</b>
-            </div>
-          );
-        })}
-      </div>
-      <p className="fm-stake">
-        <b>{round === 3 ? 'Win and you’re World Champions' : `Win and you’re in the ${round === 2 ? 'Finals' : ROUNDS[round + 1]}`}</b>
-        <span>
-          {round === 3 ? '' : 'Guarantees '}
-          {prize.bank ? `${short(prize.bank)} Bank Money and ` : ''}
-          {prize.coins} coins
-        </span>
-      </p>
-      <footer className="fg-foot">
-        <Go busy={busy} onClick={onPlay}>
-          Simulate series
-        </Go>
       </footer>
     </div>
   );
@@ -389,7 +322,13 @@ export function SeriesView({ sim, round, onDone, onClose }: { sim: Sim; round: n
   const [settled, setSettled] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      hushResults();
+    },
+    [],
+  );
 
   const games = s.g.map(([h, l, ot, hiHome]) => ({ me: meHi ? h : l, foe: meHi ? l : h, ot, home: Boolean(hiHome) === meHi }));
   const won = (i: number) => games[i]!.me > games[i]!.foe;
@@ -412,7 +351,7 @@ export function SeriesView({ sim, round, onDone, onClose }: { sim: Sim; round: n
     setSettled(true);
     if (won(at)) hapticHeavy();
     else hapticLight();
-    playFranchiseGameSound(won(at));
+    playGameResult(won(at));
     if (at < last) {
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(
@@ -423,11 +362,7 @@ export function SeriesView({ sim, round, onDone, onClose }: { sim: Sim; round: n
         850,
       );
     } else {
-      // The title is celebrated on its own screen, out of a held breath.
-      window.setTimeout(() => {
-        if (!victory) playFranchiseSeriesLossSound();
-        else if (round < 3) playFranchiseSeriesWinSound();
-      }, 520);
+      playSeriesEnd(round, victory);
       if (victory) hapticSuccess();
     }
   };
@@ -487,7 +422,7 @@ export function SeriesView({ sim, round, onDone, onClose }: { sim: Sim; round: n
             type="button"
             className="fg-alt"
             onClick={() => {
-              playUiTapSound();
+              playTap();
               window.clearTimeout(timer.current);
               setSkipped(true);
               setSettled(at === last);

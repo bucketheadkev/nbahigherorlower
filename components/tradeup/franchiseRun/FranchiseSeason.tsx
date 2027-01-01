@@ -1,12 +1,11 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ARENAS, COACHES, isBench, short, surname, teamName } from '@/lib/franchise/format';
 import type { Run, Sim, StatLine } from '@/lib/franchise/store';
-import { playLevelUpSound, playUiTapSound } from '@/lib/tradeup/gameAudio';
-import { playFranchiseGameSound, playFranchiseSeriesLossSound, playFranchiseSeriesWinSound } from './franchiseAudio';
+import { hushResults, playGameResult, playSeasonEnd, playTap } from './franchiseAudio';
 import { hapticHeavy, hapticLight, hapticSuccess } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { ordinal } from '@/lib/rivals/store';
@@ -15,14 +14,15 @@ import { CloseButton, Count, Go, TeamTile } from './parts';
 gsap.registerPlugin(useGSAP);
 
 const SEASON_MS = 15000;
-/** The board changes on a steady beat that is longer than a row's slide, so no slide is ever cut short. */
+/** The board changes on a steady beat, longer than a row's turn, so none is ever cut short. */
 const BEAT_MS = 450;
 const zone = (seed: number) => (seed <= 6 ? 'in' : seed <= 10 ? 'playin' : 'out');
 export const qualified = (seed: number) => (seed <= 6 ? 'Made the playoffs' : seed <= 10 ? 'In the play-in' : 'Missed the playoffs');
 
 /**
  * Fifteen teams from 0–0 to the final table. Every record comes from the server's day-by-day log; the
- * loop only chooses which day is showing. Rows move by transform and text is written by hand, so React
+ * loop only chooses which day is showing. A row jumps to its new place and only its contents roll in, inside
+ * the row's own edges, so no two teams are ever drawn over each other. Text is written by hand, so React
  * renders this screen twice: at the start and at the end.
  */
 export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; onDone: () => void; onClose: () => void }) {
@@ -60,20 +60,22 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
     let tops: number[] = [];
     let order: string[] = [];
     const settle = () => order.forEach((id, i) => (rows.get(id)!.style.transform = `translate3d(0, ${tops[i]}px, 0)`));
+    let live = false;
     const measure = () => {
-      tops = [...box.querySelectorAll<HTMLElement>('.fl-slot')].map((s) => s.offsetTop);
-      box.style.setProperty('--row', `${box.querySelector<HTMLElement>('.fl-slot')?.offsetHeight ?? 0}px`);
-      // A change of size is a cut, never a slide.
-      const live = box.classList.contains('is-live');
-      box.classList.remove('is-live');
+      const spots = [...box.querySelectorAll<HTMLElement>('.fl-slot')];
+      tops = spots.map((s) => s.offsetTop);
+      // The shortest gap decides, so rounding can never make two rows touch.
+      const gaps = tops.slice(1).map((top, i) => top - tops[i]! - 2);
+      box.style.setProperty('--row', `${Math.min(...gaps, spots[0]?.offsetHeight ?? 0)}px`);
       settle();
-      void box.offsetHeight;
-      box.classList.toggle('is-live', live);
     };
     const place = (next: string[]) => {
       next.forEach((id, i) => {
-        rows.get(id)!.classList.toggle('is-up', order.indexOf(id) > i);
-        rows.get(id)!.querySelector('em')!.textContent = String(i + 1);
+        const row = rows.get(id)!;
+        row.querySelector('em')!.textContent = String(i + 1);
+        const was = order.indexOf(id);
+        if (!live || was < 0 || was === i) return;
+        row.firstElementChild!.animate([{ transform: `translateY(${was > i ? 85 : -85}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
       });
       order = next;
       settle();
@@ -109,16 +111,14 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
         ticker.current.className = `fl-tick ${won ? 'is-w' : 'is-l'}`;
         ticker.current.textContent = `${won ? 'W' : 'L'}  ${g[3]}–${g[4]}${g[5] ? ' OT' : ''} ${g[2] ? 'vs' : 'at'} ${teamName(g[1]).nick}`;
       }
-      // One sound per game that just appeared. A jump of several games still ends on the latest result.
-      for (let i = heard; i < played.length; i += 1) playFranchiseGameSound(played[i]![3] > played[i]![4]);
+      // Several games can land on one beat. The board shows the latest, and that is the one heard.
+      if (played.length > heard && day < last && g) playGameResult(g[3] > g[4]);
       heard = played.length;
     };
     measure();
     place(at(0));
     show(0);
-    // The first placement is a cut; everything after it slides.
-    void box.offsetHeight;
-    if (!reduce) box.classList.add('is-live');
+    live = !reduce;
     const observer = new ResizeObserver(measure);
     observer.observe(box);
 
@@ -134,10 +134,7 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
       const seedEl = box.parentElement?.querySelector('.fl-mine');
       const mineFinal = teams.find((t) => t.id === me)!;
       if (seedEl) seedEl.textContent = `${ordinal(mine.seed)} · ${mineFinal.w[last]}–${mineFinal.l[last]}`;
-      window.setTimeout(() => {
-        if (mine.seed <= 10) playFranchiseSeriesWinSound();
-        else playFranchiseSeriesLossSound();
-      }, 520);
+      playSeasonEnd(mine.seed);
       if (mine.seed <= 10) hapticSuccess();
       else hapticHeavy();
       box.classList.add('is-final');
@@ -170,6 +167,7 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
     return () => {
       window.cancelAnimationFrame(raf);
       observer.disconnect();
+      hushResults();
     };
   }, [teams, sim, me, mine.seed, reduce]);
 
@@ -212,11 +210,13 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
         ))}
         {teams.map((t) => (
           <li key={t.id} data-team={t.id} className={`fl-row${t.id === me ? ' is-me' : ''}`}>
-            <em>0</em>
-            <TeamTile team={t.id} />
-            <span>{teamName(t.id).full}</span>
-            <b>0</b>
-            <b>0</b>
+            <div>
+              <em>0</em>
+              <TeamTile team={t.id} />
+              <span>{teamName(t.id).full}</span>
+              <b>0</b>
+              <b>0</b>
+            </div>
           </li>
         ))}
       </ol>
@@ -243,7 +243,7 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
               type="button"
               className="fg-alt"
               onClick={() => {
-                playUiTapSound();
+                playTap();
                 skip.current = true;
               }}
             >
@@ -296,7 +296,7 @@ export function More({ title, children }: { title: string; children: React.React
       <summary
         onClick={() => {
           hapticLight();
-          playUiTapSound();
+          playTap();
         }}
       >
         {title}
@@ -370,9 +370,6 @@ export const seasonFacts = (sim: Sim): [string, string][] => {
 export function SeasonRecap({ run, sim, busy, onNext, onClose }: { run: Run; sim: Sim; busy: boolean; onNext: () => void; onClose: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const t = sim.teams[sim.me]!;
-  useEffect(() => {
-    if (t.seed <= 6) playLevelUpSound(t.seed === 1);
-  }, [t.seed]);
   useGSAP(
     () => {
       if (getPrefersReducedMotion()) return;
@@ -420,7 +417,7 @@ export function SeasonRecap({ run, sim, busy, onNext, onClose }: { run: Run; sim
       </div>
       <footer className="fg-foot">
         <Go busy={busy} onClick={onNext}>
-          {t.seed <= 6 ? 'Begin playoffs' : t.seed <= 10 ? 'Begin play-in' : 'View season results'}
+          {t.seed <= 6 ? 'View bracket' : t.seed <= 10 ? 'Start play-in' : 'View season results'}
         </Go>
       </footer>
     </div>

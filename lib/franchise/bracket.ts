@@ -1,4 +1,4 @@
-import type { FranConfig, Result, Series, Sim } from './store';
+import type { Series, Sim } from './store';
 
 export interface Tie {
   c: Series['c'];
@@ -67,6 +67,3 @@ export function playoffRecord(sim: Sim): [number, number] {
   });
   return [w, l];
 }
-
-/** What a run is worth if it ends by losing the round after this one, or with the title. */
-export const afterWinning = (round: number, config: FranConfig) => config.rewards[(['r2', 'cf', 'finals', 'champion'] as Result[])[round]!];

@@ -1,10 +1,12 @@
 /**
- * Franchise: the championship, a series won, and money leaving the budget.
+ * Franchise's own sounds: the draft drum, signing, 82 results, three series wins and the title.
+ * Nothing here is shared with another mode.
  *
  * Run: node scripts/generate-franchise-sounds.mjs
- * Output: public/sounds/palette/fran_title.wav, fran_series.wav, fran_spend.wav
+ * Output: public/sounds/palette/fran_*.wav
  */
 import { air, boom, env, hall, master, rand, reseed, slap, smooth, SR, stereo, TAU, write } from './sound-engine.mjs';
+import { SPIN_MS, spinSpeed, spinTicks } from '../lib/tradeup/spinCurve.ts';
 
 /** A brass-like voice: harmonics open with the breath, two slightly apart for width. */
 function horn(b, { t0, f, dur, a, pan = 0, attack = 0.035 }) {
@@ -69,32 +71,112 @@ function crowd(b, { t0, dur, a }) {
   crowd(b, { t0: hit - 0.15, dur: 4.1, a: 0.2 });
   [1174.66, 1479.98, 1760, 2349.32, 2959.96].forEach((f, i) => chime(b, { t0: hit + 0.1 + i * 0.11, f, a: 0.085, tau: 0.5, pan: -0.5 + i * 0.25 }));
   for (let t = 0.5; t < 2.6; t += 0.05 + rand() * 0.07) chime(b, { t0: hit + t, f: 3600 + rand() * 2600, a: 0.014, tau: 0.07, pan: rand() * 1.6 - 0.8 });
-  write('fran_title', master(hall(b, { seconds: 1.5, wet: 0.24 }), { target: -15.5, fade: 1.1 }));
+  write('fran_title', master(hall(b, { seconds: 1.5, wet: 0.24 }), { target: -14.5, fade: 1.1 }));
 }
 
-/* A series won: two quick calls and a chord. */
+/** A felt mallet on wood: round, short, no electronics in it. */
+function mallet(b, { t0, f, a, tau, pan = 0 }) {
+  const start = Math.floor(t0 * SR);
+  for (const [ratio, amp, k] of [[1, 1, 1], [2, 0.16, 0.5], [3.93, 0.1, 0.22]]) {
+    for (let i = 0; i < tau * k * 7 * SR && start + i < b[0].length; i += 1) {
+      const v = Math.sin((TAU * f * ratio * i) / SR) * a * amp * env(i / SR, 0.003, tau * k);
+      b[0][start + i] += v * Math.sqrt((1 - pan) / 2);
+      b[1][start + i] += v * Math.sqrt((1 + pan) / 2);
+    }
+  }
+}
+
+/* A series won. Each round adds weight, height, length and people. */
+[
+  { name: 'fran_series_1', len: 1.5, call: [440, 587.33], chord: [739.99, 587.33, 440, 293.66], hold: 0.5, people: 0, target: -18.5 },
+  { name: 'fran_series_2', len: 2.1, call: [440, 587.33, 739.99], chord: [880, 739.99, 587.33, 440, 293.66], hold: 0.85, people: 0.1, target: -17.5 },
+  { name: 'fran_series_3', len: 3, call: [293.66, 440, 587.33, 739.99], chord: [1174.66, 880, 739.99, 587.33, 440, 293.66, 146.83], hold: 1.45, people: 0.17, target: -16.5 },
+].forEach(({ name, len, call, chord, hold, people, target }, n) => {
+  reseed(0x19d3a7 + n);
+  const b = stereo(len);
+  boom(b, { t0: 0, from: 170, to: 50, fall: 0.03, tau: 0.16, a: 0.55, drive: 3 });
+  slap(b, { t0: 0, a: 1, f: 1500, tau: 0.016 });
+  const step = 0.125;
+  call.forEach((f, i) => { horn(b, { t0: i * step, f, dur: 0.085, a: 0.19 }); horn(b, { t0: i * step, f: f / 2, dur: 0.085, a: 0.13 }); });
+  const hit = call.length * step;
+  boom(b, { t0: hit, from: 180, to: 44, fall: 0.035, tau: 0.2 + n * 0.1, a: 0.5 + n * 0.16, drive: 3 });
+  if (n) slap(b, { t0: hit, a: 0.9 + n * 0.3, f: 1500, tau: 0.018 });
+  chord.forEach((f, i) => horn(b, { t0: hit, f, dur: hold, a: 0.17, pan: (i - (chord.length - 1) / 2) * 0.24, attack: 0.022 }));
+  [1479.98, 1760, 2349.32, 2959.96].slice(0, 2 + n).forEach((f, i) => chime(b, { t0: hit + 0.04 + i * 0.075, f, a: 0.07, tau: 0.22 + n * 0.08, pan: -0.35 + i * 0.25 }));
+  if (people) crowd(b, { t0: hit - 0.05, dur: len - hit, a: people });
+  write(name, master(hall(b, { seconds: 0.8 + n * 0.25, wet: 0.18 + n * 0.02 }), { target, fade: 0.4 + n * 0.2 }));
+});
+
+/* The draft drum: moving air that rises and falls with the real drum, and soft wooden ticks.
+   Ticks closer than 75 ms would fuse into a buzz, so those are left to the air. */
 {
-  reseed(0x19d3a7);
-  const b = stereo(1.7);
-  boom(b, { t0: 0, from: 170, to: 50, fall: 0.03, tau: 0.16, a: 0.6, drive: 3 });
-  slap(b, { t0: 0, a: 1.1, f: 1500, tau: 0.016 });
-  [[0, 440], [0.13, 587.33]].forEach(([t0, f]) => { horn(b, { t0, f, dur: 0.09, a: 0.2 }); horn(b, { t0, f: f / 2, dur: 0.09, a: 0.14 }); });
-  [739.99, 587.33, 440, 293.66].forEach((f, i) => horn(b, { t0: 0.27, f, dur: 0.6, a: 0.17, pan: (i - 1.5) * 0.3 }));
-  [1479.98, 1760, 2349.32].forEach((f, i) => chime(b, { t0: 0.3 + i * 0.07, f, a: 0.08, tau: 0.22, pan: -0.3 + i * 0.3 }));
-  write('fran_series', master(hall(b, { seconds: 0.8, wet: 0.18 }), { target: -17.5, fade: 0.4 }));
+  reseed(0x2b7711);
+  const dur = SPIN_MS / 1000;
+  const b = stereo(dur);
+  const speed = (t) => spinSpeed(t / dur);
+  air(b, { t0: 0, dur, f: (t) => 260 + 900 * speed(t), q: 0.75, low: 0.5, level: (t) => 0.3 * speed(t) ** 1.2 * smooth(0, 0.08, t), pan: (t) => 0.35 * Math.sin(TAU * 1.3 * t) });
+  let last = -1;
+  for (const u of spinTicks()) {
+    const t0 = u * dur;
+    if (t0 - last < 0.075 || t0 > dur - 0.02) continue;
+    last = t0;
+    const slow = 1 - spinSpeed(u);
+    mallet(b, { t0, f: 392 + 60 * slow, a: 0.1 + 0.2 * slow, tau: 0.016 + 0.012 * slow, pan: last % 0.2 > 0.1 ? 0.12 : -0.12 });
+    slap(b, { t0, a: 0.1 + 0.16 * slow, f: 1500, tau: 0.005 });
+  }
+  write('fran_spin', master(b, { target: -26, fade: 0.03 }));
 }
 
-/* Money leaves the budget: a counter runs down and a stamp comes down on the deal. */
+/* The team lands: a solid, seated hit with a clean open fifth on top. No empty middle. */
+{
+  reseed(0x31aa09);
+  const b = stereo(0.7);
+  boom(b, { t0: 0, from: 165, to: 62, fall: 0.022, tau: 0.1, a: 0.7, drive: 3, attack: 0.0015 });
+  slap(b, { t0: 0, a: 1.25, f: 2100, tau: 0.01 });
+  mallet(b, { t0: 0.004, f: 293.66, a: 0.24, tau: 0.13 });
+  mallet(b, { t0: 0.004, f: 587.33, a: 0.2, tau: 0.12, pan: -0.15 });
+  mallet(b, { t0: 0.012, f: 880, a: 0.13, tau: 0.1, pan: 0.15 });
+  write('fran_land', master(hall(b, { seconds: 0.4, wet: 0.1 }), { target: -19.5, fade: 0.14 }));
+}
+
+/* A player picked up off the list: a firm touch and two quick rising notes. */
+{
+  reseed(0x3c1f52);
+  const b = stereo(0.3);
+  boom(b, { t0: 0, from: 210, to: 110, fall: 0.012, tau: 0.03, a: 0.34, drive: 2.4, attack: 0.001 });
+  slap(b, { t0: 0, a: 0.8, f: 2600, tau: 0.006 });
+  mallet(b, { t0: 0.002, f: 587.33, a: 0.28, tau: 0.045, pan: -0.1 });
+  mallet(b, { t0: 0.055, f: 880, a: 0.3, tau: 0.06, pan: 0.1 });
+  write('fran_select', master(hall(b, { seconds: 0.25, wet: 0.07 }), { target: -21, fade: 0.06 }));
+}
+
+/* Signed: the pen crosses the page, the deal is stamped, and the room answers. */
 {
   reseed(0x44ce02);
-  const b = stereo(0.62);
-  const hit = 0.23;
-  for (let t0 = 0, gap = 0.021; t0 < hit - 0.02; t0 += gap, gap *= 1.06) {
-    air(b, { t0, dur: 0.014, f: () => 4200 - 5200 * t0, q: 0.9, level: (t) => 0.9 * env(t, 0.0004, 0.0024), pan: () => 0.35 - t0 * 2.4, low: 0.1 });
-  }
-  boom(b, { t0: hit, from: 170, to: 58, fall: 0.02, tau: 0.07, a: 0.56, drive: 3.4, attack: 0.0015 });
-  slap(b, { t0: hit, a: 1.3, f: 1300, tau: 0.014 });
-  chime(b, { t0: hit + 0.005, f: 587.33, a: 0.16, tau: 0.07 });
-  chime(b, { t0: hit + 0.005, f: 880, a: 0.1, tau: 0.06 });
-  write('fran_spend', master(hall(b, { seconds: 0.35, wet: 0.1 }), { target: -18.5, fade: 0.12 }));
+  const b = stereo(1.45);
+  const hit = 0.13;
+  air(b, { t0: 0, dur: hit, f: (t) => 1400 + 15000 * t, q: 0.9, low: 0.15, level: (t) => 0.42 * smooth(0, hit, t), pan: (t) => -0.5 + t * 7 });
+  boom(b, { t0: hit, from: 190, to: 46, fall: 0.028, tau: 0.19, a: 0.85, drive: 3.2, attack: 0.0015 });
+  slap(b, { t0: hit, a: 1.6, f: 1900, tau: 0.016 });
+  [587.33, 440, 369.99, 293.66, 146.83].forEach((f, i) => horn(b, { t0: hit + 0.015, f, dur: 0.42, a: 0.15, pan: (i - 2) * 0.24, attack: 0.02 }));
+  [1174.66, 1479.98, 1760].forEach((f, i) => chime(b, { t0: hit + 0.09 + i * 0.07, f, a: 0.07, tau: 0.2, pan: -0.3 + i * 0.3 }));
+  write('fran_sign', master(hall(b, { seconds: 0.75, wet: 0.17 }), { target: -17.5, fade: 0.4 }));
+}
+
+/* One of 82. Won: two warm notes up. Lost: one low note, and gone. Both well under every other sound. */
+{
+  reseed(0x5501c3);
+  const b = stereo(0.36);
+  slap(b, { t0: 0, a: 0.22, f: 1400, tau: 0.005 });
+  mallet(b, { t0: 0, f: 523.25, a: 0.3, tau: 0.05, pan: -0.12 });
+  mallet(b, { t0: 0.07, f: 783.99, a: 0.32, tau: 0.065, pan: 0.12 });
+  write('fran_game_win', master(hall(b, { seconds: 0.3, wet: 0.1 }), { target: -25, fade: 0.1 }));
+}
+{
+  reseed(0x5501c4);
+  const b = stereo(0.32);
+  slap(b, { t0: 0, a: 0.3, f: 500, tau: 0.01 });
+  mallet(b, { t0: 0, f: 220, a: 0.42, tau: 0.055 });
+  mallet(b, { t0: 0.004, f: 311.13, a: 0.1, tau: 0.035 });
+  write('fran_game_loss', master(hall(b, { seconds: 0.25, wet: 0.08 }), { target: -26, fade: 0.1 }));
 }
