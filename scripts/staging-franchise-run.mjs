@@ -66,6 +66,19 @@ await context.addInitScript(
   ([key, session]) => {
     localStorage.setItem(key, session);
     localStorage.setItem('1brun_account_prompt_seen_v1', '1');
+    const heard = [];
+    window.__franHeard = heard;
+    const note = (seconds) => heard.push({ t: Math.round(performance.now()), d: Math.round((seconds || 0) * 1000) });
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      note(this.buffer?.duration);
+      return start.apply(this, args);
+    };
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (...args) {
+      note(this.duration);
+      return play.apply(this, args);
+    };
   },
   [`sb-${STG}-auth-token`, JSON.stringify(signed.data.session)],
 );
@@ -257,11 +270,9 @@ try {
       if (got === want) break;
     }
   }
-  await tap('Simulate season');
-  await pause(300);
-  await shot('lock');
   const t0 = Date.now();
-  await tap('Start the season');
+  await tap('Simulate season');
+  assert.equal(await page.locator('.fg-ask').count(), 0, 'the season starts without a roster confirmation');
   await page.locator('.fl').waitFor({ timeout: 60000 });
   console.log(`  season simulated and shown in ${Date.now() - t0} ms`);
   // Watch every frame: whenever no row is sliding the board must be in order, with nothing overlapping.
@@ -318,6 +329,15 @@ try {
   assert.match(await page.locator('.fl-cut.is-out').innerText(), /ELIMINATED/i);
   assert.doesNotMatch(await page.locator('.fl-mine').innerText(), /undefined/);
   assert.match(await page.locator('.fl-cols').innerText(), /seed/i);
+  const seasonSounds = await page.evaluate(() => window.__franHeard ?? []);
+  const gameish = seasonSounds.filter((s) => s.d >= 350 && s.d <= 700);
+  assert.ok(gameish.length >= 8, `regular-season games made a sound (${gameish.length})`);
+  for (let i = 1; i < gameish.length; i += 1) {
+    assert.ok(gameish[i].t - gameish[i - 1].t >= 450, 'game sounds did not pile on top of each other');
+  }
+  await page.evaluate(() => {
+    window.__franHeard.length = 0;
+  });
   await tap('Season recap');
   await pause(1700);
   await shot('recap');
@@ -346,28 +366,30 @@ try {
     if (await page.locator('.fy-games.is-playin').count()) {
       await pause(1200);
       await shot('playin');
-      await page.locator('.fg-go').waitFor({ timeout: 40000 });
+      await page.locator('.fy-verdict').waitFor({ timeout: 40000 });
       await shot('playin-over');
-      await page.locator('.fg-go').click();
-      await page.locator('.fy-games.is-playin').waitFor({ state: 'detached' });
+      assert.equal(await page.locator('.fy .fg-go').count(), 0, 'the play-in moves on by itself');
+      await page.locator('.fy-games.is-playin').waitFor({ state: 'detached', timeout: 8000 });
     } else if (await page.locator('.fk').count()) {
       await shot('bracket');
-      await tap('Next series');
-      await page.locator('.fm').waitFor();
-      await pause(1700);
-      await shot('matchup');
-      await tap('Simulate series');
+      const begin = page.getByRole('button', { name: 'BEGIN PLAYOFFS' });
+      if (await begin.count()) {
+        assert.equal(await page.getByRole('button', { name: 'Next series' }).count(), 0, 'the opening bracket says BEGIN PLAYOFFS');
+        await begin.click();
+      } else {
+        assert.equal(await page.locator('.fk .fg-go').count(), 0, 'later brackets advance by themselves');
+      }
       await page.locator('.fv').waitFor({ timeout: 20000 });
     } else if (await page.locator('.fv').count()) {
       await pause(2600);
       await shot('series');
       const skip = page.getByRole('button', { name: 'Skip to the result' });
       if (await skip.count()) await skip.click().catch(() => {});
-      await page.locator('.fv .fg-go').waitFor({ timeout: 60000 });
+      await page.locator('.fv.is-won, .fv.is-lost').waitFor({ timeout: 60000 });
       await pause(500);
       await shot('series-over');
-      await page.locator('.fv .fg-go').click();
-      await page.locator('.fv').waitFor({ state: 'detached' });
+      assert.equal(await page.locator('.fv .fg-go').count(), 0, 'a finished series moves on by itself');
+      await page.locator('.fv').waitFor({ state: 'detached', timeout: 8000 });
     }
   }
   await pause(1300);
@@ -395,6 +417,13 @@ try {
   assert.equal(again.error, null);
   assert.equal(await coins(), beforeClaim + Number(result.reward.coins), 'a second claim pays nothing');
   assert.equal(await bank(), bankBefore + Number(result.reward.bank), 'a second claim pays nothing');
+  const heard = await page.evaluate(() => window.__franHeard ?? []);
+  const crowns = heard.filter((s) => s.d >= 2800 && s.d <= 3400);
+  const seriesWins = heard.filter((s) => s.d >= 1500 && s.d <= 1900);
+  if (result.result === 'champion') assert.equal(crowns.length, 1, 'the title sting played once');
+  else assert.equal(crowns.length, 0, 'a season that fell short did not play the title sting');
+  if (['r2', 'cf', 'finals', 'champion'].includes(result.result)) assert.ok(seriesWins.length >= 1, 'a series win played the series sting');
+  console.log(`  sounds after the season: ${heard.length}, series wins ${seriesWins.length}, title ${crowns.length}`);
   console.log(`PASS ${result.result}: charged 25, paid ${JSON.stringify(result.reward)}`);
   await tap(/Build another/);
   await page.locator('.fb, .fs').first().waitFor({ timeout: 20000 });

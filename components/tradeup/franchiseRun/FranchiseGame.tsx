@@ -5,18 +5,18 @@ import { createPortal } from 'react-dom';
 import { mySeries } from '@/lib/franchise/bracket';
 import { ROUNDS } from '@/lib/franchise/format';
 import { advanceSeason, lastStage, markStageSeen, stageSeen, startFranchise, type Failure, type FranState, type Run } from '@/lib/franchise/store';
-import { playUiBackSound } from '@/lib/tradeup/gameAudio';
+import { playUiTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight } from '@/lib/tradeup/haptics';
 import { holdInterruptions } from '@/lib/tradeup/interruptions';
 import { requestOpenShop } from '@/lib/tradeup/openShop';
 import { FranchiseDraft } from './FranchiseDraft';
 import { Finish, Title } from './FranchiseFinish';
-import { Bracket, Matchup, PlayIn, SeriesView } from './FranchisePlayoffs';
+import { Bracket, PlayIn, SeriesView } from './FranchisePlayoffs';
 import { SeasonRecap, Standings } from './FranchiseSeason';
 import { FranchiseSetup } from './FranchiseSetup';
 import { Problem } from './parts';
 
-type View = 'season' | 'recap' | 'playin' | 'bracket' | 'matchup' | 'series' | 'title' | 'finish' | 'review';
+type View = 'season' | 'recap' | 'playin' | 'bracket' | 'series' | 'title' | 'finish' | 'review';
 /** The trophy is its own stage, one past the Finals. */
 const TITLE = 7;
 
@@ -71,9 +71,18 @@ function Season({ state, run, busy, onClose, onAgain }: { state: FranState; run:
     case 'playin':
       return <PlayIn sim={sim} onDone={() => watched(2, done ? 'finish' : 'bracket')} onClose={onClose} />;
     case 'bracket':
-      return <Bracket sim={sim} watched={round} title={ROUNDS[round]!} cta="Next series" onNext={() => go({ view: 'matchup', seen })} onClose={onClose} />;
-    case 'matchup':
-      return <Matchup run={run} sim={sim} round={round} busy={busy} onPlay={() => void advance()} onClose={onClose} />;
+      return (
+        <Bracket
+          sim={sim}
+          watched={round}
+          title={ROUNDS[round]!}
+          cta={round === 0 ? 'BEGIN PLAYOFFS' : null}
+          auto={round > 0}
+          busy={busy}
+          onNext={() => void advance()}
+          onClose={onClose}
+        />
+      );
     case 'series':
       return (
         <SeriesView
@@ -105,7 +114,7 @@ export function FranchiseGame({ run, state, busy, error, onClose }: { run: Run; 
   }, []);
   const close = () => {
     hapticLight();
-    playUiBackSound();
+    playUiTapSound();
     onClose();
   };
   const again = async () => {

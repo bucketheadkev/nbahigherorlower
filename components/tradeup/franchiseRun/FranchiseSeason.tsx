@@ -5,7 +5,8 @@ import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ARENAS, COACHES, isBench, short, surname, teamName } from '@/lib/franchise/format';
 import type { Run, Sim, StatLine } from '@/lib/franchise/store';
-import { playFranchiseSeriesSound, playLevelUpSound, playNavTickSound, playResultsDefeatSound, playRewardTickSound, playUiBackSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
+import { playLevelUpSound, playUiTapSound } from '@/lib/tradeup/gameAudio';
+import { playFranchiseGameSound, playFranchiseSeriesLossSound, playFranchiseSeriesWinSound } from './franchiseAudio';
 import { hapticHeavy, hapticLight, hapticSuccess } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { ordinal } from '@/lib/rivals/store';
@@ -87,6 +88,7 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
         .map((t) => t.id);
     const last = sim.days;
     let shownDay = -1;
+    let heard = 0;
     const show = (day: number) => {
       if (day === shownDay) return;
       shownDay = day;
@@ -107,6 +109,9 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
         ticker.current.className = `fl-tick ${won ? 'is-w' : 'is-l'}`;
         ticker.current.textContent = `${won ? 'W' : 'L'}  ${g[3]}–${g[4]}${g[5] ? ' OT' : ''} ${g[2] ? 'vs' : 'at'} ${teamName(g[1]).nick}`;
       }
+      // One sound per game that just appeared. A jump of several games still ends on the latest result.
+      for (let i = heard; i < played.length; i += 1) playFranchiseGameSound(played[i]![3] > played[i]![4]);
+      heard = played.length;
     };
     measure();
     place(at(0));
@@ -121,7 +126,6 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
     let clock = reduce ? SEASON_MS : -700;
     let prev = 0;
     let beat = 0;
-    let tone = 0;
     const finish = () => {
       show(last);
       if (bar.current) bar.current.style.transform = 'scaleX(1)';
@@ -130,13 +134,12 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
       const seedEl = box.parentElement?.querySelector('.fl-mine');
       const mineFinal = teams.find((t) => t.id === me)!;
       if (seedEl) seedEl.textContent = `${ordinal(mine.seed)} · ${mineFinal.w[last]}–${mineFinal.l[last]}`;
-      if (mine.seed <= 10) {
-        playFranchiseSeriesSound();
-        hapticSuccess();
-      } else {
-        playResultsDefeatSound();
-        hapticHeavy();
-      }
+      window.setTimeout(() => {
+        if (mine.seed <= 10) playFranchiseSeriesWinSound();
+        else playFranchiseSeriesLossSound();
+      }, 520);
+      if (mine.seed <= 10) hapticSuccess();
+      else hapticHeavy();
       box.classList.add('is-final');
       setDone(true);
     };
@@ -160,12 +163,6 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
         show(day);
         place(at(day));
         if (order.indexOf(me) !== was) hapticLight();
-        const t = Math.floor(day / 11);
-        if (t !== tone) {
-          tone = t;
-          if (t < 6) playNavTickSound();
-          else playRewardTickSound(t);
-        }
       }
       raf = window.requestAnimationFrame(step);
     };
@@ -246,7 +243,7 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
               type="button"
               className="fg-alt"
               onClick={() => {
-                playUiBackSound();
+                playUiTapSound();
                 skip.current = true;
               }}
             >
@@ -299,7 +296,7 @@ export function More({ title, children }: { title: string; children: React.React
       <summary
         onClick={() => {
           hapticLight();
-          playWallTapSound();
+          playUiTapSound();
         }}
       >
         {title}

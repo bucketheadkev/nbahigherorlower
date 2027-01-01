@@ -5,7 +5,7 @@ import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ARENAS, COACHES, full, short, teamName } from '@/lib/franchise/format';
 import { buyStep, type ArenaId, type CoachId, type Run } from '@/lib/franchise/store';
-import { playBankCashSound, playFranchiseSpendSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
+import { playBankCashSound, playFranchiseSpendSound, playUiTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticHeavy, hapticLight } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { contrastOnPrimary, getTeamColors } from '@/lib/tradeup/teamColors';
@@ -76,19 +76,16 @@ export function FranchiseSetup({ run, busy, onClose }: { run: Run; busy: boolean
   const price =
     step === 0 ? (team ? config.team_price : 0) : step === 1 ? config.arenas.find((a) => a.id === arena)!.price : config.coaches.find((c) => c.id === coach)!.price;
   const after = run.left - price;
-  const choose = (fn: () => void) => {
+  const choose = (fn: () => void, sound: () => void = playUiTapSound) => {
     hapticLight();
-    playWallTapSound();
+    sound();
     fn();
   };
   const buy = async () => {
     const kind = (['team', 'arena', 'coach'] as const)[step]!;
     const choice = step === 0 ? team : step === 1 ? arena : coach;
     if (!choice) return;
-    if (await buyStep(kind, choice)) {
-      playFranchiseSpendSound();
-      hapticHeavy();
-    }
+    if (await buyStep(kind, choice)) hapticHeavy();
   };
 
   return (
@@ -126,7 +123,7 @@ export function FranchiseSetup({ run, busy, onClose }: { run: Run; busy: boolean
                         style={{ background: primary, color: contrastOnPrimary(primary) }}
                         aria-pressed={team === t.id}
                         aria-label={teamName(t.id).full}
-                        onClick={() => choose(() => setTeam(t.id))}
+                        onClick={() => choose(() => setTeam(t.id), playFranchiseSpendSound)}
                       >
                         {t.id}
                       </button>

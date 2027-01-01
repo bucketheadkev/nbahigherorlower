@@ -7,7 +7,8 @@ import { afterWinning, bracket, mySeries, playoffSeeds, wins, type Tie } from '@
 import { ROUNDS, short, teamName } from '@/lib/franchise/format';
 import type { PlayInGame, Run, Series, Sim } from '@/lib/franchise/store';
 import { ordinal } from '@/lib/rivals/store';
-import { playFranchiseSeriesSound, playH2HClashSound, playResultsDefeatSound, playRewardTickSound, playUiBackSound, playUiConfirmSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
+import { playH2HClashSound, playUiTapSound } from '@/lib/tradeup/gameAudio';
+import { playFranchiseGameSound, playFranchiseSeriesLossSound, playFranchiseSeriesWinSound } from './franchiseAudio';
 import { hapticHeavy, hapticLight, hapticMedium, hapticSuccess } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { CloseButton, Go, TeamTile } from './parts';
@@ -44,7 +45,6 @@ function Scoreboard({ a, b, seconds, onEnd }: { a: number; b: number; seconds: n
         const q = Math.floor(v.p * 4);
         if (q > quarter && q < 4) {
           quarter = q;
-          playRewardTickSound(q * 2);
           hapticLight();
         }
       },
@@ -83,6 +83,13 @@ export function PlayIn({ sim, onDone, onClose }: { sim: Sim; onDone: () => void;
   const [at, setAt] = useState(skipped ? stop : 0);
   const [settled, setSettled] = useState(false);
   const over = at >= stop && settled;
+  const finished = useRef(onDone);
+  finished.current = onDone;
+  useEffect(() => {
+    if (!over) return;
+    const id = window.setTimeout(() => finished.current(), 1800);
+    return () => window.clearTimeout(id);
+  }, [over]);
   const game = games[at]!;
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -90,8 +97,7 @@ export function PlayIn({ sim, onDone, onClose }: { sim: Sim; onDone: () => void;
     setSettled(true);
     if (mine(game)) {
       hapticHeavy();
-      if (game.w === sim.me) playFranchiseSeriesSound();
-      else playResultsDefeatSound();
+      playFranchiseGameSound(game.w === sim.me);
     }
     if (at < stop) {
       window.clearTimeout(timer.current);
@@ -102,7 +108,10 @@ export function PlayIn({ sim, onDone, onClose }: { sim: Sim; onDone: () => void;
         },
         mine(game) ? 1500 : 900,
       );
-    } else if (survived) hapticSuccess();
+    } else {
+      window.setTimeout(() => (survived ? playFranchiseSeriesWinSound() : playFranchiseSeriesLossSound()), 520);
+      if (survived) hapticSuccess();
+    }
   };
   const shown = (i: number) => over || i < at || (i === at && settled);
 
@@ -138,19 +147,16 @@ export function PlayIn({ sim, onDone, onClose }: { sim: Sim; onDone: () => void;
       </ol>
       <footer className="fg-foot">
         {over ? (
-          <>
-            <p className={`fy-verdict ${survived ? 'is-w' : 'is-l'}`}>{survived ? `You’re in as the ${games[0].w === sim.me ? 7 : 8} seed` : 'Your season is over'}</p>
-            <Go onClick={onDone}>{survived ? 'See the bracket' : 'View season results'}</Go>
-          </>
+          <p className={`fy-verdict ${survived ? 'is-w' : 'is-l'}`}>{survived ? `You’re in as the ${games[0].w === sim.me ? 7 : 8} seed` : 'Your season is over'}</p>
         ) : (
           <button
             type="button"
             className="fg-alt"
             onClick={() => {
-              playUiBackSound();
+              playUiTapSound();
               window.clearTimeout(timer.current);
               setSkipped(true);
-              setSettled(false);
+              setSettled(at === stop);
               setAt(stop);
             }}
           >
@@ -197,7 +203,19 @@ function TieBox({ tie, sim, seeds }: { tie: Tie; sim: Sim; seeds: Record<string,
 }
 
 /** Both conferences on a fixed bracket, one side at a time, with the Finals always in view. */
-export function Bracket({ sim, watched, title, cta, onNext, onClose }: { sim: Sim; watched: number; title: string; cta: string; onNext: () => void; onClose: () => void }) {
+export function Bracket({ sim, watched, title, cta, auto = false, busy = false, onNext, onClose }: { sim: Sim; watched: number; title: string; cta: string | null; auto?: boolean; busy?: boolean; onNext: () => void; onClose: () => void }) {
+  const next = useRef(onNext);
+  next.current = onNext;
+  const sent = useRef(false);
+  useEffect(() => {
+    if (!auto || busy) return;
+    const id = window.setTimeout(() => {
+      if (sent.current) return;
+      sent.current = true;
+      next.current();
+    }, 2000);
+    return () => window.clearTimeout(id);
+  }, [auto, busy]);
   const [conf, setConf] = useState<'East' | 'West'>(sim.teams[sim.me]!.conf);
   const root = useRef<HTMLDivElement>(null);
   const rounds = useMemo(() => bracket(sim, watched), [sim, watched]);
@@ -231,7 +249,7 @@ export function Bracket({ sim, watched, title, cta, onNext, onClose }: { sim: Si
             onClick={() => {
               if (c === conf) return;
               hapticLight();
-              playWallTapSound();
+              playUiTapSound();
               setConf(c);
             }}
           >
@@ -255,7 +273,18 @@ export function Bracket({ sim, watched, title, cta, onNext, onClose }: { sim: Si
         </ol>
       </section>
       <footer className="fg-foot">
-        <Go onClick={onNext}>{cta}</Go>
+        {cta ? (
+          <Go
+            busy={busy}
+            onClick={() => {
+              if (sent.current) return;
+              sent.current = true;
+              onNext();
+            }}
+          >
+            {cta}
+          </Go>
+        ) : null}
       </footer>
     </div>
   );
@@ -375,16 +404,15 @@ export function SeriesView({ sim, round, onDone, onClose }: { sim: Sim; round: n
   const seconds = skipped ? 0 : decider ? 4.2 : canWin || canLose ? 2.6 : 1.5;
   const game = games[at]!;
   const victory = s.w === sim.me;
+  const finished = useRef(onDone);
+  finished.current = onDone;
+  const sent = useRef(false);
 
   const ended = () => {
     setSettled(true);
-    if (won(at)) {
-      hapticHeavy();
-      playUiConfirmSound();
-    } else {
-      hapticLight();
-      playUiBackSound();
-    }
+    if (won(at)) hapticHeavy();
+    else hapticLight();
+    playFranchiseGameSound(won(at));
     if (at < last) {
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(
@@ -394,12 +422,24 @@ export function SeriesView({ sim, round, onDone, onClose }: { sim: Sim; round: n
         },
         850,
       );
-    } else if (victory) {
+    } else {
       // The title is celebrated on its own screen, out of a held breath.
-      if (round < 3) playFranchiseSeriesSound();
-      hapticSuccess();
+      window.setTimeout(() => {
+        if (!victory) playFranchiseSeriesLossSound();
+        else if (round < 3) playFranchiseSeriesWinSound();
+      }, 520);
+      if (victory) hapticSuccess();
     }
   };
+  useEffect(() => {
+    if (!over) return;
+    const id = window.setTimeout(() => {
+      if (sent.current) return;
+      sent.current = true;
+      finished.current();
+    }, 2200);
+    return () => window.clearTimeout(id);
+  }, [over]);
   const call = decider ? 'Game 7. Winner takes it' : canWin && canLose ? 'Both teams one win away' : canWin ? (round === 3 ? 'One win from the title' : 'One win from moving on') : canLose ? 'Lose and you’re out' : ' ';
 
   return (
@@ -442,17 +482,15 @@ export function SeriesView({ sim, round, onDone, onClose }: { sim: Sim; round: n
         })}
       </ol>
       <footer className="fg-foot">
-        {over ? (
-          <Go onClick={onDone}>{victory ? (round === 3 ? 'Lift the trophy' : 'Advance') : 'View season results'}</Go>
-        ) : (
+        {over ? null : (
           <button
             type="button"
             className="fg-alt"
             onClick={() => {
-              playUiBackSound();
+              playUiTapSound();
               window.clearTimeout(timer.current);
               setSkipped(true);
-              setSettled(false);
+              setSettled(at === last);
               setAt(last);
             }}
           >

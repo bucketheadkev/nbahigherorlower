@@ -5,7 +5,7 @@ import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { COACHES, POSITIONS, full, overall, posOf, rosterSlots, short, teamName } from '@/lib/franchise/format';
 import { movePlayer, pickPlayer, simulateSeason, spinTeam, type Card, type Pos, type Run, type Slot } from '@/lib/franchise/store';
-import { playFranchiseSpendSound, playJerseyTapSound, playPlayerSelectSound, playRerollSound, playUiBackSound, playUiConfirmSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
+import { playFranchiseSpendSound, playJerseyTapSound, playPlayerSelectSound, playRerollSound, playUiTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticHeavy, hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { contrastOnPrimary, getTeamColors } from '@/lib/tradeup/teamColors';
@@ -59,7 +59,7 @@ function PlayerSheet({
   }, [picked]);
   const tap = (fn: () => void) => {
     hapticLight();
-    playWallTapSound();
+    playUiTapSound();
     fn();
   };
   const spots = picked ? room(picked) : [];
@@ -169,7 +169,7 @@ export function FranchiseDraft({ run, busy, onClose }: { run: Run; busy: boolean
   const [landed, setLanded] = useState<Slot | null>(null);
   const [spent, setSpent] = useState<{ id: number; card: Card } | null>(null);
   const [details, setDetails] = useState(false);
-  const [asking, setAsking] = useState(false);
+  const starting = useRef(false);
   const reel = useTeamDrum(run.spin?.team ?? null, () => setSheet(true));
   const turning = reel.phase !== 'idle';
   const alive = useRef(true);
@@ -252,7 +252,7 @@ export function FranchiseDraft({ run, busy, onClose }: { run: Run; busy: boolean
   };
   const press = (fn: () => void) => () => {
     hapticMedium();
-    playUiConfirmSound();
+    playUiTapSound();
     fn();
   };
   const fit = run.strength?.fit ?? 0;
@@ -298,7 +298,7 @@ export function FranchiseDraft({ run, busy, onClose }: { run: Run; busy: boolean
           aria-label="Team strength details"
           onClick={() => {
             hapticLight();
-            playWallTapSound();
+            playUiTapSound();
             setDetails(!details);
           }}
         >
@@ -339,7 +339,18 @@ export function FranchiseDraft({ run, busy, onClose }: { run: Run; busy: boolean
                 Pick player
               </Cap>
             ) : spots === 0 ? (
-              <Cap key="season" long off={busy} onPress={press(() => setAsking(true))}>
+              <Cap
+                key="season"
+                long
+                off={busy}
+                onPress={press(() => {
+                  if (starting.current || busy) return;
+                  starting.current = true;
+                  void simulateSeason().then((ok) => {
+                    if (!ok) starting.current = false;
+                  });
+                })}
+              >
                 Simulate season
               </Cap>
             ) : (
@@ -359,7 +370,7 @@ export function FranchiseDraft({ run, busy, onClose }: { run: Run; busy: boolean
           onSign={(c, s) => void sign(c, s)}
           onReroll={() => spin(true)}
           onClose={() => {
-            playUiBackSound();
+            playUiTapSound();
             setSheet(false);
           }}
         />
@@ -383,36 +394,6 @@ export function FranchiseDraft({ run, busy, onClose }: { run: Run; busy: boolean
             <small className="fd-weigh">All five starters count equally.</small>
             <button type="button" className="fg-alt" onClick={() => setDetails(false)}>
               Close
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {asking ? (
-        <div className="fg-ask" role="alertdialog" aria-modal="true" aria-label="Lock your roster?">
-          <div>
-            <h2>Lock your roster?</h2>
-            <p>Once the season starts you can’t move or change players. You have {short(run.left)} left over.</p>
-            <Go
-              busy={busy}
-              onClick={() => {
-                void simulateSeason().then((ok) => {
-                  if (!ok && alive.current) setAsking(false);
-                });
-              }}
-            >
-              Start the season
-            </Go>
-            <button
-              type="button"
-              className="fg-text"
-              disabled={busy}
-              onClick={() => {
-                playUiBackSound();
-                setAsking(false);
-              }}
-            >
-              Keep editing
             </button>
           </div>
         </div>

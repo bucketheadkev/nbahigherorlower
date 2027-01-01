@@ -4,7 +4,7 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { RESULT_ORDER, short } from '@/lib/franchise/format';
 import type { FranConfig, Result } from '@/lib/franchise/store';
-import { playUiBackSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
+import { playUiTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight } from '@/lib/tradeup/haptics';
 import { RunCoinIcon } from '../xp/RunCoinIcon';
 
@@ -30,7 +30,7 @@ export function FranchiseSheet({ tab, onTab, config, pro, onClose }: { tab: Fran
   closeRef.current = onClose;
   const close = () => {
     hapticLight();
-    playUiBackSound();
+    playUiTapSound();
     closeRef.current();
   };
 
@@ -76,7 +76,7 @@ export function FranchiseSheet({ tab, onTab, config, pro, onClose }: { tab: Fran
             onClick={() => {
               if (t.id === tab) return;
               hapticLight();
-              playWallTapSound();
+              playUiTapSound();
               onTab(t.id);
             }}
           >

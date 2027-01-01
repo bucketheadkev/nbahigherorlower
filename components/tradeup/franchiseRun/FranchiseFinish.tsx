@@ -9,7 +9,8 @@ import { RESULTS, ROUNDS, SLOTS, isBench, posOf, short, teamName } from '@/lib/f
 import { claimReward, type FranState, type Result, type Run, type Sim } from '@/lib/franchise/store';
 import { ordinal } from '@/lib/rivals/store';
 import { formatCash } from '@/lib/tradeup/bank';
-import { playFranchiseTitleSound, playRewardClaimSound, playUiBackSound, playXpFillTick, playXpLevelPing } from '@/lib/tradeup/gameAudio';
+import { playRewardClaimSound, playUiTapSound, playXpFillTick, playXpLevelPing } from '@/lib/tradeup/gameAudio';
+import { playFranchiseCrownSound } from './franchiseAudio';
 import { hapticHeavy, hapticLight, hapticMedium, hapticSlam, hapticSuccess } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { raiseXpTotal, setXpCoins } from '@/lib/tradeup/xp/storage';
@@ -39,12 +40,11 @@ export function Title({ run, sim, onDone }: { run: Run; sim: Sim; onDone: () => 
   useGSAP(
     () => {
       if (reduce) {
-        const stop = playFranchiseTitleSound();
+        playFranchiseCrownSound();
         hapticSuccess();
-        return () => stop();
+        return;
       }
       const q = gsap.utils.selector(root);
-      let stop: (() => void) | null = null;
       const rain = (n: number) => {
         const w = window.innerWidth;
         for (const x of [0.15, 0.5, 0.85]) {
@@ -55,9 +55,7 @@ export function Title({ run, sim, onDone }: { run: Run; sim: Sim; onDone: () => 
       gsap
         .timeline({ defaults: { ease: 'power3.out' }, onComplete: () => setReady(true) })
         .fromTo(q('.ft-dark'), { opacity: 0 }, { opacity: 1, duration: 0.9, ease: 'power1.in' }, 0)
-        .add(() => {
-          stop = playFranchiseTitleSound();
-        }, 1.15)
+        .add(() => playFranchiseCrownSound(), 1.15)
         .fromTo(q('.ft-spot'), { opacity: 0, scaleX: 0.3 }, { opacity: 1, scaleX: 1, duration: 1, ease: 'power2.out' }, 1.25)
         .add(() => hapticMedium(), 1.3)
         .fromTo(q('.ft-cup'), { yPercent: 75, opacity: 0, scale: 0.86 }, { yPercent: 0, opacity: 1, scale: 1, duration: 2, ease: 'power2.out' }, 1.5)
@@ -78,7 +76,6 @@ export function Title({ run, sim, onDone }: { run: Run; sim: Sim; onDone: () => 
         .add(() => hapticHeavy(), 5.5)
         .add(() => rain(16), 5.9);
       gsap.to(q('.ft-halo'), { rotation: 360, duration: 90, ease: 'none', repeat: -1 });
-      return () => stop?.();
     },
     { scope: root },
   );
@@ -146,7 +143,7 @@ export function Title({ run, sim, onDone }: { run: Run; sim: Sim; onDone: () => 
             type="button"
             className="fg-text"
             onClick={() => {
-              playUiBackSound();
+              playUiTapSound();
               onDone();
             }}
           >
@@ -424,7 +421,7 @@ export function Finish({
               type="button"
               className="fg-text"
               onClick={() => {
-                playUiBackSound();
+                playUiTapSound();
                 onClose();
               }}
             >

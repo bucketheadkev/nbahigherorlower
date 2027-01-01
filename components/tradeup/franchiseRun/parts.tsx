@@ -4,7 +4,7 @@ import { memo, useLayoutEffect, useRef, type CSSProperties, type ReactNode } fro
 import gsap from 'gsap';
 import { clearFranError, type Failure, type Ratings } from '@/lib/franchise/store';
 import { RATING_NAMES, RATING_SHORT } from '@/lib/franchise/format';
-import { playUiConfirmSound } from '@/lib/tradeup/gameAudio';
+import { playUiTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticMedium } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { contrastOnPrimary, getTeamColors } from '@/lib/tradeup/teamColors';
@@ -100,7 +100,7 @@ export function Go({
       aria-busy={busy}
       onClick={() => {
         hapticMedium();
-        if (!quiet) playUiConfirmSound();
+        if (!quiet) playUiTapSound();
         onClick();
       }}
     >

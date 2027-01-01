@@ -16,7 +16,7 @@ import {
   type FranConfig,
   type Run,
 } from '@/lib/franchise/store';
-import { playMenuOpenSound, playUiBackSound, playUiConfirmSound, warmFranchiseSounds } from '@/lib/tradeup/gameAudio';
+import { playUiTapSound, warmFranchiseSounds } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { requestOpenShop } from '@/lib/tradeup/openShop';
@@ -114,7 +114,7 @@ export function FranchiseHub({ active }: { active: boolean }) {
 
   const show = (t: FranTab) => {
     hapticLight();
-    playMenuOpenSound();
+    playUiTapSound();
     setTab(t);
   };
   const build = async () => {
@@ -180,7 +180,7 @@ export function FranchiseHub({ active }: { active: boolean }) {
                     className="rv-btn fh-build"
                     onClick={() => {
                       hapticMedium();
-                      playUiConfirmSound();
+                      playUiTapSound();
                       setPlaying(true);
                     }}
                   >
@@ -208,7 +208,7 @@ export function FranchiseHub({ active }: { active: boolean }) {
                     aria-busy={snap.busy}
                     onClick={() => {
                       hapticMedium();
-                      playUiConfirmSound();
+                      playUiTapSound();
                       void build();
                     }}
                   >
@@ -286,7 +286,7 @@ export function FranchiseHub({ active }: { active: boolean }) {
               type="button"
               className="fg-text"
               onClick={() => {
-                playUiBackSound();
+                playUiTapSound();
                 setLeaving(false);
               }}
             >
