@@ -263,7 +263,7 @@ export function RunSubmitSheet({
           {view === 'preview' && run && (run.eligible || mine) ? (
             <ul className="rs-facts rs-in">
               <li>One member lineup is drawn at random each day. Submitting gives yours a chance to be featured.</li>
-              <li>If it’s drawn, every challenger gets the same teams and eras you had. Your picks stay hidden.</li>
+              <li>If it’s drawn, every challenger gets the same teams and eras you had. They see your players and your team’s total, but not what each player is worth.</li>
               <li>The first to beat it wins $50,000,000. If nobody does in 24 hours, you win $100,000,000.</li>
             </ul>
           ) : null}

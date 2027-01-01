@@ -48,11 +48,20 @@ export function BountyCard({
   if (!live) {
     return (
       <section className="cu-card cu-main is-waiting cu-in" aria-label="Next bounty">
-        <h2>Next Bounty In</h2>
-        <time className="cu-count">{time}</time>
-        <strong className="cu-reward">{short(data.prize ?? 50_000_000)}</strong>
-        <p className="cu-sub">First to beat the lineup wins</p>
+        <Reward title="First to Beat the Lineup" amount={data.prize ?? 50_000_000} />
         <Jerseys seats={null} />
+        <div className="cu-facts">
+          <p>
+            <span>Team value</span>
+            <strong className="is-hidden">Hidden</strong>
+          </p>
+          <p>
+            <span>Next lineup in</span>
+            <strong>
+              <time>{time}</time>
+            </strong>
+          </p>
+        </div>
         <p className="cu-wait" role="status">
           {note ??
             (data.entrants
@@ -94,12 +103,10 @@ export function BountyCard({
           <time aria-label={`Ends in ${time}`}>{time}</time>
         </span>
       </header>
-      <h2>{c.is_mine ? 'Your Lineup' : 'Beat the Pro'}</h2>
-      <strong className="cu-reward">{short(c.is_mine ? c.defense_prize : c.prize)}</strong>
-      <p className="cu-sub">{c.is_mine ? 'Yours if nobody beats it in time' : 'First to beat this lineup wins'}</p>
+      <Reward title={c.is_mine ? 'You Win if Nobody Beats It' : 'First to Beat the Lineup'} amount={c.is_mine ? c.defense_prize : c.prize} />
       <Jerseys seats={c.jerseys ?? null} />
       <div className="cu-score">
-        <p>Score to beat</p>
+        <p>{c.is_mine ? 'Your team value' : 'Team value to beat'}</p>
         <strong>{formatCash(c.target)}</strong>
       </div>
       {playable ? (
@@ -113,6 +120,19 @@ export function BountyCard({
         </p>
       ) : null}
     </section>
+  );
+}
+
+/** What beating the lineup pays, said once and in one place. */
+function Reward({ title, amount }: { title: string; amount: number }) {
+  return (
+    <>
+      <h2>{title}</h2>
+      <p className="cu-prize">
+        <strong className="cu-reward">{short(amount)}</strong>
+        <span>Bank Money</span>
+      </p>
+    </>
   );
 }
 
