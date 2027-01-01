@@ -2,10 +2,16 @@
 
 import { useProgression } from '@/hooks/useProgression';
 import { formatCash } from '@/lib/tradeup/bank';
-import { formatBankStepLabel, type RewardDef } from '@/lib/tradeup/progression/config';
+import { bankAvatarForStep, formatBankStepLabel, type RewardDef } from '@/lib/tradeup/progression/config';
 import { partLabel, rewardParts, rewardTitle } from './rewardCopy';
-import { RewardArt, rewardIdentity } from './stage/RewardArt';
+import { CoinPile, RewardArt, rewardIdentity } from './stage/RewardArt';
 import { StageCta } from './stage/StageCta';
+
+const GIFT_COIN_ART: Record<number, string> = {
+  1: '/images/shop/tier-600.webp',
+  2: '/images/shop/tier-1200.webp',
+  3: '/images/shop/tier-2600.webp',
+};
 
 export type RewardRowState = 'claimed' | 'ready' | 'next' | 'locked';
 
@@ -44,9 +50,11 @@ export function RewardInspect({ def, state, onClose, onClaim, className }: Rewar
   const view = useProgression();
   const parts = rewardParts(def);
   const wall = def.kind === 'bank' && def.step === 4;
+  const gift = def.kind === 'bank' ? bankAvatarForStep(def.step) : null;
   if (parts.length === 0 && !wall) return null;
   const waiting = state === 'next' || state === 'locked';
   const collect = state === 'ready' && onClaim ? onClaim : null;
+  const step = def.step ?? 1;
 
   return (
     <div
@@ -66,20 +74,40 @@ export function RewardInspect({ def, state, onClose, onClaim, className }: Rewar
           else onClose();
         }}
       />
-      <div className={`rwi__card is-${rewardIdentity(def)} is-${state}`}>
+      <div className={`rwi__card is-${rewardIdentity(def)} is-${state}${gift ? ` is-gift is-step${step}` : ''}`}>
         <span className="rwi__light" aria-hidden />
-        <span className="rwi__art">
-          <RewardArt def={def} compact />
-        </span>
-        <p className="rwi__title">{def.kind === 'level' ? rewardTitle(def) : `${formatBankStepLabel(def)} in the Bank`}</p>
-        <p className="rwi__pays">
-          {parts.map((part) => (
-            <span key={part.kind} className={`is-${part.kind}`}>
-              {partLabel(part)}
+        {gift ? (
+          <div className="rwi__gift">
+            <span className="rwi__gift-mark">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={gift.large} alt="" draggable={false} />
             </span>
-          ))}
-          {wall ? <span className="is-coins">Wall of Fame</span> : null}
-        </p>
+            <p className="rwi__gift-kicker">{formatBankStepLabel(def)} Bank gift</p>
+            <p className="rwi__title">{gift.name}</p>
+            <p className="rwi__gift-note">Profile picture</p>
+            {def.coins > 0 ? (
+              <span className="rwi__gift-pay">
+                <CoinPile coins={def.coins} src={GIFT_COIN_ART[step]} />
+                <b>{def.coins.toLocaleString('en-US')} coins</b>
+              </span>
+            ) : null}
+          </div>
+        ) : (
+          <>
+            <span className="rwi__art">
+              <RewardArt def={def} compact />
+            </span>
+            <p className="rwi__title">{def.kind === 'level' ? rewardTitle(def) : `${formatBankStepLabel(def)} in the Bank`}</p>
+            <p className="rwi__pays">
+              {parts.map((part) => (
+                <span key={part.kind} className={`is-${part.kind}`}>
+                  {partLabel(part)}
+                </span>
+              ))}
+              {wall ? <span className="is-coins">Wall of Fame</span> : null}
+            </p>
+          </>
+        )}
         {waiting ? (
           <span className="rwi__track" aria-hidden>
             <span style={{ transform: `scaleX(${rewardFill(def, view.level, view.bankPeak).toFixed(3)})` }} />

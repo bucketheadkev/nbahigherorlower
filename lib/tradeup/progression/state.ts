@@ -20,16 +20,19 @@ import {
 import { progressFromTotalXp, type LevelProgress } from '../xp/config';
 import {
   BANK_MILESTONE_STEP,
+  bankAvatarsForPeak,
   bankMilestoneDef,
   bankStepsForPeak,
   compareRewardKeys,
   completedCycleSteps,
   DEFAULT_PROFILE_ICON,
+  highestBankAvatar,
   isProfileIconId,
   LEVEL_REWARDS,
   levelRewardDef,
   PROFILE_ICONS,
   rewardDefForKey,
+  wornProfileIcon,
   type ProfileIconId,
   type RewardDef,
 } from './config';
@@ -217,6 +220,7 @@ export function getProgressionView(): ProgressionView {
     claimed = new Set(state.claimed);
     bankPeak = getBankBalance();
     bankBaseline = state.bankBaseline ?? completedCycleSteps(bankPeak);
+    unlocked = sanitizeIcons([...state.unlocked, ...bankAvatarsForPeak(bankPeak)]);
     const keys: string[] = [];
     for (const r of LEVEL_REWARDS) if (r.level <= level) keys.push(`level:${r.level}`);
     for (let n = bankBaseline + 1; n <= bankStepsForPeak(bankPeak) && keys.length < 200; n += 1) keys.push(`bank:${n}`);
@@ -255,7 +259,7 @@ export function getProgressionView(): ProgressionView {
     nextBankMilestone: bankMilestoneDef(nextBankIndex),
     bankPeak,
     bankBaseline,
-    icon: icon === DEFAULT_PROFILE_ICON || unlocked.includes(icon) ? icon : DEFAULT_PROFILE_ICON,
+    icon: wornProfileIcon(icon, unlocked, bankPeak),
     unlockedIcons: PROFILE_ICONS.map((i) => i.id).filter((id) => id === 'chrome' || unlocked.includes(id)),
     celebratedLevel: state.celebratedLevel,
   };
@@ -445,6 +449,32 @@ function coinBalanceFrom(state: unknown): number {
   if (!state || typeof state !== 'object') return getXpProfile().coins;
   const raw = (state as Record<string, unknown>).coin_balance;
   return raw == null ? getXpProfile().coins : num(raw);
+}
+
+let equipInFlight = false;
+
+/**
+ * Keep the saved mark on the Bank avatar for the increment this peak has reached.
+ * Red Diamond stays equipped when the player owns it and chose it.
+ */
+export function ensureWornAvatar(): void {
+  if (equipInFlight || typeof window === 'undefined') return;
+  const owner = getActiveXpOwner();
+  const state = readOwner(owner);
+  const guest = isGuestOwner(owner);
+  if (!guest && !state.server) return;
+  const peak = guest ? getBankBalance() : state.server!.bankPeak;
+  const unlocked = guest
+    ? sanitizeIcons([...state.unlocked, ...bankAvatarsForPeak(peak)])
+    : state.server!.unlockedIcons;
+  const stored = guest ? state.icon : state.server!.icon;
+  if (stored === 'red-diamond' && unlocked.includes('red-diamond')) return;
+  const highest = highestBankAvatar(peak);
+  if (!highest || !unlocked.includes(highest) || stored === highest) return;
+  equipInFlight = true;
+  void setProfileIcon(highest).finally(() => {
+    equipInFlight = false;
+  });
 }
 
 /** Equip an unlocked icon. Signed-in players save it on the server. */

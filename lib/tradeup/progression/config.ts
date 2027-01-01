@@ -71,6 +71,35 @@ export function bankAvatarForStep(step: number | undefined): ExclusiveAvatar | n
   return null;
 }
 
+const BANK_AVATAR_IDS: readonly ExclusiveAvatarId[] = ['bank250', 'bank500', 'bank750'];
+
+/** Bank avatars this lifetime peak has reached: Blue, then Green, then Black & Gold. */
+export function bankAvatarsForPeak(peak: number): ExclusiveAvatarId[] {
+  const steps = Math.min(3, Math.max(0, Math.floor(Math.max(0, peak) / BANK_MILESTONE_STEP)));
+  return BANK_AVATAR_IDS.slice(0, steps);
+}
+
+/** Highest Bank avatar this peak has reached, or null below $250M. */
+export function highestBankAvatar(peak: number): ExclusiveAvatarId | null {
+  const owned = bankAvatarsForPeak(peak);
+  return owned.length ? owned[owned.length - 1] : null;
+}
+
+/**
+ * Live profile picture. Red Diamond stays when the player owns it and has it equipped.
+ * Otherwise the mark is the highest Bank avatar this peak has reached: Blue, Green, then Black.
+ */
+export function wornProfileIcon(
+  equipped: ProfileIconId | null | undefined,
+  unlocked: readonly ProfileIconId[],
+  peak: number,
+): ProfileIconId {
+  const owned = new Set(unlocked);
+  if (equipped === 'red-diamond' && owned.has('red-diamond')) return 'red-diamond';
+  const earned = bankAvatarsForPeak(peak).filter((id) => owned.has(id));
+  return earned.length ? earned[earned.length - 1] : DEFAULT_PROFILE_ICON;
+}
+
 export const DEFAULT_PROFILE_ICON: ProfileIconId = 'chrome';
 
 export function isProfileIconId(value: unknown): value is ProfileIconId {

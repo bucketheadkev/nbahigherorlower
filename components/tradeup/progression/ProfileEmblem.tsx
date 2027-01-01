@@ -49,9 +49,10 @@ export function ProfileEmblem({ icon, large = false, locked = false, className =
             <stop offset="1" stopColor="#5a8fd4" />
           </linearGradient>
         </defs>
-        <circle cx="24" cy="24" r="22.5" fill={`url(#${faceId})`} stroke={`url(#${ringId})`} strokeWidth="2.4" />
+        <circle cx="24" cy="24" r="24" fill={`url(#${faceId})`} />
+        <circle cx="24" cy="24" r="22.7" fill="none" stroke={`url(#${ringId})`} strokeWidth="2.6" />
         <circle cx="24" cy="19" r="7.2" fill="#f4f8ff" />
-        <path d="M9.5 39c2.2-8 8.2-11.5 14.5-11.5S36.3 31 38.5 39" fill="#f4f8ff" />
+        <path d="M8.2 40.2c2.4-8.4 8.6-12 15.8-12s13.4 3.6 15.8 12" fill="#f4f8ff" />
       </svg>
     </span>
   );

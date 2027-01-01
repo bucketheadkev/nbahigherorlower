@@ -48,8 +48,13 @@
 }
 
 .pe__img--art {
-  object-fit: contain;
-  transform: none;
+  object-fit: cover;
+  /* Source art sits a few pixels inside the canvas. Scale until the rim meets the circle. */
+  transform: scale(1.06);
+}
+
+.pe.is-diamond .pe__img--art {
+  transform: scale(1.09);
 }
 
 .pe.is-diamond {
@@ -89,6 +94,7 @@
 /* Hub top-chrome mark */
 .home-profile {
   position: relative;
+  display: block;
 }
 
 .home-profile .pe {

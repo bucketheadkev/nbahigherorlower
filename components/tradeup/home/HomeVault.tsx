@@ -17,9 +17,9 @@ import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useBankBalance } from '@/hooks/useBankBalance';
 import { useLocale } from '@/hooks/useLocale';
 import { useProgression } from '@/hooks/useProgression';
-import { formatCash, readBankGainPreview } from '@/lib/tradeup/bank';
-import { BANK_COLLECT_LAND, playBankCollectSound } from '@/lib/tradeup/gameAudio';
-import { hapticLight, hapticMedium } from '@/lib/tradeup/haptics';
+import { formatCash, readBankGainPreview, readBankShowPreview } from '@/lib/tradeup/bank';
+import { BANK_COLLECT_LAND, playBankCollectSound, playLevelChargeSound, playLevelUpSound } from '@/lib/tradeup/gameAudio';
+import { hapticLight, hapticMedium, hapticSlam, hapticSuccess } from '@/lib/tradeup/haptics';
 import { holdInterruptions, interruptionsHeld } from '@/lib/tradeup/interruptions';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { bankMilestoneDef, type RewardDef } from '@/lib/tradeup/progression/config';
@@ -55,6 +55,46 @@ let gainPreviewUsed = false;
 /** Home's entrance has to land before money is added to it. */
 const ENTRANCE_MS = 1900;
 const FIRST_SWEEP_MS = 3500;
+
+/** The $1B moment (s): the climb to exactly $1B, then the held breath before it breaks. */
+const CLIMB = 1.45;
+const HOLD = 0.36;
+const BURST_COINS = 16;
+const BURST_SPARKS = 20;
+
+/**
+ * Coins and sparks thrown up out of the goal plate. Built for the moment and removed after it.
+ * Returns the timeline to place on the beat.
+ */
+function goldBurst(host: HTMLElement): gsap.core.Timeline {
+  const tl = gsap.timeline({ onComplete: () => host.replaceChildren() });
+  host.replaceChildren();
+  const rand = gsap.utils.random;
+  /* The plate sits at the right edge, so the throw leans back across the readout. */
+  const reach = host.closest<HTMLElement>('.rh9-vault__readout')?.offsetWidth || 340;
+  for (let i = 0; i < BURST_COINS + BURST_SPARKS; i += 1) {
+    const coin = i < BURST_COINS;
+    const el = document.createElement(coin ? 'img' : 'i');
+    if (el instanceof HTMLImageElement) {
+      el.src = i % 2 ? '/images/coins/coin-tilt.webp' : '/images/coins/coin.webp';
+      el.alt = '';
+    }
+    el.className = coin ? 'rh9-vault__coin' : 'rh9-vault__spark';
+    host.append(el);
+    const at = coin ? rand(0, 0.16) : rand(0, 0.06);
+    const up = coin ? rand(90, 230) : rand(40, 170);
+    const rise = coin ? rand(0.42, 0.58) : rand(0.3, 0.46);
+    const fall = coin ? rand(0.62, 0.85) : rand(0.45, 0.7);
+    gsap.set(el, { xPercent: -50, yPercent: -50, scale: coin ? rand(0.6, 1.1) : rand(0.6, 1.5), autoAlpha: 0 });
+    tl.set(el, { autoAlpha: 1 }, at)
+      .to(el, { x: rand(-reach * 0.92, reach * 0.12), duration: rise + fall, ease: 'power1.out' }, at)
+      .to(el, { y: -up, duration: rise, ease: 'power2.out' }, at)
+      .to(el, { y: coin ? rand(30, 90) : rand(-20, 40), duration: fall, ease: 'power2.in' }, at + rise)
+      .to(el, { autoAlpha: 0, duration: 0.26, ease: 'power1.in' }, at + rise + fall - 0.26);
+    if (coin) tl.to(el, { rotation: rand(-420, 420), duration: rise + fall, ease: 'none' }, at);
+  }
+  return tl;
+}
 
 /** Room kept between the % and either end of the fill (px). */
 const PCT_INSET = 5;
@@ -141,7 +181,8 @@ export function HomeVault({
   const { t } = useLocale();
   const { state } = useAccountAuth();
   const progression = useProgression();
-  const balance = useBankBalance(state.status);
+  const realBalance = useBankBalance(state.status);
+  const balance = realBalance == null ? null : (readBankShowPreview() ?? realBalance);
   const pending = balance == null;
   const fill = pending ? 0 : Math.min(1, Math.max(0, balance / ROLLOVER_GOAL));
   const hasFill = !pending && fill > 0.004;
@@ -163,10 +204,17 @@ export function HomeVault({
   const live = useRef({ owner, balance, active });
   live.current = { owner, balance, active };
   /** Money on its way in: the wait for a clear screen, then the animation. */
-  const gain = useRef<{ wait: gsap.core.Tween | null; play: gsap.core.Timeline | null; release: (() => void) | null }>({
+  const gain = useRef<{
+    wait: gsap.core.Tween | null;
+    play: gsap.core.Timeline | null;
+    release: (() => void) | null;
+    /** On the way up to $1B: the goal stays on the bar until the moment it breaks. */
+    crossing: boolean;
+  }>({
     wait: null,
     play: null,
     release: null,
+    crossing: false,
   });
   const calmAt = useRef(0);
   const hadBalance = useRef(false);
@@ -192,6 +240,8 @@ export function HomeVault({
       const part = (v: number) => Math.min(1, Math.max(0, v / ROLLOVER_GOAL));
       /* One driver for fill width, the % tag, and the count-up so they never drift. */
       const write = () => {
+        /* Past $1B there is no goal left: the bar is solid gold for as long as the balance stays there. */
+        root?.toggleAttribute('data-met', !g.crossing && (lastShown?.value ?? 0) >= ROLLOVER_GOAL);
         const p = part(count.v);
         const filled = p > 0.004 ? Math.max(p, 0.02) : 0;
         meter?.style.setProperty('--p', String(filled));
@@ -225,9 +275,20 @@ export function HomeVault({
 
       if (!revealed || pending) {
         g.wait?.kill();
-        g.play?.kill();
+        if (g.play) {
+          g.play.kill();
+          /* Cut off part-way: nothing from the animation stays behind. */
+          root?.querySelector('.rh9-vault__burst')?.replaceChildren();
+          gsap.set(
+            root?.querySelectorAll(
+              '.rh9-vault__value, .rh9-vault__goal, .rh9-vault__rail-flash, .rh9-vault__halo, .rh9-vault__beam, .rh9-vault__flare, .rh9-vault__crown-gold, .rh9-vault__crown-flash, .rh9-vault__crown-label i',
+            ) ?? [],
+            { clearProps: 'all' },
+          );
+        }
         g.wait = null;
         g.play = null;
+        g.crossing = false;
         letGo();
         if (plus) gsap.set(plus, { autoAlpha: 0 });
         /* A balance that goes away means the account changed: the next one is not a gain. */
@@ -263,6 +324,8 @@ export function HomeVault({
 
       const pour = (from: number, to: number) => {
         lastShown = { owner: live.current.owner, value: to };
+        const crosses = from < ROLLOVER_GOAL && to >= ROLLOVER_GOAL;
+        g.crossing = crosses;
         if (plus) plus.textContent = `+${formatCash(to - from)}`;
         const tl = gsap.timeline({
           onComplete: () => {
@@ -279,9 +342,12 @@ export function HomeVault({
         if (still) tl.to(plus ?? [], { autoAlpha: 0, duration: 0.2, ease: 'none' }, land - 0.2);
         else tl.to(plus ?? [], { y: plus?.parentElement?.offsetHeight ?? 0, duration: 0.46, ease: 'power2.in' }, land - 0.46).set(plus ?? [], { autoAlpha: 0 }, land);
         /* The bills slide while it falls; the soft landing is on the touch. */
-        tl.add(() => playBankCollectSound(), land - 0.06 - BANK_COLLECT_LAND)
-          .add(() => hapticLight(), land - 0.06)
-          .to(count, { v: to, duration: still ? 0.01 : 1.35, ease: 'power3.out', onUpdate: write }, land - 0.08);
+        tl.add(() => playBankCollectSound(), land - 0.06 - BANK_COLLECT_LAND).add(() => hapticLight(), land - 0.06);
+        if (crosses) {
+          breakGoal(tl, land - 0.08, to);
+          return;
+        }
+        tl.to(count, { v: to, duration: still ? 0.01 : 1.35, ease: 'power3.out', onUpdate: write }, land - 0.08);
         if (!still) {
           tl.fromTo(value ?? [], { filter: 'brightness(1)' }, { filter: 'brightness(1.28)', duration: 0.22, ease: 'power2.out' }, land - 0.08)
             .to(value ?? [], { filter: 'brightness(1)', duration: 1, ease: 'sine.inOut', clearProps: 'filter' }, land + 0.3)
@@ -291,6 +357,55 @@ export function HomeVault({
             .to(flash ?? [], { opacity: 0, duration: 1, ease: 'sine.inOut' }, land + 0.3);
         }
       };
+
+      /* The first dollar past $1B: climb to it, hold, then the goal plate bursts and its gold floods the bar. */
+      function breakGoal(tl: gsap.core.Timeline, at: number, to: number) {
+        const el = (name: string) => root?.querySelector<HTMLElement>(`.rh9-vault__${name}`) ?? [];
+        const met = () => {
+          g.crossing = false;
+          write();
+        };
+        if (still) {
+          tl.add(() => {
+            playLevelUpSound(true);
+            hapticSuccess();
+            met();
+          }, at).to(count, { v: to, duration: 0.01, onUpdate: write }, at);
+          return;
+        }
+        const goal = el('goal');
+        const letters = [...(root?.querySelectorAll<HTMLElement>('.rh9-vault__crown-label i') ?? [])];
+        const hit = at + CLIMB + HOLD;
+
+        tl.add(() => playLevelChargeSound(), at)
+          .to(count, { v: ROLLOVER_GOAL, duration: CLIMB, ease: 'power2.inOut', onUpdate: write }, at)
+          .to(goal, { scale: 0.9, duration: HOLD, ease: 'power2.in' }, hit - HOLD)
+          .to(value ?? [], { scale: 0.97, duration: HOLD, ease: 'power2.in' }, hit - HOLD);
+
+        tl.add(() => {
+          playLevelUpSound(true);
+          hapticSlam();
+          met();
+        }, hit)
+          .set(goal, { clearProps: 'transform' }, hit)
+          .set(letters, { autoAlpha: 0 }, hit)
+          .fromTo(el('crown-gold'), { xPercent: 101 }, { xPercent: 0, duration: 0.62, ease: 'power3.inOut', immediateRender: false }, hit)
+          .fromTo(el('crown-flash'), { opacity: 1 }, { opacity: 0, duration: 0.9, ease: 'power2.out', immediateRender: false }, hit)
+          .fromTo(el('flare'), { autoAlpha: 1, scale: 0.2 }, { autoAlpha: 0, scale: 1.5, duration: 0.7, ease: 'power3.out', immediateRender: false }, hit)
+          .fromTo(el('halo'), { autoAlpha: 1, scale: 1 }, { autoAlpha: 0, scale: 1.09, duration: 0.95, ease: 'power2.out', immediateRender: false }, hit)
+          .fromTo(el('beam'), { xPercent: 200, skewX: -16, autoAlpha: 1 }, { xPercent: -130, duration: 1, ease: 'power2.inOut', immediateRender: false }, hit + 0.04)
+          .set(el('beam'), { autoAlpha: 0 }, hit + 1.06)
+          .fromTo(letters, { autoAlpha: 0, scale: 2 }, { autoAlpha: 1, scale: 1, duration: 0.26, stagger: 0.032, ease: 'power3.in', immediateRender: false }, hit + 0.42);
+        const burst = root?.querySelector<HTMLElement>('.rh9-vault__burst');
+        if (burst) tl.add(goldBurst(burst), hit);
+
+        tl.fromTo(value ?? [], { scale: 1.06 }, { scale: 1, duration: 0.8, ease: 'power3.out', clearProps: 'transform', immediateRender: false }, hit)
+          .fromTo(value ?? [], { color: '#ffe9a0' }, { color: '#35e95a', duration: 1.1, ease: 'power1.in', clearProps: 'color', immediateRender: false }, hit)
+          .to(count, { v: to, duration: 1.1, ease: 'power3.out', onUpdate: write }, hit + 0.34)
+          .add(() => hapticSuccess(), hit + 0.42 + letters.length * 0.032 + 0.2)
+          /* Left on screen for a beat before the Wall of Fame reward is allowed to open. */
+          .to({}, { duration: 0.9 }, hit + 1.45);
+      }
 
       /* Settles Home on the latest balance: earned money is poured in, spent money just comes off. */
       function next() {
@@ -338,6 +453,7 @@ export function HomeVault({
       g.play?.kill();
       g.wait = null;
       g.play = null;
+      g.crossing = false;
       g.release?.();
       g.release = null;
       hadBalance.current = false;
@@ -529,15 +645,21 @@ export function HomeVault({
             <span className="rh9-vault__glow rh9-vault__glow--blue" />
             <span className="rh9-vault__glow rh9-vault__glow--teal" />
             <span className="rh9-vault__glow rh9-vault__glow--emerald" />
+            <span className="rh9-vault__beam" />
           </span>
         </span>
+        <span className="rh9-vault__halo" aria-hidden />
         <span className="rh9-vault__gain-slot">
           <span className="rh9-vault__gain" role="status" />
         </span>
         <button
           type="button"
           className="rh9-vault__bank rh9-press"
-          aria-label={`${t('home.bankProgressLabel')}${pct != null ? ` · ${pct}%` : ''}`}
+          aria-label={
+            balance != null && balance >= ROLLOVER_GOAL
+              ? t('home.bankMetLabel')
+              : `${t('home.bankProgressLabel')}${pct != null ? ` · ${pct}%` : ''}`
+          }
           onClick={onOpenWall}
         >
           <span className="rh9-vault__sum">
@@ -560,8 +682,22 @@ export function HomeVault({
               {t('home.bankGoalLabel')}
               <span className="rh9-vault__goal-amt">$1B</span>
             </span>
+            {/* Past $1B: one solid gold bar over the rail and the goal plate together. */}
+            <span className="rh9-vault__crown">
+              <span className="rh9-vault__crown-gold" />
+              <span className="rh9-vault__crown-label">
+                {[...t('home.bankBillionaire')].map((letter, i) => (
+                  <i key={i}>{letter}</i>
+                ))}
+              </span>
+              <span className="rh9-vault__crown-flash" />
+            </span>
           </span>
         </button>
+        <span className="rh9-vault__blast" aria-hidden>
+          <span className="rh9-vault__flare" />
+          <span className="rh9-vault__burst" />
+        </span>
         {/* Rewards under the bar, at 25 / 50 / 75% and the $1B end. */}
         <div className="rh9-vault__prizes">
             {milestones.slice(0, 3).map((def) => {

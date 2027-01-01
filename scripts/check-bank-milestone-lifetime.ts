@@ -10,9 +10,12 @@ import {
   BANK_MILESTONE_MAX_INDEX,
   BANK_STEP_COINS,
   LEVEL_REWARDS,
+  bankAvatarsForPeak,
   bankMilestoneDef,
   bankStepsForPeak,
   completedCycleSteps,
+  highestBankAvatar,
+  wornProfileIcon,
 } from '../lib/tradeup/progression/config';
 
 assert.equal(BANK_MILESTONE_MAX_INDEX, 4);
@@ -29,6 +32,20 @@ assert.equal(bankMilestoneDef(40), null);
 assert.equal(completedCycleSteps(999_999_999), 0);
 assert.equal(completedCycleSteps(1_000_000_000), 4);
 assert.equal(completedCycleSteps(10_000_000_000), 4);
+
+assert.deepEqual(bankAvatarsForPeak(249_999_999), []);
+assert.deepEqual(bankAvatarsForPeak(250_000_000), ['bank250']);
+assert.deepEqual(bankAvatarsForPeak(500_000_000), ['bank250', 'bank500']);
+assert.deepEqual(bankAvatarsForPeak(750_000_000), ['bank250', 'bank500', 'bank750']);
+assert.equal(highestBankAvatar(250_000_000), 'bank250');
+assert.equal(highestBankAvatar(500_000_000), 'bank500');
+assert.equal(highestBankAvatar(750_000_000), 'bank750');
+assert.equal(wornProfileIcon('chrome', ['chrome', 'bank250'], 250_000_000), 'bank250');
+assert.equal(wornProfileIcon('chrome', ['chrome', 'bank250', 'bank500'], 500_000_000), 'bank500');
+assert.equal(wornProfileIcon('bank250', ['chrome', 'bank250', 'bank500', 'bank750'], 750_000_000), 'bank750');
+assert.equal(wornProfileIcon('red-diamond', ['chrome', 'bank750', 'red-diamond'], 750_000_000), 'red-diamond');
+assert.equal(wornProfileIcon('chrome', ['chrome'], 100_000_000), 'chrome');
+assert.equal(wornProfileIcon('chrome', ['chrome'], 750_000_000), 'chrome');
 
 // Intended bank milestone coin payouts: 25 / 50 / 75 / 100 (250 total).
 assert.deepEqual([...BANK_STEP_COINS], [25, 50, 75, 100]);

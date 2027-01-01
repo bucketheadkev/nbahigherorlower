@@ -245,6 +245,13 @@ export function readBankGainPreview(): number {
   return Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
 }
 
+/** Dev-only `?bankShow=<dollars>`: Home displays this balance instead of the real one. Nothing is saved. */
+export function readBankShowPreview(): number | null {
+  if (process.env.NODE_ENV === 'production' || typeof window === 'undefined') return null;
+  const value = Number(new URLSearchParams(window.location.search).get('bankShow') ?? 0);
+  return Number.isFinite(value) && value > 0 ? Math.round(value) : null;
+}
+
 /** Fired whenever the balance may have changed. */
 export const BANK_CHANGED_EVENT = ACHIEVEMENT_UNLOCKED_EVENT;
 

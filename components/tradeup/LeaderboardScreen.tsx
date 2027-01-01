@@ -25,7 +25,7 @@ import { hapticLight } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { useProfileIcons } from '@/hooks/useProfileIcons';
 import { useProgression } from '@/hooks/useProgression';
-import type { ProfileIconId } from '@/lib/tradeup/progression/config';
+import { highestBankAvatar, type ProfileIconId } from '@/lib/tradeup/progression/config';
 import { AccountAuthSheet, type AccountSheetView } from './AccountAuthSheet';
 import { HomeProfileMark } from './home/HomeProfileMark';
 import { PodiumCrown } from './PodiumCrown';
@@ -398,8 +398,14 @@ export const LeaderboardScreen = memo(function LeaderboardScreen({ tabs }: { tab
     return [...(snap?.rows ?? []).map((row) => row.username), snap?.mine?.username ?? ''];
   }, [snapshots, boardKey]);
   const iconOf = useProfileIcons(boardNames);
-  const markFor = (username: string) =>
-    myUsername && username.toLowerCase() === myUsername.toLowerCase() ? progression.icon : iconOf(username);
+  const markFor = (entry: BoardEntry) => {
+    const mine = Boolean(myUsername && entry.username.toLowerCase() === myUsername.toLowerCase());
+    const equipped = mine ? progression.icon : iconOf(entry.username);
+    if (equipped === 'red-diamond') return equipped;
+    /* Bank board totals are lifetime peaks, the same mark as that player's Bank gift. */
+    if (boardMetric === 'bank') return highestBankAvatar(entry.value);
+    return equipped;
+  };
 
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
@@ -638,7 +644,7 @@ export const LeaderboardScreen = memo(function LeaderboardScreen({ tabs }: { tab
                         scoreText={formatScore(entry)}
                         isBank={isBank}
                         reduceMotion={reduceMotion}
-                        icon={markFor(entry.username)}
+                        icon={markFor(entry)}
                       />
                     );
                   })
@@ -658,7 +664,7 @@ export const LeaderboardScreen = memo(function LeaderboardScreen({ tabs }: { tab
                     isBank={isBank}
                     index={i}
                     reduceMotion={reduceMotion}
-                    icon={markFor(entry.username)}
+                    icon={markFor(entry)}
                   />
                 ))}
               </ol>

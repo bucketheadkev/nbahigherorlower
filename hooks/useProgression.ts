@@ -6,6 +6,7 @@ import { XP_CHANGED_EVENT } from '@/lib/tradeup/xp/storage';
 import { progressFromTotalXp } from '@/lib/tradeup/xp/config';
 import { DEFAULT_PROFILE_ICON } from '@/lib/tradeup/progression/config';
 import {
+  ensureWornAvatar,
   getProgressionView,
   PROGRESSION_CHANGED_EVENT,
   type ProgressionView,
@@ -30,7 +31,10 @@ const EMPTY: ProgressionView = {
 export function useProgression(): ProgressionView {
   const [view, setView] = useState<ProgressionView>(EMPTY);
   useEffect(() => {
-    const refresh = () => setView(getProgressionView());
+    const refresh = () => {
+      ensureWornAvatar();
+      setView(getProgressionView());
+    };
     refresh();
     const events = [PROGRESSION_CHANGED_EVENT, XP_CHANGED_EVENT, BANK_CHANGED_EVENT, 'storage'];
     for (const e of events) window.addEventListener(e, refresh);

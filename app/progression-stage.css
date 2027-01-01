@@ -1567,6 +1567,115 @@
   filter: saturate(0.45) brightness(0.72);
 }
 
+/* Bank gifts: the profile picture is the prize, with the coin payout under it. */
+.rwi__card.is-gift {
+  padding: 1.45rem 1.25rem 1.3rem;
+}
+
+.rwi__gift {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.rwi__gift-mark {
+  position: relative;
+  display: block;
+  width: 7.6rem;
+  height: 7.6rem;
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px rgba(170, 196, 255, 0.72),
+    0 0 28px rgba(40, 110, 255, 0.38),
+    0 14px 28px rgba(0, 4, 28, 0.55);
+}
+
+.rwi__gift-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.08);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.rwi__card.is-step2 .rwi__gift-mark {
+  box-shadow:
+    0 0 0 3px rgba(90, 230, 170, 0.78),
+    0 0 28px rgba(41, 228, 144, 0.32),
+    0 14px 28px rgba(0, 4, 28, 0.55);
+}
+
+.rwi__card.is-step3 .rwi__gift-mark {
+  box-shadow:
+    0 0 0 3px rgba(245, 196, 90, 0.82),
+    0 0 28px rgba(245, 184, 58, 0.3),
+    0 14px 28px rgba(0, 4, 28, 0.55);
+}
+
+.rwi__gift-kicker {
+  margin: 0.95rem 0 0 !important;
+  color: rgba(198, 216, 255, 0.82);
+  font: 750 0.78rem/1.2 var(--stg-ui);
+  letter-spacing: 0.04em;
+}
+
+.rwi__card.is-gift .rwi__title {
+  margin-top: 0.28rem !important;
+  font-size: 1.85rem;
+}
+
+.rwi__gift-note {
+  margin: 0.18rem 0 0 !important;
+  color: rgba(222, 232, 255, 0.78);
+  font: 700 0.88rem/1.2 var(--stg-ui);
+}
+
+.rwi__gift-pay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+  padding: 0.42rem 0.85rem 0.42rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(0, 8, 36, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(170, 196, 255, 0.22);
+}
+
+.rwi__gift-pay .coin-pile {
+  display: block;
+  width: 2.15rem;
+  height: 2.15rem;
+  object-fit: contain;
+}
+
+.rwi__gift-pay b {
+  color: var(--stg-gold);
+  font: 900 1.12rem/1 var(--rh7-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.rwi__card.is-gift .rwi__track {
+  margin-top: 1rem;
+}
+
+.rwi__card.is-step1 .rwi__light {
+  background: radial-gradient(closest-side, rgba(70, 130, 255, 0.42), transparent 100%);
+}
+
+.rwi__card.is-step2 .rwi__light {
+  background: radial-gradient(closest-side, rgba(41, 228, 144, 0.32), transparent 100%);
+}
+
+.rwi__card.is-step3 .rwi__light {
+  background: radial-gradient(closest-side, rgba(245, 184, 58, 0.34), transparent 100%);
+}
+
 .rwi__card.is-ready {
   cursor: pointer;
 }
