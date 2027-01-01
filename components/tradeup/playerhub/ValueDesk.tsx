@@ -5,7 +5,7 @@ import { requestOpenPro } from '@/lib/pro/open';
 import { formatCash } from '@/lib/tradeup/bank';
 import { DECADE_ERAS, type DecadeEra } from '@/lib/tradeup/decadeRosters';
 import { eraShortLabel } from '@/lib/tradeup/billionDollar';
-import { playMenuOpenSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
+import { playProOpenSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight, hapticTap } from '@/lib/tradeup/haptics';
 import { searchPlayerValues } from '@/lib/tradeup/playerValueIndex';
 import { ProWord } from '../pro/ProWord';
@@ -42,7 +42,7 @@ function ValueLock() {
         className="pm-btn pm-btn--blue"
         onClick={() => {
           hapticTap();
-          playMenuOpenSound();
+          playProOpenSound();
           requestOpenPro();
         }}
       >

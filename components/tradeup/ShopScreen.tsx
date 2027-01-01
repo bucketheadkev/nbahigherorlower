@@ -23,7 +23,7 @@ import {
   syncPendingPurchases,
   type ShopCatalogProduct,
 } from '@/lib/purchases';
-import { playCoinDepositSound, playMenuOpenSound, playNavTickSound, playShopTapSound, warmUiTapSound } from '@/lib/tradeup/gameAudio';
+import { playCoinDepositSound, playProOpenSound, playNavTickSound, playShopTapSound, warmUiTapSound } from '@/lib/tradeup/gameAudio';
 import { requestOpenPro } from '@/lib/pro/open';
 import { hapticLight, hapticSuccess, hapticTap } from '@/lib/tradeup/haptics';
 import { ConfirmSpendSheet } from './ConfirmSpendSheet';
@@ -527,7 +527,7 @@ export const ShopScreen = memo(function ShopScreen({ active = true }: { active?:
             aria-haspopup="dialog"
             onClick={() => {
               hapticLight();
-              playMenuOpenSound();
+              playProOpenSound();
               requestOpenPro();
             }}
           >

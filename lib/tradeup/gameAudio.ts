@@ -1294,9 +1294,14 @@ export function playHomeModesSound(): void {
   playCue('home_modes');
 }
 
-/** Home's four tiles, each with its own sound. Call from the tap. */
-export function playHomeTileSound(tile: 'bounty' | 'daily' | 'pro' | 'no_ads'): void {
+/** Home's Bounty, Daily and No Ads tiles, each with its own sound. Call from the tap. */
+export function playHomeTileSound(tile: 'bounty' | 'daily' | 'no_ads'): void {
   playCue(`home_${tile}`);
+}
+
+/** Every button that opens Pro: Home, Shop and Player Hub. The only sound that tap makes. */
+export function playProOpenSound(): void {
+  playCue('pro_open');
 }
 
 /** Any Shop box, its price button, and the spend confirm. Call from the tap. */

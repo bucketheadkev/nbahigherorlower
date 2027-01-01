@@ -391,10 +391,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
-  height: 44px;
-  padding: 0 4px;
+  height: 80px;
+  padding: 0 0 0 4px;
   border: 0;
   background: none;
   color: var(--rv-soft);
@@ -403,12 +403,149 @@
   cursor: pointer;
 }
 
-.rv-bar__coins {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.rv-bar__say {
+  flex: none;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+}
+
+.rv-bar__say b {
   color: var(--rv-gold);
-  font-weight: 800;
+  font: italic 900 1.5rem/0.9 var(--rv-display);
+  text-transform: uppercase;
+}
+
+.rv-bar__say > span {
+  color: #fff;
+  font-size: 0.78rem;
+}
+
+.rv-bar__say small {
+  font-size: 0.66rem;
+}
+
+/* ---------- What a top three finish could win ---------- */
+
+.rv-top3__cards {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  max-width: 276px;
+}
+
+.rv-top3__card {
+  --c: 255, 208, 94;
+  position: relative;
+  display: grid;
+  grid-template-rows: 34px auto auto;
+  justify-items: center;
+  align-content: start;
+  height: 66px;
+  padding-top: 3px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1.5px solid transparent;
+  border-radius: 11px;
+  background:
+    radial-gradient(80% 62% at 50% 30%, rgba(var(--c), 0.42) 0%, transparent 100%) padding-box,
+    linear-gradient(180deg, #0c2566 0%, #040e30 100%) padding-box,
+    linear-gradient(160deg, #fff 0%, rgb(var(--c)) 24%, rgba(var(--c), 0.35) 62%, rgb(var(--c)) 100%) border-box;
+  box-shadow: 0 0 9px rgba(var(--c), 0.24);
+}
+
+.rv-top3__card.is-coins-500 { --c: 150, 190, 255; }
+.rv-top3__card.is-bank { --c: 53, 227, 148; }
+.rv-top3__card.is-avatar { --c: 255, 122, 54; }
+
+/* Light crosses the four cards in turn, then rests. */
+.rv-top3__card::after {
+  content: "";
+  position: absolute;
+  inset: -10% auto -10% 0;
+  width: 46%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.34) 50%, transparent);
+  transform: translateX(-160%);
+  animation: rv-top3-shine 6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.rv-top3__card:nth-child(2)::after { animation-delay: 0.18s; }
+.rv-top3__card:nth-child(3)::after { animation-delay: 0.36s; }
+.rv-top3__card:nth-child(4)::after { animation-delay: 0.54s; }
+
+@keyframes rv-top3-shine {
+  0%, 62% { transform: translateX(-160%); }
+  84%, 100% { transform: translateX(340%); }
+}
+
+.rv-top3__art {
+  display: grid;
+  place-items: center;
+  height: 34px;
+}
+
+.rv-top3__art > * {
+  display: block;
+  width: auto;
+  height: 32px;
+  max-width: 48px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 4px rgba(0, 3, 20, 0.6));
+}
+
+.rv-top3__q {
+  fill: #ffc79e;
+  font: italic 900 20px/1 var(--rv-display);
+}
+
+.rv-top3__card b {
+  color: #fff;
+  font: italic 900 0.94rem/1 var(--rv-display);
+}
+
+.rv-top3__card:is(.is-bank, .is-avatar) b {
+  font-size: 0.84rem;
+}
+
+.rv-top3__card small {
+  margin-top: 2px;
+  color: rgb(var(--c));
+  font: 750 0.58rem/1 var(--rv-ui);
+}
+
+.rv-top3__card em {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 1px 4px 2px;
+  border-radius: 0 9px 0 6px;
+  color: #fff;
+  font: normal 800 0.5rem/1 var(--rv-ui);
+  background: rgba(2, 8, 30, 0.86);
+}
+
+.rv-top3__cards.is-large {
+  max-width: none;
+  gap: 7px;
+}
+
+.is-large .rv-top3__card {
+  grid-template-rows: 62px auto auto;
+  height: 110px;
+  padding-top: 6px;
+  border-radius: 14px;
+}
+
+.is-large .rv-top3__art { height: 62px; }
+.is-large .rv-top3__art > * { height: 54px; max-width: 74px; }
+.rv-top3__cards.is-large .rv-top3__card b { font-size: 1.16rem; }
+.is-large .rv-top3__card small { margin-top: 3px; font-size: 0.72rem; }
+.is-large .rv-top3__card em { padding: 3px 7px 4px; font-size: 0.64rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-top3__card::after { display: none; }
 }
 
 /* ---------- The ladder ---------- */
@@ -760,8 +897,13 @@
   .rv-panel { padding: 0 10px; }
   .rv-time > b { font-size: 1.42rem; }
   .rv-stat > b { font-size: 1.35rem; }
-  .rv-bar { gap: 6px; font-size: 0.7rem; }
-  .rv-bar__coins { gap: 4px; }
+  .rv-bar { gap: 6px; }
+  .rv-bar__say b { font-size: 1.2rem; }
+  .rv-bar__say > span { font-size: 0.66rem; }
+  .rv-bar__say small { font-size: 0.58rem; }
+  .rv-top3__cards { gap: 3px; }
+  .rv-bar .rv-top3__card b { font-size: 0.7rem; }
+  .rv-top3__card small { font-size: 0.5rem; }
   .rv-row { gap: 7px; }
 }
 
@@ -1191,33 +1333,17 @@
   text-align: center;
 }
 
-.rvs-bonus {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  padding: 11px 16px 11px 12px !important;
-  border-radius: 16px;
-  color: rgba(255, 238, 200, 0.86);
-  font-size: 0.88rem;
-  font-weight: 600;
-  line-height: 1.3;
-  background:
-    radial-gradient(70% 160% at 0% 50%, rgba(255, 190, 60, 0.34), transparent 100%),
-    linear-gradient(180deg, #2a2410 0%, #14130f 100%);
-  box-shadow: inset 0 0 0 1.5px rgba(255, 208, 94, 0.55);
-}
-
-.rvs-bonus img {
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
-}
-
-.rvs-bonus b {
-  display: block;
+.rvs-top3 h3 {
+  margin-bottom: 9px;
   color: var(--rv-gold);
-  font: italic 900 1.24rem/1.15 var(--rv-display);
-  white-space: nowrap;
+  font: italic 900 min(1.24rem, 4.9vw)/1.1 var(--rv-display);
+}
+
+.rvs-top3 p {
+  margin-top: 7px;
+  color: var(--rv-soft);
+  font-size: 0.78rem;
+  font-weight: 600;
 }
 
 .rvs-prizes {
@@ -1952,8 +2078,9 @@
 }
 
 @media (max-width: 359px) {
-  .rvs-bonus { font-size: 0.78rem; }
-  .rvs-bonus b { font-size: 1.02rem; }
+
+  .rv-top3__cards.is-large .rv-top3__card b { font-size: 1.05rem; }
+  .is-large .rv-top3__card small { font-size: 0.62rem; }
 }
 
 @media (max-height: 700px) {

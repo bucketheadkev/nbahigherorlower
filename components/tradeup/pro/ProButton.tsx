@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { usePro } from '@/lib/pro/store';
 import { requestOpenPro } from '@/lib/pro/open';
-import { playHomeTileSound } from '@/lib/tradeup/gameAudio';
+import { playProOpenSound } from '@/lib/tradeup/gameAudio';
 import { hapticTap } from '@/lib/tradeup/haptics';
 import { preloadProArt } from './art';
 import { ProWord } from './ProWord';
@@ -24,7 +24,7 @@ export function ProButton({ accountId }: { accountId: string | null }) {
       className="home-tile home-tile--pro ui-tap"
       onClick={() => {
         hapticTap();
-        playHomeTileSound('pro');
+        playProOpenSound();
         requestOpenPro();
       }}
       aria-label={state?.active ? 'Your 1B Run Pro membership' : '1B Run Pro membership'}

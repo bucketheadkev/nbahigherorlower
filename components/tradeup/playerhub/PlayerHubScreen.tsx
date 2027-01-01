@@ -5,7 +5,7 @@ import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { requestOpenPro } from '@/lib/pro/open';
 import { usePro } from '@/lib/pro/store';
 import { COMMUNITY_VOTING_ENABLED } from '@/lib/tradeup/communityVoting/config';
-import { playMenuOpenSound } from '@/lib/tradeup/gameAudio';
+import { playProOpenSound } from '@/lib/tradeup/gameAudio';
 import { hapticTap } from '@/lib/tradeup/haptics';
 import { CommunityVotingScreen } from '../communityVoting/CommunityVotingScreen';
 import { HubSegments } from '../HubSegments';
@@ -87,7 +87,7 @@ function VotePower({ member }: { member: boolean }) {
       className="ph-power"
       onClick={() => {
         hapticTap();
-        playMenuOpenSound();
+        playProOpenSound();
         requestOpenPro();
       }}
     >

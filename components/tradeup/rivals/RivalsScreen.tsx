@@ -29,7 +29,7 @@ import { AccountAuthSheet } from '../AccountAuthSheet';
 import { HomeProfileMark } from '../home/HomeProfileMark';
 import { clock, useCountdown } from '../pro/useCountdown';
 import { FxCanvas, type FxHandle } from '../progression/stage/FxCanvas';
-import { RunCoinIcon } from '../xp/RunCoinIcon';
+import { RivalsTopPrizes } from './RivalsTopPrizes';
 import { RivalsClaim } from './RivalsClaim';
 import { RivalsSheet, type RivalsTab } from './RivalsSheet';
 import { RivalsTestTools } from './RivalsTestTools';
@@ -420,7 +420,6 @@ export function RivalsScreen({ active }: { active: boolean }) {
 
   const note = me ? chase(me, players, paid) : '';
   const myMove = me ? (moves.get(me.id) ?? 0) : 0;
-  const bonus = view?.rewards.find((r) => r.coins)?.coins?.amount ?? 0;
 
   return (
     <div ref={root} className="tradeup-shell tradeup-shell--home tradeup-shell--hub oneb-hub rv">
@@ -479,13 +478,12 @@ export function RivalsScreen({ active }: { active: boolean }) {
             ) : null}
 
             <button type="button" className="rv-bar" onClick={() => open('rewards')}>
-              <span>Top {paid} win rewards</span>
-              {bonus > 0 ? (
-                <span className="rv-bar__coins">
-                  <RunCoinIcon size={20} glint={false} />
-                  Win {bonus.toLocaleString('en-US')} bonus coins
-                </span>
-              ) : null}
+              <span className="rv-bar__say">
+                <b>Top 3</b>
+                <span>Chance to win</span>
+                <small>Top {paid} get rewards</small>
+              </span>
+              <RivalsTopPrizes rewards={view.rewards} />
             </button>
 
             {guest ? (

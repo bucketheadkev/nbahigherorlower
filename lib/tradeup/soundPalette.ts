@@ -82,7 +82,7 @@ export const SOUND_CUES = {
   home_modes: ui('Home: MODES'),
   home_bounty: ui('Home: Bounty (deep punch, steel lock-in)'),
   home_daily: ui('Home: Daily (two bright notes with a bubbly bounce)'),
-  home_pro: ui('Home: Pro (gold shimmer, rising chime)'),
+  pro_open: ui('Pro, everywhere it is tapped (deep pulse, steel latch, soft air)'),
   home_no_ads: ui('Home: No Ads (airy swipe, digital snap)'),
   shop_tap: ui('Shop: any box or buy button (soft click, glass pop)'),
   success: event('Account action complete (signed in, saved)'),
@@ -213,7 +213,7 @@ export function soundCueUrl(cue: SoundCue): string {
 /** Decoded first, at app start, so routine feedback is never late on first use. */
 export const SOUND_WARM_FIRST: readonly SoundCue[] = [
   'nav_tick', 'ui_tap', 'menu_open', 'menu_close', 'confirm', 'home_play', 'home_modes', 'error',
-  'home_bounty', 'home_daily', 'home_pro', 'home_no_ads', 'shop_tap',
+  'home_bounty', 'home_daily', 'pro_open', 'home_no_ads', 'shop_tap',
   'spin_press', 'reel_lock', 'reel_lock_final', 'reroll', 'jersey_tap', 'player_select', 'ball_bounce',
   'perk_tray_open', 'perk_tray_close', 'trivia_select', 'countdown_tick', 'meter_tick',
   'settings_open', 'settings_tap', 'settings_close', 'settings_confirm',

@@ -4,7 +4,7 @@
  * `len` is the whole file, tail included.
  *
  * Run: node scripts/generate-home-tile-sounds.mjs
- * Output: public/sounds/palette/home_daily.wav, home_bounty.wav, home_pro.wav, home_no_ads.wav, shop_tap.wav,
+ * Output: public/sounds/palette/home_daily.wav, home_bounty.wav, pro_open.wav, home_no_ads.wav, shop_tap.wav,
  * bank_cash.wav, bank_collect.wav
  */
 import { air, boom, env, hall, master, rand, reseed, slap, smooth, SR, stereo, TAU, write } from './sound-engine.mjs';
@@ -81,23 +81,23 @@ function steel(b, { t0, a, size = 1, pan = 0 }) {
   write('home_bounty', master(hall(b, { seconds: 0.4, wet: 0.16 }), { target: -17.8, fade: 0.09 }));
 }
 
-/* Pro: a chord climbing its own overtones on struck gold, with light glinting off the top. */
+/* Pro: a machined latch closes over a deep, smooth pulse, and a low open chord breathes out of it.
+ * Nothing pitched sits above 1.4 kHz, so it never turns into a bell. */
 {
   reseed(0x4e9a31);
-  const b = stereo(0.44);
-  const D = 293.66;
-  ring(b, { t0: 0, f: D, a: 0.3, attack: 0.004, split: 0.0016, partials: [[1, 1, 0.13], [2, 0.5, 0.1], [3, 0.22, 0.07]] });
-  steel(b, { t0: 0, a: 0.16, size: 0.9 });
-  [2, 3, 4, 5, 6].forEach((h, i) => ring(b, {
-    t0: i * 0.036, f: D * h, a: [0.34, 0.32, 0.3, 0.25, 0.24][i], attack: 0.0012, split: 0.0019, pan: -0.4 + i * 0.2,
-    partials: [[1, 1, 0.085 + i * 0.006], [2.76, 0.2, 0.045], [5.4, 0.07, 0.024]],
-  }));
-  /* The shimmer: tiny high glints, thickest as the climb arrives. */
-  for (let t0 = 0.02; t0 < 0.3; t0 += 0.009 + rand() * 0.008) {
-    ring(b, { t0, f: 5200 + rand() * 4600, a: 0.095 * Math.sin((Math.PI * t0) / 0.32), attack: 0.0015, pan: rand() * 1.6 - 0.8, partials: [[1, 1, 0.014 + rand() * 0.016]] });
-  }
-  breeze(b, { t0: 0, dur: 0.42, f: () => 8200, level: (t) => 0.035 * env(t, 0.15, 0.07) });
-  write('home_pro', master(hall(b, { seconds: 0.5, wet: 0.2 }), { target: -17.8, fade: 0.14 }));
+  const b = stereo(0.42);
+  const hit = 0.016;
+  /* The pulse: a round fall to 55 Hz, with its octaves kept so a phone speaker still carries it. */
+  boom(b, { t0: 0, from: 104, to: 55, fall: 0.045, tau: 0.1, a: 0.62, drive: 1.7, attack: 0.007 });
+  ring(b, { t0: 0, f: 110, a: 0.4, attack: 0.01, partials: [[1, 1, 0.1], [2, 0.62, 0.085], [3, 0.26, 0.06]] });
+  /* The latch: two close steel contacts, dry and over at once. */
+  steel(b, { t0: hit, a: 0.62, size: 1.25, pan: -0.12 });
+  steel(b, { t0: hit + 0.021, a: 0.95, size: 1.5, pan: 0.1 });
+  /* The air: A, E, B and E again, swelling in softly behind the latch and wide at the sides. */
+  [[440, 0.22, 0.15], [659.26, 0.18, 0.16], [987.77, 0.11, 0.155], [1318.51, 0.06, 0.14]].forEach(([f, a, tau], i) =>
+    ring(b, { t0: 0.045 + i * 0.012, f, a, attack: 0.05, split: 0.0022, pan: -0.3 + i * 0.2, partials: [[1, 1, tau]] }));
+  breeze(b, { t0: 0.03, dur: 0.38, f: () => 5200, q: 0.6, level: (t) => 0.045 * env(t, 0.07, 0.12) });
+  write('pro_open', master(hall(b, { seconds: 0.45, wet: 0.14 }), { target: -17.8, fade: 0.17 }));
 }
 
 /* No Ads: one airy swipe across, and it snaps clean. */

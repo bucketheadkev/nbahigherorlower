@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { bankRange, cash, lastPaidPlace, odds, ordinal, tierFor, type RivalsPlayer, type RivalsResult, type RivalsReward, type RivalsRules } from '@/lib/rivals/store';
 import { playUiBackSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticLight } from '@/lib/tradeup/haptics';
+import { hasUpcomingPrize, RivalsTopPrizes } from './RivalsTopPrizes';
 
 export type RivalsTab = 'rewards' | 'rules' | 'results';
 const TABS: { id: RivalsTab; label: string }[] = [
@@ -89,7 +90,6 @@ export function RivalsSheet({
   const root = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const paid = lastPaidPlace(rules.rewards);
-  const coinPlaces = rules.rewards.filter((r) => r.coins);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
@@ -146,16 +146,11 @@ export function RivalsSheet({
       <div className="rvs-body" ref={body} role="tabpanel" key={tab}>
         {tab === 'rewards' ? (
           <>
-            {coinPlaces.length > 0 ? (
-              <p className="rvs-bonus">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/images/coins/coin@2x.webp" alt="" draggable={false} />
-                <span>
-                  <b>Win {coinPlaces[0]!.coins!.amount.toLocaleString('en-US')} bonus coins</b>
-                  Finish in the top {coinPlaces[coinPlaces.length - 1]!.to} for a chance
-                </span>
-              </p>
-            ) : null}
+            <section className="rvs-top3" aria-label="Top 3 prizes">
+              <h3>Finish Top 3 for a chance to win</h3>
+              <RivalsTopPrizes rewards={rules.rewards} large />
+              {hasUpcomingPrize(rules.rewards) ? <p>Prizes marked Soon can’t be won yet.</p> : null}
+            </section>
             <ul className="rvs-prizes">
               {rules.rewards.map((r) => (
                 <Prize key={r.from} r={r} here={Boolean(me && me.earned > 0 && me.rank >= r.from && me.rank <= r.to)} />
