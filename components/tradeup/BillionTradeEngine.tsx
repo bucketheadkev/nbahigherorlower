@@ -65,6 +65,7 @@ import { watchRewardedRerollAd } from '@/lib/tradeup/rewardedRerollAd';
 import {
   beginClassicRunSession,
   classicSessionIsPermanent,
+  commitClassicMove,
   commitClassicPick,
   commitClassicSwap,
   completeClassicRunSession,
@@ -2337,17 +2338,48 @@ export function BillionTradeEngine({
       hapticTap();
 
       const occupant = slots[slot];
-      const serverLockedSeats = isClassicRun && Boolean(getActiveClassicRunId());
+      const serverDraft = isClassicRun && Boolean(getActiveClassicRunId());
+      if (
+        occupant &&
+        isClassicRun &&
+        account.status === 'permanent' &&
+        !serverDraft
+      ) {
+        playReject();
+        setStatus('Still saving this run. Try the move again in a moment.');
+        return;
+      }
+
+      const persistClassicReposition = (from: Position, to: Position, revert: RosterSlots) => {
+        const moveGen = getClassicSessionGeneration();
+        lockInteractions();
+        void (async () => {
+          await settleClassicPickCommits();
+          if (moveGen !== getClassicSessionGeneration()) {
+            unlockInteractions();
+            return;
+          }
+          const saved = await commitClassicMove(from, to);
+          if (moveGen !== getClassicSessionGeneration()) {
+            unlockInteractions();
+            return;
+          }
+          if (saved && reconcileClassicSlots('move-saved')) {
+            unlockInteractions();
+            return;
+          }
+          if (!reconcileClassicSlots('move-rejected')) {
+            slotsRef.current = revert;
+            setSlots(revert);
+          }
+          logClassicDraft('rollback', { reason: 'move-rejected', from, to });
+          setStatus('Couldn’t save that move. Players are back where they were.');
+          unlockInteractions();
+        })();
+      };
 
       // Move an already-locked versatile player into an empty eligible slot.
       if (movingFrom && movingPlayer) {
-        if (serverLockedSeats) {
-          logClassicDraft('blocked-unsynced-move', { from: movingFrom, to: slot, playerId: movingPlayer.id });
-          setMovingFrom(null);
-          playReject();
-          setStatus('This run is saved seat by seat. Players stay where they were drafted.');
-          return;
-        }
         if (movingFrom === slot) {
           setMovingFrom(null);
           playJerseyTapSound();
@@ -2363,6 +2395,7 @@ export function BillionTradeEngine({
             return;
           }
           const fromSlot = movingFrom;
+          const before = slots;
           setSlots({
             ...slots,
             [fromSlot]: { ...occupant, dollarValue: getDollarValueForSlot(occupant, fromSlot) },
@@ -2372,6 +2405,7 @@ export function BillionTradeEngine({
           hapticSlotConfirm();
           playJerseyTapSound();
           setStatus(`${movingPlayer.name} and ${occupant.name} swapped ${fromSlot} and ${slot}.`);
+          if (serverDraft) persistClassicReposition(fromSlot, slot, before);
           return;
         }
         if (!canMoveToSlot(movingPlayer, movingFrom, slot)) {
@@ -2393,9 +2427,21 @@ export function BillionTradeEngine({
         };
         setSlots(nextSlots);
         const moveFrom = movingFrom;
+        const beforeMove = slots;
         setMovingFrom(null);
         hapticSlotConfirm();
         playJerseyTapSound();
+        if (serverDraft) {
+          persistClassicReposition(moveFrom, slot, beforeMove);
+          if (selectedOffer) {
+            setStatus(
+              `${movingPlayer.name} moved to ${POSITION_LABELS[slot]}. Now place ${selectedOffer.name}.`,
+            );
+          } else {
+            setStatus(`${movingPlayer.name} moved to ${POSITION_LABELS[slot]}.`);
+          }
+          return;
+        }
         if (isSynced && onPickMove && syncedSlotSetRef.current.has(moveFrom)) {
           const era = (spunEra ?? '2020s') as DecadeEra;
           const { selection, rawValue } = playerToH2HPick(
@@ -2572,12 +2618,6 @@ export function BillionTradeEngine({
           /* handled above when movingFrom; when no offer, start a move below */
         }
         if (!movingFrom) {
-          if (serverLockedSeats) {
-            logClassicDraft('blocked-unsynced-move', { slot, playerId: occupant.id });
-            playReject();
-            setStatus('This run is saved seat by seat. Players stay where they were drafted.');
-            return;
-          }
           const alts = getEligiblePositions(occupant);
           const hasOpenAlt = alts.some((pos) => pos !== slot && !slots[pos]);
           const hasSwap = LINEUP_POSITIONS.some((pos) => {
@@ -2688,6 +2728,7 @@ export function BillionTradeEngine({
       lockInteractions,
       movingFrom,
       movingPlayer,
+      settleClassicPickCommits,
       onPickLock,
       onPickMove,
       onPickReplace,
@@ -2862,7 +2903,7 @@ export function BillionTradeEngine({
     if (
       status &&
       (status.includes('Couldn’t save') ||
-        status.includes('saved seat by seat') ||
+        status.includes('Couldn’t save that move') ||
         status.includes('Still locking'))
     ) {
       return status;

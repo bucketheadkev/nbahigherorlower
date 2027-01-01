@@ -382,6 +382,66 @@ export async function commitClassicPick(playerId: string, slot: string): Promise
   );
 }
 
+/** Move or trade drafted seats. The server rewrites picks; spin, perks, and coins stay put. */
+export async function commitClassicMove(fromSlot: string, toSlot: string): Promise<boolean> {
+  const session = activeSessionId;
+  if (!session) {
+    logClassicDraft('move-no-session', { fromSlot, toSlot });
+    return false;
+  }
+  const key = `${session}:${fromSlot}:${toSlot}:${serverSnapshot?.picks.map((pick) => `${pick.slot}:${pick.playerId}`).join(',') ?? ''}`;
+  const action = pickActionIds.get(key) ?? actionId('move');
+  pickActionIds.set(key, action);
+  return trackCommit(
+    (async () => {
+      try {
+        if (!(await permanentReady())) return false;
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          if (session !== activeSessionId) {
+            logClassicDraft('move-stale-session', { fromSlot, toSlot });
+            return false;
+          }
+          const { data, error } = await settledRpc(getSupabaseBrowserClient().rpc('classic_move_commit', {
+            p_session: session,
+            p_from_slot: fromSlot,
+            p_to_slot: toSlot,
+            p_action_id: action,
+          }), 'move');
+          if (session !== activeSessionId) {
+            logClassicDraft('move-stale-session', { fromSlot, toSlot });
+            return false;
+          }
+          if (!error) {
+            pickActionIds.delete(key);
+            rememberServerSnapshot(session, data);
+            logClassicDraft('move-saved', {
+              fromSlot,
+              toSlot,
+              picks: serverSnapshot?.picks.length ?? 0,
+            });
+            return true;
+          }
+          if (error.code && MISSING_RPC.has(error.code)) {
+            logClassicDraft('move-missing-rpc', { fromSlot, toSlot });
+            return false;
+          }
+          logClassicDraft('move-retry', { fromSlot, toSlot, attempt, message: error.message });
+          await new Promise((resolve) => window.setTimeout(resolve, 180 * (attempt + 1)));
+        }
+        logClassicDraft('move-failed', { fromSlot, toSlot });
+        return false;
+      } catch (err) {
+        logClassicDraft('move-failed', {
+          fromSlot,
+          toSlot,
+          message: err instanceof Error ? err.message : String(err),
+        });
+        return false;
+      }
+    })(),
+  );
+}
+
 export async function commitClassicSwap(outSlot: string, inPlayerId: string): Promise<boolean> {
   const session = activeSessionId;
   if (!session) return false;
