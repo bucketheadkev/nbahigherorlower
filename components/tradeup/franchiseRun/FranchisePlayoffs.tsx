@@ -7,7 +7,7 @@ import { afterWinning, bracket, mySeries, playoffSeeds, wins, type Tie } from '@
 import { ROUNDS, short, teamName } from '@/lib/franchise/format';
 import type { PlayInGame, Run, Series, Sim } from '@/lib/franchise/store';
 import { ordinal } from '@/lib/rivals/store';
-import { playFranchiseSeriesSound, playH2HClashSound, playRewardTickSound, playUiBackSound, playUiConfirmSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
+import { playFranchiseSeriesSound, playH2HClashSound, playResultsDefeatSound, playRewardTickSound, playUiBackSound, playUiConfirmSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticHeavy, hapticLight, hapticMedium, hapticSuccess } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { CloseButton, Crest, Go } from './parts';
@@ -91,7 +91,7 @@ export function PlayIn({ sim, onDone, onClose }: { sim: Sim; onDone: () => void;
     if (mine(game)) {
       hapticHeavy();
       if (game.w === sim.me) playFranchiseSeriesSound();
-      else playUiBackSound();
+      else playResultsDefeatSound();
     }
     if (at < stop) {
       window.clearTimeout(timer.current);

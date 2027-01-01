@@ -147,7 +147,7 @@ try {
   await tap(/Resume Franchise/);
   await page.locator('.fd').waitFor();
 
-  for (let i = 0; i < 10; i += 1) {
+  for (let i = 0; i < 5; i += 1) {
     await tap('Spin a team');
     if (i === 0) {
       await pause(900);
@@ -164,11 +164,11 @@ try {
     }
     // Spend evenly: the best player at or under what each open spot can afford.
     const left = Number(await page.locator('.fg-budget > span').innerText().then((t) => t.replace(/\D/g, '')));
-    const target = (left / (10 - i)) * 1.12;
+    const target = (left / (5 - i)) * 1.12;
     const rows = await page.locator('.fp-list button:not([disabled])').evaluateAll((els) =>
       els.map((e, k) => {
-        const t = e.querySelector('.fp-price').textContent;
-        return { k, price: parseFloat(t.slice(1)) * (t.endsWith('B') ? 1e9 : 1e6), ovr: Number(e.querySelector('.fp-ovr').textContent) };
+        const t = e.querySelector('.fp-price').textContent.replace(/[^0-9.BM]/g, '');
+        return { k, price: parseFloat(t) * (t.endsWith('B') ? 1e9 : 1e6), ovr: Number(e.querySelector('.fp-ovr').textContent.replace(/\D/g, '')) };
       }),
     );
     const fit = rows.filter((r) => r.price <= target).sort((a, b) => b.ovr - a.ovr)[0] ?? rows[rows.length - 1];
@@ -200,8 +200,8 @@ try {
     if (['champion', 'finals', 'cf'].includes(want)) {
       const taken = new Set();
       const roster = {};
-      for (const slot of ['PG', 'SG', 'SF', 'PF', 'C', 'BPG', 'BSG', 'BSF', 'BPF', 'BC']) {
-        const pos = slot.length > 1 && slot[0] === 'B' ? slot.slice(1) : slot;
+      for (const slot of ['PG', 'SG', 'SF', 'PF', 'C']) {
+        const pos = slot;
         const { rows } = await db.query('SELECT player_id, person FROM fran_players WHERE $1 = ANY (eligible) AND price < 180000000 ORDER BY price DESC LIMIT 40', [pos]);
         const star = rows.find((r) => !taken.has(r.person));
         taken.add(star.person);
@@ -229,6 +229,25 @@ try {
   await page.locator('.fl.is-done').waitFor({ timeout: 30000 });
   await pause(800);
   await shot('season-final');
+  const table = await page.locator('.fl-row').evaluateAll((rows) =>
+    rows
+      .map((row) => ({
+        seed: Number(row.querySelector('em')?.textContent),
+        w: Number(row.querySelectorAll('b')[0]?.textContent),
+        l: Number(row.querySelectorAll('b')[1]?.textContent),
+        top: row.getBoundingClientRect().top,
+      }))
+      .sort((a, b) => a.top - b.top),
+  );
+  assert.equal(table.length, 15, 'fifteen teams stay on the board');
+  assert.deepEqual(table.map((r) => r.seed), Array.from({ length: 15 }, (_, i) => i + 1), 'seeds read 1 to 15');
+  for (let i = 1; i < table.length; i += 1) {
+    assert.ok(table[i - 1].w >= table[i].w, `seed ${i} is not below a team with more wins`);
+  }
+  assert.equal(await page.locator('.fd-bench, .fl-key').count(), 0, 'bench and the old legend stay off the season board');
+  assert.match(await page.locator('.fl-cut.is-out').innerText(), /ELIMINATED/i);
+  assert.doesNotMatch(await page.locator('.fl-mine').innerText(), /undefined/);
+  assert.match(await page.locator('.fl-cols').innerText(), /SEED/);
   await tap('Season recap');
   await pause(1700);
   await shot('recap');

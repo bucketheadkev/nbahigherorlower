@@ -5,7 +5,7 @@ import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { applyAuthoritativeServerBankBalance, useBankBalance } from '@/hooks/useBankBalance';
 import { mySeries, playoffRecord, wins } from '@/lib/franchise/bracket';
-import { RESULTS, ROUNDS, SLOTS, isBench, posOf, short, surname, teamName } from '@/lib/franchise/format';
+import { RESULTS, ROUNDS, SLOTS, isBench, posOf, short, teamName } from '@/lib/franchise/format';
 import { claimReward, type FranState, type Result, type Run, type Sim } from '@/lib/franchise/store';
 import { ordinal } from '@/lib/rivals/store';
 import { formatCash } from '@/lib/tradeup/bank';
@@ -14,7 +14,8 @@ import { hapticHeavy, hapticLight, hapticMedium, hapticSlam, hapticSuccess } fro
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { raiseXpTotal, setXpCoins } from '@/lib/tradeup/xp/storage';
 import { getTeamColors } from '@/lib/tradeup/teamColors';
-import { ArenaJersey } from '../draft/ArenaJersey';
+import { CourtJersey } from '../draft/CourtJersey';
+import { contrastOnPrimary } from '@/lib/tradeup/teamColors';
 import { FxCanvas, type FxHandle } from '../progression/stage/FxCanvas';
 import { RunCoinIcon } from '../xp/RunCoinIcon';
 import { Leaders, More, RosterStats, TeamStats } from './FranchiseSeason';
@@ -102,19 +103,31 @@ export function Title({ run, sim, onDone }: { run: Run; sim: Sim; onDone: () => 
         <div className="ft-five">
           {SLOTS.filter((s) => !isBench(s)).map((s) => {
             const c = run.roster[s];
-            return c ? (
-              <span key={s}>
-                <ArenaJersey position={posOf(s)} playerName={c.n} colors={getTeamColors(c.t)} flipped />
+            const colors = c ? getTeamColors(c.t) : null;
+            return c && colors ? (
+              <span
+                key={s}
+                style={
+                  {
+                    '--slot-primary': colors.primary,
+                    '--slot-accent': colors.accent,
+                    '--slot-ink': contrastOnPrimary(colors.primary),
+                  } as CSSProperties
+                }
+              >
+                <CourtJersey position={posOf(s)} playerName={c.n} flipped />
               </span>
             ) : null;
           })}
         </div>
-        <p className="ft-bench">
-          {SLOTS.filter(isBench)
-            .map((s) => run.roster[s])
-            .map((c) => (c ? surname(c.n) : ''))
-            .join(', ')}
-        </p>
+        {SLOTS.some((s) => isBench(s) && run.roster[s]) ? (
+          <p className="ft-bench">
+            {SLOTS.filter(isBench)
+              .map((s) => run.roster[s]?.n)
+              .filter(Boolean)
+              .join(', ')}
+          </p>
+        ) : null}
         {mvp ? (
           <p className="ft-mvp">
             <small>Finals MVP</small>
@@ -388,7 +401,7 @@ export function Finish({
           <More title="Season team stats">
             <TeamStats sim={sim} />
           </More>
-          <More title="All ten players">
+          <More title={sim.stats.length > 5 ? 'All ten players' : 'All five players'}>
             <RosterStats stats={sim.stats} />
           </More>
           {sim.post_stats?.length ? (

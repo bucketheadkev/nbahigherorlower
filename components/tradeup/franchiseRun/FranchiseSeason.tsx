@@ -3,9 +3,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { ARENAS, COACHES, isBench, surname, teamName } from '@/lib/franchise/format';
+import { ARENAS, COACHES, isBench, short, surname, teamName } from '@/lib/franchise/format';
 import type { Run, Sim, StatLine } from '@/lib/franchise/store';
-import { playFranchiseSeriesSound, playLevelUpSound, playNavTickSound, playRewardTickSound, playUiBackSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
+import { playFranchiseSeriesSound, playLevelUpSound, playNavTickSound, playResultsDefeatSound, playRewardTickSound, playUiBackSound, playWallTapSound } from '@/lib/tradeup/gameAudio';
 import { hapticHeavy, hapticLight, hapticSuccess } from '@/lib/tradeup/haptics';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { ordinal } from '@/lib/rivals/store';
@@ -56,6 +56,7 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
     const score = new Map(teams.map((t) => [t.id, [...rows.get(t.id)!.querySelectorAll('b')] as HTMLElement[]]));
     let tops: number[] = [];
     let order: string[] = [];
+    let slideUntil = 0;
     const measure = () => {
       tops = [...box.querySelectorAll<HTMLElement>('.fl-slot')].map((s) => s.offsetTop);
       const h = box.querySelector<HTMLElement>('.fl-slot')?.offsetHeight ?? 0;
@@ -63,12 +64,23 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
       order.forEach((id, i) => (rows.get(id)!.style.transform = `translate3d(0, ${tops[i]}px, 0)`));
     };
     const place = (next: string[]) => {
+      // A new day can arrive before the last slide finishes. Snap that update so rows never cross.
+      const slide = box.classList.contains('is-live') && performance.now() >= slideUntil;
+      if (box.classList.contains('is-live')) box.classList.toggle('is-live', slide && !reduce);
       order = next;
-      next.forEach((id, i) => (rows.get(id)!.style.transform = `translate3d(0, ${tops[i]}px, 0)`));
+      next.forEach((id, i) => {
+        rows.get(id)!.style.transform = `translate3d(0, ${tops[i]}px, 0)`;
+        rows.get(id)!.querySelector('em')!.textContent = String(i + 1);
+      });
+      if (slide) slideUntil = performance.now() + 180;
     };
     const at = (day: number) =>
       [...teams]
-        .sort((a, b) => b.w[day]! / Math.max(1, b.w[day]! + b.l[day]!) - a.w[day]! / Math.max(1, a.w[day]! + a.l[day]!) || b.w[day]! - a.w[day]! || a.seed - b.seed)
+        .sort((a, b) => {
+          const ag = a.w[day]! + a.l[day]!;
+          const bg = b.w[day]! + b.l[day]!;
+          return b.w[day]! / Math.max(1, bg) - a.w[day]! / Math.max(1, ag) || b.w[day]! - a.w[day]! || a.seed - b.seed;
+        })
         .map((t) => t.id);
     const last = sim.days;
     let shownDay = -1;
@@ -83,6 +95,10 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
       const played = sim.games.filter((g) => g[0] <= day);
       const g = played[played.length - 1];
       if (games.current) games.current.textContent = String(played.length);
+      const mineNow = teams.find((t) => t.id === me)!;
+      const rank = at(day).indexOf(me) + 1;
+      const seedEl = box.parentElement?.querySelector('.fl-mine');
+      if (seedEl) seedEl.textContent = `${ordinal(rank)} · ${mineNow.w[day]}–${mineNow.l[day]}`;
       if (g && ticker.current) {
         const won = g[3] > g[4];
         ticker.current.className = `fl-tick ${won ? 'is-w' : 'is-l'}`;
@@ -106,10 +122,20 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
     const finish = () => {
       show(last);
       if (bar.current) bar.current.style.transform = 'scaleX(1)';
-      place([...teams].sort((a, b) => a.seed - b.seed).map((t) => t.id));
-      playFranchiseSeriesSound();
-      if (mine.seed <= 10) hapticSuccess();
-      else hapticHeavy();
+      const finalOrder = [...teams].sort((a, b) => a.seed - b.seed).map((t) => t.id);
+      place(finalOrder);
+      finalOrder.forEach((id, i) => rows.get(id)!.querySelector('em')!.replaceChildren(String(i + 1)));
+      const seedEl = box.parentElement?.querySelector('.fl-mine');
+      const mineFinal = teams.find((t) => t.id === me)!;
+      if (seedEl) seedEl.textContent = `${ordinal(mine.seed)} · ${mineFinal.w[last]}–${mineFinal.l[last]}`;
+      if (mine.seed <= 10) {
+        playFranchiseSeriesSound();
+        hapticSuccess();
+      } else {
+        playResultsDefeatSound();
+        hapticHeavy();
+      }
+      box.classList.add('is-final');
       setDone(true);
     };
     const step = (now: number) => {
@@ -124,11 +150,13 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
       const day = Math.min(last, Math.floor(last * (1 - (1 - u) ** 1.9)));
       show(day);
       if (bar.current) bar.current.style.transform = `scaleX(${day / last})`;
-      // Re-seats the table a few times a second, a little slower as the finish nears.
-      if (day > 2 && clock - sorted > 320 + u * 260) {
-        sorted = clock;
+      // Records and order move together, so a better record is never left sitting below a worse one.
+      if (day !== sorted) {
+        sorted = day;
         const was = order.indexOf(me);
-        place(at(day));
+        const next = at(day);
+        place(next);
+        next.forEach((id, i) => rows.get(id)!.querySelector('em')!.replaceChildren(String(i + 1)));
         if (order.indexOf(me) !== was) hapticLight();
       }
       const b = Math.floor(day / 11);
@@ -155,32 +183,44 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
           <p>
             Game <b ref={games}>0</b> of 82
           </p>
+          <p className="fl-mine">–</p>
         </div>
         <i className="fl-bar" aria-hidden>
           <i ref={bar} />
         </i>
       </header>
+      <div className="fl-cols" aria-hidden>
+        <span>Seed</span>
+        <span>Team</span>
+        <span>W</span>
+        <span>L</span>
+      </div>
       <ol ref={list} className="fl-list" aria-label={`${mine.conf}ern Conference standings`}>
-        {teams.map((_, i) => (
-          <li key={i} className={`fl-slot is-${zone(i + 1)}${i === 6 || i === 10 ? ' is-cut' : ''}`} aria-hidden>
-            <span>{i + 1}</span>
-          </li>
+        <li className="fl-cut is-in" aria-hidden>Playoffs</li>
+        {teams.slice(0, 6).map((_, i) => (
+          <li key={`s${i}`} className="fl-slot is-in" aria-hidden />
+        ))}
+        <li className="fl-cut is-playin" aria-hidden>Play-in</li>
+        {teams.slice(6, 10).map((_, i) => (
+          <li key={`p${i}`} className="fl-slot is-playin" aria-hidden />
+        ))}
+        <li className="fl-cut is-out" aria-hidden>
+          <span className="fl-out">Outside play-in</span>
+          <span className="fl-done">Eliminated</span>
+        </li>
+        {teams.slice(10).map((_, i) => (
+          <li key={`o${i}`} className="fl-slot is-out" aria-hidden />
         ))}
         {teams.map((t) => (
           <li key={t.id} data-team={t.id} className={`fl-row${t.id === me ? ' is-me' : ''}`}>
+            <em>0</em>
             <Crest team={t.id} />
             <span>{teamName(t.id).full}</span>
             <b>0</b>
-            <i>–</i>
             <b>0</b>
           </li>
         ))}
       </ol>
-      <ul className="fl-key" aria-hidden>
-        <li className="is-in">Playoffs</li>
-        <li className="is-playin">Play-in</li>
-        <li className="is-out">Out</li>
-      </ul>
       <footer className="fl-foot">
         {done ? (
           <>
@@ -220,13 +260,17 @@ export function Standings({ run, sim, onDone, onClose }: { run: Run; sim: Sim; o
 /* ---------- Numbers ---------- */
 
 const LEADERS: [keyof StatLine & ('pts' | 'reb' | 'ast' | 'stl' | 'blk' | 'tpm'), string][] = [
-  ['pts', 'Points'],
-  ['reb', 'Rebounds'],
-  ['ast', 'Assists'],
-  ['stl', 'Steals'],
-  ['blk', 'Blocks'],
-  ['tpm', 'Threes'],
+  ['pts', 'PPG'],
+  ['reb', 'RPG'],
+  ['ast', 'APG'],
+  ['stl', 'SPG'],
+  ['blk', 'BPG'],
+  ['tpm', '3PM'],
 ];
+
+function leaderName(name: string): string {
+  return name.length > 16 ? `${name.split(' ')[0]![0]}. ${name.split(' ').slice(1).join(' ')}` : name;
+}
 
 export function Leaders({ stats }: { stats: StatLine[] }) {
   return (
@@ -238,7 +282,7 @@ export function Leaders({ stats }: { stats: StatLine[] }) {
             <dt>{label}</dt>
             <dd>
               <b>{top[k].toFixed(1)}</b>
-              <span>{surname(top.name)}</span>
+              <span title={top.name}>{leaderName(top.name)}</span>
             </dd>
           </div>
         );
@@ -363,7 +407,17 @@ export function SeasonRecap({ run, sim, busy, onNext, onClose }: { run: Run; sim
           <Leaders stats={sim.stats} />
           <h3>Team stats</h3>
           <TeamStats sim={sim} />
-          <More title="All ten players">
+          <dl className="fr-facts">
+            <div>
+              <dt>Team overall</dt>
+              <dd>{run.strength ? Math.round(run.strength.r.reduce((sum, n) => sum + n, 0) / 5) : '–'}</dd>
+            </div>
+            <div>
+              <dt>Budget left</dt>
+              <dd>{short(run.left)}</dd>
+            </div>
+          </dl>
+          <More title={sim.stats.length > 5 ? 'All ten players' : 'All five players'}>
             <RosterStats stats={sim.stats} />
           </More>
         </div>

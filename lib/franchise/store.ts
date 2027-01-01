@@ -41,6 +41,8 @@ export interface FranConfig {
   entry_coins: number;
   budget: number;
   team_price: number;
+  /** 5 for a new franchise. Missing or 10 means the run started with a bench. */
+  slots?: number;
   rerolls: number;
   reserve_per_spot: number;
   arenas: { id: ArenaId; price: number; home_pct: number }[];

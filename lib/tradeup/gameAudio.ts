@@ -1934,20 +1934,20 @@ export function playRivalsOpenSound(): void {
   playCue('rivals_open');
 }
 
-/** Franchise. The title is a long take, so it is decoded as the Finals begin. */
-export function warmFranchiseSounds(): void {
-  (['fran_spend', 'fran_series', 'fran_title'] as const).forEach((c) => void ensureCueBuffer(c));
-}
+/** Franchise uses the same cues as the rest of the game. Nothing extra is decoded. */
+export function warmFranchiseSounds(): void {}
+/** Money leaving the fictional budget: the same confirm Shop uses when a price is paid. */
 export function playFranchiseSpendSound(): void {
-  playCue('fran_spend');
+  playShopTapSound();
 }
+/** A series, or the season, going the player's way. */
 export function playFranchiseSeriesSound(): void {
-  playCue('fran_series');
+  playResultsVictorySound();
 }
-/** Returns a stop, for leaving the celebration early. */
+/** Returns a stop, for leaving the celebration early. The win cue is the one 1v1 and Trivia already use. */
 export function playFranchiseTitleSound(): () => void {
-  const handle = playCue('fran_title');
-  return () => handle.stop(260);
+  playResultsVictorySound();
+  return () => {};
 }
 
 /** Results: who took the matchup. */

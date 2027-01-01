@@ -174,7 +174,7 @@ export function FranchiseSetup({ run, busy, onClose }: { run: Run; busy: boolean
             ) : (
               <span>
                 <b>{step === 1 ? ARENAS[arena].name : `${COACHES[coach].name} coach`}</b>
-                <small>{step === 1 ? 'Before hiring a coach' : 'For ten players'}</small>
+                <small>{step === 1 ? 'Before hiring a coach' : `For ${run.config.slots && run.config.slots > 5 ? 'ten' : 'five'} players`}</small>
               </span>
             )}
             <span className="is-right">

@@ -51,7 +51,7 @@ export function FranchiseSheet({ tab, onTab, config, pro, onClose }: { tab: Fran
     ['Buy a team', `All 30 cost ${short(config.team_price)}. Your conference comes with it.`],
     ['Build an arena', 'A better building makes your home games easier.'],
     ['Hire a coach', 'The coach is your game plan. It works best with players who fit it.'],
-    ['Draft ten players', `Spin a team, then sign anyone from its history. ${config.rerolls} free rerolls. Starters matter most, but the bench counts.`],
+    ['Draft five starters', `Spin a team, then sign anyone from its history. ${config.rerolls} free rerolls. You start a point guard, shooting guard, small forward, power forward and center.`],
     ['Chase the title', '82 games, the play-in if you need it, then four best-of-seven rounds.'],
   ] as const;
 
@@ -96,7 +96,7 @@ export function FranchiseSheet({ tab, onTab, config, pro, onClose }: { tab: Fran
               ))}
             </ol>
             <p className="rvs-note">
-              The {short(config.budget)} budget is only for building your team. It isn’t Bank Money and can’t be kept. Player prices guide how good they are, but a balanced ten can beat a more expensive one.
+              The {short(config.budget)} budget is only for building your team. It isn’t Bank Money and can’t be kept. Player prices guide how good they are, but a balanced five can beat a more expensive one.
             </p>
           </>
         ) : (

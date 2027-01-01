@@ -139,8 +139,8 @@ export function Strength({ r, long = false }: { r: Ratings | null; long?: boolea
         return (
           <li key={k} style={{ '--v': Math.max(0, Math.min(1, (v - 30) / 65)) } as CSSProperties} aria-label={`${RATING_NAMES[i]} ${v || 'not set'}`}>
             <span>{long ? RATING_NAMES[i] : k}</span>
-            <i aria-hidden />
             <b>{v || '–'}</b>
+            <i aria-hidden />
           </li>
         );
       })}

@@ -2,8 +2,11 @@ import { getTeam } from '@/lib/tradeup/teams';
 import type { ArenaId, Card, CoachId, Pos, Result, Slot } from './store';
 
 export const POSITIONS: Pos[] = ['PG', 'SG', 'SF', 'PF', 'C'];
+/** Kept so a franchise that started on ten spots, and a later bench, still have names. */
 export const BENCH = POSITIONS.map((p) => `B${p}` as Slot);
 export const SLOTS: Slot[] = [...POSITIONS, ...BENCH];
+/** New franchises are five starters. A run that already signed players keeps the spots it started with. */
+export const rosterSlots = (slots?: number): Slot[] => ((slots ?? 10) <= 5 ? POSITIONS : SLOTS);
 export const isBench = (s: Slot) => s.length > 1 && s.startsWith('B');
 export const posOf = (s: Slot) => (isBench(s) ? s.slice(1) : s) as Pos;
 export const slotName = (s: Slot) => (isBench(s) ? `Bench ${posOf(s)}` : `Starting ${s}`);

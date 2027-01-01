@@ -58,6 +58,9 @@ await db.exec(read('supabase/migrations/20270102_1_franchise_mode_players.sql'))
 const engine = read('supabase/migrations/20270102_2_franchise_mode.sql');
 await db.exec(engine);
 await db.exec(engine);
+const five = read('supabase/migrations/20270102_3_franchise_five.sql');
+await db.exec(five);
+await db.exec(five);
 check('migrations apply, and apply again', true);
 
 const one = async <T = any>(sql: string, args: unknown[] = []): Promise<T> => ((await db.query(sql, args)).rows[0] as { r: T }).r;
@@ -79,7 +82,9 @@ const money = async (uid: string) => ({
   xp: Number(await one(`SELECT xp_total_for('${uid}') AS r`)),
 });
 
-const SLOTS = ['PG', 'SG', 'SF', 'PF', 'C', 'BPG', 'BSG', 'BSF', 'BPF', 'BC'];
+const FIVE = ['PG', 'SG', 'SF', 'PF', 'C'];
+const TEN = [...FIVE, 'BPG', 'BSG', 'BSF', 'BPF', 'BC'];
+let SLOTS = FIVE;
 const pos = (s: string) => (s.length > 1 && s[0] === 'B' ? s.slice(1) : s);
 
 // ---------------------------------------------------------------- access
@@ -108,14 +113,14 @@ async function playRun(uid: string, label: string) {
   const stale = s.run.version;
   s = await act('fran_buy', `'team'`, `'NOP'`);
   const late = await rpc(`fran_buy('${id}', ${stale}, 'team', 'BOS')`);
-  check(`${label}: a late second tap changes nothing`, late.run.team === 'NOP' && late.run.left === 850_000_000, late);
+  check(`${label}: a late second tap changes nothing`, late.run.team === 'NOP' && late.run.left === 700_000_000, late);
   check(`${label}: an unknown choice is refused`, (await act('fran_buy', `'arena'`, `'palace'`)).error === 'invalid_choice');
   s = await act('fran_buy', `'arena'`, `'elite'`);
   s = await act('fran_buy', `'coach'`, `'elite'`);
-  check(`${label}: dearest setup leaves $650M`, s.run.left === 650_000_000 && s.run.status === 'draft');
+  check(`${label}: dearest setup leaves $475M`, s.run.left === 475_000_000 && s.run.status === 'draft' && s.run.config.slots === 5);
 
   let swaps = 0;
-  for (let n = 0; n < 10; n += 1) {
+  for (let n = 0; n < 5; n += 1) {
     s = await act('fran_spin', 'false');
     if (s.error) { check(`: spin `, false, s); return null; }
     const team = s.run.spin.team;
@@ -140,13 +145,19 @@ async function playRun(uid: string, label: string) {
     const pick = board.find(fits);
     if (!pick) { check(`${label}: every spin has a legal pick`, false, { n, team }); return null; }
     const slot = open.find((x) => pick.p.includes(pos(x)))!;
+    if (n === 0) check(`${label}: a bench spot is refused`, (await act('fran_pick', `'${pick.id}'`, `'BPG'`)).error === 'spot_taken');
     s = await act('fran_pick', `'${pick.id}'`, `'${slot}'`);
     if (s.error) { check(`${label}: pick ${n + 1}`, false, s); return null; }
-    if (slot === pos(slot) && !s.run.roster[`B${slot}`]) { s = await act('fran_move', `'${slot}'`, `'B${slot}'`); swaps += 1; }
+    const other = FIVE.find((x) => x !== slot && !s.run.roster[x] && pick.p.includes(x));
+    if (other) {
+      s = await act('fran_move', `'${slot}'`, `'${other}'`);
+      s = await act('fran_move', `'${other}'`, `'${slot}'`);
+      swaps += 1;
+    }
   }
-  check(`${label}: dearest-first draft fills all ten spots`, Object.keys(s.run.roster).length === 10 && s.run.left >= 0, s.run.left);
-  check(`${label}: starters move to the bench`, swaps > 0);
-  check(`${label}: spending adds up`, Object.values(s.run.roster as Record<string, Card>).reduce((t, c) => t + c.c, 0) + s.run.left === 650_000_000);
+  check(`${label}: dearest-first draft fills five spots`, Object.keys(s.run.roster).length === 5 && s.run.left >= 0, s.run.left);
+  check(`${label}: eligible starters can swap back`, swaps > 0);
+  check(`${label}: spending adds up`, Object.values(s.run.roster as Record<string, Card>).reduce((t, c) => t + c.c, 0) + s.run.left === 475_000_000);
 
   const v = s.run.version;
   s = await act('fran_simulate');
@@ -155,7 +166,7 @@ async function playRun(uid: string, label: string) {
   check(`${label}: nothing past the season is sent`, !s.run.sim.playin && !s.run.sim.champion && !s.run.sim.result && !s.run.result && s.run.sim.rounds.length === 0);
   check(`${label}: a season in progress cannot be abandoned`, (await rpc(`fran_abandon('${id}')`)).error === 'season_started');
   check(`${label}: no early claim`, (await rpc(`fran_claim('${id}')`)).error === 'nothing_to_claim');
-  check(`${label}: the roster is locked`, (await act('fran_move', `'PG'`, `'BPG'`)).error === 'wrong_step');
+  check(`${label}: the roster is locked`, (await act('fran_move', `'PG'`, `'SG'`)).error === 'wrong_step');
   for (let i = 0; i < 8 && s.run.status === 'playing'; i += 1) {
     s = await act('fran_advance');
     if (s.run.status === 'playing' && (s.run.sim.champion || s.run.sim.rounds.length !== s.run.revealed - 2)) check(`${label}: later rounds stay hidden`, false);
@@ -189,6 +200,16 @@ const players = (await db.query<Row>(`SELECT player_id, person, team, eligible, 
 const info = new Map(players.map((p) => [p.player_id, p]));
 const teams = (await db.query<{ id: string; conf: string }>('SELECT id, conf FROM fran_teams ORDER BY idx')).rows;
 const config = await one('SELECT config AS r FROM fran_config');
+check('new rules: five slots, $300M team, arenas $100M / $125M / $150M',
+  config.slots === 5 && config.team_price === 300_000_000
+  && config.arenas.map((a: { price: number }) => a.price).join() === '100000000,125000000,150000000', config.arenas);
+check('coach prices are unchanged', config.coaches.map((c: { price: number }) => c.price).join() === '25000000,40000000,40000000,50000000,50000000,75000000');
+{
+  const coachPrices = config.coaches.map((c: { price: number }) => c.price) as number[];
+  const arenaPrices = config.arenas.map((a: { price: number }) => a.price) as number[];
+  const lefts = arenaPrices.flatMap((arena) => coachPrices.map((coach) => 1_000_000_000 - 300_000_000 - arena - coach));
+  check('every setup leaves $475M to $575M for the five', Math.min(...lefts) === 475_000_000 && Math.max(...lefts) === 575_000_000, lefts);
+}
 
 for (const s of SLOTS.slice(0, 5)) {
   const cheap = new Set(players.filter((p) => p.price <= config.reserve_per_spot && p.eligible.includes(s)).map((p) => p.person));
@@ -201,7 +222,7 @@ function draft(style: Style, budget: number): Record<string, string> {
   const people = new Set<string>();
   let left = budget;
   let rerolls = 2;
-  while (Object.keys(roster).length < 10) {
+  while (Object.keys(roster).length < SLOTS.length) {
     const openSlots = SLOTS.filter((s) => !roster[s]);
     const cap = left - config.reserve_per_spot * (openSlots.length - 1);
     const team = teams[Math.floor(Math.random() * 30)].id;
@@ -209,7 +230,7 @@ function draft(style: Style, budget: number): Record<string, string> {
       .flatMap((p) => openSlots.filter((s) => p.eligible.includes(pos(s))).map((s) => ({ p, s })));
     if (!legal.length) continue;
     const openStart = openSlots.filter((s) => s === pos(s)).length;
-    const unit = left / (openStart * 2.3 + (openSlots.length - openStart));
+    const unit = left / Math.max(1, openStart + (openSlots.length - openStart) * 0.45);
     const score = ({ p, s }: { p: Row; s: string }) => {
       const start = s === pos(s);
       if (style === 'random') return Math.random();
@@ -254,11 +275,14 @@ function audit(sim: any, team: string, roster: Record<string, string>): string[]
   if (g.filter((x) => x[3] > x[4]).length !== mine.w) bad.push('my wins');
   const pts = sim.stats.reduce((n: number, p: any) => n + p.pts, 0);
   if (Math.abs(pts - mine.ppg) > 0.6) bad.push(`player points ${pts} vs ${mine.ppg}`);
-  if (Math.abs(sim.stats.reduce((n: number, p: any) => n + p.min, 0) - 241) > 4) bad.push('minutes');
+  const mins = SLOTS.length === 5 ? 240 : 241;
+  if (Math.abs(sim.stats.reduce((n: number, p: any) => n + p.min, 0) - mins) > 4) bad.push('minutes');
+  if (sim.stats.length !== SLOTS.length) bad.push('stat lines');
   const ids = sim.rosters as string[];
-  if (ids.length !== 300 || ids.some((x) => !x)) bad.push('league rosters');
-  if (new Set(ids.map((x) => info.get(x)?.person)).size !== 300) bad.push('a person plays for two teams');
-  ids.forEach((x, i) => { if (!info.get(x)?.eligible.includes(pos(SLOTS[i % 10]))) bad.push(`position ${x}`); });
+  const league = 30 * SLOTS.length;
+  if (ids.length !== league || ids.some((x) => !x)) bad.push('league rosters');
+  if (new Set(ids.map((x) => info.get(x)?.person)).size !== league) bad.push('a person plays for two teams');
+  ids.forEach((x, i) => { if (!info.get(x)?.eligible.includes(pos(SLOTS[i % SLOTS.length]))) bad.push(`position ${x}`); });
   if (SLOTS.some((s) => !ids.includes(roster[s]))) bad.push('my roster');
   // Bracket: right sizes, every series stops at four, and winners are the ones who go on.
   const sizes = sim.rounds.map((r: any[]) => r.length).join();
@@ -291,14 +315,14 @@ function audit(sim: any, team: string, roster: Record<string, string>): string[]
 }
 
 const coaches = config.coaches.map((c: any) => c.id) as string[];
-const setup = (style: Style) => style === 'smart' ? { arena: 'premium', coach: 'offensive', left: 1000 - 150 - 100 - 40 }
-  : { arena: 'standard', coach: 'balanced', left: 750 };
+const setup = (style: Style) => style === 'smart' ? { arena: 'premium', coach: 'offensive', left: 1000 - 300 - 125 - 40 }
+  : { arena: 'standard', coach: 'balanced', left: 1000 - 300 - 100 - 25 };
 let bad: string[] = [];
 const seen = new Map<string, number>();
 let ms = 0;
 for (let i = 0; i < 24; i += 1) {
   const team = teams[i].id;
-  const roster = draft(i % 2 ? 'smart' : i % 4 ? 'average' : 'random', 700e6);
+  const roster = draft(i % 2 ? 'smart' : i % 4 ? 'average' : 'random', 535e6);
   const t0 = performance.now();
   const sim = await season(team, 'premium', coaches[i % 6], roster, 1000 + i);
   ms += performance.now() - t0;
@@ -310,23 +334,56 @@ for (let i = 0; i < 24; i += 1) {
   }
 }
 check('24 seasons: schedule, standings, play-in, bracket, rosters and box scores hold together', bad.length === 0, bad.slice(0, 8));
+
+// A franchise that already signed players stays on the ten-spot rules it started with.
+{
+  const legacy = { ...config, slots: 10, sim: { ...config.sim, starters: 0.7, starters_playoffs: 0.76, starter_share: 0.72, rivals_low: 400_000_000, rivals_high: 790_000_000 } };
+  SLOTS = TEN;
+  const roster = draft('average', 700e6);
+  const sim = await one('SELECT public._fran_season($1, $2, $3, $4, $5, $6) AS r', ['BOS', 'standard', 'balanced', JSON.stringify(roster), JSON.stringify(legacy), 77]);
+  const problems = audit(sim, 'BOS', roster);
+  check('a ten-player franchise still simulates', problems.length === 0 && Object.keys(roster).length === 10, problems.slice(0, 6));
+  SLOTS = FIVE;
+}
 console.log(`      ${Math.round(ms / 24)} ms a season here; results ${JSON.stringify(Object.fromEntries(seen))}`);
 
 // Every ending, settled through the real finish and claim with a stored season that ends that way.
 const wanted = ['miss', 'playin', 'r1', 'r2', 'cf', 'finals', 'champion'];
 await db.exec(`SELECT coin_post('${A}', 1000, 'seed', 'more')`);
 for (const want of wanted) {
-  let hit: { roster: Record<string, string>; seed: number } | null = null;
+  let hit: { roster: Record<string, string>; seed: number; arena: string; coach: string; team: string } | null = null;
+  const deep = want === 'finals' || want === 'champion';
   const style: Style = want === 'miss' ? 'random' : want === 'playin' || want === 'r1' ? 'average' : 'smart';
-  for (let i = 0; i < 400 && !hit; i += 1) {
-    const roster = draft(style, 750e6);
-    if ((await season('NYK', 'standard', 'balanced', roster, i)).result === want) hit = { roster, seed: i };
+  for (let i = 0; i < (want === 'champion' ? 240 : 800) && !hit; i += 1) {
+    const team = deep ? teams[i % 30].id : 'NYK';
+    const arena = deep ? 'premium' : 'standard';
+    const coach = deep ? coaches[i % 6] : 'balanced';
+    const roster = draft(style, deep ? 535e6 : 575e6);
+    const seed = deep ? 1000 + i : i;
+    if ((await season(team, arena, coach, roster, seed)).result === want) hit = { roster, seed, arena, coach, team };
   }
-  if (!hit) { check(`ending ${want}`, false, 'not reached in 400 seasons'); continue; }
+  // A title is uncommon for a spun draft, so the payout path uses a legal five that fits the budget.
+  if (!hit && want === 'champion') {
+    const roster: Record<string, string> = {};
+    const people = new Set<string>();
+    let left = 535e6;
+    for (const slot of ['C', 'PG', 'SF', 'PF', 'SG']) {
+      const open = FIVE.filter((s) => !roster[s]).length;
+      const cap = Math.min(left - config.reserve_per_spot * (open - 1), left / open + 28e6);
+      const pick = players.filter((p) => p.eligible.includes(slot) && p.price <= cap && !people.has(p.person)).sort((a, b) => b.lvl - a.lvl || b.price - a.price)[0]!;
+      roster[slot] = pick.player_id;
+      people.add(pick.person);
+      left -= pick.price;
+    }
+    for (let i = 0; i < 80 && !hit; i += 1) {
+      if ((await season('BOS', 'elite', 'elite', roster, 4000 + i)).result === 'champion') hit = { roster, seed: 4000 + i, arena: 'elite', coach: 'elite', team: 'BOS' };
+    }
+  }
+  if (!hit) { check(`ending ${want}`, false, 'not reached'); continue; }
   await as(A);
   let s = await rpc('fran_start()');
   const id = s.run.id;
-  await db.query(`UPDATE fran_runs SET seed = $2, team = 'NYK', arena = 'standard', coach = 'balanced', status = 'draft', roster = $3 WHERE id = $1`, [id, hit.seed, JSON.stringify(hit.roster)]);
+  await db.query(`UPDATE fran_runs SET seed = $2, team = $6, arena = $4, coach = $5, status = 'draft', roster = $3 WHERE id = $1`, [id, hit.seed, JSON.stringify(hit.roster), hit.arena, hit.coach, hit.team]);
   s = await rpc(`fran_simulate('${id}', ${s.run.version})`);
   let stages = 1;
   while (s.run.status === 'playing') { s = await rpc(`fran_advance('${id}', ${s.run.version})`); stages += 1; }

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
-import { RESULTS, SLOTS, teamName } from '@/lib/franchise/format';
+import { RESULTS, rosterSlots, teamName } from '@/lib/franchise/format';
 import {
   abandonRun,
   fetchFranRules,
@@ -32,18 +32,23 @@ const loadGame = () => import('./FranchiseGame').then((m) => ({ default: m.Franc
 const FranchiseGame = dynamic(loadGame, { ssr: false });
 
 /** Artwork the next screens open on, fetched while the landing page is being read. */
-const ART = ['fran/arena-standard.webp', 'fran/arena-premium.webp', 'fran/arena-elite.webp', 'fran/trophy-sm.webp', 'arena/draft-court.jpg'];
+const ART = ['fran/arena-standard.webp', 'fran/arena-premium.webp', 'fran/arena-elite.webp', 'fran/trophy-sm.webp'];
+const COURT = '/images/classic/arena-court-v11.webp';
 let artWarm = false;
 function warmArt(): void {
   if (artWarm) return;
   artWarm = true;
   for (const src of ART) new Image().src = `/images/${src}`;
+  new Image().src = COURT;
 }
 
 /** Where an unfinished franchise was left, in a few words. */
 function whereabouts(run: Run): string {
   if (run.status === 'setup') return run.team ? (run.arena ? 'Hiring a coach' : 'Building the arena') : 'Choosing a team';
-  if (run.status === 'draft') return `${SLOTS.filter((s) => run.roster[s]).length} of 10 players signed`;
+  if (run.status === 'draft') {
+    const spots = rosterSlots(run.config.slots);
+    return `${spots.filter((s) => run.roster[s]).length} of ${spots.length} players signed`;
+  }
   if (run.status === 'complete' && run.result) return `${RESULTS[run.result]}. Rewards waiting`;
   return run.revealed <= 1 ? 'Season played' : 'In the playoffs';
 }

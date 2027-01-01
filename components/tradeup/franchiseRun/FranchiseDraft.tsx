@@ -3,11 +3,13 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { BENCH, COACHES, POSITIONS, SLOTS, full, isBench, overall, posOf, short, slotName, surname, teamName } from '@/lib/franchise/format';
+import { COACHES, POSITIONS, full, isBench, overall, posOf, rosterSlots, short, slotName, teamName } from '@/lib/franchise/format';
 import { movePlayer, pickPlayer, simulateSeason, spinTeam, type Card, type Pos, type Run, type Slot } from '@/lib/franchise/store';
 import {
   playFranchiseSpendSound,
   playReelFinalLockSound,
+  playJerseyTapSound,
+  playPlayerSelectSound,
   playRerollSound,
   playSpinPressSound,
   playUiBackSound,
@@ -20,7 +22,7 @@ import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { contrastOnPrimary, getTeamColors } from '@/lib/tradeup/teamColors';
 import { TEAMS } from '@/lib/tradeup/teams';
 import { BarrelReel } from '../BarrelReel';
-import { ArenaJersey } from '../draft/ArenaJersey';
+import { CourtJersey } from '../draft/CourtJersey';
 import { buildSpinStrip } from '../SpinReel';
 import { CloseButton, Count, Crest, Go, Strength } from './parts';
 
@@ -36,24 +38,33 @@ const tile = (id: string) => {
 /* ---------- One shirt, its price under it ---------- */
 
 function Seat({ slot, card, state, landing, onTap }: { slot: Slot; card?: Card; state: 'idle' | 'from' | 'target' | 'off'; landing: boolean; onTap: () => void }) {
+  const colors = card ? getTeamColors(card.t) : null;
   return (
     <button
       type="button"
       className={`fd-seat is-${slot.toLowerCase()} is-${state}${card ? ' is-filled' : ''}`}
+      style={
+        colors
+          ? ({
+              '--slot-primary': colors.primary,
+              '--slot-accent': colors.accent,
+              '--slot-ink': contrastOnPrimary(colors.primary),
+            } as CSSProperties)
+          : undefined
+      }
       onClick={onTap}
       aria-label={card ? `${slotName(slot)}: ${card.n}, ${short(card.c)}` : `${slotName(slot)}: open`}
     >
       <span className="fd-shirt">
-        <ArenaJersey position={posOf(slot)} playerName={card?.n ?? null} colors={card ? getTeamColors(card.t) : null} flipped={Boolean(card) && !isBench(slot)} landing={landing} />
+        <CourtJersey position={posOf(slot)} playerName={card?.n ?? null} flipped={Boolean(card) && !isBench(slot)} landing={landing} />
       </span>
+      <em>{posOf(slot)}</em>
       {card ? (
         <>
-          {isBench(slot) ? <small>{surname(card.n)}</small> : null}
+          <small>{card.n}</small>
           <b>{short(card.c)}</b>
         </>
-      ) : (
-        <em>{posOf(slot)}</em>
-      )}
+      ) : null}
     </button>
   );
 }
@@ -74,7 +85,8 @@ function PlayerSheet({
   onClose: () => void;
 }) {
   const spin = run.spin!;
-  const open = useMemo(() => SLOTS.filter((s) => !run.roster[s]), [run.roster]);
+  const spotsOpen = useMemo(() => rosterSlots(run.config.slots), [run.config.slots]);
+  const open = useMemo(() => spotsOpen.filter((s) => !run.roster[s]), [run.roster, spotsOpen]);
   const [pos, setPos] = useState<Pos | 'All'>('All');
   const [by, setBy] = useState<'price' | 'strength'>('price');
   const [picked, setPicked] = useState<Card | null>(null);
@@ -136,22 +148,26 @@ function PlayerSheet({
                 type="button"
                 disabled={no != null}
                 className={picked?.id === c.id ? 'is-on' : ''}
-                onClick={() =>
-                  tap(() => {
-                    setPicked(c);
-                    const fits = room(c);
-                    setSlot(fits.find((s) => !isBench(s)) ?? fits[0] ?? null);
-                  })
-                }
+                onClick={() => {
+                  hapticLight();
+                  playPlayerSelectSound();
+                  setPicked(c);
+                  const fits = room(c);
+                  setSlot(fits.find((s) => !isBench(s)) ?? fits[0] ?? null);
+                }}
               >
                 <span className="fp-who">
                   <b>{c.n}</b>
                   <small>{no ?? `${c.p.join(' / ')}, ${c.e}`}</small>
                 </span>
-                <span className="fp-ovr" aria-label={`Strength ${overall(c)}`}>
+                <span className="fp-ovr" aria-label={`Overall ${overall(c)}`}>
+                  <small>OVR</small>
                   {overall(c)}
                 </span>
-                <b className="fp-price">{short(c.c)}</b>
+                <b className="fp-price">
+                  <small>Value</small>
+                  {short(c.c)}
+                </b>
               </button>
             </li>
           );
@@ -166,7 +182,7 @@ function PlayerSheet({
             <em>{short(picked.c)}</em>
           </div>
           <Strength r={picked.r} />
-          <div className="fp-slots" role="radiogroup" aria-label="Where he plays">
+          <div className={`fp-slots is-${spots.length}`} role="radiogroup" aria-label="Where he starts">
             {spots.map((s) => (
               <button key={s} type="button" role="radio" aria-checked={slot === s} onClick={() => tap(() => setSlot(s))}>
                 {isBench(s) ? `Bench ${posOf(s)}` : `Start at ${s}`}
@@ -219,8 +235,10 @@ export function FranchiseDraft({ run, busy, onClose }: { run: Run; busy: boolean
     };
   }, []);
 
-  const filled = SLOTS.filter((s) => run.roster[s]);
-  const spots = 10 - filled.length;
+  const spotsAll = rosterSlots(run.config.slots);
+  const filled = spotsAll.filter((s) => run.roster[s]);
+  const spots = spotsAll.length - filled.length;
+  const bench = spotsAll.filter(isBench);
   const paid = filled.reduce((n, s) => n + run.roster[s]!.c, 0);
   const purse = run.left + paid;
   const mover = moving ? run.roster[moving] : null;
@@ -233,7 +251,7 @@ export function FranchiseDraft({ run, busy, onClose }: { run: Run; busy: boolean
         .timeline({ defaults: { ease: 'power3.out' } })
         .from(q('.fd-head'), { y: -24, opacity: 0, duration: 0.4 }, 0)
         .from(q('.fd-court'), { scale: 0.95, opacity: 0, duration: 0.5 }, 0.08)
-        .from(q('.fd-bench, .fd-foot'), { y: 26, opacity: 0, duration: 0.45, stagger: 0.07 }, 0.16);
+        .from(q('.fd-foot'), { y: 26, opacity: 0, duration: 0.45 }, 0.16);
     },
     { scope: root },
   );
@@ -286,7 +304,7 @@ export function FranchiseDraft({ run, busy, onClose }: { run: Run; busy: boolean
   const tapSeat = (slot: Slot) => {
     if (busy || roll || waiting) return;
     hapticLight();
-    playWallTapSound();
+    playJerseyTapSound();
     if (moving) {
       if (canMove(slot)) {
         const from = moving;
@@ -358,17 +376,23 @@ export function FranchiseDraft({ run, busy, onClose }: { run: Run; busy: boolean
         }}
       >
         <Strength r={run.strength?.r ?? null} />
+        <b className="fd-ovr" aria-label={`Team overall ${run.strength ? overall({ r: run.strength.r } as Card) : 'not set'}`}>
+          <small>OVR</small>
+          <Count value={run.strength ? Math.round(run.strength.r.reduce((sum, n) => sum + n, 0) / 5) : 0} format={(n) => (run.strength ? String(Math.round(n)) : '–')} />
+        </b>
       </button>
 
       <section className="fd-court" aria-label="Starters">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/images/arena/draft-court.jpg" alt="" draggable={false} />
+        {/* The Classic arena plate, cropped to the half court the draft already uses. */}
+        <span className="fd-floor" aria-hidden />
         {POSITIONS.map(seat)}
       </section>
-      <section className="fd-bench" aria-label="Bench">
-        <h3>Bench</h3>
-        {BENCH.map(seat)}
-      </section>
+      {bench.length ? (
+        <section className="fd-bench" aria-label="Bench">
+          <h3>Bench</h3>
+          {bench.map(seat)}
+        </section>
+      ) : null}
 
       <footer className="fd-foot">
         {mover && moving ? (
@@ -376,7 +400,7 @@ export function FranchiseDraft({ run, busy, onClose }: { run: Run; busy: boolean
             <p>
               <b>{mover.n}</b>
               <small>
-                {mover.p.join(' / ')}, {short(mover.c)}. {SLOTS.some(canMove) ? 'Tap a lit spot to move him' : 'No other spot fits him'}
+                {mover.p.join(' / ')}, {short(mover.c)}. {spotsAll.some(canMove) ? 'Tap a lit spot to move him' : 'No other spot fits him'}
               </small>
             </p>
             <button type="button" className="fg-alt" onClick={() => setMoving(null)}>
@@ -429,7 +453,7 @@ export function FranchiseDraft({ run, busy, onClose }: { run: Run; busy: boolean
                 <small>Fits: {COACHES[run.coach].fits}. A better fit means a bigger boost.</small>
               </div>
             ) : null}
-            <small className="fd-weigh">Starters are about 70% of your team. The bench is the rest.</small>
+            <small className="fd-weigh">{bench.length ? 'Starters carry more of the team than the bench.' : 'All five starters count equally.'}</small>
             <button type="button" className="fg-alt" onClick={() => setDetails(false)}>
               Close
             </button>
