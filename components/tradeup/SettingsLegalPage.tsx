@@ -16,6 +16,8 @@ export type LegalPageId = 'privacy' | 'terms' | 'community' | 'support';
 interface SettingsLegalPageProps {
   pageId: LegalPageId;
   onBack: () => void;
+  /** Raise the overlay above full-screen purchase sheets such as No Ads. */
+  stacked?: boolean;
 }
 
 type SectionDoc = {
@@ -59,7 +61,7 @@ function LegalSections({ doc }: { doc: SectionDoc }) {
 }
 
 /** In-settings Privacy / Terms / Community / Support overlay. */
-export function SettingsLegalPage({ pageId, onBack }: SettingsLegalPageProps) {
+export function SettingsLegalPage({ pageId, onBack, stacked = false }: SettingsLegalPageProps) {
   const title =
     pageId === 'support'
       ? SUPPORT_CONTENT.title
@@ -75,7 +77,7 @@ export function SettingsLegalPage({ pageId, onBack }: SettingsLegalPageProps) {
 
   return (
     <div
-      className="legal-page legal-page--overlay"
+      className={`legal-page legal-page--overlay${stacked ? ' is-stacked' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={title}

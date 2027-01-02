@@ -3593,7 +3593,7 @@ export function BillionTradeEngine({
                 <RunCoinIcon size={16} glint={false} />
                 {COINS_REROLL_COST}
               </span>
-              {' or watch one rewarded ad. '}
+              {'. '}
               {spendConfirm.copy}
             </>
           ) : (
@@ -3639,7 +3639,7 @@ export function BillionTradeEngine({
           if (!pending) return;
           if (pending.kind === 'reroll' && !canPayReroll) {
             playReject();
-            setStatus(`Need ${COINS_REROLL_COST} coins, or watch a rewarded ad.`);
+            setStatus(`Need ${COINS_REROLL_COST} coins.`);
             return;
           }
           if (pending.kind === 'perk' && pending.perkId) {

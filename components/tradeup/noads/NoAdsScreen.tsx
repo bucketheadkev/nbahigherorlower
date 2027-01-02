@@ -24,6 +24,7 @@ import { holdInterruptions } from '@/lib/tradeup/interruptions';
 import { getPrefersReducedMotion } from '@/lib/tradeup/motionPreference';
 import { FxCanvas, type FxHandle } from '../progression/stage/FxCanvas';
 import { NoAdsMark } from './NoAdsMark';
+import { SettingsLegalPage, type LegalPageId } from '../SettingsLegalPage';
 
 gsap.registerPlugin(useGSAP);
 
@@ -75,6 +76,7 @@ export function NoAdsScreen({ accountId, onNeedAccount, onClose, buy }: NoAdsScr
   const [busy, setBusy] = useState<'buy' | 'restore' | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [unlocked, setUnlocked] = useState(false);
+  const [legal, setLegal] = useState<LegalPageId | null>(null);
 
   // Reward and level-up stages wait until this is closed.
   useEffect(() => holdInterruptions(), []);
@@ -154,11 +156,11 @@ export function NoAdsScreen({ accountId, onNeedAccount, onClose, buy }: NoAdsScr
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
+      if (e.key === 'Escape' && legal == null) close();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [close]);
+  }, [close, legal]);
 
   useGSAP(
     () => {
@@ -248,7 +250,7 @@ export function NoAdsScreen({ accountId, onNeedAccount, onClose, buy }: NoAdsScr
       </div>
 
       <header className="noads-head">
-        {unlocked ? null : <p className="noads-about">Removes all forced ads. Rewarded ads are still available.</p>}
+        {unlocked ? null : <p className="noads-about">Removes forced-ad placements if ads are added later. The current game does not serve ads.</p>}
         {unlocked ? null : <h1 className="noads-title">No Ads</h1>}
       </header>
 
@@ -307,11 +309,20 @@ export function NoAdsScreen({ accountId, onNeedAccount, onClose, buy }: NoAdsScr
             <button type="button" className="noads-restore" onClick={restore} disabled={busy != null}>
               {busy === 'restore' ? 'Restoring' : 'Restore Purchases'}
             </button>
+            <div className="noads-legal">
+              <button type="button" className="noads-legal__btn" onClick={() => setLegal('privacy')}>
+                Privacy
+              </button>
+              <button type="button" className="noads-legal__btn" onClick={() => setLegal('terms')}>
+                Terms
+              </button>
+            </div>
           </div>
         </div>
       )}
       <FxCanvas ref={fx} />
       </div>
+      {legal ? <SettingsLegalPage pageId={legal} onBack={() => setLegal(null)} stacked /> : null}
     </div>,
     document.body,
   );

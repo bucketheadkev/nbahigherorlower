@@ -8,6 +8,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { useAccountAuth } from '@/hooks/useAccountAuth';
 import { useLocale } from '@/hooks/useLocale';
 import { usePerkInventory } from '@/hooks/usePerkInventory';
@@ -43,6 +44,7 @@ import { RunCoinIcon } from './xp/RunCoinIcon';
 import { ShopCoinPile } from './shop/ShopCoinPile';
 import { ShopBubbles } from './shop/ShopBubbles';
 import { ShopPerkIcon } from './shop/ShopPerkIcon';
+import { SettingsLegalPage, type LegalPageId } from './SettingsLegalPage';
 
 type ShopTab = 'coins' | 'perks';
 
@@ -270,6 +272,7 @@ export const ShopScreen = memo(function ShopScreen({ active = true }: { active?:
   /** Coin spends (perk packs / bundle) wait for an explicit confirm. */
   const [confirm, setConfirm] = useState<'bundle' | PerkId | null>(null);
   const [adsFocus, setAdsFocus] = useState(false);
+  const [legal, setLegal] = useState<LegalPageId | null>(null);
 
   useEffect(() => {
     warmUiTapSound();
@@ -571,9 +574,23 @@ export const ShopScreen = memo(function ShopScreen({ active = true }: { active?:
           >
             {busyId === 'restore' ? t('shop.restoring') : t('shop.restore')}
           </button>
+          <div className="shop-ui__legal">
+            <button type="button" className="shop-ui__legal-btn" onClick={() => setLegal('privacy')}>
+              {t('settings.privacy')}
+            </button>
+            <button type="button" className="shop-ui__legal-btn" onClick={() => setLegal('terms')}>
+              {t('settings.terms')}
+            </button>
+          </div>
           {message ? <p className="shop-ui__msg">{message}</p> : null}
         </footer>
       </div>
+      {legal && typeof document !== 'undefined'
+        ? createPortal(
+            <SettingsLegalPage pageId={legal} onBack={() => setLegal(null)} />,
+            document.body,
+          )
+        : null}
 
       <ConfirmSpendSheet
         open={confirmCopy != null}

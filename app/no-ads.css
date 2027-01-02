@@ -551,6 +551,26 @@
   color: #fff;
 }
 
+.noads-legal {
+  display: flex;
+  justify-content: center;
+  gap: 1.1rem;
+}
+
+.noads-legal__btn {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: rgba(190, 208, 248, 0.62);
+  font: 600 13px/1 var(--ui);
+  cursor: pointer;
+}
+
+.noads-legal__btn:active {
+  color: #fff;
+}
+
 /* ---------- Unlocked ---------- */
 
 .noads-won {

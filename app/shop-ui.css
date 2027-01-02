@@ -1024,6 +1024,33 @@ html[data-platform="native"] .shop-ui {
   opacity: 0.5;
 }
 
+.shop-ui__legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.15rem 1rem;
+}
+
+.shop-ui__legal-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: rgba(180, 205, 240, 0.5);
+  font-size: 0.62rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.2rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.shop-ui__legal-btn:active {
+  color: rgba(214, 228, 255, 0.88);
+}
+
 .shop-ui__msg {
   margin: 0;
   font-size: 0.72rem;

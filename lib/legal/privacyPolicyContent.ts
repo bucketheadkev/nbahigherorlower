@@ -103,14 +103,14 @@ export const PRIVACY_POLICY = {
     {
       heading: 'Public Information',
       paragraphs: [
-        'Usernames, leaderboard scores, Wall of Fame records, custom jersey names and numbers, and some Player Hub request details can be visible to other players. Email addresses are not shown on public leaderboards.',
+        'Usernames, 1v1 display names, leaderboard scores, Wall of Fame records, custom jersey names and numbers, and some Player Hub request details can be visible to other players. Email addresses are not shown on public leaderboards.',
       ],
     },
     {
       heading: 'Data Retention and Deletion',
       paragraphs: [
         'Information is retained as reasonably necessary to operate the game, maintain security, resolve disputes, process refunds or purchase restores, and comply with applicable obligations.',
-        'Players can delete the current account in Settings → Delete Account, or by contacting onebillionrun@gmail.com. In-app deletion removes the current Supabase account and associated game records stored by KovA Studios, including username, Wall of Fame jersey, and public profile marks, then clears local data on that device. Guest deletion creates a new anonymous session so the game remains usable. Permanent-account deletion signs the player out of that account.',
+        'Players can delete the current account in Settings → Delete Account, or by contacting onebillionrun@gmail.com. In-app deletion removes the current Supabase account and associated game records stored by KovA Studios, including username, Wall of Fame jersey, public profile marks, and that account’s Player Hub votes, then clears local data on that device. Anonymous weekly Player Hub vote totals can remain so weekly history stays complete. After deletion, the game starts a new guest session so play can continue.',
         'If the account has 1B Run Pro, cancel the subscription in Apple settings before or after deletion. Deleting the 1B Run account does not cancel Apple billing.',
         'Deletion does not erase purchase records that Apple keeps for the Apple ID, and it does not reverse App Store charges. Copies that remain in provider backups or logs are deleted or overwritten according to those providers’ retention practices.',
       ],
@@ -209,7 +209,7 @@ export const TERMS_OF_USE = {
     {
       heading: 'Account Deletion',
       paragraphs: [
-        'You can delete the current account in Settings → Delete Account. Deletion removes the KovA Studios game account and associated game records described in the Privacy Policy. Apple keeps its own App Store purchase history.',
+        'You can delete the current account in Settings → Delete Account. Deletion removes the KovA Studios game account and associated game records described in the Privacy Policy, then starts a new guest session. Apple keeps its own App Store purchase history.',
       ],
     },
     {
