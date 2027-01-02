@@ -10,7 +10,7 @@ import type { PerfToggles } from './perfConfig';
 type Cue = 'tap' | 'confirm' | 'spin' | 'land' | 'print' | 'insert' | 'result';
 
 const CUE_PATH: Record<Cue, string> = {
-  tap: soundCueUrl('ui_tap'),
+  tap: soundCueUrl('shop_tap'),
   confirm: soundCueUrl('confirm'),
   spin: WHEEL_SPIN_SOUND_PATH,
   land: soundCueUrl('reel_land'),

@@ -1387,7 +1387,7 @@ export function playBallBounceSound(gain = 1): void {
 /** Decode routine UI cues ahead of Shop / nav so the first press is never late. */
 export function warmUiTapSound(): void {
   if (typeof window === 'undefined') return;
-  (['nav_tick', 'ui_tap', 'menu_open', 'menu_close', 'confirm'] as const).forEach((c) => void ensureCueBuffer(c));
+  (['nav_tick', 'shop_tap', 'menu_open', 'menu_close', 'confirm'] as const).forEach((c) => void ensureCueBuffer(c));
 }
 
 /* ---------- Classic / 1v1 draft ---------- */

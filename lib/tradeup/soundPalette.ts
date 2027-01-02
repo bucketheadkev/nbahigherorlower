@@ -224,7 +224,7 @@ export function soundCueUrl(cue: SoundCue): string {
 
 /** Decoded first, at app start, so routine feedback is never late on first use. */
 export const SOUND_WARM_FIRST: readonly SoundCue[] = [
-  'nav_tick', 'ui_tap', 'menu_open', 'menu_close', 'confirm', 'home_play', 'home_modes', 'error',
+  'nav_tick', 'shop_tap', 'menu_open', 'menu_close', 'confirm', 'home_play', 'home_modes', 'error',
   'home_bounty', 'home_daily', 'pro_open', 'home_no_ads', 'shop_tap',
   'spin_press', 'reel_lock', 'reel_lock_final', 'reroll', 'jersey_tap', 'player_select', 'ball_bounce',
   'perk_tray_open', 'perk_tray_close', 'trivia_select', 'countdown_tick', 'meter_tick',
