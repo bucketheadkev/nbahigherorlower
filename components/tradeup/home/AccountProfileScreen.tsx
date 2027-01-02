@@ -299,7 +299,7 @@ export function AccountProfileScreen({
               aria-valuenow={progress.xpIntoLevel}
               aria-label={`Level ${level}`}
             >
-              <span className="ap__xp-fill" style={{ transform: `scaleX(${fill})` }} />
+              <span className="ap__xp-fill" style={{ width: `${fill * 100}%` }} />
             </div>
             <p className="ap__xp-total">{progress.totalXp.toLocaleString('en-US')} total XP</p>
           </div>

@@ -313,8 +313,8 @@
   left: 0;
   top: -1px;
   height: calc(100% + 2px);
-  width: 100%;
-  transform-origin: left center;
+  width: 0;
+  border-radius: 0;
   background: linear-gradient(90deg, #29e490 0%, #7dffc0 55%, #b8ffe0 100%);
   box-shadow: none;
   backface-visibility: hidden;

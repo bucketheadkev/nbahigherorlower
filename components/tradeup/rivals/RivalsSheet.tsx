@@ -64,9 +64,19 @@ function Odds({ rewards }: { rewards: RivalsReward[] }) {
                 </div>,
               ]
             : []),
+          ...(r.avatar && r.avatar.bps > 0
+            ? [
+                <div key={`${r.from}-avatar`}>
+                  <dt>
+                    {places(r)}: Black & Gold avatar
+                  </dt>
+                  <dd>{odds(r.avatar.bps)}</dd>
+                </div>,
+              ]
+            : []),
         ])}
       </dl>
-      <p>Every amount inside a range is equally likely. Bonus coins are a separate chance, on top of the Bank Money and XP. Rewards are decided on the server when the race ends.</p>
+      <p>Every amount inside a range is equally likely. Bonus coins and the Black & Gold avatar are separate chances, on top of the Bank Money and XP. Rewards are decided on the server when the race ends.</p>
     </details>
   );
 }
