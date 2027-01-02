@@ -29,6 +29,7 @@ import { RankScreen } from './rank/RankScreen';
 import { RankRewardHost } from './rank/RankRewardHost';
 import { XpRewardHost } from './xp/XpRewardHost';
 import { AuditClassicTriviaHarness } from './dev/AuditClassicTriviaHarness';
+import { AuditClassicVictoryHarness } from './dev/AuditClassicVictoryHarness';
 import { AudioDiagSlot } from './dev/audioDiagSlot';
 import { ProgressionPreview } from './dev/ProgressionPreview';
 import { RunResultsPreview } from './dev/RunResultsPreview';
@@ -725,6 +726,7 @@ export function TradeUpApp() {
       <ProgressionPreview />
       <RunResultsPreview />
       <AuditClassicTriviaHarness />
+      <AuditClassicVictoryHarness />
       <AudioDiagSlot />
     </LocaleProvider>
   );
