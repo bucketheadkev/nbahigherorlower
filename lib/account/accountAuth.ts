@@ -537,6 +537,20 @@ export async function consumePasswordRecoverySession(): Promise<{
 
   try {
     const url = new URL(window.location.href);
+    const hashParams = url.hash ? new URLSearchParams(url.hash.replace(/^#/, '')) : null;
+    const recoveryError =
+      url.searchParams.get('error_code') ||
+      url.searchParams.get('error') ||
+      hashParams?.get('error_code') ||
+      hashParams?.get('error');
+    if (recoveryError) {
+      window.history.replaceState({}, '', url.pathname);
+      return {
+        ok: false,
+        ready: false,
+        message: 'This reset link is invalid or expired.',
+      };
+    }
     const code = url.searchParams.get('code');
     const recoveryKey = '1brun.password_recovery';
     let recovered = false;
@@ -548,15 +562,15 @@ export async function consumePasswordRecoverySession(): Promise<{
         return {
           ok: false,
           ready: false,
-          message: authErrorMessage(error, 'This reset link is invalid or expired.'),
+          message: 'This reset link is invalid or expired.',
         };
       }
       recovered = true;
     } else if (url.hash && /access_token|type=recovery/i.test(url.hash)) {
       const recoveryHash = url.hash;
-      const hashParams = new URLSearchParams(recoveryHash.replace(/^#/, ''));
-      const access_token = hashParams.get('access_token');
-      const refresh_token = hashParams.get('refresh_token');
+      const recoveryHashParams = new URLSearchParams(recoveryHash.replace(/^#/, ''));
+      const access_token = recoveryHashParams.get('access_token');
+      const refresh_token = recoveryHashParams.get('refresh_token');
       window.history.replaceState({}, '', url.pathname + url.search);
       if (access_token && refresh_token) {
         const { error } = await supabase.auth.setSession({ access_token, refresh_token });
@@ -564,10 +578,10 @@ export async function consumePasswordRecoverySession(): Promise<{
           return {
             ok: false,
             ready: false,
-            message: authErrorMessage(error, 'This reset link is invalid or expired.'),
+            message: 'This reset link is invalid or expired.',
           };
         }
-        recovered = hashParams.get('type') === 'recovery' || /type=recovery/i.test(recoveryHash);
+        recovered = recoveryHashParams.get('type') === 'recovery' || /type=recovery/i.test(recoveryHash);
       } else {
         return {
           ok: false,

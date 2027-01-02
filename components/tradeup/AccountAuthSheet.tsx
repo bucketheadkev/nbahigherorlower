@@ -470,7 +470,7 @@ export function AccountAuthSheet({
             <p className="settings-name-modal__kicker">Password</p>
             <h3 className="settings-name-modal__title">Forgot Password?</h3>
             <p className="settings-name-modal__copy">
-              We’ll email a reset link. Finishing the reset in-app still needs a recovery page.
+              We’ll email a reset link. Open it to choose a new password.
             </p>
             <label className="settings-name-modal__field">
               <span>Email</span>
