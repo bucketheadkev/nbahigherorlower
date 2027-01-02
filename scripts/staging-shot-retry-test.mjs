@@ -290,25 +290,36 @@ try {
   check('classic retry while issued reuses', retryReplay.data?.ok === true && retryReplay.data?.reused === true);
   check('no extra charge on reuse', (await coinBalance(c.userId)) === 150);
 
-  // Miss again then insufficient
+  // Miss again then insufficient. Retry reissues a new phase, so recompute the miss hold.
+  const retryShot = retryPoor.data.session;
+  const retryCharge = Number(retryShot.charge_ms);
+  const retryPhase = Number(retryShot.phase_rad);
+  const retryHalf = Number(retryShot.target_half_width);
+  let missHold2 = 40;
+  for (let h = 40; h <= retryCharge * 2; h++) {
+    if (!overlaps(h, retryCharge, retryPhase, retryHalf, 320)) {
+      missHold2 = h;
+      break;
+    }
+  }
   await c.client.rpc('classic_bonus_shot_arm', {
-    p_shot_id: retryPoor.data.session.id,
+    p_shot_id: retryShot.id,
     p_track_width_px: 320,
   });
-  await sleep(missHold);
+  await sleep(missHold2);
   let miss2 = await c.client.rpc('classic_bonus_shot_resolve', {
-    p_shot_id: retryPoor.data.session.id,
-    p_hold_ms: missHold,
+    p_shot_id: retryShot.id,
+    p_hold_ms: missHold2,
     p_track_width_px: 320,
   });
   if (miss2.data?.error === 'timing_mismatch' && miss2.data?.retryable) {
     miss2 = await c.client.rpc('classic_bonus_shot_resolve', {
-      p_shot_id: retryPoor.data.session.id,
-      p_hold_ms: missHold,
+      p_shot_id: retryShot.id,
+      p_hold_ms: missHold2,
       p_track_width_px: 320,
     });
   }
-  check('classic second miss', miss2.data?.ok === true && miss2.data?.result === 'miss');
+  check('classic second miss', miss2.data?.ok === true && miss2.data?.result === 'miss', JSON.stringify(miss2.data));
 
   await setCoins(c.userId, 50);
   const noCoin = await c.client.rpc('classic_bonus_shot_retry', { p_session_id: run.sessionId });
@@ -350,7 +361,7 @@ try {
     });
   }
   if (makeRes.data?.result === 'make') {
-    check('classic make awards prize', Number(makeRes.data?.prize_awarded) > 0);
+    check('classic make awards prize', Number(makeRes.data?.prize_awarded) === 1_000_000);
     const bankRows = await db.query(
       `select count(*)::int as n from public.bank_ledger
        where user_id=$1 and kind='classic_shot_bonus' and source_ref=$2`,

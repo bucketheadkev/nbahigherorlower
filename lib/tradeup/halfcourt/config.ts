@@ -35,9 +35,9 @@ export const CLASSIC_BONUS_DIFFICULTIES: Record<
   ClassicBonusDifficulty,
   { speed: number; prize: number; label: string }
 > = {
-  easy: { speed: 1, prize: 10_000_000, label: 'Easy' },
-  medium: { speed: 3, prize: 25_000_000, label: 'Medium' },
-  hard: { speed: 4.5, prize: 50_000_000, label: 'Hard' },
+  easy: { speed: 1, prize: 1_000_000, label: 'Easy' },
+  medium: { speed: 3, prize: 5_000_000, label: 'Medium' },
+  hard: { speed: 4.5, prize: 10_000_000, label: 'Hard' },
 };
 
 /** One-way sweep duration = baseline / speed multiplier. */
@@ -48,6 +48,11 @@ export function classicBonusChargeMs(difficulty: ClassicBonusDifficulty): number
 
 export function classicBonusPrize(difficulty: ClassicBonusDifficulty): number {
   return CLASSIC_BONUS_DIFFICULTIES[difficulty].prize;
+}
+
+/** Highest Classic bonus-shot Bank payout (Hard). */
+export function classicBonusMaxPrize(): number {
+  return CLASSIC_BONUS_DIFFICULTIES.hard.prize;
 }
 
 export function halfCourtPrizeForStreak(streak: number): number {

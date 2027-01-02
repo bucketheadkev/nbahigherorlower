@@ -181,9 +181,13 @@ const pending = {
     'continueFromEvaluation must not use live re-sum for Trivia',
   );
   // Evaluation → Trivia ($1B+) → Run Rewards (last)
-  assert.match(results, /onContinue\(\)/, 'evaluation CONTINUE advances post-run');
-  assert.match(results, /CONTINUE/, 'evaluation primary CTA is CONTINUE');
-  assert.match(results, /SHARE LINEUP/, 'evaluation keeps SHARE LINEUP');
+  assert.match(results, /onContinue\(\)/, 'evaluation TAKE BONUS SHOT advances post-run');
+  assert.match(results, /TAKE BONUS SHOT/, 'evaluation $1B+ CTA is TAKE BONUS SHOT');
+  assert.match(results, /RUN IT BACK/, 'failed runs keep RUN IT BACK');
+  assert.match(results, /Earn up to \$10M in Bonus Bank Money/, 'victory names the rebalanced max bonus');
+  assert.match(results, /Are You Sure\?/, 'leaving an unused bonus shot asks for confirmation');
+  assert.match(results, /Leave Anyway/, 'confirmation can leave without taking the shot');
+  assert.match(results, /SHARE/, 'evaluation keeps SHARE');
   assert.match(engine, /ClassicRunRewards/, 'engine mounts dedicated Run Rewards screen');
   assert.match(engine, /continueFromEvaluation/, 'evaluation opens bonus shot before rewards');
   assert.match(engine, /pendingTriviaContinueRef/, 'CONTINUE wait resumes after submit');

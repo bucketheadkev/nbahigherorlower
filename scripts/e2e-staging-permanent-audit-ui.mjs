@@ -398,15 +398,15 @@ async function playClassicToResults(page, { buildAnother = false, alreadyInClass
   const resultStart = Date.now();
   while (Date.now() - resultStart < 90000) {
     const body = await page.locator('body').innerText().catch(() => '');
-    if (/BUILD ANOTHER|Bonus trivia|SHARE LINEUP|SAVING RUN/i.test(body)) break;
+    if (/BUILD ANOTHER|RUN IT BACK|Bonus trivia|SHARE LINEUP|SAVING RUN/i.test(body)) break;
     await sleep(500);
   }
 
   const body = await page.locator('body').innerText().catch(() => '');
-  const completed = /BUILD ANOTHER|Bonus trivia|SHARE LINEUP|CONTINUE/i.test(body);
+  const completed = /BUILD ANOTHER|RUN IT BACK|Bonus trivia|SHARE LINEUP|CONTINUE/i.test(body);
   if (buildAnother || completed) {
-    const cta = page.locator('button.cr-rewards__begin').first();
-    const ctaFallback = page.getByRole('button', { name: /BUILD ANOTHER|CONTINUE/i }).first();
+    const cta = page.locator('button.cr-end__cta, button.cr-rewards__begin').first();
+    const ctaFallback = page.getByRole('button', { name: /BUILD ANOTHER|RUN IT BACK|CONTINUE/i }).first();
     const useCta = (await cta.isVisible().catch(() => false)) ? cta : ctaFallback;
     if (await useCta.isVisible().catch(() => false)) {
       const waitSave = Date.now();
@@ -418,7 +418,7 @@ async function playClassicToResults(page, { buildAnother = false, alreadyInClass
       const ctaLabel = await useCta.innerText().catch(() => '');
       await useCta.click({ timeout: 10000 }).catch(async () => {
         await page.evaluate(() => {
-          const btn = document.querySelector('button.cr-rewards__begin');
+          const btn = document.querySelector('button.cr-end__cta, button.cr-rewards__begin');
           if (btn instanceof HTMLButtonElement && !btn.disabled) btn.click();
         });
       });

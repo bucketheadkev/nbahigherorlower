@@ -21,7 +21,7 @@ import {
   reconcileOptimisticFloor,
 } from '../lib/tradeup/bankOptimistic';
 /** Keep in sync with lib/tradeup/trivia/index.ts TRIVIA_BONUS_HARD. */
-const TRIVIA_BONUS_HARD = 25_000_000;
+const TRIVIA_BONUS_HARD = 10_000_000;
 
 const engineSrc = readFileSync(resolve('components/tradeup/BillionTradeEngine.tsx'), 'utf8');
 const triviaSrc = readFileSync(resolve('components/tradeup/trivia/ClassicTriviaSheet.tsx'), 'utf8');

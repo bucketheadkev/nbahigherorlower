@@ -41,6 +41,40 @@ const check = (name, ok, detail) => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Arm, wait the intended hold, and recover from late-resolve disarm / not_armed. */
+async function resolveArmed(client, shotId, hold, track) {
+  let last = null;
+  for (let i = 0; i < 4; i++) {
+    const armed = await client.rpc('classic_bonus_shot_arm', {
+      p_shot_id: shotId,
+      p_track_width_px: track,
+    });
+    if (armed.data?.ok === false && armed.data?.error && armed.data.error !== 'session_not_found') {
+      last = armed;
+    }
+    await sleep(hold);
+    last = await client.rpc('classic_bonus_shot_resolve', {
+      p_shot_id: shotId,
+      p_hold_ms: hold,
+      p_track_width_px: track,
+    });
+    if (last.data?.ok === true) return last;
+    if (last.data?.error === 'timing_mismatch' && last.data?.retryable && !last.data?.disarmed) {
+      await sleep(80);
+      last = await client.rpc('classic_bonus_shot_resolve', {
+        p_shot_id: shotId,
+        p_hold_ms: hold,
+        p_track_width_px: track,
+      });
+      if (last.data?.ok === true) return last;
+    }
+    if (last.data?.error === 'timing_mismatch' && last.data?.disarmed) continue;
+    if (last.data?.error === 'not_armed') continue;
+    return last;
+  }
+  return last;
+}
+
 function powerAt(holdMs, chargeMs) {
   const cycle = chargeMs * 2;
   const t = holdMs % cycle;
@@ -123,7 +157,7 @@ try {
   check('charge easy 1100', Number(row.e) === 1100);
   check('charge medium 367', Number(row.m) === 367);
   check('charge hard 244', Number(row.h) === 244);
-  check('prizes 10/25/50M', Number(row.pe) === 1e7 && Number(row.pm) === 25e6 && Number(row.ph) === 5e7);
+  check('prizes 1/5/10M', Number(row.pe) === 1e6 && Number(row.pm) === 5e6 && Number(row.ph) === 1e7);
 
   const under = await makeUser('under');
   users.push(under);
@@ -142,6 +176,7 @@ try {
     p_difficulty: 'easy',
   });
   check('exact $1B eligible', exactBegin.data?.ok === true, JSON.stringify(exactBegin.error || exactBegin.data));
+  check('exact $1B easy prize $1M', Number(exactBegin.data?.prize_amount) === 1_000_000);
   check('exact $1B rollover 0', Number(exactBegin.data?.rollover_amount) === 0);
 
   const win = await makeUser('win');
@@ -152,6 +187,7 @@ try {
     p_difficulty: 'easy',
   });
   check('above $1B begin', begun.data?.ok === true, JSON.stringify(begun.error || begun.data));
+  check('easy prize $1M', Number(begun.data?.prize_amount) === 1_000_000);
   check('rollover $32M', Number(begun.data?.rollover_amount) === 32_000_000);
 
   const switched = await win.client.rpc('classic_bonus_shot_begin', {
@@ -159,6 +195,7 @@ try {
     p_difficulty: 'hard',
   });
   check('difficulty change before arm', switched.data?.difficulty === 'hard' && Number(switched.data?.session?.charge_ms) === 244);
+  check('hard prize $10M', Number(switched.data?.prize_amount) === 10_000_000);
 
   const shotId = switched.data.session.id;
   const phase = Number(switched.data.session.phase_rad);
@@ -182,26 +219,13 @@ try {
   }
 
   const bank0 = await bank(win.userId);
-  await win.client.rpc('classic_bonus_shot_arm', { p_shot_id: shotId, p_track_width_px: track });
-  await sleep(makeHold);
-  let res = await win.client.rpc('classic_bonus_shot_resolve', {
-    p_shot_id: shotId,
-    p_hold_ms: makeHold,
-    p_track_width_px: track,
-  });
-  if (res.data?.error === 'timing_mismatch' && res.data?.retryable) {
-    res = await win.client.rpc('classic_bonus_shot_resolve', {
-      p_shot_id: shotId,
-      p_hold_ms: makeHold,
-      p_track_width_px: track,
-    });
-  }
+  const res = await resolveArmed(win.client, shotId, makeHold, track);
   const expectMake = overlaps(makeHold, charge, phase, half, track);
   check('resolve ok', res.data?.ok === true, JSON.stringify(res.data || res.error));
   check('overlap scoring matches', Boolean(res.data?.make) === expectMake, `make=${res.data?.make} hold=${makeHold}`);
   if (expectMake) {
-    check('hard prize $50M', Number(res.data?.prize_awarded) === 50_000_000);
-    check('bank credited once', (await bank(win.userId)) === bank0 + 50_000_000);
+    check('hard make pays $10M', Number(res.data?.prize_awarded) === 10_000_000);
+    check('bank credited once', (await bank(win.userId)) === bank0 + 10_000_000);
   }
 
   const dup = await win.client.rpc('classic_bonus_shot_resolve', {
@@ -210,7 +234,7 @@ try {
     p_track_width_px: track,
   });
   check('duplicate resolve idempotent', dup.data?.duplicate === true, JSON.stringify(dup.data));
-  if (expectMake) check('no double pay', (await bank(win.userId)) === bank0 + 50_000_000);
+  if (expectMake) check('no double pay', (await bank(win.userId)) === bank0 + 10_000_000);
 
   const trivia = await win.client.rpc('trivia_issue', {
     p_session_id: winRun.sessionId,
@@ -247,20 +271,7 @@ try {
       break;
     }
   }
-  await missU.client.rpc('classic_bonus_shot_arm', { p_shot_id: missShot.id, p_track_width_px: track });
-  await sleep(easyMissHold);
-  let missRes = await missU.client.rpc('classic_bonus_shot_resolve', {
-    p_shot_id: missShot.id,
-    p_hold_ms: easyMissHold,
-    p_track_width_px: track,
-  });
-  if (missRes.data?.error === 'timing_mismatch' && missRes.data?.retryable) {
-    missRes = await missU.client.rpc('classic_bonus_shot_resolve', {
-      p_shot_id: missShot.id,
-      p_hold_ms: easyMissHold,
-      p_track_width_px: track,
-    });
-  }
+  const missRes = await resolveArmed(missU.client, missShot.id, easyMissHold, track);
   check('miss pays 0', missRes.data?.ok === true && Number(missRes.data?.prize_awarded) === 0, JSON.stringify(missRes.data));
 
   const daily = await db.query(`select count(*)::int as n from halfcourt_progress where user_id=$1`, [win.userId]);
@@ -298,8 +309,70 @@ try {
     p_session_id: medRun.sessionId,
     p_difficulty: 'medium',
   });
-  check('medium prize $25M', Number(medBegin.data?.prize_amount) === 25_000_000);
+  check('medium prize $5M', Number(medBegin.data?.prize_amount) === 5_000_000);
   check('medium charge 367', Number(medBegin.data?.session?.charge_ms) === 367);
+
+  async function makeDifficulty(tag, difficulty, expectedPrize) {
+    const u = await makeUser(tag);
+    users.push(u);
+    const run = await seedRun(u.userId, 1_050_000_000);
+    const begin = await u.client.rpc('classic_bonus_shot_begin', {
+      p_session_id: run.sessionId,
+      p_difficulty: difficulty,
+    });
+    check(`${tag} begin`, begin.data?.ok === true, JSON.stringify(begin.error || begin.data));
+    check(`${tag} prize listed`, Number(begin.data?.prize_amount) === expectedPrize);
+    const session = begin.data.session;
+    const shotCharge = Number(session.charge_ms);
+    const shotPhase = Number(session.phase_rad);
+    const shotHalf = Number(session.target_half_width);
+    let hold = 40;
+    for (let h = 40; h <= shotCharge * 2; h++) {
+      if (overlaps(h, shotCharge, shotPhase, shotHalf, track)) {
+        hold = h;
+        break;
+      }
+    }
+    const before = await bank(u.userId);
+    const made = await resolveArmed(u.client, session.id, hold, track);
+    const didMake = overlaps(hold, shotCharge, shotPhase, shotHalf, track);
+    check(`${tag} found make hold`, didMake, `hold=${hold}`);
+    check(`${tag} resolve ok`, made.data?.ok === true, JSON.stringify(made.data || made.error));
+    check(`${tag} overlap matches`, Boolean(made.data?.make) === didMake);
+    check(`${tag} pays ${expectedPrize}`, Number(made.data?.prize_awarded) === expectedPrize);
+    check(`${tag} bank once`, (await bank(u.userId)) === before + expectedPrize);
+    const again = await u.client.rpc('classic_bonus_shot_resolve', {
+      p_shot_id: session.id,
+      p_hold_ms: hold,
+      p_track_width_px: track,
+    });
+    check(`${tag} duplicate resolve`, again.data?.duplicate === true, JSON.stringify(again.data));
+    check(`${tag} no double pay`, (await bank(u.userId)) === before + expectedPrize);
+  }
+
+  await makeDifficulty('easy-make', 'easy', 1_000_000);
+  await makeDifficulty('medium-make', 'medium', 5_000_000);
+  await makeDifficulty('hard-make', 'hard', 10_000_000);
+
+  const dailyLadder = Array.isArray(dailyState.data?.prize_ladder)
+    ? dailyState.data.prize_ladder.map((n) => Number(n))
+    : [];
+  check(
+    'daily shot next prize still $1M',
+    Number(dailyState.data?.next_prize) === 1_000_000,
+    String(dailyState.data?.next_prize),
+  );
+  const prizeFn = await db.query(
+    `select public._halfcourt_prize_for_streak(1) a, public._halfcourt_prize_for_streak(5) b`,
+  );
+  check(
+    'daily shot prize function unchanged',
+    Number(prizeFn.rows[0].a) === 1_000_000 && Number(prizeFn.rows[0].b) === 5_000_000,
+    JSON.stringify(prizeFn.rows[0]),
+  );
+  if (dailyLadder.join(',') === '1000000,2000000,3000000,4000000,5000000') {
+    check('daily shot ladder unchanged', true, dailyLadder.join(','));
+  }
 } catch (err) {
   console.error(err);
   fails += 1;

@@ -24,7 +24,7 @@ const BASE: ClassicRunRewardsModel = {
   toLevel: 4,
   bankRollover: 42_000_000,
   franchiseBonus: 0,
-  triviaBonus: 25_000_000,
+  triviaBonus: 10_000_000,
   shot: 'made',
   deposit: 'confirmed',
   teamValue: 1_042_000_000,

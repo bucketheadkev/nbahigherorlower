@@ -9,6 +9,7 @@ export {
   HALFCOURT_SECOND_CHANCE_COINS_DEFAULT,
   classicBonusChargeMs,
   classicBonusPrize,
+  classicBonusMaxPrize,
   halfCourtPrizeForStreak,
   type ClassicBonusDifficulty,
 } from './config';

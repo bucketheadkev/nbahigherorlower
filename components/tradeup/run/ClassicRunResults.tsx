@@ -37,6 +37,8 @@ import {
   playEvalHoldSound,
   playFinalCountSound,
   playShortTeamSound,
+  playUiBackSound,
+  playUiConfirmSound,
   stopClassicOutcomeSounds,
   stopClassicRevealSounds,
   stopFinalTotalSettleSound,
@@ -252,6 +254,7 @@ export function ClassicRunResults({
   const [coinsHeld, setCoinsHeld] = useState<number | null>(null);
   const [coinsLeaving, setCoinsLeaving] = useState(false);
   const [coinsGone, setCoinsGone] = useState(false);
+  const [leaveConfirm, setLeaveConfirm] = useState(false);
   const coinFlight = useRef(false);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -537,6 +540,67 @@ export function ClassicRunResults({
     }
   }, [done, isBillion, landBillion, landShort, later, rolling, rows.length, teamValue]);
 
+  const bonusShotPending = Boolean(showBonusTrivia && onExit && done);
+
+  const dismissLeaveConfirm = useCallback(() => {
+    playUiBackSound();
+    setLeaveConfirm(false);
+  }, []);
+
+  const requestLeave = useCallback(() => {
+    if (!onExit) return;
+    if (bonusShotPending) {
+      hapticTap();
+      playUiBackSound();
+      setLeaveConfirm(true);
+      return;
+    }
+    hapticTap();
+    onExit();
+  }, [bonusShotPending, onExit]);
+
+  const confirmTakeBonusShot = useCallback(() => {
+    playUiConfirmSound();
+    hapticTap();
+    setLeaveConfirm(false);
+    onContinue();
+  }, [onContinue]);
+
+  const confirmLeaveAnyway = useCallback(() => {
+    playUiBackSound();
+    hapticTap();
+    setLeaveConfirm(false);
+    onExit?.();
+  }, [onExit]);
+
+  useEffect(() => {
+    if (!bonusShotPending) return undefined;
+    const marker = { classicBonusLeaveGuard: true };
+    window.history.pushState(marker, '');
+    const onPop = () => {
+      window.history.pushState(marker, '');
+      setLeaveConfirm(true);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      if (window.history.state?.classicBonusLeaveGuard) {
+        window.history.replaceState({}, '');
+      }
+    };
+  }, [bonusShotPending]);
+
+  useEffect(() => {
+    if (!leaveConfirm) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      dismissLeaveConfirm();
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [dismissLeaveConfirm, leaveConfirm]);
+
   const handleShare = useCallback(async () => {
     if (sharing) return;
     setSharing(true);
@@ -585,8 +649,7 @@ export function ClassicRunResults({
               aria-label="Back to home"
               onClick={(e) => {
                 e.stopPropagation();
-                hapticTap();
-                onExit();
+                requestLeave();
               }}
             >
               <svg viewBox="0 0 24 24" aria-hidden>
@@ -670,7 +733,7 @@ export function ClassicRunResults({
                   </li>
                 ) : null}
                 {showBonusTrivia ? (
-                  <li className="cr-earn__item cr-earn__item--trivia">Bonus shot · up to +$50M</li>
+                  <li className="cr-earn__item cr-earn__item--trivia">Bonus shot · up to +$10M</li>
                 ) : null}
               </ul>
               {xpGain && xpKey && xpGain.gained > 0 ? (
@@ -683,10 +746,15 @@ export function ClassicRunResults({
                 />
               ) : null}
 
+              {showBonusTrivia && done ? (
+                <p className="cr-end__bonus-label">Earn up to $10M in Bonus Bank Money</p>
+              ) : null}
               <div className="cr-end">
                 <button
                   type="button"
-                  className="cr-end__cta"
+                  className={`cr-end__cta${showBonusTrivia ? ' is-bonus' : ''}${
+                    showBonusTrivia && done && !triviaWaiting && !reduceMotion ? ' is-bonus-pulse' : ''
+                  }`}
                   disabled={triviaWaiting}
                   onClick={() => {
                     if (triviaWaiting) return;
@@ -694,7 +762,7 @@ export function ClassicRunResults({
                     onContinue();
                   }}
                 >
-                  <span>{triviaWaiting ? 'SAVING RUN…' : showBonusTrivia ? 'CONTINUE' : 'RUN IT BACK'}</span>
+                  <span>{triviaWaiting ? 'SAVING RUN…' : showBonusTrivia ? 'TAKE BONUS SHOT' : 'RUN IT BACK'}</span>
                 </button>
                 <button type="button" className="cr-end__share" onClick={() => void handleShare()} disabled={sharing} aria-label="Share lineup">
                   <svg viewBox="0 0 24 24" aria-hidden>
@@ -714,6 +782,32 @@ export function ClassicRunResults({
         </div>
       </div>
       {!isBillion && !reduceMotion ? <FxCanvas ref={fx} /> : null}
+      {leaveConfirm ? (
+        <div className="settings-name-modal cr-leave-bonus" role="dialog" aria-modal="true" aria-labelledby="cr-leave-bonus-title">
+          <button
+            type="button"
+            className="settings-name-modal__scrim"
+            aria-label="Dismiss"
+            onClick={dismissLeaveConfirm}
+          />
+          <div className="settings-name-modal__card cr-leave-bonus__card">
+            <h3 id="cr-leave-bonus-title" className="settings-name-modal__title">
+              Are You Sure?
+            </h3>
+            <p className="settings-name-modal__copy">
+              You&apos;ve earned a Half-Court Bonus Shot! Leaving now means missing your chance to earn up to $10M in Bank Money.
+            </p>
+            <div className="settings-name-modal__actions cr-leave-bonus__actions">
+              <button type="button" className="settings-ctrl settings-name-modal__save cr-leave-bonus__take" onClick={confirmTakeBonusShot}>
+                TAKE BONUS SHOT
+              </button>
+              <button type="button" className="settings-ctrl settings-name-modal__cancel" onClick={confirmLeaveAnyway}>
+                Leave Anyway
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>,
     document.body,
   );

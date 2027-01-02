@@ -13,8 +13,8 @@ export { shuffleTriviaChoices } from './shuffle';
 export const TRIVIA_BONUS_EASY = 1_000_000;
 /** Cash bonus for a correct medium answer. */
 export const TRIVIA_BONUS_MEDIUM = 5_000_000;
-/** Cash bonus for a correct hard answer. */
-export const TRIVIA_BONUS_HARD = 25_000_000;
+/** Cash bonus for a correct hard answer. Classic $1B bonus shots use half-court prizes instead. */
+export const TRIVIA_BONUS_HARD = 10_000_000;
 
 export const TRIVIA_BONUS_BY_DIFFICULTY: Record<TriviaDifficulty, number> = {
   easy: TRIVIA_BONUS_EASY,

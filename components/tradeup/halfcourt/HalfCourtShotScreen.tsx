@@ -944,7 +944,7 @@ function HalfCourtShotScene({
 
             <div className="hc-prize">
               <span className="hc-prize__label">Make it and win</span>
-              <strong className="hc-prize__amt">{formatPrize(classicBonusPrize(bonusHc.difficulty))}</strong>
+              <strong className="hc-prize__amt">{formatPrize(bonusHc.todaysPrize || classicBonusPrize(bonusHc.difficulty))}</strong>
             </div>
 
             <div className="hc-diff" role="radiogroup" aria-label="Shot difficulty">

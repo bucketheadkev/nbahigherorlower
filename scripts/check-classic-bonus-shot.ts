@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import {
   classicBonusChargeMs,
+  classicBonusMaxPrize,
   classicBonusPrize,
   CLASSIC_BONUS_DIFFICULTIES,
 } from '../lib/tradeup/halfcourt/config';
@@ -18,9 +19,10 @@ import { rolloverFor, ROLLOVER_GOAL } from '../lib/tradeup/rollover';
 assert.equal(classicBonusChargeMs('easy'), 1100);
 assert.equal(classicBonusChargeMs('medium'), 367);
 assert.equal(classicBonusChargeMs('hard'), 244);
-assert.equal(classicBonusPrize('easy'), 10_000_000);
-assert.equal(classicBonusPrize('medium'), 25_000_000);
-assert.equal(classicBonusPrize('hard'), 50_000_000);
+assert.equal(classicBonusPrize('easy'), 1_000_000);
+assert.equal(classicBonusPrize('medium'), 5_000_000);
+assert.equal(classicBonusPrize('hard'), 10_000_000);
+assert.equal(classicBonusMaxPrize(), 10_000_000);
 assert.equal(CLASSIC_BONUS_DIFFICULTIES.easy.speed, 1);
 assert.equal(CLASSIC_BONUS_DIFFICULTIES.medium.speed, 3);
 assert.equal(CLASSIC_BONUS_DIFFICULTIES.hard.speed, 4.5);
