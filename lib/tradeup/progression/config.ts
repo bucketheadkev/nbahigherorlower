@@ -125,20 +125,20 @@ export interface LevelRewardDef {
 /** Former icon-unlock levels stay major celebrations without granting an icon. */
 const MAJOR_LEVELS = new Set([10, 20, 30, 40, 50]);
 
-/** Coin steps total 390. Keep in sync with progression_level_reward SQL. */
+/** Coin steps total 460. Bank Money steps stay $1M / $2M / $3M / $5M. Keep in sync with progression_level_reward SQL. */
 export const LEVEL_REWARDS: readonly LevelRewardDef[] = [
-  { level: 3, coins: 0, bank: 0, icon: null },
+  { level: 3, coins: 5, bank: 0, icon: null },
   { level: 5, coins: 0, bank: 1_000_000, icon: null },
-  { level: 7, coins: 0, bank: 0, icon: null },
-  { level: 10, coins: 0, bank: 0, icon: null },
+  { level: 7, coins: 10, bank: 0, icon: null },
+  { level: 10, coins: 10, bank: 0, icon: null },
   { level: 15, coins: 0, bank: 2_000_000, icon: null },
-  { level: 20, coins: 0, bank: 0, icon: null },
-  { level: 25, coins: 0, bank: 0, icon: null },
+  { level: 20, coins: 10, bank: 0, icon: null },
+  { level: 25, coins: 5, bank: 0, icon: null },
   { level: 30, coins: 0, bank: 3_000_000, icon: null },
-  { level: 35, coins: 0, bank: 0, icon: null },
-  { level: 40, coins: 0, bank: 0, icon: null },
+  { level: 35, coins: 10, bank: 0, icon: null },
+  { level: 40, coins: 10, bank: 0, icon: null },
   { level: 45, coins: 0, bank: 5_000_000, icon: null },
-  { level: 50, coins: 390, bank: 0, icon: null },
+  { level: 50, coins: 400, bank: 0, icon: null },
 ];
 
 /**

@@ -272,7 +272,7 @@ export function FranchiseHub({ active }: { active: boolean }) {
         <div className="fg-ask" role="alertdialog" aria-modal="true" aria-label="Give up this franchise?">
           <div>
             <h2>Give up this franchise?</h2>
-            <p>Your team and players are gone for good, and the {open?.config.entry_coins ?? 50} coins aren’t returned.</p>
+            <p>Your team and players are gone for good, and the {open?.config.entry_coins ?? 25} coins aren’t returned.</p>
             <Go
               onClick={() => {
                 setLeaving(false);

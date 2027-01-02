@@ -37,7 +37,7 @@ export function logClassicDraft(event: string, detail?: Record<string, unknown>)
   const entry: ClassicDraftLogEntry = { t: Date.now(), event, detail };
   const next = [...readLog(), entry].slice(-LIMIT);
   writeLog(next);
-  if (typeof console !== 'undefined') {
+  if (typeof console !== 'undefined' && process.env.NODE_ENV === 'development') {
     console.info('[classic-draft]', event, detail ?? '');
   }
 }

@@ -71,16 +71,21 @@ async function main() {
     const signed = await client.auth.signInWithPassword({ email, password });
     assert(!signed.error, signed.error?.message || 'signIn');
 
-    // Insufficient coins path: drain then start should fail
-    await db.query(
-      `select public.coin_post($1::uuid, -200, 'admin_adjustment', $2, '{}'::jsonb)`,
-      [uid, `quick-test-drain:${uid}`],
-    );
+    // Insufficient coins path: drain the live balance, including any welcome coins, then start should fail
+    const live = await db.query(`select coalesce(balance,0)::bigint as b from public.coin_accounts where user_id=$1`, [uid]);
+    const drain = Number(live.rows[0]?.b ?? 0);
+    if (drain > 0) {
+      await db.query(
+        `select public.coin_post($1::uuid, $2::bigint, 'admin_adjustment', $3, '{}'::jsonb)`,
+        [uid, -drain, `quick-test-drain:${uid}`],
+      );
+    }
     {
       const { error } = await client.rpc('h2h_quick_start', {
         ai_name: 'TestBot',
         ai_level: 5,
         ai_personality: 'balanced',
+        stake: 100,
       });
       assert(error && /INSUFFICIENT_COINS/i.test(error.message), 'expected INSUFFICIENT_COINS');
       pass('insufficient coins blocks start');
@@ -96,24 +101,26 @@ async function main() {
       ai_name: 'TestBot',
       ai_level: 5,
       ai_personality: 'aggressive',
+      stake: 100,
     });
     assert(!start.error, start.error?.message || 'start');
     const matchId = start.data.match_id;
     assert(matchId, 'match_id');
-    pass('start deducts 50');
+    pass('start deducts 100');
 
     const bal1 = await db.query(`select public._h2h_v2_coin_balance($1::uuid) as b`, [uid]);
-    assert(Number(bal1.rows[0].b) === 150, `balance after entry expected 150 got ${bal1.rows[0].b}`);
+    assert(Number(bal1.rows[0].b) === 100, `balance after entry expected 100 got ${bal1.rows[0].b}`);
 
     // Resume returns same match, no second charge
     const resume = await client.rpc('h2h_quick_start', {
       ai_name: 'Other',
       ai_level: 1,
       ai_personality: 'balanced',
+      stake: 100,
     });
     assert(!resume.error && resume.data.match_id === matchId && resume.data.resumed === true, 'resume');
     const bal2 = await db.query(`select public._h2h_v2_coin_balance($1::uuid) as b`, [uid]);
-    assert(Number(bal2.rows[0].b) === 150, 'no double charge on resume');
+    assert(Number(bal2.rows[0].b) === 100, 'no double charge on resume');
     pass('resume active match without double charge');
 
     // Duplicate settle win
@@ -123,9 +130,9 @@ async function main() {
       my_total: 400000000,
       ai_total: 100000000,
     });
-    assert(!win.error && win.data.paid === 100, 'win payout');
+    assert(!win.error && win.data.paid === 200, 'win payout');
     const bal3 = await db.query(`select public._h2h_v2_coin_balance($1::uuid) as b`, [uid]);
-    assert(Number(bal3.rows[0].b) === 250, `after win expected 250 got ${bal3.rows[0].b}`);
+    assert(Number(bal3.rows[0].b) === 300, `after win expected 300 got ${bal3.rows[0].b}`);
 
     const win2 = await client.rpc('h2h_quick_settle', {
       match_id: matchId,
@@ -135,7 +142,7 @@ async function main() {
     });
     assert(win2.data?.already === true, 'idempotent settle');
     const bal4 = await db.query(`select public._h2h_v2_coin_balance($1::uuid) as b`, [uid]);
-    assert(Number(bal4.rows[0].b) === 250, 'no double payout');
+    assert(Number(bal4.rows[0].b) === 300, 'no double payout');
     pass('win payout + idempotent settle');
 
     // Loss path
@@ -143,6 +150,7 @@ async function main() {
       ai_name: 'LossBot',
       ai_level: 9,
       ai_personality: 'conservative',
+      stake: 100,
     });
     const lossId = startL.data.match_id;
     const loss = await client.rpc('h2h_quick_settle', {
@@ -154,13 +162,14 @@ async function main() {
     assert(!loss.error && (loss.data.paid === 0 || loss.data.paid == null), 'loss paid 0');
     const bal5 = await db.query(`select public._h2h_v2_coin_balance($1::uuid) as b`, [uid]);
     assert(Number(bal5.rows[0].b) === 200, `after loss expected 200 got ${bal5.rows[0].b}`);
-    pass('loss keeps entry (net -50)');
+    pass('loss keeps entry (net -100)');
 
     // Tie refund
     const startT = await client.rpc('h2h_quick_start', {
       ai_name: 'TieBot',
       ai_level: 3,
       ai_personality: 'positional',
+      stake: 100,
     });
     const tieId = startT.data.match_id;
     const tie = await client.rpc('h2h_quick_settle', {
@@ -169,7 +178,7 @@ async function main() {
       my_total: 5,
       ai_total: 5,
     });
-    assert(!tie.error && tie.data.paid === 50, 'tie refund');
+    assert(!tie.error && tie.data.paid === 100, 'tie refund');
     const bal6 = await db.query(`select public._h2h_v2_coin_balance($1::uuid) as b`, [uid]);
     assert(Number(bal6.rows[0].b) === 200, `after tie expected 200 got ${bal6.rows[0].b}`);
     pass('tie refunds entry');
@@ -179,12 +188,13 @@ async function main() {
       ai_name: 'QuitBot',
       ai_level: 2,
       ai_personality: 'reroll_heavy',
+      stake: 100,
     });
     const abdId = startA.data.match_id;
     const abd = await client.rpc('h2h_quick_abandon', { match_id: abdId });
     assert(!abd.error, abd.error?.message || 'abandon');
     const bal7 = await db.query(`select public._h2h_v2_coin_balance($1::uuid) as b`, [uid]);
-    assert(Number(bal7.rows[0].b) === 150, `after abandon expected 150 got ${bal7.rows[0].b}`);
+    assert(Number(bal7.rows[0].b) === 100, `after abandon expected 100 got ${bal7.rows[0].b}`);
     pass('abandon forfeits entry');
 
     // Tech refund on a fresh active match
@@ -192,12 +202,13 @@ async function main() {
       ai_name: 'TechBot',
       ai_level: 1,
       ai_personality: 'balanced',
+      stake: 100,
     });
     const techId = startR.data.match_id;
     const tech = await client.rpc('h2h_quick_tech_refund', { match_id: techId });
     assert(!tech.error, tech.error?.message || 'tech');
     const bal8 = await db.query(`select public._h2h_v2_coin_balance($1::uuid) as b`, [uid]);
-    assert(Number(bal8.rows[0].b) === 150, `after tech refund expected 150 got ${bal8.rows[0].b}`);
+    assert(Number(bal8.rows[0].b) === 100, `after tech refund expected 100 got ${bal8.rows[0].b}`);
     pass('tech refund restores entry');
 
     const rec = await client.rpc('h2h_quick_record');

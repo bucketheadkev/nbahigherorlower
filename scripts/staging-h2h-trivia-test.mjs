@@ -186,8 +186,8 @@ try {
   check('xp granted A', xpA.rows.length >= 1, JSON.stringify(xpA.rows));
   check('xp granted B', xpB.rows.length >= 1, JSON.stringify(xpB.rows));
   check(
-    'xp amounts 50 or 150',
-    [...xpA.rows, ...xpB.rows].every((r) => r.xp === 50 || r.xp === 150),
+    'xp amounts 50 or 100',
+    [...xpA.rows, ...xpB.rows].every((r) => r.xp === 50 || r.xp === 100),
   );
 
   const remA = await a.client.rpc('h2h_trivia_rematch', { room_id: roomId });

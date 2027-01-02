@@ -61,14 +61,14 @@ assert.equal(bankMilestoneDef(4)?.major, true);
 
 // Intended level coin payouts (bank-money steps unchanged / ignored here).
 const expectedLevelCoins: Record<number, number> = {
-  3: 0,
-  7: 0,
-  10: 0,
-  20: 0,
-  25: 0,
-  35: 0,
-  40: 0,
-  50: 390,
+  3: 5,
+  7: 10,
+  10: 10,
+  20: 10,
+  25: 5,
+  35: 10,
+  40: 10,
+  50: 400,
 };
 assert.deepEqual(
   LEVEL_REWARDS.filter((r) => r.bank > 0).map((r) => [r.level, r.bank]),
@@ -81,6 +81,6 @@ for (const [level, coins] of Object.entries(expectedLevelCoins)) {
   assert.equal(hit!.coins, coins, `level ${level} coins`);
   levelCoinTotal += coins;
 }
-assert.equal(levelCoinTotal, 390);
+assert.equal(levelCoinTotal, 460);
 
 console.log('check-bank-milestone-lifetime: ok');

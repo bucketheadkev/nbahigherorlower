@@ -120,7 +120,7 @@ try {
   const c0 = await coins(a);
   const burst = await Promise.all(Array.from({ length: 6 }, () => claim(a, 'level:3')));
   const granted = burst.filter((r) => r.data?.ok && r.data?.already === false).length;
-  check('Concurrent duplicate claims pay once', granted === 1 && (await coins(a)) === c0 + 100, `${granted} granted, ${await coins(a)} coins`);
+  check('Concurrent duplicate claims pay once', granted === 1 && (await coins(a)) === c0 + 5, `${granted} granted, ${await coins(a)} coins`);
 
   const replay = await claim(a, 'level:3');
   check('Replay returns already=true', replay.data?.already === true, JSON.stringify(replay.data));
@@ -134,22 +134,22 @@ try {
 
   const b0 = await bank(a);
   const l5 = await claim(a, 'level:5');
-  check('Level 5 pays $5M Bank', l5.data?.bank === 5_000_000 && (await bank(a)) === b0 + 5_000_000, JSON.stringify(l5.data));
+  check('Level 5 pays $1M Bank', l5.data?.bank === 1_000_000 && (await bank(a)) === b0 + 1_000_000, JSON.stringify(l5.data));
   const l7 = await claim(a, 'level:7');
-  check('Level 7 pays 150 coins', l7.data?.coins === 150 && (await coins(a)) === c0 + 250, JSON.stringify(l7.data));
+  check('Level 7 pays 10 coins', l7.data?.coins === 10 && (await coins(a)) === c0 + 15, JSON.stringify(l7.data));
 
   const iconLocked = await a.client.rpc('set_my_profile_icon', { p_icon: 'gold' });
-  check('Gold icon locked before level 10', /icon_locked/.test(errMsg(iconLocked)), errMsg(iconLocked) || 'accepted');
+  check('Gold icon locked before level 10', /icon_locked|invalid_icon/.test(errMsg(iconLocked)), errMsg(iconLocked) || 'accepted');
 
   // Level 10 starts at 1,909 lifetime XP.
   await giveXp(a, 1000);
   s = await prog(a);
   const l10 = await claim(a, 'level:10');
-  check('Level 10 pays 100 coins and no profile icon', s?.level >= 10 && l10.data?.coins === 100 && l10.data?.icon == null, JSON.stringify(l10.data));
+  check('Level 10 pays 10 coins and no profile icon', s?.level >= 10 && l10.data?.coins === 10 && l10.data?.icon == null, JSON.stringify(l10.data));
   const setGold = await a.client.rpc('set_my_profile_icon', { p_icon: 'gold' });
-  check('Level 10 no longer unlocks a profile icon', /icon_locked/.test(errMsg(setGold)), errMsg(setGold) || JSON.stringify(setGold.data));
+  check('Level 10 no longer unlocks a profile icon', /icon_locked|invalid_icon/.test(errMsg(setGold)), errMsg(setGold) || JSON.stringify(setGold.data));
   const setCrown = await a.client.rpc('set_my_profile_icon', { p_icon: 'crown' });
-  check('Crown still locked', /icon_locked/.test(errMsg(setCrown)), errMsg(setCrown) || 'accepted');
+  check('Crown still locked', /icon_locked|invalid_icon/.test(errMsg(setCrown)), errMsg(setCrown) || 'accepted');
   s = await prog(a);
   check('New claims leave the default icon in place', s?.unlocked_icons?.join() === 'chrome' && s?.profile_icon === 'chrome', JSON.stringify(s));
 
@@ -169,7 +169,7 @@ try {
   check('$300M peak → bank:1 claimable', s?.claimable?.join() === 'bank:1', JSON.stringify(s?.claimable));
   const bc0 = await coins(b);
   const m1 = await claim(b, 'bank:1');
-  check('$250M milestone pays 100 coins', m1.data?.coins === 100 && (await coins(b)) === bc0 + 100, JSON.stringify(m1.data));
+  check('$250M milestone pays 15 coins', m1.data?.coins === 15 && (await coins(b)) === bc0 + 15, JSON.stringify(m1.data));
   const m2early = await claim(b, 'bank:2');
   check('$500M locked at $300M', /reward_locked/.test(errMsg(m2early)), errMsg(m2early) || 'accepted');
 
@@ -184,9 +184,9 @@ try {
   for (const k of ['bank:2', 'bank:3', 'bank:4']) pays.push((await claim(b, k)).data);
   const step4Coins = Number(pays[2]?.coins);
   check(
-    'Lifetime track pays 250 / 400 / 500 coins + Wall of Fame',
-    pays.map((p) => p?.coins).join() === `250,400,${step4Coins}` &&
-      step4Coins === 500 &&
+    'Lifetime track pays 40 / 65 / 90 coins + Wall of Fame',
+    pays.map((p) => p?.coins).join() === `40,65,${step4Coins}` &&
+      step4Coins === 90 &&
       pays[2]?.wall_of_fame === true &&
       pays[2]?.step === 4,
     JSON.stringify(pays),
@@ -199,7 +199,7 @@ try {
   );
   check(
     'Coins add up for lifetime track only',
-    (await coins(b)) === bc0 + 100 + 250 + 400 + step4Coins,
+    (await coins(b)) === bc0 + 15 + 40 + 65 + step4Coins,
     `${await coins(b)}`,
   );
   const wof = await db.query('select 1 from public.wall_of_fame where user_id=$1', [b.userId]);
@@ -236,9 +236,9 @@ try {
   const old = await claim(c2, 'bank:4');
   check('Pre-launch milestone not claimable', /reward_locked|invalid_reward/.test(errMsg(old)), errMsg(old) || 'accepted');
 
-  // Level Bank money can cross a milestone: $245M + level 5 ($5M) = $250M.
+  // Level Bank money can cross a milestone: $249M + level 5 ($1M) = $250M.
   const d = await makeUser('d');
-  await bankPost(d, 245_000_000);
+  await bankPost(d, 249_000_000);
   await giveXp(d, 600);
   check('Before level-5 cash: no bank milestone', !(await prog(d))?.claimable?.includes('bank:1'), '');
   await claim(d, 'level:5');
@@ -265,7 +265,7 @@ try {
       [`h2h:${room}:m%`],
     );
     const byUser = Object.fromEntries(rows.rows.map((r) => [r.user_id, Number(r.xp)]));
-    check('Forfeit: winner +150 XP, leaver nothing', byUser[e.userId] === 150 && byUser[f.userId] == null, JSON.stringify(byUser));
+    check('Forfeit: winner +100 XP, leaver nothing', byUser[e.userId] === 100 && byUser[f.userId] == null, JSON.stringify(byUser));
     await e.client.rpc('leave_room', { room_id: room });
   }
 

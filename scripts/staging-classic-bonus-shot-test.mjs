@@ -105,16 +105,9 @@ async function bank(uid) {
 const users = [];
 try {
   await db.connect();
-  for (const mig of [
-    'supabase/migrations/20261214_6_halfcourt_stationary_zone.sql',
-    'supabase/migrations/20261214_7_halfcourt_oscillate_harder.sql',
-    'supabase/migrations/20261216_1_classic_bonus_shot.sql',
-    // Retry + bank milestone coins must land after the classic bonus base migration.
-    'supabase/migrations/20261218_1_shot_retry_and_bank_milestones.sql',
-    'supabase/migrations/20261218_2_level_bank_coin_rebalance.sql',
-  ]) {
-    console.log(`Applying ${mig}…`);
-    await db.query(fs.readFileSync(path.join(ROOT, mig), 'utf8'));
+  const installed = await db.query(`select to_regprocedure('public.classic_bonus_shot_resolve(uuid,integer,integer)') is not null as ok`);
+  if (!installed.rows[0]?.ok) {
+    throw new Error('classic bonus shot functions are missing on staging; apply current migrations instead of rewinding older ones');
   }
 
   const ov = await db.query(`

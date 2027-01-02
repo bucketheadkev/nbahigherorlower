@@ -201,7 +201,7 @@ try {
     `select value_at_first_vote v from public.community_vote_tallies where player_id=$1 and week_start=$2::date`,
     [WILT, week.w],
   );
-  check('first-vote value snapshot = authoritative $210M', Number(snap.v) === 210000000, `${snap.v}`);
+  check('first-vote value snapshot = authoritative $208M', Number(snap.v) === 208000000, `${snap.v}`);
 
   // ── Direct table access blocked ──
   const direct = await attempt(u1, `select * from public.community_votes limit 1`);

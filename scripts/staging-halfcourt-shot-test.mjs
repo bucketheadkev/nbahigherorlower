@@ -123,6 +123,7 @@ try {
     'supabase/migrations/20261214_5_halfcourt_recovery_cap.sql',
     'supabase/migrations/20261214_6_halfcourt_stationary_zone.sql',
     'supabase/migrations/20261214_7_halfcourt_oscillate_harder.sql',
+    'supabase/migrations/20261228_4_reduce_daily_shot_prizes.sql',
   ]) {
     console.log(`Applying ${mig}…`);
     await db.query(fs.readFileSync(path.join(ROOT, mig), 'utf8'));
@@ -173,10 +174,10 @@ try {
   const expectMake = Math.abs(0.5 - z.c0) <= 0.02;
   check('is_make matches oscillating power', Boolean(z.m_mid) === expectMake, `make=${z.m_mid} expect=${expectMake}`);
 
-  const prizes = await db.query(`select s, public._halfcourt_prize_for_streak(s) as prize from generate_series(1, 5) s`);
+  const prizes = await db.query(`select s, public._halfcourt_prize_for_streak(s) as prize from generate_series(1, 7) s`);
   check(
-    'prize ladder preserved',
-    prizes.rows.map((r) => Number(r.prize)).join() === '25000000,35000000,45000000,55000000,65000000',
+    'prize increases by $1M each streak day',
+    prizes.rows.map((r) => Number(r.prize)).join() === '1000000,2000000,3000000,4000000,5000000,6000000,7000000',
   );
 
   // Pacific / DST (spot)
@@ -348,8 +349,8 @@ try {
   }
   check('coin resolve ok', makeRes.data?.ok === true, JSON.stringify(makeRes.data));
   if (makeRes.data?.result === 'make') {
-    check('bank +$25M', Number(makeRes.data?.prize_awarded) === 25_000_000);
-    check('bank balance', (await bankBalance(coinUser.userId)) === bankBefore + 25_000_000);
+    check('bank +$1M', Number(makeRes.data?.prize_awarded) === 1_000_000);
+    check('bank balance', (await bankBalance(coinUser.userId)) === bankBefore + 1_000_000);
   } else {
     check('bank unchanged on miss', (await bankBalance(coinUser.userId)) === bankBefore);
   }

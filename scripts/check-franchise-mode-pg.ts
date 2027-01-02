@@ -71,17 +71,9 @@ await db.exec(prices);
 const roles = read('supabase/migrations/20270103_1_franchise_role_players.sql');
 await db.exec(roles);
 await db.exec(roles);
-await db.exec(`UPDATE fran_config SET config = config
-  || '{"entry_coins":50}'::jsonb
-  || jsonb_build_object('rewards', jsonb_build_object(
-    'miss', (config->'rewards'->'miss') || '{"coins":0}'::jsonb,
-    'playin', (config->'rewards'->'playin') || '{"coins":0}'::jsonb,
-    'r1', (config->'rewards'->'r1') || '{"coins":0}'::jsonb,
-    'r2', (config->'rewards'->'r2') || '{"coins":5}'::jsonb,
-    'cf', (config->'rewards'->'cf') || '{"coins":15}'::jsonb,
-    'finals', (config->'rewards'->'finals') || '{"coins":40}'::jsonb,
-    'champion', (config->'rewards'->'champion') || '{"coins":90}'::jsonb
-  ))`);
+const launch = read('supabase/migrations/20270105_1_launch_economy.sql');
+await db.exec(launch);
+await db.exec(launch);
 {
   const rows = (await db.query<{ u: string; left: number; team: number; v: number }>(`SELECT user_id::text AS u, budget_left::float8 AS left, (config ->> 'team_price')::float8 AS team, version AS v FROM fran_runs`)).rows;
   const fresh = rows.find((r) => r.u === A)!;
@@ -125,7 +117,7 @@ const pos = (s: string) => (s.length > 1 && s[0] === 'B' ? s.slice(1) : s);
 await as(A);
 check('players, runs and results cannot be read directly', /permission denied/.test((await rpc(`fran_rules() FROM public.fran_sims`)).error ?? ''));
 check('internal functions are closed to the app', /permission denied/.test((await rpc(`_fran_season('BOS','elite','elite','{}','{}',1)`)).error ?? ''));
-check('rules are readable before signing in', (await rpc('fran_rules()')).config.entry_coins === 50);
+check('rules are readable before signing in', (await rpc('fran_rules()')).config.entry_coins === 25);
 await as(B);
 check('24 coins cannot start', (await rpc('fran_start()')).error === 'insufficient_coins' && (await money(B)).coins === 24);
 check('a refused start leaves no run', (await rpc('fran_state()')).run === null);
@@ -152,7 +144,7 @@ async function playRun(uid: string, label: string) {
   const before = await money(uid);
   let s = await rpc('fran_start()');
   const again = await rpc('fran_start()');
-  check(`${label}: starting twice charges 50 once`, again.run.id === s.run.id && (await money(uid)).coins === before.coins - 50, again);
+  check(`${label}: starting twice charges 25 once`, again.run.id === s.run.id && (await money(uid)).coins === before.coins - 25, again);
   const id = s.run.id;
   const act = async (fn: string, ...args: string[]) => {
     if (!s.run) throw new Error(`before ${fn}: ${s.error}`);

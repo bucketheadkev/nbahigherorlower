@@ -304,20 +304,20 @@ try {
 
   console.log('\n== Daily login streak ==');
   let ds = await rpc(u3, 'daily_engagement_state');
-  check('fresh streak is day 0, claim day 1 for 25', ds.streak_day === 0 && ds.login.next_day === 1 && ds.login.coins === 25);
+  check('fresh streak is day 0, claim day 1 for 15', ds.streak_day === 0 && ds.login.next_day === 1 && ds.login.coins === 15);
   const bal3 = await balance(u3);
   const c1 = await rpc(u3, 'daily_claim_login');
-  check('day 1 claim pays 25 coins + 10 XP', c1.ok && c1.day === 1 && c1.coins === 25 && c1.xp_granted === 10);
+  check('day 1 claim pays 15 coins + 10 XP', c1.ok && c1.day === 1 && c1.coins === 15 && c1.xp_granted === 10);
   const c2 = await rpc(u3, 'daily_claim_login');
   check('second claim same day is refused', c2.ok === false && c2.reason === 'already_claimed');
-  check('balance credited exactly once', (await balance(u3)) === bal3 + 25);
+  check('balance credited exactly once', (await balance(u3)) === bal3 + 15);
 
   await rpc(u4, 'daily_engagement_state');
   await q(`update public.daily_engagement set streak_day=6, last_login_claim_date=public._daily_utc_today()-1 where user_id=$1`, [u4.id]);
   ds = await rpc(u4, 'daily_engagement_state');
-  check('consecutive streak offers day 7 (200 coins)', ds.login.next_day === 7 && ds.login.coins === 200);
+  check('consecutive streak offers day 7 (190 coins)', ds.login.next_day === 7 && ds.login.coins === 190);
   const c7 = await rpc(u4, 'daily_claim_login');
-  check('day 7 claim pays 200 + 50 XP', c7.day === 7 && c7.coins === 200 && c7.xp_granted === 50);
+  check('day 7 claim pays 190 + 50 XP', c7.day === 7 && c7.coins === 190 && c7.xp_granted === 50);
 
   await rpc(u5, 'daily_engagement_state');
   await q(`update public.daily_engagement set streak_day=7, last_login_claim_date=public._daily_utc_today()-1 where user_id=$1`, [u5.id]);
@@ -333,7 +333,7 @@ try {
   check('trivia clear progress counted', ch.trivia_clear.progress === 1);
   check('trivia correct progress counted (5/5)', ch.trivia_correct.progress === 5);
   const k1 = await rpc(u1, 'daily_claim_challenge', ['trivia_clear'], ['text']);
-  check('trivia clear claim pays 75 coins', k1.ok && k1.coins === 75);
+  check('trivia clear claim pays 65 coins', k1.ok && k1.coins === 65);
   const k2 = await rpc(u1, 'daily_claim_challenge', ['trivia_clear'], ['text']);
   check('duplicate challenge claim refused', k2.ok === false && k2.reason === 'already_claimed');
   const k3 = await rpc(u1, 'daily_claim_challenge', ['classic'], ['text']);
@@ -353,7 +353,7 @@ try {
   const chR = Object.fromEntries(ds.challenges.map((c) => [c.kind, c]));
   check('progress resets on a new UTC day', chR.trivia_clear.progress === 0 && chR.trivia_correct.progress === 0);
   check("yesterday's claims no longer count", chR.trivia_clear.claimed === false);
-  check('resets_at is next UTC midnight', /T00:00:00/.test(new Date(ds.resets_at).toISOString()));
+  check('resets_at is the next Pacific midnight', /T0[78]:00:00/.test(new Date(ds.resets_at).toISOString()));
 
   console.log('\n== Daily NBA trivia ==');
   const i1 = await rpc(u1, 'daily_trivia_issue');
@@ -363,8 +363,8 @@ try {
   const sched = await one(`select correct_index from public.daily_trivia_schedule where question_date = public._daily_utc_today()`);
   const bal1 = await balance(u1);
   const a1 = await rpc(u1, 'daily_trivia_answer', [sched.correct_index], ['integer']);
-  check('correct daily answer pays 100 coins + 30 XP', a1.correct && a1.coins === 100 && a1.xp_granted === 30);
-  check('daily coins credited once', (await balance(u1)) === bal1 + 100);
+  check('correct daily answer pays 40 coins + 30 XP', a1.correct && a1.coins === 40 && a1.xp_granted === 30);
+  check('daily coins credited once', (await balance(u1)) === bal1 + 40);
   const a1b = await rpc(u1, 'daily_trivia_answer', [sched.correct_index], ['integer']);
   check('second daily answer refused', a1b.ok === false && a1b.reason === 'already_answered');
   const i1b = await rpc(u1, 'daily_trivia_issue');
