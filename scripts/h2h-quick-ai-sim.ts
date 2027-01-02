@@ -5,8 +5,8 @@
 import { simulateQuickMatchAiVsAi } from '../lib/multiplayer/h2hQuickAi';
 
 const N = Number(process.argv[2] || 1000);
-const ENTRY = 50;
-const WIN = 100;
+const ENTRY = 100;
+const WIN = 200;
 
 const byPersonality = new Map<string, { n: number; wins: number; sum: number }>();
 let winsA = 0;

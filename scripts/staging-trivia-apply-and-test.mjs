@@ -3,7 +3,8 @@
  * Refuses the production ref. Never prints credentials.
  *
  *   node scripts/staging-trivia-apply-and-test.mjs           # tests only
- *   node scripts/staging-trivia-apply-and-test.mjs --apply   # apply migration + seed, then test
+ *   node scripts/staging-trivia-apply-and-test.mjs --apply   # apply current Bank prize functions, then test
+ *   Older trivia migrations are never reapplied; they would rewind Bank payouts.
  *
  * Tests run as the `authenticated` role inside one transaction that is always
  * rolled back, so no test users, ledger rows or sessions persist.
@@ -37,11 +38,14 @@ const pg = require('pg');
 const client = new pg.Client({ connectionString: dbUrl, ssl: { rejectUnauthorized: false } });
 await client.connect();
 
-const MIGRATION = path.join(root, 'supabase/migrations/20261129_1_trivia_run_and_daily.sql');
+const MIGRATIONS = [
+  path.join(root, 'supabase/migrations/20270106_2_trivia_run_bank_sync.sql'),
+  path.join(root, 'supabase/migrations/20270106_1_prelaunch_fixes.sql'),
+];
 const SEED = path.join(root, 'supabase/seed/trivia_run_questions.sql');
 
 if (APPLY) {
-  for (const file of [MIGRATION, SEED]) {
+  for (const file of [...MIGRATIONS, SEED]) {
     const sql = fs.readFileSync(file, 'utf8');
     const t0 = Date.now();
     await client.query(sql);
@@ -180,10 +184,18 @@ try {
   console.log('\n== Overview ==');
   const ov = await rpc(u1, 'trivia_run_overview');
   check(
-    'rewards are 300 / 750 / 1500 coins',
-    ov.difficulties.rookie.reward_coins === 300 &&
-      ov.difficulties.all_star.reward_coins === 750 &&
-      ov.difficulties.hall_of_fame.reward_coins === 1500,
+    'rewards are $250K / $500K / $1M Bank',
+    ov.difficulties.rookie.reward_bank === 250000 &&
+      ov.difficulties.all_star.reward_bank === 500000 &&
+      ov.difficulties.hall_of_fame.reward_bank === 1000000 &&
+      ov.difficulties.rookie.reward_coins === 0,
+    JSON.stringify(ov.difficulties),
+  );
+  check(
+    'XP is 100 / 150 / 200',
+    ov.difficulties.rookie.reward_xp === 100 &&
+      ov.difficulties.all_star.reward_xp === 150 &&
+      ov.difficulties.hall_of_fame.reward_xp === 200,
     JSON.stringify(ov.difficulties),
   );
   check('continues max 2 at 100 coins', ov.continues_max === 2 && ov.continue_coin_cost === 100);
@@ -236,9 +248,9 @@ try {
   check('no repeated question within the run', new Set(used).size === used.length);
   check('run completed', st.status === 'completed' && st.completed === true, st.status);
   check('ladder reached $1B', st.ladder === 1000000000, String(st.ladder));
-  check('first clear pays full 300 coins', st.coins_awarded === 300 && st.reward_kind === 'full');
-  check('first clear grants 40 XP', st.xp_granted === 40);
-  check('balance = start - 200 + 300', (await balance(u1)) === startBal - 200 + 300, String(await balance(u1)));
+  check('first clear pays $250K Bank and 0 coins', st.bank_awarded === 250000 && st.coins_awarded === 0 && st.reward_kind === 'full');
+  check('first clear grants 100 XP', st.xp_granted === 100);
+  check('coin balance = start - 200 continue cost', (await balance(u1)) === startBal - 200, String(await balance(u1)));
   void expectedTiers;
 
   const after = await rpc(u1, 'trivia_run_continue', [runA, 'coins'], ['uuid', 'text']);
@@ -246,23 +258,38 @@ try {
   const reAnswer = await rpc(u1, 'trivia_run_answer', [runA, 0], ['uuid', 'integer']);
   check('cannot answer a completed run', reAnswer.ok === false && reAnswer.reason === 'not_open');
   const ledgerA = await one(
-    `select count(*)::int n, coalesce(sum(amount),0)::int s from public.coin_ledger where user_id=$1 and source_ref=$2`,
+    `select count(*)::int n, coalesce(sum(amount),0)::bigint s from public.bank_ledger where user_id=$1 and source_ref=$2 and kind='trivia_run'`,
     [u1.id, `trivia_run:${runA}`],
   );
-  check('exactly one reward ledger row', ledgerA.n === 1 && ledgerA.s === 300, JSON.stringify(ledgerA));
-  const xpAgain = await one(`select public._xp_grant($1, 40, 'trivia_run', $2) x`, [u1.id, `trivia_run:${runA}`]);
+  check('exactly one Bank reward ledger row', ledgerA.n === 1 && Number(ledgerA.s) === 250000, JSON.stringify(ledgerA));
+  const xpAgain = await one(`select public._xp_grant($1, 100, 'trivia_run', $2) x`, [u1.id, `trivia_run:${runA}`]);
   check('XP grant ref is idempotent', xpAgain.x === 0);
 
   console.log('\n== Replay economy + rotation ==');
   const seenBefore = new Set((await q(`select question_id from public.trivia_run_seen where user_id=$1`, [u1.id])).map((r) => r.question_id));
   st = await rpc(u1, 'trivia_run_begin', ['rookie'], ['text']);
   const runB = st.run_id;
-  check('replay shows full reward unavailable', st.full_reward_available === false);
+  check('later clears still pay the full Bank prize', st.full_reward_available === true);
   while (st.status === 'open') st = await answerCorrect(u1, runB);
   const usedB = (await session(runB)).used_question_ids;
-  check('replay run uses only unseen questions', usedB.every((id) => !seenBefore.has(id)), usedB.filter((id) => seenBefore.has(id)).join(','));
-  check('replay pays 0 coins', st.coins_awarded === 0 && st.reward_kind === 'replay');
-  check('replay pays 25% XP (10)', st.xp_granted === 10, String(st.xp_granted));
+  check('later run uses only unseen questions', usedB.every((id) => !seenBefore.has(id)), usedB.filter((id) => seenBefore.has(id)).join(','));
+  check('later clear still pays $250K Bank', st.bank_awarded === 250000 && st.coins_awarded === 0 && st.reward_kind === 'full');
+  check('later clear still grants 100 XP', st.xp_granted === 100, String(st.xp_granted));
+
+  st = await rpc(u1, 'trivia_run_begin', ['all_star'], ['text']);
+  const runStar = st.run_id;
+  while (st.status === 'open') st = await answerCorrect(u1, runStar);
+  check('All-Star clear pays $500K Bank and 150 XP', st.bank_awarded === 500000 && st.xp_granted === 150 && st.coins_awarded === 0);
+
+  st = await rpc(u1, 'trivia_run_begin', ['hall_of_fame'], ['text']);
+  const runHof = st.run_id;
+  while (st.status === 'open') st = await answerCorrect(u1, runHof);
+  check('Hall of Fame clear pays $1M Bank and 200 XP', st.bank_awarded === 1000000 && st.xp_granted === 200 && st.coins_awarded === 0);
+  const dupBank = await one(
+    `select count(*)::int n from public.bank_ledger where user_id=$1 and source_ref=$2 and kind='trivia_run'`,
+    [u1.id, `trivia_run:${runHof}`],
+  );
+  check('Hall of Fame Bank prize posted once', dupBank.n === 1);
 
   console.log('\n== Continue limits ==');
   st = await rpc(u1, 'trivia_run_begin', ['all_star'], ['text']);
@@ -383,7 +410,7 @@ try {
     `select count(*)::int n from public.bank_ledger where user_id = any($1::uuid[])`,
     [[u1.id, u2.id, u3.id, u4.id, u5.id]],
   );
-  check('no bank_ledger rows written', bankAfter.n === bankBefore.n);
+  check('Trivia Run Bank payouts were recorded', bankAfter.n > bankBefore.n);
   const kinds = await q(
     `select distinct kind from public.coin_ledger where user_id = any($1::uuid[]) order by 1`,
     [[u1.id, u2.id, u3.id, u4.id, u5.id]],

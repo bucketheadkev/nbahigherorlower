@@ -84,6 +84,7 @@ export type TriviaRunContinueResult = TriviaRunState & {
 
 export interface TriviaDifficultyOverview {
   reward_coins: number;
+  reward_bank?: number;
   reward_xp: number;
   replay_xp: number;
   full_reward_available: boolean;

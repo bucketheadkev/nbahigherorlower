@@ -14,8 +14,8 @@ export type DeleteUserDataResult =
   | { ok: false; message: string };
 
 /**
- * Permanently deletes the current anonymous Supabase identity, associated
- * multiplayer records, and local installation data, then creates a fresh session.
+ * Permanently deletes the current Supabase account, associated game records,
+ * and local installation data, then creates a fresh guest session.
  */
 export async function deleteUserData(): Promise<DeleteUserDataResult> {
   try {

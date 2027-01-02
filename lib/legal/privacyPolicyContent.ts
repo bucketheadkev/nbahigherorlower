@@ -7,62 +7,106 @@ export interface LegalSection {
 
 export const PRIVACY_POLICY = {
   title: 'Privacy Policy for 1B Run',
-  effectiveDate: 'Effective date: August 29, 2026',
+  effectiveDate: 'Effective date: January 1, 2027',
   intro:
-    'KovA Studios operates 1B Run. This Privacy Policy explains what information is collected, how it is used, and the choices available to users.',
+    'KovA Studios operates 1B Run, a basketball game available on the website 1brun.com and as an iPhone app. This Privacy Policy describes the information the current game actually collects and how that information is used.',
   sections: [
     {
-      heading: 'Information We Collect',
+      heading: 'Accounts and Guest Play',
       paragraphs: [
-        '1B Run does not require an email address, phone number, or traditional user account. Solo gameplay can be played without creating an account.',
-        'When a user accesses online 1v1 multiplayer, 1B Run creates an anonymous account identifier through Supabase. The app may collect and store:',
+        '1B Run supports guest play and optional permanent accounts.',
+        'Guest play uses an anonymous Supabase account. That account has a user identifier and can store game progress, preferences, and multiplayer activity associated with the guest session.',
+        'A permanent account can be created with an email address, password, and username. The email address is used to create the account, sign in, confirm the account when required, and send password-reset messages. KovA Studios does not receive or store the Apple ID password.',
       ],
       bullets: [
-        'An anonymous user identifier',
-        'A user-selected multiplayer display name',
-        'Lobby and room codes',
-        'Multiplayer game progress, player selections, match results, and timestamps',
-        'Technical information processed automatically by service providers, such as IP addresses, authentication information, and basic connection logs',
+        'Email address for a permanent account',
+        'Username chosen for the account',
+        'Anonymous or permanent user identifier',
+        'Authentication session information needed to keep the player signed in',
+      ],
+    },
+    {
+      heading: 'Gameplay and Game Data',
+      paragraphs: [
+        'When a player uses online features, 1B Run stores gameplay information needed to run the game. Depending on the modes used, this can include:',
+      ],
+      bullets: [
+        'Bank Money, coins, XP, levels, and related reward history',
+        'Classic Run, Trivia Run, Franchise, Rivals, Bounty, Daily Shot, and other mode progress and results',
+        'Leaderboard scores, personal bests, and Wall of Fame records',
+        'Player Hub votes, player requests, and related review information',
+        'Settings and preferences stored for the account or the device',
       ],
       trailing:
-        'Solo progress, preferences, settings, completed runs, and similar game information are stored locally on the user’s device.',
+        'Some solo progress and preferences are also stored locally on the device so the game can continue if the player is offline or signed out.',
+    },
+    {
+      heading: 'Multiplayer',
+      paragraphs: [
+        'Public 1v1 and private friend matches use the player’s account identifier and a display name or username. 1B Run stores lobby or room codes, ready state, draft selections, match progress, results, and related timestamps so both players can finish the same match.',
+        'Invitation links contain a room code so another player can join that lobby. Anyone who has the code or link can attempt to join while the lobby is open.',
+      ],
+    },
+    {
+      heading: 'Purchases and Subscriptions',
+      paragraphs: [
+        'On iPhone, coin packs, the Starter Bundle, Remove Ads, and 1B Run Pro are sold through Apple In-App Purchase. Apple processes the payment. 1B Run does not collect full payment-card numbers.',
+        'To grant and restore purchases, 1B Run stores the product identifier, Apple transaction identifiers, purchase environment, grant status, entitlement flags, and subscription status needed to confirm that a purchase belongs to the signed-in account.',
+        'Website play can recognize entitlements already attached to a signed-in account. New App Store purchases are completed in the iPhone app.',
+      ],
+    },
+    {
+      heading: 'Advertising',
+      paragraphs: [
+        'The current 1B Run app and website do not include an advertising SDK and do not currently serve ads. Shop and some modes include placeholders for future rewarded ads. Those placeholders do not grant coins or other rewards.',
+        'If advertising is added later, this policy and the App Store privacy information will be updated before ads collect or share information.',
+      ],
     },
     {
       heading: 'How We Use Information',
       paragraphs: ['Information is used to:'],
       bullets: [
-        'Operate online multiplayer matches',
-        'Create and manage private game lobbies',
-        'Restore active game sessions',
-        'Record and synchronize multiplayer progress',
-        'Maintain the security, reliability, and functionality of the game',
-        'Respond to support and privacy requests',
+        'Create and secure guest and permanent accounts',
+        'Save and restore gameplay progress, balances, and rewards',
+        'Operate leaderboards, Player Hub features, and multiplayer matches',
+        'Verify App Store purchases, subscriptions, and restores',
+        'Send account emails such as confirmation and password reset',
+        'Maintain security, prevent abuse, and keep the game working',
+        'Respond to support, privacy, and deletion requests',
       ],
       trailing: 'KovA Studios does not sell users’ personal information.',
     },
     {
       heading: 'Third-Party Services',
       paragraphs: [
-        '1B Run uses third-party services that may process information to provide their functionality:',
+        '1B Run uses service providers that process information to operate the game:',
       ],
       bullets: [
-        'Supabase — anonymous authentication, database services, and multiplayer synchronization',
-        'Apple — application distribution and device services',
+        'Supabase — authentication, database storage, and multiplayer synchronization',
+        'Apple — App Store distribution, In-App Purchase, and device services for the iPhone app',
+        'Vercel — hosting for the 1brun.com website',
       ],
       trailing:
-        'These providers process information under their own privacy policies and terms.',
+        'These providers process information under their own privacy policies and terms. KovA Studios does not control their independent practices.',
     },
     {
       heading: 'Local Storage',
       paragraphs: [
-        '1B Run uses local device storage to save preferences, settings, gameplay progress, completed runs, multiplayer session information, and anonymous authentication sessions. Removing the app may remove locally stored information, but it may not automatically delete multiplayer information already stored by our service providers.',
+        '1B Run uses local device storage for preferences, settings, cached balances, completed runs, multiplayer session information, and authentication sessions. Removing the app or clearing website data can remove locally stored information. It does not by itself delete information already stored for the account on KovA Studios servers.',
+      ],
+    },
+    {
+      heading: 'Public Information',
+      paragraphs: [
+        'Usernames, leaderboard scores, Wall of Fame records, and some Player Hub request details can be visible to other players. Email addresses are not shown on public leaderboards.',
       ],
     },
     {
       heading: 'Data Retention and Deletion',
       paragraphs: [
-        'Information is retained only as reasonably necessary to operate the game, maintain security, resolve disputes, and comply with applicable obligations.',
-        'Users may delete their data through Settings → Delete My Data or by contacting onebillionrun@gmail.com. In-app deletion permanently removes the anonymous Supabase account, associated multiplayer records stored by KovA Studios, and locally stored data on the device, then creates a fresh anonymous session so the app remains usable.',
+        'Information is retained as reasonably necessary to operate the game, maintain security, resolve disputes, process refunds or purchase restores, and comply with applicable obligations.',
+        'Players can delete the current account in Settings → Delete Account, or by contacting onebillionrun@gmail.com. In-app deletion removes the current Supabase account and associated game records stored by KovA Studios, then clears local data on that device. Guest deletion creates a new anonymous session so the game remains usable. Permanent-account deletion signs the player out of that account.',
+        'Deletion does not erase purchase records that Apple keeps for the Apple ID, and it does not reverse App Store charges. Copies that remain in provider backups or logs are deleted or overwritten according to those providers’ retention practices.',
       ],
     },
     {
@@ -79,10 +123,12 @@ export const PRIVACY_POLICY = {
     },
     {
       heading: 'User Choices',
-      paragraphs: ['Users may:'],
+      paragraphs: ['Players may:'],
       bullets: [
-        'Change their multiplayer display name',
-        'Delete their data through Settings → Delete My Data',
+        'Play as a guest or create a permanent account',
+        'Change the account username',
+        'Request a password reset for a permanent account',
+        'Delete the current account through Settings → Delete Account',
         'Contact KovA Studios with privacy questions or deletion requests at onebillionrun@gmail.com',
       ],
     },

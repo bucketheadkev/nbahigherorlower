@@ -538,6 +538,8 @@ export async function consumePasswordRecoverySession(): Promise<{
   try {
     const url = new URL(window.location.href);
     const code = url.searchParams.get('code');
+    const recoveryKey = '1brun.password_recovery';
+    let recovered = false;
     if (code) {
       const { error } = await supabase.auth.exchangeCodeForSession(code);
       url.searchParams.delete('code');
@@ -549,8 +551,10 @@ export async function consumePasswordRecoverySession(): Promise<{
           message: authErrorMessage(error, 'This reset link is invalid or expired.'),
         };
       }
+      recovered = true;
     } else if (url.hash && /access_token|type=recovery/i.test(url.hash)) {
-      const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
+      const recoveryHash = url.hash;
+      const hashParams = new URLSearchParams(recoveryHash.replace(/^#/, ''));
       const access_token = hashParams.get('access_token');
       const refresh_token = hashParams.get('refresh_token');
       window.history.replaceState({}, '', url.pathname + url.search);
@@ -563,6 +567,7 @@ export async function consumePasswordRecoverySession(): Promise<{
             message: authErrorMessage(error, 'This reset link is invalid or expired.'),
           };
         }
+        recovered = hashParams.get('type') === 'recovery' || /type=recovery/i.test(recoveryHash);
       } else {
         return {
           ok: false,
@@ -572,8 +577,22 @@ export async function consumePasswordRecoverySession(): Promise<{
       }
     }
 
+    if (recovered) {
+      try {
+        sessionStorage.setItem(recoveryKey, '1');
+      } catch {
+        /* private mode */
+      }
+    }
+
     const { data, error } = await supabase.auth.getSession();
-    if (error || !data.session) {
+    let marked = recovered;
+    try {
+      marked = marked || sessionStorage.getItem(recoveryKey) === '1';
+    } catch {
+      /* private mode */
+    }
+    if (error || !data.session || !marked) {
       return {
         ok: false,
         ready: false,
@@ -615,6 +634,11 @@ export async function updatePasswordWithRecoverySession(
       ok: false,
       message: authErrorMessage(error, 'Could not update password. Try again.'),
     };
+  }
+  try {
+    sessionStorage.removeItem('1brun.password_recovery');
+  } catch {
+    /* private mode */
   }
   return { ok: true };
 }

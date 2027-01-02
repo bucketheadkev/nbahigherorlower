@@ -38,13 +38,6 @@ export const TRIVIA_RUN_REWARD_BANK: Record<TriviaRunDifficulty, number> = {
   hall_of_fame: 1_000_000,
 };
 
-/** @deprecated Trivia clears now pay Bank money. Kept so older imports still resolve. */
-export const TRIVIA_RUN_REWARD_COINS: Record<TriviaRunDifficulty, number> = {
-  rookie: 300,
-  all_star: 750,
-  hall_of_fame: 1500,
-};
-
 export function formatTriviaBankPrize(amount: number): string {
   if (amount >= 1_000_000 && amount % 1_000_000 === 0) return `$${amount / 1_000_000}M`;
   if (amount >= 1_000 && amount < 1_000_000 && amount % 1_000 === 0) return `$${amount / 1_000}K`;

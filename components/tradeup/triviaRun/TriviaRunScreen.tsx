@@ -498,9 +498,9 @@ export function TriviaRunScreen({ onExit }: Props) {
           <div className="tq-diffs">
             {TRIVIA_RUN_DIFFICULTIES.map((diff, i) => {
               const info = overview?.difficulties?.[diff];
-              const dayOpen = !overview || overview.runs_today < overview.daily_start_cap;
-              const bank = TRIVIA_RUN_REWARD_BANK[diff];
-              const xp = dayOpen ? (info?.reward_xp ?? TRIVIA_RUN_REWARD_XP[diff]) * playedXpMultiplier() : 0;
+              const dayOpen = Boolean(overview) && overview!.runs_today < overview!.daily_start_cap;
+              const bank = info?.reward_bank ?? TRIVIA_RUN_REWARD_BANK[diff];
+              const xp = overview && dayOpen ? (info?.reward_xp ?? TRIVIA_RUN_REWARD_XP[diff]) * playedXpMultiplier() : 0;
               const timer = info?.timer_seconds ?? TRIVIA_RUN_TIMER_SECONDS[diff];
               return (
                 <button
@@ -509,7 +509,7 @@ export function TriviaRunScreen({ onExit }: Props) {
                   className={`tq-diff tq-diff--${diff} ui-tap`}
                   style={{ '--tq-i': i } as CSSProperties}
                   onClick={() => pickDifficulty(diff)}
-                  disabled={busy || !dayOpen}
+                  disabled={busy || !overview || !dayOpen}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img className="tq-diff__art" src={TRIVIA_RUN_ART[diff]} alt="" aria-hidden decoding="async" draggable={false} />
@@ -519,7 +519,9 @@ export function TriviaRunScreen({ onExit }: Props) {
                     <span className="tq-diff__meta">{timer}s per question</span>
                   </span>
                   <span className="tq-diff__prize">
-                    {dayOpen ? (
+                    {!overview ? (
+                      <span className="tq-diff__replay">Loading</span>
+                    ) : dayOpen ? (
                       <span className="tq-diff__cash">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src="/images/home-v2/money.png" alt="" width={18} height={14} draggable={false} />
@@ -528,7 +530,7 @@ export function TriviaRunScreen({ onExit }: Props) {
                     ) : (
                       <span className="tq-diff__replay">Claimed</span>
                     )}
-                    {dayOpen ? <span className="tq-diff__xp">+{xp} XP</span> : null}
+                    {overview && dayOpen ? <span className="tq-diff__xp">+{xp} XP</span> : null}
                   </span>
                   {info && info.best_step > 0 ? (
                     <span className="tq-diff__best">Best {formatLadder(info.best_step * TRIVIA_RUN_STEP_VALUE)}</span>

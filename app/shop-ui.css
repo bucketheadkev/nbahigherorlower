@@ -192,7 +192,7 @@
   padding:
     var(--shop-chrome-clear)
     0.72rem
-    calc(5.1rem + env(safe-area-inset-bottom, 0px));
+    calc(6.4rem + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
   min-height: 100%;
   flex: 1 0 auto;
@@ -207,7 +207,14 @@ html[data-platform="native"] .shop-ui {
   padding-left: max(0.72rem, env(safe-area-inset-left, 0px));
   padding-right: max(0.72rem, env(safe-area-inset-right, 0px));
   /* Curved midnight dock + home indicator */
-  padding-bottom: calc(5.35rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-height: 700px) {
+  .shop-ui,
+  html[data-platform="native"] .shop-ui {
+    padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* Tabs — centered under chrome, never under coin pill */

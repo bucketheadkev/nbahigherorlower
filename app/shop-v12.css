@@ -736,7 +736,7 @@
 /* Room below the last row: the page keeps a generous breath of court above the nav. */
 .tradeup-shell.shop-screen .shop-ui__foot {
   margin-top: 0.3rem;
-  padding-bottom: 1.5rem;
+  padding-bottom: 2.4rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

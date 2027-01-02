@@ -446,11 +446,11 @@ const EN: Record<MessageKey, string> = {
   'settings.deleteAccount': 'Delete Account',
   'settings.deleteTitle': 'Delete Account?',
   'settings.deleteCopy':
-    'This permanently deletes your multiplayer identity, display name, game progress, preferences, and other data associated with this installation. This cannot be undone.',
+    'This permanently deletes this account, including its email if you signed up, username, Bank Money, coins, XP, gameplay progress, leaderboard records, multiplayer history, and purchase entitlements stored by 1B Run. Apple keeps its own App Store purchase history. This cannot be undone.',
   'settings.deleteConfirm': 'Delete Permanently',
   'settings.deleting': 'Deleting…',
-  'settings.deleteSuccessTitle': 'Your data has been deleted',
-  'settings.deleteSuccessCopy': 'A new anonymous session was created. You can keep playing.',
+  'settings.deleteSuccessTitle': 'Your account has been deleted',
+  'settings.deleteSuccessCopy': 'The account and its stored game data were removed. You can keep playing as a guest.',
   'settings.signOut': 'Sign Out',
   'settings.signOutTitle': 'Sign Out?',
   'settings.signOutCopy':
@@ -751,11 +751,11 @@ const ES: Record<MessageKey, string> = {
   'settings.deleteAccount': 'Eliminar cuenta',
   'settings.deleteTitle': '¿Eliminar cuenta?',
   'settings.deleteCopy':
-    'Esto elimina de forma permanente tu identidad multijugador, nombre, progreso, preferencias y otros datos de esta instalación. No se puede deshacer.',
+    'Esto elimina de forma permanente esta cuenta, incluido el correo si te registraste, el nombre de usuario, Bank Money, monedas, XP, progreso, clasificaciones, historial multijugador y las compras guardadas por 1B Run. Apple conserva su propio historial de App Store. No se puede deshacer.',
   'settings.deleteConfirm': 'Eliminar permanentemente',
   'settings.deleting': 'Eliminando…',
-  'settings.deleteSuccessTitle': 'Tus datos se han eliminado',
-  'settings.deleteSuccessCopy': 'Se creó una sesión anónima nueva. Puedes seguir jugando.',
+  'settings.deleteSuccessTitle': 'Tu cuenta se ha eliminado',
+  'settings.deleteSuccessCopy': 'La cuenta y sus datos de juego se eliminaron. Puedes seguir jugando como invitado.',
   'settings.signOut': 'Cerrar sesión',
   'settings.signOutTitle': '¿Cerrar sesión?',
   'settings.signOutCopy':

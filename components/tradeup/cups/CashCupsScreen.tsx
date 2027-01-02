@@ -61,25 +61,37 @@ export const CashCupsScreen = memo(function CashCupsScreen({
   const [busy, setBusy] = useState(false);
   const [auth, setAuth] = useState(false);
 
+  const inflight = useRef<Promise<void> | null>(null);
   const refresh = useCallback(async () => {
-    const [btp, list] = await Promise.all([fetchBtpState(), fetchCashCups()]);
-    if (btp.ok) {
-      noteServerTime(btp.data.server_now);
-      setData(btp.data);
-      setError(null);
-    } else setError(btp.error);
-    if (list.ok) setCups(list.data);
+    if (inflight.current) return inflight.current;
+    const run = (async () => {
+      const btp = await fetchBtpState();
+      if (btp.ok) {
+        noteServerTime(btp.data.server_now);
+        setData(btp.data);
+        setError(null);
+      } else setError(btp.error);
+      const list = await fetchCashCups();
+      if (list.ok) setCups(list.data);
+    })();
+    inflight.current = run;
+    try {
+      await run;
+    } finally {
+      if (inflight.current === run) inflight.current = null;
+    }
   }, []);
 
-  // Attempts climb and competitions close while you watch.
+  // Attempts climb and competitions close while you watch. Load Bounty immediately;
+  // do not wait for account resolution or Cash Cups before the first paint.
   useEffect(() => {
-    if (!active || account.status === 'loading') return;
+    if (!active) return;
     void refresh();
     const id = window.setInterval(() => {
       if (document.visibilityState === 'visible') void refresh();
     }, POLL_MS);
     return () => window.clearInterval(id);
-  }, [account.status, accountId, active, refresh]);
+  }, [accountId, active, refresh]);
   useEffect(() => {
     if (!active) setNote(null);
   }, [active]);

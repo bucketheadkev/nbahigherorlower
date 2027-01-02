@@ -35,6 +35,11 @@ export function ResetPasswordClient() {
     } = supabase.auth.onAuthStateChange((event) => {
       if (cancelled) return;
       if (event === 'PASSWORD_RECOVERY') {
+        try {
+          sessionStorage.setItem('1brun.password_recovery', '1');
+        } catch {
+          /* private mode */
+        }
         setPhase('form');
         setMessage(null);
       }
