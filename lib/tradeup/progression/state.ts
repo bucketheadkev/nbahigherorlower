@@ -106,6 +106,23 @@ function canUseStorage(): boolean {
   return typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
 }
 
+const LEGACY_BANK750_KEY = 'oneb_legacy_bank750_v1';
+const AVATAR_SWAP_SEEN_KEY = 'oneb_avatar_swap_seen_v1';
+
+/** Guests who already owned Black & Gold from the old $750M gift keep that mark and are not also given Red Diamond. */
+function guestBankOwnedHint(unlocked: readonly string[]): readonly string[] | undefined {
+  if (!canUseStorage()) return unlocked.includes('bank750') ? unlocked : undefined;
+  try {
+    if (!window.localStorage.getItem(AVATAR_SWAP_SEEN_KEY)) {
+      if (unlocked.includes('bank750')) window.localStorage.setItem(LEGACY_BANK750_KEY, '1');
+      window.localStorage.setItem(AVATAR_SWAP_SEEN_KEY, '1');
+    }
+    return window.localStorage.getItem(LEGACY_BANK750_KEY) ? unlocked : undefined;
+  } catch {
+    return unlocked.includes('bank750') ? unlocked : undefined;
+  }
+}
+
 function emptyOwner(): OwnerState {
   return { claimed: [], celebratedLevel: null, icon: DEFAULT_PROFILE_ICON, unlocked: [DEFAULT_PROFILE_ICON], bankBaseline: null, server: null };
 }
@@ -220,7 +237,7 @@ export function getProgressionView(): ProgressionView {
     claimed = new Set(state.claimed);
     bankPeak = getBankBalance();
     bankBaseline = state.bankBaseline ?? completedCycleSteps(bankPeak);
-    unlocked = sanitizeIcons([...state.unlocked, ...bankAvatarsForPeak(bankPeak)]);
+    unlocked = sanitizeIcons([...state.unlocked, ...bankAvatarsForPeak(bankPeak, guestBankOwnedHint(state.unlocked))]);
     const keys: string[] = [];
     for (const r of LEVEL_REWARDS) if (r.level <= level) keys.push(`level:${r.level}`);
     for (let n = bankBaseline + 1; n <= bankStepsForPeak(bankPeak) && keys.length < 200; n += 1) keys.push(`bank:${n}`);
@@ -455,7 +472,7 @@ let equipInFlight = false;
 
 /**
  * Keep the saved mark on the Bank avatar for the increment this peak has reached.
- * Red Diamond stays equipped when the player owns it and chose it.
+ * Exclusive Rivals or legacy $750M marks stay equipped when the player owns them and chose them.
  */
 export function ensureWornAvatar(): void {
   if (equipInFlight || typeof window === 'undefined') return;
@@ -465,11 +482,12 @@ export function ensureWornAvatar(): void {
   if (!guest && !state.server) return;
   const peak = guest ? getBankBalance() : state.server!.bankPeak;
   const unlocked = guest
-    ? sanitizeIcons([...state.unlocked, ...bankAvatarsForPeak(peak)])
+    ? sanitizeIcons([...state.unlocked, ...bankAvatarsForPeak(peak, guestBankOwnedHint(state.unlocked))])
     : state.server!.unlockedIcons;
   const stored = guest ? state.icon : state.server!.icon;
   if (stored === 'red-diamond' && unlocked.includes('red-diamond')) return;
-  const highest = highestBankAvatar(peak);
+  if (stored === 'bank750' && unlocked.includes('bank750')) return;
+  const highest = highestBankAvatar(peak, unlocked);
   if (!highest || !unlocked.includes(highest) || stored === highest) return;
   equipInFlight = true;
   void setProfileIcon(highest).finally(() => {

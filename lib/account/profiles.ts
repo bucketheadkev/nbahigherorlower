@@ -242,6 +242,13 @@ export async function updateOwnUsername(rawUsername: string): Promise<ProfileRes
         message: 'That username is taken. Try another.',
       };
     }
+    if (msg.includes('username_blocked')) {
+      return {
+        ok: false,
+        code: 'INVALID',
+        message: 'That name can’t be used.',
+      };
+    }
     return {
       ok: false,
       code: 'UNKNOWN',

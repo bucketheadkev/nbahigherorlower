@@ -641,6 +641,28 @@ export function SoundSettings({ variant = 'text' }: SoundSettingsProps) {
           <span className="sm-row__label">{t('settings.privacy')}</span>
           <Chevron />
         </button>
+        <button type="button" className="sm-row" onClick={press(() => openLegalPage('terms'))}>
+          <span className="sm-row__icon" aria-hidden>
+            <svg viewBox="0 0 24 24">
+              <path d="M7 4.5h10a1.5 1.5 0 0 1 1.5 1.5v13h-11A1.5 1.5 0 0 1 6 17.5v-13z" />
+              <path d="M9 8.5h6M9 12h6M9 15.5h4" />
+            </svg>
+          </span>
+          <span className="sm-row__label">{t('settings.terms')}</span>
+          <Chevron />
+        </button>
+        <button type="button" className="sm-row" onClick={press(() => openLegalPage('community'))}>
+          <span className="sm-row__icon" aria-hidden>
+            <svg viewBox="0 0 24 24">
+              <circle cx="9" cy="9" r="2.4" />
+              <circle cx="16" cy="10" r="2" />
+              <path d="M4.8 18c.8-2.4 2.4-3.6 4.2-3.6s3.4 1.2 4.2 3.6" />
+              <path d="M13.4 17.6c.5-1.6 1.6-2.5 3-2.5 1.2 0 2.2.6 2.8 1.8" />
+            </svg>
+          </span>
+          <span className="sm-row__label">{t('settings.community')}</span>
+          <Chevron />
+        </button>
         <button type="button" className="sm-row" onClick={press(() => openLegalPage('support'))}>
           <span className="sm-row__icon" aria-hidden>
             <svg viewBox="0 0 24 24">

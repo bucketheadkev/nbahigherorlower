@@ -3,6 +3,7 @@
 /* Dev-only: visual QA for Half-Court flight paths (make + miss). */
 
 import { useEffect, useRef, useState } from 'react';
+import { notFound } from 'next/navigation';
 import {
   ShotFlight,
   buildFlightGeometry,
@@ -114,7 +115,7 @@ export default function HalfCourtFlightQaPage() {
   }, [idx, key]);
 
   if (process.env.NODE_ENV === 'production') {
-    return <p>Not available.</p>;
+    notFound();
   }
 
   return (

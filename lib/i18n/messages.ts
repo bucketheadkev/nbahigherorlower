@@ -160,6 +160,8 @@ export type MessageKey =
   | 'settings.accountUsername'
   | 'settings.h2hUsername'
   | 'settings.privacy'
+  | 'settings.terms'
+  | 'settings.community'
   | 'settings.support'
   | 'settings.contactUs'
   | 'settings.deleteAccount'
@@ -441,12 +443,14 @@ const EN: Record<MessageKey, string> = {
   'settings.accountNameCopy': 'This is your account name on leaderboards and Home.',
   'settings.accountUsername': 'YOUR USERNAME',
   'settings.privacy': 'Privacy Policy',
+  'settings.terms': 'Terms of Use',
+  'settings.community': 'Community Guidelines',
   'settings.support': 'Player Support',
   'settings.contactUs': 'Contact Us',
   'settings.deleteAccount': 'Delete Account',
   'settings.deleteTitle': 'Delete Account?',
   'settings.deleteCopy':
-    'This permanently deletes this account, including its email if you signed up, username, Bank Money, coins, XP, gameplay progress, leaderboard records, multiplayer history, and purchase entitlements stored by 1B Run. Apple keeps its own App Store purchase history. This cannot be undone.',
+    'This permanently deletes this account, including its email if you signed up, username, Bank Money, coins, XP, gameplay progress, leaderboard records, multiplayer history, Wall of Fame jersey, and purchase entitlements stored by 1B Run. If you have 1B Run Pro, cancel it in Apple subscription settings first; deleting the account does not stop Apple billing. Apple keeps its own App Store purchase history. This cannot be undone.',
   'settings.deleteConfirm': 'Delete Permanently',
   'settings.deleting': 'Deleting…',
   'settings.deleteSuccessTitle': 'Your account has been deleted',
@@ -746,12 +750,14 @@ const ES: Record<MessageKey, string> = {
   'settings.accountUsername': 'TU NOMBRE',
   'settings.h2hUsername': 'TU NOMBRE DE USUARIO',
   'settings.privacy': 'Política de privacidad',
+  'settings.terms': 'Términos de uso',
+  'settings.community': 'Normas de la comunidad',
   'settings.support': 'Soporte al jugador',
   'settings.contactUs': 'Contáctanos',
   'settings.deleteAccount': 'Eliminar cuenta',
   'settings.deleteTitle': '¿Eliminar cuenta?',
   'settings.deleteCopy':
-    'Esto elimina de forma permanente esta cuenta, incluido el correo si te registraste, el nombre de usuario, Bank Money, monedas, XP, progreso, clasificaciones, historial multijugador y las compras guardadas por 1B Run. Apple conserva su propio historial de App Store. No se puede deshacer.',
+    'Esto elimina de forma permanente esta cuenta, incluido el correo si te registraste, el nombre de usuario, Bank Money, monedas, XP, progreso, clasificaciones, historial multijugador, la camiseta del Wall of Fame y las compras guardadas por 1B Run. Si tienes 1B Run Pro, cancélalo primero en los ajustes de suscripción de Apple; eliminar la cuenta no detiene el cobro de Apple. Apple conserva su propio historial de App Store. No se puede deshacer.',
   'settings.deleteConfirm': 'Eliminar permanentemente',
   'settings.deleting': 'Eliminando…',
   'settings.deleteSuccessTitle': 'Tu cuenta se ha eliminado',

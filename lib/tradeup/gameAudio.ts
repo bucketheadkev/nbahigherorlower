@@ -401,16 +401,17 @@ const liveVoices: Voice[] = [];
 
 let sfxBus: GainNode | null = null;
 
-/** Shared bus: every cue → limiter → speakers, so stacked effects can't clip. */
+/** Shared bus: gentle peak control only, so stacked effects keep headroom without pumping. */
 function getSfxBus(audio: AudioContext): AudioNode {
   if (sfxBus) return sfxBus;
   const bus = audio.createGain();
+  bus.gain.value = 1;
   const limiter = audio.createDynamicsCompressor();
-  limiter.threshold.value = -1.5;
-  limiter.knee.value = 0;
-  limiter.ratio.value = 20;
-  limiter.attack.value = 0.001;
-  limiter.release.value = 0.1;
+  limiter.threshold.value = -6;
+  limiter.knee.value = 8;
+  limiter.ratio.value = 3;
+  limiter.attack.value = 0.006;
+  limiter.release.value = 0.16;
   bus.connect(limiter);
   limiter.connect(gameAudioOutput(audio));
   sfxBus = bus;

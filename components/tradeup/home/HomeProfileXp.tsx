@@ -16,7 +16,7 @@ interface HomeProfileXpProps {
  */
 export function HomeProfileXp({ progress, ready = 0 }: HomeProfileXpProps) {
   const reduce = getPrefersReducedMotion();
-  const fill = Math.max(0.04, Math.min(1, progress.fill));
+  const fill = Math.max(0, Math.min(1, progress.fill));
 
   return (
     <div className={`rh4-pxp${ready > 0 ? ' is-ready' : ''}`}>

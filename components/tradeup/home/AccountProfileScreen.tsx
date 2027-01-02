@@ -155,7 +155,7 @@ export function AccountProfileScreen({
   if (!mounted || !open) return null;
 
   const { progress, level } = progression;
-  const fill = Math.max(0.04, Math.min(1, progress.fill));
+  const fill = Math.max(0, Math.min(1, progress.fill));
   const ready = progression.claimable.length;
 
   const toggleRun = (run: BillionRun) => {

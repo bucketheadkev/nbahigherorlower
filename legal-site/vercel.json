@@ -7,6 +7,8 @@
   "rewrites": [
     { "source": "/", "destination": "/index.html" },
     { "source": "/privacy", "destination": "/privacy/index.html" },
+    { "source": "/terms", "destination": "/terms/index.html" },
+    { "source": "/community", "destination": "/community/index.html" },
     { "source": "/support", "destination": "/support/index.html" },
     { "source": "/join/:code", "destination": "/join/index.html?code=:code" },
     { "source": "/join", "destination": "/join/index.html" }

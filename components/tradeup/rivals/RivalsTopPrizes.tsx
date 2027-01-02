@@ -30,7 +30,7 @@ const PRIZES: TopPrize[] = [
     id: 'avatar',
     value: 'Avatar',
     unit: 'Ultra-rare',
-    art: '/images/avatars/red-diamond.webp',
+    art: '/images/avatars/bank750.webp',
     live: (rewards) => rewards.some((r) => r.from <= TOP && (r.avatar?.bps ?? 0) > 0),
   },
 ];

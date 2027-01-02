@@ -55,8 +55,8 @@ export interface ExclusiveAvatar {
 export const EXCLUSIVE_AVATARS: readonly ExclusiveAvatar[] = [
   { id: 'bank250', name: 'Blue', unlock: 'Reach $250M Bank Money', src: '/images/avatars/bank250.webp', large: '/images/avatars/bank250-lg.webp' },
   { id: 'bank500', name: 'Green', unlock: 'Reach $500M Bank Money', src: '/images/avatars/bank500.webp', large: '/images/avatars/bank500-lg.webp' },
-  { id: 'bank750', name: 'Black & Gold', unlock: 'Reach $750M Bank Money', src: '/images/avatars/bank750.webp', large: '/images/avatars/bank750-lg.webp' },
-  { id: 'red-diamond', name: 'Red Diamond', unlock: 'Top 3 finish in Rivals', src: '/images/avatars/red-diamond.webp', large: '/images/avatars/red-diamond-lg.webp' },
+  { id: 'bank750', name: 'Black & Gold', unlock: 'Top 3 finish in Rivals', src: '/images/avatars/bank750.webp', large: '/images/avatars/bank750-lg.webp' },
+  { id: 'red-diamond', name: 'Red Diamond', unlock: 'Reach $750M Bank Money', src: '/images/avatars/red-diamond.webp', large: '/images/avatars/red-diamond-lg.webp' },
 ];
 
 export function exclusiveAvatar(id: string | null | undefined): ExclusiveAvatar | null {
@@ -67,27 +67,49 @@ export function exclusiveAvatar(id: string | null | undefined): ExclusiveAvatar 
 export function bankAvatarForStep(step: number | undefined): ExclusiveAvatar | null {
   if (step === 1) return EXCLUSIVE_AVATARS[0];
   if (step === 2) return EXCLUSIVE_AVATARS[1];
-  if (step === 3) return EXCLUSIVE_AVATARS[2];
+  if (step === 3) return exclusiveAvatar('red-diamond');
   return null;
 }
 
-const BANK_AVATAR_IDS: readonly ExclusiveAvatarId[] = ['bank250', 'bank500', 'bank750'];
+/** Claimed $750M gifts stay Black & Gold for players who earned that mark before the swap. */
+export function displayedBankAvatarForStep(
+  step: number | undefined,
+  owned?: readonly string[],
+  claimed = false,
+): ExclusiveAvatar | null {
+  if (
+    step === 3 &&
+    claimed &&
+    owned?.includes('bank750') &&
+    !owned.includes('red-diamond')
+  ) {
+    return exclusiveAvatar('bank750');
+  }
+  return bankAvatarForStep(step);
+}
 
-/** Bank avatars this lifetime peak has reached: Blue, then Green, then Black & Gold. */
-export function bankAvatarsForPeak(peak: number): ExclusiveAvatarId[] {
+const BANK_AVATAR_IDS: readonly ExclusiveAvatarId[] = ['bank250', 'bank500', 'red-diamond'];
+
+/** Bank avatars this lifetime peak has reached: Blue, then Green, then Red Diamond. */
+export function bankAvatarsForPeak(peak: number, owned?: readonly string[]): ExclusiveAvatarId[] {
   const steps = Math.min(3, Math.max(0, Math.floor(Math.max(0, peak) / BANK_MILESTONE_STEP)));
-  return BANK_AVATAR_IDS.slice(0, steps);
+  const next = BANK_AVATAR_IDS.slice(0, steps);
+  if (steps >= 3 && owned?.includes('bank750') && !owned.includes('red-diamond')) {
+    return ['bank250', 'bank500', 'bank750'];
+  }
+  return next;
 }
 
 /** Highest Bank avatar this peak has reached, or null below $250M. */
-export function highestBankAvatar(peak: number): ExclusiveAvatarId | null {
-  const owned = bankAvatarsForPeak(peak);
-  return owned.length ? owned[owned.length - 1] : null;
+export function highestBankAvatar(peak: number, owned?: readonly string[]): ExclusiveAvatarId | null {
+  const earned = bankAvatarsForPeak(peak, owned);
+  return earned.length ? earned[earned.length - 1] : null;
 }
 
 /**
- * Live profile picture. Red Diamond stays when the player owns it and has it equipped.
- * Otherwise the mark is the highest Bank avatar this peak has reached: Blue, Green, then Black.
+ * Live profile picture. Exclusive marks stay when the player owns them and has them equipped.
+ * Otherwise the mark is the highest Bank avatar this peak has reached: Blue, Green, then Red.
+ * Players who already earned the Black & Gold $750M mark keep it.
  */
 export function wornProfileIcon(
   equipped: ProfileIconId | null | undefined,
@@ -96,7 +118,8 @@ export function wornProfileIcon(
 ): ProfileIconId {
   const owned = new Set(unlocked);
   if (equipped === 'red-diamond' && owned.has('red-diamond')) return 'red-diamond';
-  const earned = bankAvatarsForPeak(peak).filter((id) => owned.has(id));
+  if (equipped === 'bank750' && owned.has('bank750')) return 'bank750';
+  const earned = bankAvatarsForPeak(peak, unlocked).filter((id) => owned.has(id));
   return earned.length ? earned[earned.length - 1] : DEFAULT_PROFILE_ICON;
 }
 

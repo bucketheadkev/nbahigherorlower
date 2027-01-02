@@ -335,7 +335,7 @@ export function CommunityVotingScreen() {
           <span>
             <b>{filtered.length}</b> {filtered.length === 1 ? 'card' : 'cards'}
           </span>
-          {signedIn ? (
+          {account.status === 'loading' ? null : signedIn ? (
             <span>
               <b>{votedCount}</b> voted today
             </span>

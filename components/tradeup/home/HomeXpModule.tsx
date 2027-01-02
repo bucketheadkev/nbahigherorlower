@@ -11,7 +11,7 @@ interface HomeXpModuleProps {
 /** Home XP strip — gold hex level + blue fill (official reference). */
 export function HomeXpModule({ progress }: HomeXpModuleProps) {
   const reduce = getPrefersReducedMotion();
-  const fill = Math.max(0.04, Math.min(1, progress.fill));
+  const fill = Math.max(0, Math.min(1, progress.fill));
 
   return (
     <div

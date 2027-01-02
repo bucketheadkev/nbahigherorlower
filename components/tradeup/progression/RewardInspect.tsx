@@ -2,7 +2,7 @@
 
 import { useProgression } from '@/hooks/useProgression';
 import { formatCash } from '@/lib/tradeup/bank';
-import { bankAvatarForStep, formatBankStepLabel, type RewardDef } from '@/lib/tradeup/progression/config';
+import { displayedBankAvatarForStep, formatBankStepLabel, type RewardDef } from '@/lib/tradeup/progression/config';
 import { partLabel, rewardParts, rewardTitle } from './rewardCopy';
 import { CoinPile, RewardArt, rewardIdentity } from './stage/RewardArt';
 import { StageCta } from './stage/StageCta';
@@ -48,9 +48,16 @@ interface RewardInspectProps {
 /** One reward up close: its art, what it pays, and how far away it is. */
 export function RewardInspect({ def, state, onClose, onClaim, className }: RewardInspectProps) {
   const view = useProgression();
-  const parts = rewardParts(def);
+  const giftAvatar =
+    def.kind === 'bank'
+      ? displayedBankAvatarForStep(def.step, view.unlockedIcons, state === 'claimed')
+      : null;
+  const parts = rewardParts(giftAvatar && def.icon !== giftAvatar.id ? { ...def, icon: giftAvatar.id } : def);
   const wall = def.kind === 'bank' && def.step === 4;
-  const gift = def.kind === 'bank' ? bankAvatarForStep(def.step) : null;
+  const gift =
+    def.kind === 'bank'
+      ? displayedBankAvatarForStep(def.step, view.unlockedIcons, state === 'claimed')
+      : null;
   if (parts.length === 0 && !wall) return null;
   const waiting = state === 'next' || state === 'locked';
   const collect = state === 'ready' && onClaim ? onClaim : null;

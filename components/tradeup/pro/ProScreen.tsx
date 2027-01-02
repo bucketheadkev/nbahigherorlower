@@ -73,6 +73,7 @@ export function ProScreen({ forRun = false, onClose }: { forRun?: boolean; onClo
   const [note, setNote] = useState<string | null>(null);
   const [auth, setAuth] = useState<'signup' | 'login' | null>(null);
   const [privacy, setPrivacy] = useState(false);
+  const [terms, setTerms] = useState(false);
   /** Just joined on this visit: play the arrival, and say so if the welcome coins came with it. */
   const [joined, setJoined] = useState<null | { welcome: boolean }>(null);
 
@@ -317,8 +318,11 @@ export function ProScreen({ forRun = false, onClose }: { forRun?: boolean; onClo
                 Manage Subscription
               </button>
               <div className="pm-links pm-in">
-                <a href={APPLE_EULA} target="_blank" rel="noopener noreferrer">
+                <button type="button" onClick={() => setTerms(true)}>
                   Terms
+                </button>
+                <a href={APPLE_EULA} target="_blank" rel="noopener noreferrer">
+                  Apple Terms
                 </a>
                 <button type="button" onClick={() => setPrivacy(true)}>
                   Privacy
@@ -361,8 +365,11 @@ export function ProScreen({ forRun = false, onClose }: { forRun?: boolean; onClo
               <button type="button" onClick={restore} disabled={busy != null}>
                 {busy === 'restore' ? 'Restoring' : 'Restore Purchases'}
               </button>
-              <a href={APPLE_EULA} target="_blank" rel="noopener noreferrer">
+              <button type="button" onClick={() => setTerms(true)}>
                 Terms
+              </button>
+              <a href={APPLE_EULA} target="_blank" rel="noopener noreferrer">
+                Apple Terms
               </a>
               <button type="button" onClick={() => setPrivacy(true)}>
                 Privacy
@@ -374,6 +381,7 @@ export function ProScreen({ forRun = false, onClose }: { forRun?: boolean; onClo
       </div>
 
       {privacy ? <SettingsLegalPage pageId="privacy" onBack={() => setPrivacy(false)} /> : null}
+      {terms ? <SettingsLegalPage pageId="terms" onBack={() => setTerms(false)} /> : null}
       <AccountAuthSheet
         open={auth != null}
         initialView={auth ?? 'signup'}

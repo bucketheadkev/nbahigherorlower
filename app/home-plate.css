@@ -437,6 +437,10 @@ html[data-platform="native"] .rh5-fx__subtitle {
   overflow: hidden;
   border-radius: 999px;
   background: rgba(4, 14, 32, 0.9);
+  isolation: isolate;
+  transform: translateZ(0);
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+  mask-image: radial-gradient(white, black);
   box-shadow:
     inset 0 1px 2px rgba(0, 0, 0, 0.5),
     0 0 0 1px rgba(120, 185, 255, 0.45);
@@ -445,14 +449,16 @@ html[data-platform="native"] .rh5-fx__subtitle {
 .rh5-top .rh4-pxp__fill {
   position: absolute;
   display: block;
-  top: 0;
-  bottom: 0;
+  top: -1px;
+  bottom: auto;
   left: 0;
   right: auto;
   width: 100%;
-  height: auto;
-  border-radius: 999px;
+  height: calc(100% + 2px);
+  border-radius: 0;
   background: linear-gradient(90deg, #ffc040 0%, #ff8a12 55%, #ffe08a 100%);
+  box-shadow: none;
+  backface-visibility: hidden;
 }
 
 .rh5-toolbar {

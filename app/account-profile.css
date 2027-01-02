@@ -302,14 +302,22 @@
   background: rgba(0, 6, 55, 0.65);
   overflow: hidden;
   border: 1px solid rgba(150, 182, 255, 0.28);
+  isolation: isolate;
+  transform: translateZ(0);
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+  mask-image: radial-gradient(white, black);
 }
 
 .ap__xp-fill {
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: -1px;
+  height: calc(100% + 2px);
+  width: 100%;
   transform-origin: left center;
   background: linear-gradient(90deg, #29e490 0%, #7dffc0 55%, #b8ffe0 100%);
-  box-shadow: 0 0 12px rgba(41, 228, 144, 0.45);
+  box-shadow: none;
+  backface-visibility: hidden;
 }
 
 .ap__xp-total {

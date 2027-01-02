@@ -401,7 +401,7 @@ export const LeaderboardScreen = memo(function LeaderboardScreen({ tabs }: { tab
   const markFor = (entry: BoardEntry) => {
     const mine = Boolean(myUsername && entry.username.toLowerCase() === myUsername.toLowerCase());
     const equipped = mine ? progression.icon : iconOf(entry.username);
-    if (equipped === 'red-diamond') return equipped;
+    if (equipped === 'red-diamond' || equipped === 'bank750') return equipped;
     /* Bank board totals are lifetime peaks, the same mark as that player's Bank gift. */
     if (boardMetric === 'bank') return highestBankAvatar(entry.value);
     return equipped;

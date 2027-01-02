@@ -1,7 +1,8 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { bankAvatarForStep, formatBankStepLabel, type RewardDef } from '@/lib/tradeup/progression/config';
+import { displayedBankAvatarForStep, formatBankStepLabel, type RewardDef } from '@/lib/tradeup/progression/config';
+import { useProgression } from '@/hooks/useProgression';
 import { rewardParts } from '../rewardCopy';
 import { LevelBadge, type BadgeTone } from './LevelBadge';
 
@@ -132,9 +133,11 @@ const STEP_TONE: Record<number, BadgeTone> = { 1: 'steel', 2: 'cobalt', 3: 'gold
 export function RewardArt({ def, compact = false }: { def: RewardDef; compact?: boolean }) {
   const kind = rewardIdentity(def);
   const tier = rewardTier(def);
+  const view = useProgression();
   if (kind === 'milestone') {
     const step = def.step ?? 1;
-    const avatar = bankAvatarForStep(step);
+    const claimed = view.claimed.has(def.key);
+    const avatar = displayedBankAvatarForStep(step, view.unlockedIcons, claimed);
     return (
       <span className={`rwa rwa--milestone is-step${step}${compact ? ' is-compact' : ''}`}>
         <LevelBadge tone={STEP_TONE[step] ?? 'gold'} label="Bank" className="lvb--money">
